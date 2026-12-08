@@ -4,10 +4,10 @@ import { gzipSync } from 'node:zlib';
 import { pool } from './db.js';
 import {
   COOKIE, hashPassword, checkPassword, createSession, deleteSession, deleteOtherSessions, userFromToken, parseCookies, sessionCookie,
-  tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over,
+  tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit,
 } from './auth.js';
 import * as store from './game/store.js';
-import { act, view, catalog, GameError } from './game/world.js';
+import { act, view, catalog, GameError, cleanName } from './game/world.js';
 import { SPEEDS } from './game/data.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -86,9 +86,9 @@ const routes = {
     if (over(`regok:${addr}`, 3)) throw new HttpError(429, 'Von hier wurden gerade schon mehrere Konten angelegt. Bitte versuch es später noch mal.');
     const b = await readBody(req);
     const username = String(b.username || '').trim();
-    const displayName = String(b.displayName || username).trim().slice(0, 24);
+    const displayName = cleanName(b.displayName || username, 24);
     const password = String(b.password || '');
-    const firmName = String(b.firmName || '').trim().slice(0, 28);
+    const firmName = cleanName(b.firmName, 28);
     if (!validName(username)) throw new HttpError(400, 'Der Benutzername braucht 3 bis 24 Zeichen (Buchstaben, Ziffern, Punkt, Strich).');
     if (password.length < 8) throw new HttpError(400, 'Das Passwort braucht mindestens 8 Zeichen.');
     if (displayName.length < 2) throw new HttpError(400, 'Der Anzeigename braucht mindestens 2 Zeichen.');
@@ -99,9 +99,10 @@ const routes = {
       noteFailedAttempt(ip(req));
       throw new HttpError(403, 'Der Einladungscode stimmt nicht. Frag den Admin nach dem aktuellen Code.');
     }
-    if (firmName && Object.values(store.world().companies).some((c) => c.name.toLowerCase() === firmName.toLowerCase())) {
-      throw new HttpError(409, 'Diesen Firmennamen gibt es schon.');
-    }
+    const nameTaken = () => firmName && Object.values(store.world().companies).some((c) => c.name.toLowerCase() === firmName.toLowerCase());
+    if (nameTaken()) throw new HttpError(409, 'Diesen Firmennamen gibt es schon.');
+    // Platz im Stundenlimit sofort belegen: Sonst kämen viele gleichzeitige Anfragen alle an der Prüfung oben vorbei
+    if (hit(`regok:${addr}`, 3, 60 * 60000)) throw new HttpError(429, 'Von hier wurden gerade schon mehrere Konten angelegt. Bitte versuch es später noch mal.');
     let row;
     try {
       ({ rows: [row] } = await pool.query(
@@ -109,6 +110,7 @@ const routes = {
         [username, displayName, await hashPassword(password), first],
       ));
     } catch (err) {
+      unhit(`regok:${addr}`);
       if (err.code === '23505') throw new HttpError(409, 'Diesen Benutzernamen gibt es schon.');
       throw err;
     }
@@ -116,14 +118,16 @@ const routes = {
     if (first) await store.setSetting('invite_code', crypto.randomBytes(4).toString('hex').toUpperCase());
     await store.loadNames();
     try {
+      // Noch einmal prüfen: Während des Wartens auf die Datenbank kann jemand anderes den Namen genommen haben
+      if (nameTaken()) throw new HttpError(409, 'Diesen Firmennamen gibt es schon.');
       store.ensureCompany(row.id, firmName || `${displayName}s IT`);
     } catch (err) {
+      unhit(`regok:${addr}`);
       await pool.query('delete from users where id = $1', [row.id]);
       await store.loadNames();
       throw err;
     }
     await store.save();
-    hit(`regok:${addr}`, 3, 60 * 60000);
     const t = await createSession(row.id);
     res.setHeader('set-cookie', sessionCookie(t, req));
     return { user: publicUser(row) };

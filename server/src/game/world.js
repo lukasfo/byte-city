@@ -22,6 +22,10 @@ const fill = (t, v = {}) => t.replace(/\{([a-z])\}/g, (m, k) => v[k] ?? m);
 // Nur manchmal ein Spruch hinterher, damit nicht jede Meldung lustig ist
 const spice = (list, chance = 0.4, v) => (list?.length && rnd() < chance ? ` ${fill(pick(list), v)}` : '');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Nachschlagen mit einem Schlüssel vom Client: nur eigene Einträge, sonst liefern "constructor" oder "toString" Funktionen aus Object.prototype
+const own = (o, k) => (typeof k === 'string' && Object.hasOwn(o, k) ? o[k] : undefined);
+// Namen vom Client: keine Steuer- und Formatzeichen (z. B. Rechts-nach-links-Umschaltung), Leerraum zusammenfassen
+export const cleanName = (s, max) => String(s ?? '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max);
 const nf = new Intl.NumberFormat('de-DE');
 const eur = (v) => `${nf.format(Math.round(v))} €`;
 
@@ -301,7 +305,7 @@ function msInterest(W, cu, s) {
 }
 export const interestText = (v) => (v >= 0.6 ? 'hot' : v >= 0.38 ? 'maybe' : 'low');
 function msBlock(C, W, cu, s) {
-  const M = MANAGED[s];
+  const M = own(MANAGED, s);
   if (!M) return 'Diesen Dienst gibt es nicht.';
   if (M.lvl > C.lvl) return `${M.name} schaltest du mit Stufe ${M.lvl} frei.`;
   if (DISTRICTS[cu.d].lvl > C.lvl) return `Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`;
@@ -312,6 +316,7 @@ function msBlock(C, W, cu, s) {
   if (W.managed?.[cu.id]?.[s]?.co === C.id) return 'Den Dienst hat der Kunde schon bei dir.';
   if ((W.msOffers || []).some((O) => O.c === cu.id && O.s === s && O.co === C.id)) return 'Der Kunde überlegt noch.';
   if ((W.msCool?.[`${cu.id}:${s}:${C.id}`] || 0) > W.t) return 'Der Kunde hat gerade erst abgelehnt. Versuch es in ein paar Tagen wieder.';
+  if ((W.msEnded?.[`${cu.id}:${s}:${C.id}`] || 0) > W.t) return 'Du hast den Dienst dort gerade erst beendet. Der Kunde will davon erst mal nichts hören.';
   return '';
 }
 function msResolve(W, O) {
@@ -493,7 +498,13 @@ function resolveTender(W, T) {
   if (T.direct) return resolveDirect(W, T);
   W.tenders = W.tenders.filter((x) => x !== T);
   const cu = customer(W, T.c), sv = SERVICES[T.s];
-  const ids = Object.keys(T.bids).filter((id) => W.companies[id]);
+  const ids = Object.keys(T.bids).filter((id) => {
+    const F = W.companies[id];
+    if (!F) return false;
+    const why = !T.bids[id].keep && lockReason(F, W, T);
+    if (why && !F.bot) clog(F, W, `Dein Angebot für ${cu.name} zählt nicht mehr: ${why}`, 'ko');
+    return !why;
+  });
   if (!ids.length) return;
   const sc = ids.map((id) => score(W, W.companies[id], T)).sort((a, b) => b.total - a.total);
   const win = sc[0], WC = W.companies[win.id];
@@ -675,7 +686,7 @@ function leave(C, W, e, why) {
   C.staff = C.staff.filter((x) => x !== e);
   certLoss(C, W, e);
   const a = { ...e, pid: 0, mot: 70, until: W.t + 36, traitKnown: false, worked: 0, note: cvNote(W, e.trait, e.role) };
-  delete a.sickUntil; delete a.trainUntil; delete a.lowSince; delete a.hiredAt;
+  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.busyUntil; delete a.lowSince; delete a.hiredAt;
   W.apps.push(a); // landet auf dem Arbeitsmarkt, andere Firmen können zugreifen
   pop(W, C.x, C.y, 'quit', e.name, C);
   clog(C, W, `${why}${spice(FLAVOR.quit, 0.35)}`, 'ko');
@@ -1439,6 +1450,7 @@ export function act(W, companyId, a) {
       if (!P) throw new GameError('Projekt nicht gefunden');
       if (e.sickUntil > W.t) throw new GameError(`${e.name} ist krank.`);
       if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in einer Schulung.`);
+      if (e.busyUntil > W.t) throw new GameError(`${e.name} ist gerade nicht im Büro.`);
       e.pid = P.id;
       return null;
     }
@@ -1468,7 +1480,7 @@ export function act(W, companyId, a) {
       if (e.skill >= 10) throw new GameError(`${e.name} hat schon die höchste Stufe.`);
       const cost = (C.rooms.schulung ? 150 : 250) * shownLevel(e);
       if (C.cash < cost) throw new GameError(`Die Schulung kostet ${eur(cost)}. Dafür reicht dein Kontostand nicht.`);
-      C.cash -= cost; e.trainUntil = W.t + 8;
+      C.cash -= cost; e.trainUntil = W.t + 8; delete e.trainCert;
       clog(C, W, `${e.name} ist für 8 Stunden in einer Schulung (${eur(cost)}).`);
       return `${e.name} ist in der Schulung`;
     }
@@ -1498,7 +1510,7 @@ export function act(W, companyId, a) {
       return `${e.name} kümmert sich sofort um „${t.txt}“ bei ${customer(W, t.c).name}.`;
     }
     case 'certify': {
-      const e = emp(a.employeeId), k = CERTS[a.cert];
+      const e = emp(a.employeeId), k = own(CERTS, a.cert);
       if (!k) throw new GameError('Dieses Zertifikat gibt es nicht.');
       if (!k.roles.includes(e.role)) throw new GameError(`${k.name} ist nichts für ${ROLES[e.role]}.`);
       if (e.certs?.includes(a.cert)) throw new GameError(`${e.name} hat das schon.`);
@@ -1511,7 +1523,7 @@ export function act(W, companyId, a) {
       return `${e.name} lernt für ${k.name}`;
     }
     case 'room': {
-      const r = ROOMS[a.room];
+      const r = own(ROOMS, a.room);
       if (!r) throw new GameError('Unbekannter Raum');
       if (C.rooms[a.room]) throw new GameError('Den Raum hast du schon.');
       if (r.lvl > C.lvl) throw new GameError(`${r.name} gibt es ab Stufe ${r.lvl}.`);
@@ -1532,7 +1544,7 @@ export function act(W, companyId, a) {
       return `Ausbau ${nb.zu} ${nb.name} gestartet`;
     }
     case 'branch': {
-      const d = DISTRICTS[a.d];
+      const d = own(DISTRICTS, a.d);
       if (!d) throw new GameError('Unbekannter Stadtteil');
       if (C.lvl < BRANCH.lvl) throw new GameError(`Niederlassungen gibt es ab Firmenstufe ${BRANCH.lvl}.`);
       if ((C.branches?.length || 0) >= C.lvl - 2) throw new GameError(`Mit Stufe ${C.lvl} kannst du höchstens ${C.lvl - 2} Niederlassung${C.lvl - 2 === 1 ? '' : 'en'} haben.`);
@@ -1576,7 +1588,7 @@ export function act(W, companyId, a) {
       return `${cu.name} bleibt bei ${H.name}`;
     }
     case 'policy': {
-      const p = a.policy || {};
+      const p = a.policy && typeof a.policy === 'object' ? a.policy : {};
       if ('autoAssign' in p) C.pol.autoAssign = !!p.autoAssign;
       if ('autoBid' in p) C.pol.autoBid = !!p.autoBid;
       if ('onlyFree' in p) C.pol.onlyFree = !!p.onlyFree;
@@ -1585,12 +1597,12 @@ export function act(W, companyId, a) {
       if ('pct' in p) C.pol.pct = clamp(Math.round(Number(p.pct) / 5) * 5 || 90, 60, 120);
       if ('maxBudget' in p) C.pol.maxBudget = clamp(Math.round(Number(p.maxBudget)) || 0, 0, 1e6);
       if ('maxPayroll' in p) C.pol.maxPayroll = clamp(Math.round(Number(p.maxPayroll)) || 0, 0, 1e6);
-      if (Array.isArray(p.services)) C.pol.services = p.services.filter((s) => SERVICES[s]);
-      if (Array.isArray(p.hireRoles)) C.pol.hireRoles = p.hireRoles.filter((r) => ROLES[r]);
+      if (Array.isArray(p.services)) C.pol.services = [...new Set(p.services.filter((s) => own(SERVICES, s)))];
+      if (Array.isArray(p.hireRoles)) C.pol.hireRoles = [...new Set(p.hireRoles.filter((r) => own(ROLES, r)))];
       return null;
     }
     case 'rename': {
-      const name = String(a.name || '').trim().slice(0, 28);
+      const name = cleanName(a.name, 28);
       if (name.length < 2) throw new GameError('Der Firmenname braucht mindestens 2 Zeichen.');
       if (Object.values(W.companies).some((x) => x !== C && x.name.toLowerCase() === name.toLowerCase())) throw new GameError('Diesen Namen hat schon eine andere Firma.');
       C.name = name;
@@ -1598,6 +1610,7 @@ export function act(W, companyId, a) {
     }
     case 'profile': {
       if (a.logo) {
+        if (typeof a.logo !== 'object') throw new GameError('Unbekanntes Logo-Symbol');
         const sym = AW.LOGO_SYMBOLS.includes(a.logo.sym) ? a.logo.sym : null, shape = AW.LOGO_SHAPES.includes(a.logo.shape) ? a.logo.shape : 'circle';
         if (!sym) throw new GameError('Unbekanntes Logo-Symbol');
         C.logo = { sym, shape };
@@ -1621,6 +1634,7 @@ export function act(W, companyId, a) {
       if (W.t - F.created < PROTECT_HOURS) throw new GameError(`${F.name} ist neu in der Stadt und noch geschützt.`);
       if (C.staff.length >= maxStaff(C)) throw new GameError('Dein Büro ist voll.');
       if (C.cash < 0) throw new GameError('Mit negativem Kontostand kann man niemanden locken.');
+      if (C.bridge) throw new GameError('Solange der Überbrückungskredit läuft, stellt die Bank keine neuen Gehälter frei.');
       const offer = Math.round(Number(a.offer) / 10) * 10;
       if (!(offer > 0) || offer > 5000) throw new GameError('Ungültiges Gehaltsangebot');
       const key = `e${e.id}:${C.id}`;
@@ -1631,7 +1645,7 @@ export function act(W, companyId, a) {
       if (rnd() < chance) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
         e.pid = 0; e.sal = offer; e.mot = 85; e.worked = 0; e.hiredAt = W.t; e.traitKnown = false; e.lowSince = null;
-        delete e.sickUntil; delete e.trainUntil; delete e.busyUntil;
+        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.busyUntil;
         C.staff.push(e);
         AW.note(C, 'poachE');
         clog(C, W, `${e.name} wechselt von ${F.name} zu dir (${eur(offer)} pro Tag). Was ${e.name} wirklich kann, zeigt sich in den nächsten Tagen.${spice(FLAVOR.poachYes, 0.5)}`, 'ok');
@@ -1661,7 +1675,7 @@ export function act(W, companyId, a) {
       return `Angebot für ${MANAGED[s].name} an ${cu.name} geschickt. Der Kunde überlegt ein paar Stunden.`;
     }
     case 'care': {
-      const cu = customer(W, Number(a.customerId)), ct = cu && W.contracts[cu.id], k = CARE[a.kind];
+      const cu = customer(W, Number(a.customerId)), ct = cu && W.contracts[cu.id], k = own(CARE, a.kind);
       if (!ct || ct.co !== C.id) throw new GameError('Das ist nicht dein Wartungskunde.');
       if (!k) throw new GameError('Unbekannte Aktion');
       if (ct.careAt != null && ct.careAt + CARE_COOL > W.t) throw new GameError('Du warst gerade erst da. Gib dem Kunden ein paar Tage Ruhe.');
@@ -1680,9 +1694,10 @@ export function act(W, companyId, a) {
       return `${k.name} bei ${cu.name}${cost ? ` (${eur(cost)})` : ''}. ${pick(k.lines)}${extra}`;
     }
     case 'endService': {
-      const cu = customer(W, Number(a.customerId)), x = cu && W.managed?.[cu.id]?.[a.service];
-      if (!x || x.co !== C.id) throw new GameError('Diesen Dienst betreust du dort nicht.');
+      const cu = customer(W, Number(a.customerId)), x = cu && W.managed?.[cu.id] && own(W.managed[cu.id], a.service);
+      if (!x || x.co !== C.id || !own(MANAGED, a.service)) throw new GameError('Diesen Dienst betreust du dort nicht.');
       delete W.managed[cu.id][a.service];
+      (W.msEnded ||= {})[`${cu.id}:${a.service}:${C.id}`] = W.t + 168;
       const ct = W.contracts[cu.id];
       if (ct && ct.co === C.id) ct.sat = Math.max(0, ct.sat - 5);
       return `${MANAGED[a.service].name} bei ${cu.name} beendet.`;
@@ -1695,7 +1710,20 @@ export function act(W, companyId, a) {
       const mf = marketFee(cu), pct = clamp(Math.round(raw / 5) * 5, 70, 150);
       const oldRatio = ct.fee / mf, fee = Math.round((mf * pct) / 100), newRatio = fee / mf;
       if (fee === ct.fee) return null;
-      ct.sat = clamp(ct.sat + (newRatio > oldRatio ? -(newRatio - oldRatio) * 45 : (oldRatio - newRatio) * 25), 0, 100);
+      if (newRatio > oldRatio) {
+        const before = ct.sat;
+        ct.sat = clamp(ct.sat - (newRatio - oldRatio) * 45, 0, 100);
+        // Merken, was die Erhöhung wirklich gekostet hat: Wer sie bald zurücknimmt, bekommt nur das zurück
+        if (!(ct.feeWin > W.t)) { ct.feeBase = oldRatio; ct.feeDebt = 0; } else ct.feeBase = Math.min(ct.feeBase, oldRatio);
+        ct.feeDebt += before - ct.sat; ct.feeWin = W.t + 72;
+      } else {
+        let gain = (oldRatio - newRatio) * 25;
+        if (ct.feeWin > W.t) {
+          const back = Math.max(0, oldRatio - Math.max(newRatio, ct.feeBase)) * 25, refund = Math.min(back, ct.feeDebt || 0);
+          ct.feeDebt = (ct.feeDebt || 0) - refund; gain += refund - back;
+        }
+        ct.sat = clamp(ct.sat + gain, 0, 100);
+      }
       clog(C, W, `Wartungspreis für ${cu.name} ${fee > ct.fee ? 'erhöht' : 'gesenkt'}: ${eur(fee)} pro Tag. ${cu.name} ${priceFeel(newRatio)}.`, fee > ct.fee ? '' : 'ok');
       ct.fee = fee;
       return `Neuer Preis: ${eur(fee)} pro Tag`;

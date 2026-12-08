@@ -51,7 +51,9 @@ export function parseCookies(header = '') {
   const out = {};
   for (const part of header.split(';')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0) continue;
+    // Kaputt kodierte Cookies (z. B. von anderen Seiten auf derselben Domain) dürfen keinen Fehler 500 auslösen
+    try { out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } catch { /* ignorieren */ }
   }
   return out;
 }
@@ -72,6 +74,11 @@ export function hit(key, max, ms) {
   if (!b || b.reset <= now) { b = { n: 0, reset: now + ms }; buckets.set(key, b); }
   b.n++;
   return b.n > max;
+}
+// Nimmt einen Treffer zurück (z. B. wenn die Aktion danach doch gescheitert ist)
+export function unhit(key) {
+  const b = buckets.get(key);
+  if (b && b.n > 0) b.n--;
 }
 // Prüft nur, ohne zu zählen
 export function over(key, max) {

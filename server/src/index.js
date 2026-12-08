@@ -38,7 +38,8 @@ async function assetVersion() {
 }
 async function serveStatic(req, res) {
   const url = new URL(`http://localhost${req.url}`); // so führt auch „//“ nicht zu einem Fehler 500
-  let rel = decodeURIComponent(url.pathname);
+  let rel;
+  try { rel = decodeURIComponent(url.pathname); } catch { return json(res, 400, { error: 'Ungültiger Pfad' }); }
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(config.publicDir, rel));
   const root = path.normalize(config.publicDir + path.sep);
