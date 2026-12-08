@@ -49,6 +49,18 @@ export const BADGES = [
   { id: 'comeback', icon: '🔄', name: 'Comeback', text: 'Aus den roten Zahlen wieder richtig ins Plus gekommen.', test: (C) => !!C.wasRed && C.cash >= 5000 },
   { id: 'titled', icon: '🏅', name: 'Wochensieger', text: 'Den ersten Wochentitel geholt.', test: (C) => titleTotal(C) >= 1 },
   { id: 'collector', icon: '🎖️', name: 'Titelsammler', text: '5 Wochentitel geholt.', test: (C) => titleTotal(C) >= 5 },
+  { id: 'school1', icon: '🏫', name: 'Schulstoff', text: 'Das erste Projekt bei einer Schule fertig gemacht.', test: (C, s) => (s.doneSchool || 0) >= 1 },
+  { id: 'kanzlei3', icon: '🧾', name: 'Kanzleiflüsterer', text: '3 Kanzleien als Wartungskunden gewonnen.', test: (C, s) => (s.ctKanzlei || 0) >= 3 },
+  { id: 'ct100', icon: '📚', name: 'Hundert Handschläge', text: 'Insgesamt 100 Wartungsverträge abgeschlossen.', test: (C, s) => (s.ctNew || 0) >= 100 },
+  { id: 'ms10', icon: '📦', name: 'Rundum-sorglos', text: '10 Managed Services an den Kunden gebracht.', test: (C, s) => (s.msSold || 0) >= 10 },
+  { id: 'big1', icon: '🏛️', name: 'Großkaliber', text: 'Einen Großauftrag gewonnen.', test: (C, s) => (s.bigWon || 0) >= 1 },
+  { id: 'zeroday', icon: '🏄', name: 'Wellenreiter', text: 'Eine Zero-Day-Welle ohne eine einzige Beschwerde überstanden.', test: (C, s) => (s.zdClean || 0) >= 1 },
+  // Geheime Erfolge: erst sichtbar, wenn man sie hat
+  { id: 'printer', icon: '🖨️', name: 'Druckerflüsterer', text: 'Einen Drucker repariert, der nie kaputt war.', secret: true, test: (C, s) => (s.printer || 0) >= 1 },
+  { id: 'gerhard', icon: '🖥️', name: 'Er heißt Gerhard', text: 'Der Server hat jetzt einen Namen. Und eine Persönlichkeit.', secret: true, test: (C, s) => (s.gerhard || 0) >= 1 },
+  { id: 'cables', icon: '🪢', name: 'Kabelbändiger', text: 'Das Kabelchaos im Lager ist besiegt. Fürs Erste.', secret: true, test: (C, s) => (s.cables || 0) >= 1 },
+  { id: 'talk', icon: '🫖', name: 'Offenes Ohr', text: 'Jemanden mit einem ehrlichen Gespräch vom Kündigen abgehalten.', secret: true, test: (C, s) => (s.talkSaved || 0) >= 1 },
+  { id: 'bust', icon: '🌧️', name: 'Kopf hoch', text: 'Ein Kunde ist pleite gegangen. Die letzte Rechnung bleibt offen.', secret: true, test: (C, s) => (s.custBust || 0) >= 1 },
 ];
 const titleTotal = (C) => Object.values(C.titles || {}).reduce((a, n) => a + n, 0);
 
@@ -157,7 +169,8 @@ export function viewFor(W, C, H) {
   return {
     week: A.week + 1, weekEnd,
     titles: TITLES.map(({ id, icon, name, text }) => ({ id, icon, name, text })),
-    badges: BADGES.map(({ id, icon, name, text }) => ({ id, icon, name, text })),
+    // Geheime Abzeichen bleiben verdeckt, bis man sie hat
+    badges: BADGES.map(({ id, icon, name, text, secret }) => (secret && !C?.badges?.[id] ? { id, icon: '❓', name: 'Geheim', text: 'Wird verraten, wenn du es schaffst.', secret: true } : { id, icon, name, text })),
     current: A.current, hist: A.hist, race,
     mine: C ? {
       badges: Object.entries(C.badges || {}).map(([id, t]) => ({ id, t })).sort((a, b) => b.t - a.t),

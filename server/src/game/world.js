@@ -6,6 +6,7 @@ import {
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
 import * as AW from './awards.js';
+import * as GL from './goals.js';
 
 export class GameError extends Error {}
 
@@ -323,7 +324,7 @@ function msResolve(W, O) {
   if (cur && cur.co !== C.id) chance *= (cur.fee > fee * 1.1 ? 1 : 0.4) * (cur.sat < 55 ? 1.3 : 0.6);
   if (rnd() < chance) {
     const H = cur && W.companies[cur.co];
-    ((W.managed ||= {})[cu.id] ||= {})[O.s] = { co: C.id, fee, sat: 75, since: W.t };
+    ((W.managed ||= {})[cu.id] ||= {})[O.s] = { co: C.id, fee, sat: 75, since: W.t }; AW.note(C, 'msSold');
     pop(W, cu.x, cu.y, 'star', M.name, C);
     clog(C, W, `${cu.name} bucht ${M.name} für ${eur(fee)} pro Tag.${spice(FLAVOR.msYes, 0.4)}`, 'ok');
     if (H && H !== C) clog(H, W, `${cu.name} hat ${M.name} gekündigt und bei ${C.name} gebucht.`, 'ko');
@@ -500,7 +501,7 @@ function resolveTender(W, T) {
   WC.projects.push(P);
   W.lastWinner[T.c] = WC.id;
   W.busyUntil[T.c] = P.due + 2;
-  if (T.big) { for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; worldLog(W, `${T.big.icon} ${WC.name} gewinnt den Großauftrag von ${T.big.title} (${sv.name}).`); }
+  if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; worldLog(W, `${T.big.icon} ${WC.name} gewinnt den Großauftrag von ${T.big.title} (${sv.name}).`); }
   const mat = materialCost(WC, T, W);
   P.mat = mat;
   WC.cash += price * 0.3 - mat; WC.earned += price * 0.3;
@@ -528,6 +529,7 @@ function resolveContractTender(W, T, sc) {
     pop(W, cu.x, cu.y, 'done', 'Bleibt', WC);
   } else {
     W.contracts[T.c] = { co: WC.id, fee, sat: 75, since: W.t, reviewAfter: W.t + 96 };
+    AW.note(WC, 'ctNew'); if (cu.services.includes('datev')) AW.note(WC, 'ctKanzlei');
     W.lastWinner[T.c] = WC.id;
     clog(WC, W, `Neuer Wartungskunde: ${cu.name} wechselt zu dir (${eur(fee)} pro Tag).${spice(FLAVOR.contractNew, 0.4)}`, 'ok');
     pop(W, cu.x, cu.y, 'switch', `Wechselt zu ${WC.name}`, WC);
@@ -563,6 +565,7 @@ function finishProject(C, W, P) {
   const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1));
   const rest = P.price * (P.late ? 0.7 - LATE_CUT : 0.7); // Verspätung: der Kunde behält einen Teil ein
   C.cash += rest; C.earned += rest; C.rep += gain; C.done++;
+  if (cu.kind === 'school' || P.big?.id === 'schule') AW.note(C, 'doneSchool');
   (C.refs ||= {})[cu.d] = (C.refs[cu.d] || 0) + (P.big ? Math.min(3, P.big.n) : 1); // Referenz für größere Kunden
   team.forEach((e) => { e.pid = 0; e.mot = Math.min(100, e.mot + 5); });
   C.projects = C.projects.filter((x) => x !== P);
@@ -570,6 +573,7 @@ function finishProject(C, W, P) {
   const old = W.contracts[P.c], fee = Math.round(P.price * (cu.corp != null ? CORP_FEE : 0.04));
   if (!old || old.co !== C.id) {
     W.contracts[P.c] = { co: C.id, fee, sat: P.late ? 55 : 80, since: W.t };
+    AW.note(C, 'ctNew'); if (cu.services.includes('datev')) AW.note(C, 'ctKanzlei'); if (cu.corp != null) AW.note(C, 'corpWon');
     const prev = old && W.companies[old.co];
     clog(C, W, `${cu.name} schließt einen Wartungsvertrag ab: +${eur(fee)} pro Tag${prev ? `, vorher bei ${prev.name}` : ''}.${spice(FLAVOR.contractNew, 0.35)}`, 'ok');
     if (prev) {
@@ -594,7 +598,7 @@ function msFromProject(C, W, cu, sv) {
     if (!M || cur?.co === C.id) continue;
     if (M.lvl > C.lvl || !C.staff.some((e) => M.roles.includes(e.role))) { later.push(M.name); continue; }
     const H = cur && W.companies[cur.co], fee = msFee(cu, s);
-    ((W.managed ||= {})[cu.id] ||= {})[s] = { co: C.id, fee, sat: 80, since: W.t };
+    ((W.managed ||= {})[cu.id] ||= {})[s] = { co: C.id, fee, sat: 80, since: W.t }; AW.note(C, 'msSold');
     if (H && H !== C) clog(H, W, `${cu.name} hat ${M.name} gekündigt: ${C.name} hat das neu eingerichtet und betreut es jetzt.`, 'ko');
     got.push(`${M.icon} ${M.name} (${eur(fee)} pro Tag)`);
   }
@@ -748,7 +752,7 @@ function decide(C, W, D, choice, auto) {
     else { e.pid = 0; leave(C, W, e, `${pre}${e.name} hat gekündigt und ist weg.`); }
   } else if (D.kind === 'quitwish' && e) {
     if (choice === 'yes') { e.sal += D.amount; e.mot = Math.min(100, e.mot + 30); clog(C, W, `${e.name} bleibt. Mit mehr Gehalt sieht die Welt gleich freundlicher aus.`, 'ok'); }
-    else if (choice === 'talk' && rnd() < 0.35 + e.mot / 100 + (C.rooms?.kueche ? 0.1 : 0)) { e.mot = Math.min(100, e.mot + 25); clog(C, W, `Das Gespräch mit ${e.name} hat gutgetan. ${e.name} bleibt und hat wieder Lust.`, 'ok'); }
+    else if (choice === 'talk' && rnd() < 0.35 + e.mot / 100 + (C.rooms?.kueche ? 0.1 : 0)) { e.mot = Math.min(100, e.mot + 25); clog(C, W, `Das Gespräch mit ${e.name} hat gutgetan. ${e.name} bleibt und hat wieder Lust.`, 'ok'); AW.note(C, 'talkSaved'); }
     else { e.pid = 0; leave(C, W, e, `${pre}${choice === 'talk' ? `Das Gespräch hat nichts mehr geändert. ` : ''}${e.name} hat gekündigt und räumt den Schreibtisch.`); }
   } else if (D.kind === 'course' && e) {
     if (choice === 'yes') {
@@ -784,6 +788,7 @@ function stepQuirks(C, W, h) {
   if (Q.mot) e.mot = clamp(e.mot + Q.mot, 0, 100);
   if (Q.team) for (const x of C.staff) if (x !== e) x.mot = clamp(x.mot + Q.team, 0, 100);
   clog(C, W, fill(Q.text, { n: e.name }), 'fun');
+  if (Q.b) AW.note(C, Q.b);
 }
 function stepDecisions(C, W, h) {
   stepQuirks(C, W, h);
@@ -1029,6 +1034,7 @@ function cuBankrupt(W, cu) {
   const H = holderOf(W, cu), ct = W.contracts[cu.id], oldName = cu.name;
   if (H && ct) {
     const lost = Math.round(ct.fee * 2); H.cash -= lost;
+    AW.note(H, 'custBust');
     if (!H.bot) clog(H, W, `📉 ${oldName} ist pleite. Der Wartungsvertrag endet, und die letzte Rechnung (${eur(lost)}) siehst du wohl nie wieder.`, 'ko');
     pop(W, cu.x, cu.y, 'warn', 'Pleite', H);
   }
@@ -1079,6 +1085,7 @@ function zeroDayWave(W) {
   const hits = W.customers.filter((cu) => W.contracts[cu.id] && W.companies[W.contracts[cu.id].co] && rnd() < 0.55 * (msHas(W, cu.id, 'patch') ? 0.35 : 1) * (msHas(W, cu.id, 'firewall') ? 0.6 : 1));
   const before = (W.tickets || []).length;
   for (const cu of hits) newTicket(W, W.companies[W.contracts[cu.id].co], cu, pick(TICKETS.zeroday || TICKETS.all));
+  for (const t of (W.tickets || []).slice(before)) t.zd = true;
   const n = (W.tickets || []).length - before;
   if (!n) return;
   worldLog(W, '🐛 Zero-Day-Welle: Eine frische Sicherheitslücke geht um. Überall klingeln gleichzeitig die Telefone.');
@@ -1114,6 +1121,7 @@ function stepTickets(W, h) {
           t.done = true;
           if (!t.late) ct.sat = Math.min(100, ct.sat + 2 + (msHas(W, t.c, 'helpdesk') ? 2 : 0));
           C.tk = { done: (C.tk?.done || 0) + 1, late: (C.tk?.late || 0) + (t.late ? 1 : 0) };
+          if (t.zd) { if (t.late) C.zdLate = true; if (!list.some((x) => x !== t && x.zd && !x.done)) { if (!C.zdLate) AW.note(C, 'zdClean'); C.zdLate = false; } }
           if (!C.bot && rnd() < 0.2) clog(C, W, fill(pick(rnd() < 0.4 && FLAVOR.ticketsBy[cu.d] ? FLAVOR.ticketsBy[cu.d] : FLAVOR.tickets), { c: cu.name }), 'fun');
           continue;
         }
@@ -1336,6 +1344,7 @@ function stepWorld(W, h) {
   }
   // Erfolge: Abzeichen und Wochentitel
   AW.step(W, awardHelpers);
+  if (W.t - (W.goalCheck || 0) >= 0.5) { W.goalCheck = W.t; GL.step(W, goalHelpers(W)); }
   // Saisonzeiten: Beginn und Ende im Bericht
   const seaNow = seasonsAt(W.t).map((x) => x.id).join(',');
   if (W.season == null) W.season = seaNow;
@@ -1370,6 +1379,7 @@ function stepWorld(W, h) {
 }
 
 const awardHelpers = { clog, worldLog, pop, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length };
+const goalHelpers = (W) => ({ clog, pop, eur, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
 
 export function advance(W, hours) {
   let dh = Math.min(hours, MAX_CATCHUP_HOURS);
@@ -1633,7 +1643,7 @@ export function act(W, companyId, a) {
       if (ct.careAt != null && ct.careAt + CARE_COOL > W.t) throw new GameError('Du warst gerade erst da. Gib dem Kunden ein paar Tage Ruhe.');
       const cost = k.cost(cu);
       if (C.cash - cost < -2000) throw new GameError('Dafür ist gerade kein Geld da.');
-      C.cash -= cost; ct.careAt = W.t; ct.care = W.t;
+      C.cash -= cost; ct.careAt = W.t; ct.care = W.t; AW.note(C, 'care');
       let gain = k.sat + (cu.persona === k.likes ? 4 : 0) - (cu.persona === k.dislikes ? 4 : 0);
       ct.sat = Math.min(100, ct.sat + gain);
       if (k.trip) trip(W, C, cu, 'visit');
@@ -1750,6 +1760,7 @@ export function view(W, companyId, names = {}) {
     apps: W.apps.map((a) => { const c = a.claimed ?? a.skill; return { id: a.id, name: a.name, role: a.role, sal: a.sal, until: a.until, note: a.note, cvMin: Math.max(1, c - 1), cvMax: Math.min(10, c + 1) }; }),
     worldLog: W.log.slice(0, 30),
     awards: AW.viewFor(W, C, awardHelpers),
+    goals: GL.viewFor(W, C, goalHelpers(W)),
     me: null,
     // Für die Karte: kurze Ereignisse der letzten 90 Sekunden und laufende Fahrten zu Projekten
     events: (W.events || []).filter((e) => Date.now() - e.real < 90000 && (e.co == null || e.co === companyId))

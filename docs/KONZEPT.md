@@ -502,3 +502,30 @@ Grundsätze:
 - Startkapital 8.000 €, Erfahrung reicht langsamer für die nächste Stufe (16 statt 10 Arbeitsstunden je Stufe).
 
 Ergebnis: Preise zwischen 65 und 88 % liegen nah beieinander, nur deutlich über Budget (96 % und mehr) lohnt sich im Dorf nicht. Stufe 2 nach etwa 10 bis 20 Spieltagen, Stufe 3 nach 25 bis 35, Stufe 4 nach etwa 50. Fehlentscheidungen (Dumping plus viel zu viele Leute) führen in die Notverwaltung, die Firma bleibt aber bestehen.
+
+### Kalender, Saisonzeiten und Zero-Day-Wellen
+
+- Eine Spielwoche ist ein Monat, ein Spieljahr hat zwölf Wochen. Der Monat steht neben der Uhrzeit.
+- **Jahresabschluss** (Dezember bis Februar): Kanzleien melden mehr Tickets und Anfragen und haben weniger Geduld.
+- **Sommerferien** (Juli und August): Schulen bauen um (viele Anfragen für Schulnetz, Tafeln, Arbeitsplätze), Tickets aus Schulen gibt es kaum.
+- **Zero-Day-Welle:** selten, trifft viele Wartungskunden gleichzeitig mit Tickets. Patch-Management und Firewall halbieren das Risiko.
+
+### Kunden verändern sich
+
+Etwa alle anderthalb Spieltage passiert etwas: Kunden wachsen (mehr Arbeitsplätze, höherer Wartungspreis, mehr Tickets, manchmal neuer Bedarf), ziehen bei passender Größe in den nächsten Stadtteil um (danach kommt oft eine Anfrage), übernehmen einen anderen Kunden oder gehen pleite (die letzte Rechnung bleibt offen). In frei gewordene Gebäude zieht ein neuer Betrieb. Gut betreute Kunden gehen seltener pleite.
+
+### Großaufträge
+
+Alle drei bis fünf Spieltage vergibt ein Auftraggeber für mehrere Kunden auf einmal: Schulträger, Kanzleiverbund oder Praxisnetz. Alle Firmen ab Stufe 3 mit genug passenden Leuten bieten verdeckt bis zur Frist (ein bis anderthalb Spieltage). Budget und Arbeit wachsen mit der Zahl der Kunden, dafür gibt es bis zu drei Referenzen.
+
+### Mitarbeiter-Geschichten
+
+Neben Gehaltswünschen und Abwerbeversuchen gibt es als Chefsache: Kündigungswunsch (Gespräch, mehr Gehalt oder gehen lassen), Weiterbildung (kostet etwas, motiviert, macht manchmal besser) und kleine Krisen (frei geben oder nicht). Ab und zu erzählt der Bericht von Eigenheiten im Büro, mit kleiner Wirkung auf die Stimmung.
+
+### Ziele
+
+- **Wochenziele:** drei wechselnde Aufgaben pro Woche (Anfragen gewinnen, Tickets ohne Beschwerde, Managed Services, Kundenpflege, Kanzleien, Schulen …), Menge nach Firmenstufe, Bonus Geld und Ruf.
+- **Firmenkarriere:** 16 Schritte vom ersten Auftrag bis zum Tech-Campus, immer der nächste wird angezeigt.
+- **Erfolge:** Abzeichen im Firmenprofil, einige geheime erst sichtbar, wenn man sie hat.
+- Anzeige: kleine Karte oben links nach dem Tutorial, standardmäßig zugeklappt.
+

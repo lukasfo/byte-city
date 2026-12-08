@@ -228,13 +228,13 @@ export const FLAVOR = {
   ],
   // Eigenheiten im Büroalltag: kleine Meldungen ohne Entscheidung (mot = leichte Wirkung auf die Person)
   quirks: [
-    { text: '{n} hat das Kabelchaos im Lager mit Kabelbindern und Etiketten bezwungen. Alle sind beeindruckt.', mot: 5 },
+    { text: '{n} hat das Kabelchaos im Lager mit Kabelbindern und Etiketten bezwungen. Alle sind beeindruckt.', mot: 5, b: 'cables' },
     { text: '{n} bringt seit Neuestem selbstgebackenen Kuchen mit. Die Stimmung im Büro steigt messbar.', mot: 4, team: 3 },
-    { text: '{n} besteht darauf, dass der Server einen Namen bekommt. Er heißt jetzt Gerhard.', mot: 3 },
+    { text: '{n} besteht darauf, dass der Server einen Namen bekommt. Er heißt jetzt Gerhard.', mot: 3, b: 'gerhard' },
     { text: '{n} hat sich mit dem Drucker angelegt und verloren.', mot: -4 },
     { text: '{n} hat heimlich das WLAN in „Kein Netz für Nachbarn“ umbenannt.', mot: 2 },
     { text: '{n} erklärt in der Mittagspause sehr ausführlich, warum Tabs besser sind als Leerzeichen. Der Rest des Teams isst schneller.', team: -2 },
-    { text: '{n} hat bei einem Kunden einen Drucker repariert, der gar nicht kaputt war. Der Kunde ist trotzdem dankbar.', mot: 3 },
+    { text: '{n} hat bei einem Kunden einen Drucker repariert, der gar nicht kaputt war. Der Kunde ist trotzdem dankbar.', mot: 3, b: 'printer' },
     { text: '{n} kam heute im Anzug. Niemand weiß, warum. Gerüchte machen die Runde.', mot: 1 },
     { text: '{n} hat ein Wiki für die Firma angelegt. Bisher gibt es eine Seite: „Wo ist der Schlüssel zum Serverraum?“', mot: 3 },
     { text: '{n} hat zum dritten Mal diese Woche den Kaffee alle gemacht und keinen neuen gekauft. Spannungen im Team.', team: -3 },

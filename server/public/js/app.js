@@ -348,9 +348,24 @@
     }
     tutorial();
   }
+  // Ziele: nach dem Tutorial an derselben Stelle, standardmäßig zugeklappt
+  function goalsCard(box) {
+    const G = S.goals;
+    if (!G || ui.goalsHidden) { box.hidden = true; return; }
+    const done = G.list.filter((g) => g.done).length, open = !!ui.goalsOpen;
+    let html = `<button class="tutcur goalhead" data-act="goals-toggle" aria-expanded="${open}"><span class="ic" aria-hidden="true">🎯</span><b>Ziele</b><span class="small mute">${done} von ${G.list.length} diese Woche</span></button>`;
+    if (G.career.next) html += `<div class="small mute" style="margin:2px 0 0 4px">Nächster großer Schritt: <b>${esc(G.career.next)}</b></div>`;
+    if (open) {
+      html += `<div class="goals">${G.list.map((g) => `<div class="goal${g.done ? ' ok' : ''}"><span aria-hidden="true">${g.done ? '✅' : g.icon}</span><span>${esc(g.text)}${!g.done && g.n > 1 ? `<small class="mute"> · ${g.have} von ${g.n}</small>` : ''}</span></div>`).join('')}</div>
+        <div class="small mute">Jedes Ziel bringt ${eur(G.list[0]?.bonus || 0)} und etwas Ruf. Die Woche läuft noch ${dur(G.weekEnd - now())}.</div>
+        <div class="small mute" style="margin-top:4px">Firmenkarriere: Schritt ${Math.min(G.career.step, G.career.of)} von ${G.career.of}</div>`;
+    }
+    if (html !== box.dataset.h) { morph(box, html); box.dataset.h = html; }
+    box.hidden = false;
+  }
   function tutorial() {
     const box = $('tutorial');
-    if (!tutState || tutState.hidden || tutState.done.length === TUT.length) { box.hidden = true; ui.hint = null; return; }
+    if (!tutState || tutState.hidden || tutState.done.length === TUT.length) { ui.hint = null; return goalsCard(box); }
     const cur = TUT.find((st) => !tutState.done.includes(st.k));
     const n = tutState.done.length;
     const html = `<div class="row"><b>🎓 Erste Schritte</b><span class="small mute">${n} von ${TUT.length}</span></div>
@@ -947,6 +962,7 @@
     if (!['fire', 'admin-reset', 'admin-remove', 'admin-resetfirm', 'endservice'].includes(a)) ui.confirm = '';
     switch (a) {
       case 'tab': if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
+      case 'goals-toggle': ui.goalsOpen = !ui.goalsOpen; tutorial(); return;
       case 'close-drawer': ui.drawer = false; ui.mapHl = null; break;
       case 'showmap': { // am Handy verdeckt das Panel die Karte: dann zuklappen
         const cid = b.dataset.c ? Number(b.dataset.c) : null; ui.mapHl = cid;
