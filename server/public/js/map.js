@@ -1651,9 +1651,15 @@
     }
     bgPrev = key;
     if (!RM.matches && !low()) for (const [x, y] of waterTiles) { const p = iso(x, y); if (vis(p[0], p[1])) shimmer(x, y, now); }
-    if (!RM.matches && !low()) for (let i = 0; i < 3; i++) {
-      const span = VW + 400, x = ((now / 60 + i * span / 3) % span) - 200, y = OY + 120 + i * ((H + W) * TH / 3);
-      oval(x, y, 150, 55, 'rgba(20,50,20,.06)');
+    if (!RM.matches && !low()) {
+      // Wolkenschatten nur auf der Kartenfläche, nicht über dem Himmel daneben
+      const R0 = RING, t = iso(-R0, -R0), l = iso(-R0, H + R0 - 1), b = iso(W + R0 - 1, H + R0 - 1), r = iso(W + R0 - 1, -R0);
+      ctx.save(); ctx.beginPath(); ctx.moveTo(t[0], t[1] - TH); ctx.lineTo(r[0] + TW, r[1]); ctx.lineTo(b[0], b[1] + TH); ctx.lineTo(l[0] - TW, l[1]); ctx.closePath(); ctx.clip();
+      for (let i = 0; i < 3; i++) {
+        const span = VW + 400, x = ((now / 60 + i * span / 3) % span) - 200, y = OY + 120 + i * ((H + W) * TH / 3);
+        oval(x, y, 150, 55, 'rgba(20,50,20,.06)');
+      }
+      ctx.restore();
     }
 
     // Bewegtes, Kunden und Firmensitze nach Tiefe sortiert zeichnen
