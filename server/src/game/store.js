@@ -113,4 +113,15 @@ export function removeUserCompany(userId) {
   dirty = true;
 }
 
+// Eine Firma von vorne starten lassen (Admin): gleicher Name und gleiche Farbe, alles andere neu
+export function resetUserCompany(userId) {
+  const C = companyOf(userId);
+  if (!C) return null;
+  const { name, color } = C;
+  removeCompany(W, C.id);
+  const N = addCompany(W, { userId: C.userId, name, color });
+  dirty = true;
+  return N;
+}
+
 export function setBotCount(n) { setBots(W, n); dirty = true; }

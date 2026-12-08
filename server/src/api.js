@@ -231,6 +231,15 @@ const routes = {
         await store.save();
         return { ok: true, msg: 'Spieler entfernt' };
       }
+      case 'resetCompany': {
+        const id = Number(b.userId);
+        if (!Number.isFinite(id)) throw new HttpError(400, 'Ungültiger Spieler');
+        const C = store.resetUserCompany(id);
+        if (!C) throw new HttpError(400, 'Dieser Spieler hat keine Firma.');
+        await store.save();
+        console.log(`[admin] Firma ${C.name} zurückgesetzt von ${me.username}`);
+        return { ok: true, msg: `${C.name} startet von vorne.` };
+      }
       case 'setAdmin': {
         const id = Number(b.userId);
         if (id === Number(me.id) && !b.admin) throw new HttpError(400, 'Du kannst dir die Admin-Rechte nicht selbst nehmen.');

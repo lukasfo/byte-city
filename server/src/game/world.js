@@ -218,7 +218,7 @@ export function value(C, W) {
   const rooms = Object.keys(C.rooms).reduce((a, r) => a + ROOMS[r].price * 0.5, 0)
     + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (C.branches?.length || 0) * BRANCH.price * 0.6;
   const fees = W ? contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0) : 0;
-  return Math.round(C.cash + rooms + C.rep * 20 + fees * 30);
+  return Math.round(C.cash - (C.loan || 0) + rooms + C.rep * 20 + fees * 30);
 }
 
 const currentEvent = (W) => (W.event && WORLD_EVENTS.find((e) => e.id === W.event.id)) || null;
@@ -600,6 +600,7 @@ function checkLevel(C, W) {
 function hire(C, W, a) {
   if (C.staff.length >= maxStaff(C)) throw new GameError('Dein Büro ist voll. Bau deinen Firmensitz aus, um mehr Leute einzustellen.');
   if (C.cash < 0) throw new GameError('Mit negativem Kontostand kannst du niemanden einstellen.');
+  if (C.bridge) throw new GameError('Solange der Überbrückungskredit läuft, stellt die Bank keine neuen Gehälter frei.');
   W.apps = W.apps.filter((x) => x !== a);
   const e = { ...a, pid: 0, mot: 85 };
   delete e.until;
@@ -725,11 +726,34 @@ function stepDecisions(C, W, h) {
   }
 }
 
+// ---------- Hausbank ----------
+// Wird es knapp, springt die Bank mit einem Überbrückungskredit ein, damit niemand in die Notverwaltung rutscht.
+// Zurückgezahlt wird automatisch, sobald wieder Geld da ist.
+const LOAN_FEE = 0.08, BRIDGE_FEE = 0.12;
+const dailyIncome = (C, W) => contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0);
+export const creditLimit = (C, W) => Math.round((5000 + C.lvl * 5000 + dailyIncome(C, W) * 25) / 500) * 500;
+const creditRoom = (C, W) => Math.max(0, creditLimit(C, W) - (C.loan || 0));
+function stepBank(C, W, h) {
+  if (C.cash < -1000) {
+    const room = creditRoom(C, W), need = Math.ceil((-C.cash + 2000) / 500) * 500, amount = Math.min(room, need);
+    if (amount >= 500) {
+      C.cash += amount; C.loan = (C.loan || 0) + Math.round(amount * (1 + BRIDGE_FEE)); C.bridge = true;
+      if (!C.bot) clog(C, W, `Die Hausbank springt ein: Überbrückungskredit über ${eur(amount)}. Zurückgezahlt wird automatisch, sobald wieder Geld da ist (Gebühr ${Math.round(BRIDGE_FEE * 100)} %).`, 'ko');
+    }
+  }
+  if (C.loan > 0 && C.cash > 1500) {
+    const pay = Math.min(C.loan, C.cash - 1500, Math.max(40, C.loan * 0.1) / 24 * h);
+    C.cash -= pay; C.loan -= pay;
+    if (C.loan < 1) { C.loan = 0; C.bridge = false; if (!C.bot) clog(C, W, 'Der Kredit bei der Hausbank ist abbezahlt.', 'ok'); }
+  }
+}
+
 // ---------- Simulation ----------
 
 function stepCompany(C, W, h) {
   C.cash -= (dailyCost(C) / 24) * h;
   if (C.cash < 0) C.cash -= (-C.cash * 0.01 / 24) * h; // Überziehungszinsen: 1 % pro Spieltag im Minus
+  stepBank(C, W, h);
   for (const P of [...C.projects]) {
     const sv = SERVICES[P.s];
     let rate = 0;
@@ -771,9 +795,9 @@ function stepCompany(C, W, h) {
       else e.lowSince = null;
     }
   }
-  // Notverwaltung: Bei längerem Minus gehen Mitarbeiter, die Firma bleibt bestehen
-  if (C.cash < -2000) {
-    if (C.negSince == null) { C.negSince = W.t; clog(C, W, 'Achtung: Dein Konto ist tief im Minus. Bleibt es so, kündigen Mitarbeiter (Notverwaltung).', 'ko'); }
+  // Notverwaltung: Gibt die Bank nichts mehr und bleibt das Konto im Minus, gehen Mitarbeiter. Die Firma bleibt bestehen.
+  if (C.cash < -2000 || (C.cash < -500 && creditRoom(C, W) < 500)) {
+    if (C.negSince == null) { C.negSince = W.t; clog(C, W, 'Achtung: Dein Konto ist im Minus und die Bank gibt nichts mehr. Bleibt es so, müssen Mitarbeiter gehen (Notverwaltung). Entlass selbst jemanden oder bring Projekte zu Ende.', 'ko'); }
     else if (W.t - C.negSince >= 24) {
       C.negSince = W.t;
       const e = C.staff.filter((x) => !x.founder).sort((a, b) => b.sal - a.sal)[0];
@@ -797,11 +821,11 @@ function stepCompany(C, W, h) {
   }
 
   if (C.pol.autoHire && C.staff.length < maxStaff(C)) {
-    if (!C.bot && C.cash > 0) {
+    if (!C.bot && C.cash > 0 && !C.bridge) {
       const roles = C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES);
       const a = W.apps.filter((x) => roles.includes(x.role) && payroll(C) + x.sal <= C.pol.maxPayroll).sort((x, y) => (y.claimed ?? y.skill) - (x.claimed ?? x.skill) || x.sal - y.sal)[0];
       if (a) { const e = hire(C, W, a); clog(C, W, `Richtlinie: ${e.name} automatisch eingestellt (${ROLES[e.role]}, ${eur(e.sal)} pro Tag).`, 'auto'); }
-    } else if (C.bot && C.cash > 4000 + payroll(C) * 5 && C.projects.length >= freeStaff(C, W).length + C.staff.length / 2 && rnd() < 0.01 * h) {
+    } else if (C.bot && !C.bridge && C.cash > 4000 + payroll(C) * 5 && C.projects.length >= freeStaff(C, W).length + C.staff.length / 2 && rnd() < 0.01 * h) {
       // Computer-Firmen stellen langsam ein und lassen Spitzenkräfte den Spielern
       const a = W.apps.filter((x) => (x.claimed ?? x.skill) <= 4).sort((x, y) => x.sal - y.sal)[0];
       if (a) hire(C, W, a);
@@ -1173,6 +1197,22 @@ export function act(W, companyId, a) {
       clog(C, W, `${e.name} ist für 8 Stunden in einer Schulung (${eur(cost)}).`);
       return `${e.name} ist in der Schulung`;
     }
+    case 'loan': {
+      const amount = Math.round(Number(a.amount) / 500) * 500;
+      if (!Number.isFinite(amount) || amount < 500) throw new GameError('Ungültiger Betrag');
+      const room = creditRoom(C, W);
+      if (amount > room) throw new GameError(room >= 500 ? `Die Bank gibt dir gerade höchstens ${eur(room)}.` : 'Die Bank gibt dir gerade keinen weiteren Kredit.');
+      C.cash += amount; C.loan = (C.loan || 0) + Math.round(amount * (1 + LOAN_FEE));
+      clog(C, W, `Kredit über ${eur(amount)} aufgenommen. Die Bank holt sich ${eur(Math.round(amount * (1 + LOAN_FEE)))} nach und nach zurück.`, 'ok');
+      return null; // Meldung kommt über das Firmenprotokoll
+    }
+    case 'repay': {
+      const amount = Math.min(C.loan || 0, Math.round(Number(a.amount)));
+      if (!Number.isFinite(amount) || amount <= 0) throw new GameError('Da ist nichts zurückzuzahlen.');
+      if (C.cash - amount < 0) throw new GameError('Dafür reicht dein Kontostand nicht.');
+      C.cash -= amount; C.loan -= amount; if (C.loan < 1) { C.loan = 0; C.bridge = false; }
+      return C.loan ? `${eur(amount)} zurückgezahlt.` : 'Kredit komplett zurückgezahlt.';
+    }
     case 'ticket': {
       const t = W.tickets?.find((x) => x.id === Number(a.ticketId) && x.co === C.id);
       if (!t) throw new GameError('Das Ticket ist schon erledigt.');
@@ -1496,7 +1536,7 @@ export function view(W, companyId, names = {}) {
         if (n > 0 && late) return late === 1 ? 'Ein Ticket bleibt liegen, der Kunde wird ungeduldig.' : 'Mehrere Tickets bleiben liegen. Mehr Leute für den Servicedesk?';
         return n === 0 ? 'Noch keine Wartungskunden.' : n <= cap * 0.7 ? 'Dein Team kommt locker hinterher.' : n <= cap ? 'Dein Team ist gut ausgelastet.' : n <= cap * 1.4 ? 'Dein Team kommt kaum hinterher, die Kunden merken das.' : 'Dein Team ist hoffnungslos überlastet.';
       })(),
-      value: value(C, W), negSince: C.negSince,
+      value: value(C, W), negSince: C.negSince, loan: Math.round(C.loan || 0), creditRoom: creditRoom(C, W),
       staff: C.staff.map((e) => {
         const k = knownSkill(e), T = e.trait && e.traitKnown ? TRAITS[e.trait] : null;
         return {

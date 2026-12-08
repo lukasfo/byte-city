@@ -281,6 +281,13 @@ Pro Welt gibt es vier Konzerne als riesige Kunden (Bau über 3×3 Kacheln, kind 
 
 Die Karte hat jetzt 64×64 Kacheln mit neun Stadtteilen und einem See. Die Nachfrage verteilt sich auf alle Kunden, die Gesamtmenge hängt an der Zahl der Firmen (Faktor bis 3). Simulation (60 Tage, 30 Läufe, eine Spielerfirma gegen drei Computer-Firmen): Ausgewogen etwa 145k Firmenwert, Neuling etwa 113k. Der Aufstieg geht schneller (Stufe 4 meist um Tag 50), weil es mehr Kunden ohne Wartungsvertrag gibt. Bei mehr Spielern verteilt sich das wieder.
 
+### Hausbank und Notverwaltung
+
+- **Kredit:** In den Chefsachen kann man jederzeit Geld leihen (8 % Gebühr). Wie viel die Bank gibt, hängt von Stufe und täglichen Wartungseinnahmen ab. Zurückgezahlt wird automatisch, sobald mehr als 1.500 € auf dem Konto sind, oder auf Knopfdruck. Offene Kredite zählen beim Firmenwert als Schulden.
+- **Überbrückungskredit:** Fällt das Konto unter −1.000 €, springt die Bank von selbst ein (12 % Gebühr). Solange er läuft, kann man niemanden einstellen.
+- **Notverwaltung** gibt es nur noch, wenn die Bank nichts mehr gibt und das Konto im Minus bleibt: Dann geht alle 24 Spielstunden die Person mit dem höchsten Gehalt. In der Simulation rutschen normale Strategien nie unter −2.000 €, nur völlig überbesetzte Firmen streifen die Grenze kurz.
+- **Admin:** Im Bereich Admin lässt sich eine einzelne Firma zurücksetzen. Name und Farbe bleiben, alles andere startet neu (mit Aufholbonus, falls die anderen schon weiter sind).
+
 ### Kundennamen
 
 Mehr Abwechslung: Nachnamen (keiner doppelt in einer Welt), zwei Nachnamen („Huber & Lang Steuerberater“), Ortsbezüge („Holzwerkstatt Sonnenhang“), Vornamen („Annas Blumenladen“), Kürzel („MBT Metallbau“) und fertige Fantasienamen („Kühlhaus Polarstern“). Gleiche Branche möglichst nur einmal je Stadtteil. Bestehende Welten benennen Kunden mit doppeltem Nachnamen einmal um.

@@ -406,9 +406,21 @@
       <div class="mute small" style="margin-top:4px">⏳ noch ${dur(D.until - t)} (≈ ${real(D.until - t)} echt)</div>
       <div class="row" style="margin-top:10px;justify-content:flex-start">${D.options.map(([k, label]) => `<button class="btn${k === 'no' ? ' sec' : ''} small" data-act="decide" data-id="${D.id}" data-c="${k}">${esc(label)}</button>`).join('')}</div></div>`).join('')
       : empty('☕', 'Gerade ist nichts zu entscheiden. Ab und zu wollen Mitarbeiter mehr Gehalt, Kunden haben Zusatzwünsche oder es brennt irgendwo.');
+    h += bankBox(me());
     const auto = me().log.filter((l) => l.kind === 'auto').slice(0, 12);
     h += sec('bossauto', '🤖 Zuletzt automatisch passiert', `<div class="log">${auto.map((l) => `<p class="auto"><time>${gt(l.t)}</time>${esc(l.text)}</p>`).join('') || '<p class="mute">Noch nichts.</p>'}</div>`);
     return h;
+  }
+
+  // Hausbank: Kredit bei knapper Kasse, Rückzahlung läuft automatisch
+  function bankBox(m) {
+    const amounts = [1000, 3000, 8000].filter((x) => x <= m.creditRoom);
+    const body = `<p class="small" style="margin-top:0">${m.loan ? `Offener Kredit: <b>${eur(m.loan)}</b>. Wird automatisch abbezahlt, sobald genug Geld da ist.` : 'Kein Kredit offen.'}
+      Wird es richtig knapp, springt die Bank von selbst ein (Überbrückungskredit, etwas teurer).</p>
+      <div class="chips">${amounts.map((x) => `<button class="chip" data-act="loan" data-v="${x}">+ ${eur(x)} leihen</button>`).join('') || '<span class="mute small">Mehr gibt die Bank gerade nicht.</span>'}
+      ${m.loan && m.cash >= m.loan ? `<button class="chip" data-act="repay" data-v="${m.loan}">Alles zurückzahlen</button>` : ''}</div>
+      <p class="mute small">Ein normaler Kredit kostet 8 % Gebühr. Wie viel die Bank gibt, hängt von Stufe und Wartungseinnahmen ab.</p>`;
+    return sec('bank', '🏦 Hausbank', body, m.cash < 0, m.loan ? eur(m.loan) : '');
   }
 
   /* ---------- Aufträge ---------- */
@@ -680,7 +692,7 @@
       <div class="mute small">Firmenwert ${eur(m.value)} · ${m.done} Projekte fertig · Umsatz ${eur(m.earned)}</div>
       ${m.lvl < 5 ? `<div class="small" style="margin-top:8px">🎯 Nächste Stufe (${K.LEVELS[m.lvl + 1].name}): ${levelProgress(m)}</div>` : ''}
       ${now() < m.protectedUntil ? `<div class="ok small">🛡️ Neu in der Stadt: Bis ${gt(m.protectedUntil)} kann dir niemand Kunden abwerben.</div>` : ''}
-      ${m.negSince != null ? '<div class="ko small"><b>Notverwaltung:</b> Dein Konto ist tief im Minus. Alle 24 Spielstunden geht ein Mitarbeiter, bis du wieder über -2.000 € bist.</div>' : ''}
+      ${m.negSince != null ? '<div class="ko small"><b>Notverwaltung:</b> Dein Konto ist im Minus und die Bank gibt nichts mehr. Alle 24 Spielstunden geht ein Mitarbeiter, bis wieder Geld da ist.</div>' : ''}
     </div>`;
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), true, m.build ? 'im Bau' : '');
     const on = [p.autoAssign, p.autoBid, p.autoHire].filter(Boolean).length;
@@ -801,7 +813,7 @@
       <div class="card"><label class="field">Tempo der Welt<select data-admin="speed">${Object.entries(A.speeds).map(([k, n]) => `<option value="${k}" ${A.speed === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         <label class="field">Computer-Firmen als Lückenfüller<select data-admin="bots">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${A.bots === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <div class="card"><b>Spieler</b><table class="users">${A.users.map((u) => `<tr><td><b>${esc(u.displayName)}</b>${u.isAdmin ? ' <span class="tag">Admin</span>' : ''}<div class="mute small">${esc(u.username)} · ${esc(u.firm || 'keine Firma')} · zuletzt ${u.lastLogin ? new Date(u.lastLogin).toLocaleString('de-DE') : 'nie'}</div></td>
-        <td style="text-align:right">${u.id === session.user.id ? '' : `<button class="linkbtn" data-act="admin-admin" data-u="${u.id}" data-v="${u.isAdmin ? '' : '1'}">${u.isAdmin ? 'Admin entziehen' : 'Zum Admin machen'}</button><br>
+        <td style="text-align:right">${u.firm ? `<button class="linkbtn" style="color:var(--bad)" data-act="admin-resetfirm" data-u="${u.id}">${ui.confirm === `rf${u.id}` ? 'Wirklich von vorne?' : 'Firma zurücksetzen'}</button><br>` : ''}${u.id === session.user.id ? '' : `<button class="linkbtn" data-act="admin-admin" data-u="${u.id}" data-v="${u.isAdmin ? '' : '1'}">${u.isAdmin ? 'Admin entziehen' : 'Zum Admin machen'}</button><br>
           <button class="linkbtn" data-act="admin-pw" data-u="${u.id}">Passwort zurücksetzen</button><br>
           <button class="linkbtn" style="color:var(--bad)" data-act="admin-remove" data-u="${u.id}">${ui.confirm === `rm${u.id}` ? 'Wirklich entfernen?' : 'Entfernen'}</button>`}</td></tr>`).join('')}</table></div>
       <div class="card"><b>Welt zurücksetzen</b><p class="mute small">Neue Stadt, alle Firmen starten bei null. Der Endstand von Welt ${A.generation} kommt in die Ruhmeshalle. Konten bleiben erhalten.</p>
@@ -893,7 +905,7 @@
     const b = e.target.closest('[data-act]');
     if (!b || !S && !['close', 'logout'].includes(b.dataset.act)) return;
     const a = b.dataset.act, id = Number(b.dataset.e);
-    if (!['fire', 'admin-reset', 'admin-remove', 'endservice'].includes(a)) ui.confirm = '';
+    if (!['fire', 'admin-reset', 'admin-remove', 'admin-resetfirm', 'endservice'].includes(a)) ui.confirm = '';
     switch (a) {
       case 'tab': if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'close-drawer': ui.drawer = false; break;
@@ -920,6 +932,8 @@
       case 'upgrade': await act({ type: 'upgrade' }); return;
       case 'branch': await act({ type: 'branch', d: b.dataset.d }); return;
       case 'certify': await act({ type: 'certify', employeeId: id, cert: b.dataset.k }); return;
+      case 'loan': await act({ type: 'loan', amount: Number(b.dataset.v) }); return;
+      case 'repay': await act({ type: 'repay', amount: Number(b.dataset.v) }); return;
       case 'ticket': await act({ type: 'ticket', ticketId: Number(b.dataset.id) }); return;
       case 'tkhelp': await act({ type: 'policy', policy: { ticketHelp: !me().ticketHelp } }, true); return;
       case 'care': await act({ type: 'care', customerId: Number(b.dataset.c), kind: b.dataset.k }); return;
@@ -948,6 +962,7 @@
       case 'admin-admin': await admin({ type: 'setAdmin', userId: Number(b.dataset.u), admin: !!b.dataset.v }); return;
       case 'admin-pw': await admin({ type: 'resetPassword', userId: Number(b.dataset.u) }); return;
       case 'admin-remove': { const k = `rm${b.dataset.u}`; if (ui.confirm === k) { ui.confirm = ''; await admin({ type: 'removeUser', userId: Number(b.dataset.u) }); return; } ui.confirm = k; break; }
+      case 'admin-resetfirm': { const k = `rf${b.dataset.u}`; if (ui.confirm === k) { ui.confirm = ''; await admin({ type: 'resetCompany', userId: Number(b.dataset.u) }); return; } ui.confirm = k; break; }
       case 'admin-reset': if (ui.confirm === 'reset') { ui.confirm = ''; ui.history = null; await admin({ type: 'reset', confirm: true }); return; } ui.confirm = 'reset'; break;
       default: return;
     }
