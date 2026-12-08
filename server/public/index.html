@@ -56,7 +56,7 @@ body.drawer-open #mapwrap .bcmap-zoom{right:calc(min(440px,100vw - 120px) + 34px
 .avatar{width:52px;height:52px;border-radius:18px;border:0;cursor:pointer;font:700 18px Fredoka,sans-serif;color:#fff;background:linear-gradient(135deg,#5c7cfa,#3d5bd9)}
 
 /* Meldungen über der Karte */
-#banners{position:fixed;top:82px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:4;width:min(560px,calc(100vw - 24px))}
+#banners{position:fixed;top:82px;left:0;right:0;margin:0 auto;display:flex;flex-direction:column;gap:8px;align-items:center;z-index:4;width:min(560px,calc(100vw - 24px))}
 .banner{border-radius:16px;padding:8px 14px;font-size:14px;display:flex;gap:10px;align-items:center;cursor:pointer;border:0;color:var(--ink);text-align:left;width:100%}
 .banner .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .banner.open .t{white-space:normal}
@@ -177,8 +177,11 @@ details.sec .card{margin-bottom:8px}
 @keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--you) 70%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
 .toast.yay{background:linear-gradient(135deg,var(--you2),var(--youd));color:#fff}
 /* Meldungen unten */
-#toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:10;pointer-events:none;width:min(520px,calc(100vw - 24px))}
-.toast{display:flex;gap:10px;align-items:flex-start;background:var(--ink);color:var(--panel);padding:10px 14px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:var(--shadow);animation:tin .3s cubic-bezier(.2,.8,.2,1);max-width:100%}
+#toasts{position:fixed;left:0;right:0;margin:0 auto;bottom:22px;display:flex;flex-direction:column;gap:8px;align-items:center;z-index:10;pointer-events:none;width:min(520px,calc(100vw - 24px))}
+.toast{display:flex;gap:12px;align-items:flex-start;box-sizing:border-box;background:var(--ink);color:var(--panel);padding:10px 14px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:var(--shadow);animation:tin .3s cubic-bezier(.2,.8,.2,1);max-width:100%}
+.toast>span:first-child{flex:none;width:1.5em;text-align:center;line-height:1.35}.toast>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+/* Ist das Panel rechts offen, bleiben Meldungen im sichtbaren Kartenbereich */
+@media (min-width:761px){body.drawer-open #toasts{right:calc(min(440px,100vw - 120px) + 24px);left:calc(var(--dock, 96px) + 24px);width:auto;max-width:520px}}
 .toast.out{opacity:0;transform:translateY(10px);transition:all .3s}
 @keyframes tin{from{opacity:0;transform:translateY(16px) scale(.96)}}
 
