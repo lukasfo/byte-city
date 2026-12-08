@@ -290,6 +290,128 @@ const B = {
     F.box(.22, 0, .11 + .004, .16, .18, .012, '#f4ead8');
     for (let i = 0; i < 2; i++) F.cyl(.32 - i * .12, 0, .34, .05, .06, '#e9c46a', 8);
   },
+  // ---------- weitere Gebäude ----------
+  gas(F, r) {
+    const col = pick(['#e8473f', '#2b9a43', '#2f6fd6', '#f2a531'], r(1));
+    F.box(0, 0, .02, .9, .006, .9, '#8e939b');
+    for (const dx of [-.22, .22]) F.box(dx, 0, .12, .03, .26, .03, '#f4f4f4');
+    F.box(0, .26, .12, .62, .05, .34, '#f4f4f4'); F.box(0, .26, .29 + .002, .62, .03, .005, col);
+    for (const dx of [-.12, .12]) { F.box(dx, 0, .12, .06, .12, .05, '#f4f4f4'); F.box(dx, .08, .146, .04, .03, .003, col); }
+    F.box(0, 0, -.3, .44, .2, .22, '#f7f4ee'); F.box(0, .02, -.19 + .002, .2, .12, .006, P.glass2); F.box(0, .2, -.3, .46, .03, .24, col);
+    F.cyl(.38, 0, .38, .012, .4, '#888', 4); F.box(.38, .34, .38, .1, .14, .02, col); F.box(.38, .36, .391, .06, .03, .003, '#fff');
+    if (r(2) < .7) car(F, -.22, .3, pick(P.car, r(3)));
+  },
+  church(F, r) {
+    const wall = pick(['#f7f4ee', '#f4ead8', '#ece7dd'], r(1)), roof = pick(['#8e3331', '#5c6670'], r(2));
+    F.box(.06, 0, -.06, .32, .34, .62, wall); 
+    const Fz = F; // Kirchenschiff: First entlang z
+    const a = Fz.T(-.1, .34, .25), b = Fz.T(.22, .34, .25), c = Fz.T(.22, .34, -.37), d = Fz.T(-.1, .34, -.37), r0 = Fz.T(.06, .52, .25), r1 = Fz.T(.06, .52, -.37);
+    F.M.quad(a, r0, r1, d, roof); F.M.quad(b, c, r1, r0, shade(roof, .9)); F.M.tri(a, b, r0, wall); F.M.tri(c, d, r1, wall);
+    for (let i = 0; i < 3; i++) F.box(.22, .12, -.26 + i * .2, .012, .14, .06, P.glass2);
+    F.box(-.22, 0, .18, .18, .62, .18, wall); F.box(-.22, .44, .18 + .092, .06, .08, .01, '#3d6788');
+    F.cone(-.22, .62, .18, .14, .34, roof, 4); F.cyl(-.22, .96, .18, .006, .08, '#c9a24a', 4); F.box(-.22, .99, .18, .05, .01, .01, '#c9a24a');
+    F.box(-.22, .5, .18 + .092, .05, .05, .006, '#f4f4f4'); door(F, .06, .25, '#6b4a33', .08, .16);
+    for (let i = 0; i < 3; i++) F.box(-.38 + i * .06, 0, -.32, .03, .07, .015, '#a9a59c');
+  },
+  firestation(F, r) {
+    F.box(-.06, 0, -.06, .6, .34, .44, '#c0392b', '#d9d4c8'); parapet(F, .6, .44, .34, '#9e2d22');
+    for (let i = 0; i < 3; i++) { F.box(-.26 + i * .2, 0, .16 + .004, .16, .22, .012, '#ececec'); for (let j = 1; j < 6; j++) F.box(-.26 + i * .2, j * .036, .16 + .012, .16, .004, .004, '#c9c9c9'); }
+    F.box(.32, 0, -.16, .14, .62, .14, '#c0392b'); F.box(.32, .62, -.16, .16, .03, .16, '#9e2d22');
+    sign(F, -.06, .26, .16, .3, '#ffffff', '#c0392b');
+    F.box(-.06, 0, .32, .7, .008, .3, '#9aa3ab'); van(F, -.1, .34, '#e8473f');
+  },
+  police(F, r) { B.clinic(F, r, { wall: '#eef3f6', cross: '#2f6fd6' }); F.box(.0, .31, .14, .28, .06, .02, '#2f6fd6'); F.box(0, .325, .152, .2, .025, .004, '#fff'); car(F, .3, .34, '#ffffff'); F.box(.3, .1, .34, .1, .01, .05, '#2f6fd6'); },
+  post(F, r) { B.shop(F, r, { col: '#f6d04d', awn: ['#353b45', '#f6d04d'] }); F.box(-.36, 0, .36, .08, .16, .06, '#f6d04d'); F.box(-.36, .16, .36, .09, .02, .07, '#353b45'); },
+  supermarket(F, r) {
+    const col = pick(['#2b9a43', '#e8473f', '#2f6fd6', '#f2a531'], r(1));
+    F.box(0, 0, -.18, .9, .3, .5, '#f4f0e8'); F.box(0, .3, -.18, .92, .03, .52, col);
+    F.box(-.15, .02, .07 + .003, .44, .2, .01, P.glass2); F.box(-.15, .24, .07 + .004, .5, .04, .008, col); sign(F, .25, .2, .08, .24, col);
+    F.box(0, 0, .28, .92, .006, .4, '#8e939b'); for (let i = 0; i < 5; i++) F.box(-.4 + i * .2, .006, .28, .012, .002, .3, P.line);
+    for (let i = 0; i < 4; i++) if (r(2 + i) < .6) car(F, -.3 + i * .2, .28, pick(P.car, r(6 + i)));
+    F.box(.38, 0, .1, .1, .08, .06, '#9aa3ab');
+  },
+  windmill(F, r) {
+    F.cyl(0, 0, 0, .18, .5, '#f4ead8', 8, '#f4ead8', .11); F.box(0, .5, 0, .2, .05, .2, '#6b4a33'); F.gable(0, .55, 0, .26, .26, .13, '#8e3331', '#6b4a33');
+    const L = .4;
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4, ex = Math.cos(a) * L, ey = Math.sin(a) * L, px = -Math.sin(a) * .1, py = Math.cos(a) * .1;
+      const p0 = F.T(0, .5, .16), p1 = F.T(ex, .5 + ey, .17), p2 = F.T(ex + px, .5 + ey + py, .17), p3 = F.T(px * .3, .5 + py * .3, .16);
+      F.M.quad(p0, p1, p2, p3, '#f4f4f4'); F.M.quad(p3, p2, p1, p0, '#e6e1d6'); }
+    F.box(0, .48, .14, .05, .05, .05, '#6b4a33'); door(F, 0, .17, '#6b4a33', .07, .13);
+  },
+  greenhouse(F, r) {
+    for (let i = 0; i < 2; i++) { const z = -.2 + i * .38; F.box(0, 0, z, .8, .12, .3, '#cfeef6'); F.gable(0, .12, z, .8, .3, .1, '#bfe6f2', '#cfeef6'); for (let j = 0; j < 5; j++) F.box(-.36 + j * .18, 0, z + .152, .012, .2, .004, '#ffffff'); }
+    for (let j = 0; j < 6; j++) F.box(-.3 + j * .12, 0, .42, .06, .04, .06, pick(['#e8473f', '#f2c14e', '#c58bf0', '#ff9fc0'], r(j)));
+  },
+  stable(F, r) {
+    F.box(-.12, 0, -.2, .6, .24, .3, '#a0522d'); F.gable(-.12, .24, -.2, .66, .38, .12, '#5c5f66', '#a0522d');
+    for (let i = 0; i < 4; i++) F.box(-.36 + i * .16, 0, -.05 + .004, .1, .14, .01, '#6b4a33');
+    for (let i = 0; i < 6; i++) { F.box(-.42 + i * .17, 0, .42, .015, .08, .015, '#ffffff'); F.box(.44, 0, -.0 + i * .08, .015, .08, .015, '#ffffff'); }
+    F.box(0, .05, .42, .86, .012, .008, '#ffffff'); F.box(.44, .05, .2, .008, .012, .42, '#ffffff');
+    for (let i = 0; i < 2; i++) { const hx = -.2 + i * .3, hz = .2 + i * .05, col = pick(['#7a4f32', '#3b2a1e', '#e9e1cf'], r(i)); F.box(hx, .06, hz, .16, .07, .05, col); F.box(hx + .09, .1, hz, .05, .05, .04, col); for (const dx of [-.06, .06]) F.box(hx + dx, 0, hz, .02, .06, .03, col); }
+  },
+  vineyard(F, r) { for (let i = 0; i < 6; i++) { F.box(-.4 + i * .16, 0, .05, .04, .1, .8, '#5aa63f'); F.box(-.4 + i * .16, 0, .05, .06, .006, .82, '#8b5e3c'); } { const p = F.T(-.28, 0, -.3); B.house(frame(F.M, p[0], p[2], 0, F.s * .55), r, { wall: '#f7dfb8', roof: '#b8432f' }); } },
+  sports(F, r) {
+    F.box(0, 0, 0, .94, .008, .7, '#5aa63f'); for (let i = 0; i < 4; i++) F.box(-.35 + i * .23, .008, 0, .11, .002, .7, '#62b047');
+    F.box(0, .01, .34, .9, .002, .012, '#fff'); F.box(0, .01, -.34, .9, .002, .012, '#fff'); F.box(-.45, .01, 0, .012, .002, .7, '#fff'); F.box(.45, .01, 0, .012, .002, .7, '#fff'); F.box(0, .01, 0, .012, .002, .7, '#fff');
+    for (const sx of [-1, 1]) { const gx = sx * .44; F.box(gx, 0, -.09, .012, .08, .012, '#fff'); F.box(gx, 0, .09, .012, .08, .012, '#fff'); F.box(gx, .08, 0, .012, .012, .19, '#fff'); F.box(gx + sx * .04, .0, 0, .06, .002, .19, '#d9d9d9'); }
+    F.box(0, 0, .44, .5, .06, .08, '#9aa3ab'); for (let i = 0; i < 6; i++) F.box(-.2 + i * .08, .06, .44, .03, .04, .03, pick(P.shirt, r(i)));
+  },
+  tennis(F, r) {
+    F.box(0, 0, 0, .9, .01, .6, '#c8643c'); F.box(0, .01, 0, .8, .002, .5, '#d97a4f');
+    for (const z of [-.25, .25]) F.box(0, .012, z, .8, .002, .01, '#fff'); for (const x of [-.4, .4]) F.box(x, .012, 0, .01, .002, .5, '#fff');
+    F.box(0, 0, 0, .012, .05, .56, '#ffffff'); for (const [x, z] of [[-.45, -.3], [.45, -.3], [-.45, .3], [.45, .3]]) F.box(x, 0, z, .012, .18, .012, '#3f8a6a');
+    F.box(0, .1, -.3, .9, .08, .004, '#3f8a6a');
+  },
+  pool(F, r) {
+    F.box(0, 0, 0, .94, .01, .94, '#e9eef2'); F.box(-.1, .01, -.05, .6, .012, .5, '#5fd0f2'); for (let i = 1; i < 4; i++) F.box(-.1, .023, -.3 + i * .125, .6, .002, .008, '#ffffff');
+    F.box(.36, 0, -.3, .12, .2, .2, '#f4ead8'); F.box(.36, .2, -.3, .14, .02, .22, '#2f6fd6');
+    for (let i = 0; i < 3; i++) { F.box(-.3 + i * .2, .01, .36, .1, .02, .05, '#f4f4f4'); F.cone(-.3 + i * .2, .14, .4, .08, .03, pick(['#e8473f', '#f2a531', '#2f6fd6'], r(i)), 8); F.cyl(-.3 + i * .2, 0, .4, .005, .14, '#999', 4); }
+    F.box(.1, .03, .2, .1, .14, .01, '#ffffff');
+  },
+  parkhaus(F, r) {
+    const col = pick(['#c9cdd2', '#d8d2c4'], r(1));
+    for (let f = 0; f < 3; f++) { const y = f * .17; F.box(0, y, 0, .8, .035, .7, col); F.box(0, y + .035, .35, .8, .045, .012, '#2f6fd6'); F.box(0, y + .035, -.35, .8, .045, .012, '#2f6fd6'); F.box(.4, y + .035, 0, .012, .045, .7, '#2f6fd6');
+      for (const [x, z] of [[-.38, -.33], [.38, -.33], [-.38, .33], [.38, .33], [0, .33], [0, -.33]]) F.box(x, y, z, .04, .17, .04, col);
+      for (let i = 0; i < 4; i++) if (r(f * 4 + i) < .65) { const c = pick(P.car, r(20 + f * 4 + i)); F.box(-.28 + i * .19, y + .045, .12, .1, .05, .17, c, shade(c, 1.1)); } }
+    F.box(0, .51, 0, .82, .03, .72, shade(col, .9)); F.box(-.42, 0, .25, .03, .54, .14, '#2f6fd6'); F.box(-.437, .4, .25, .004, .09, .09, '#ffffff');
+  },
+  bank(F, r) {
+    const wall = '#f4f0e8';
+    F.box(0, 0, -.06, .68, .06, .5, '#d9d4c8'); F.box(0, .06, -.1, .62, .34, .4, wall);
+    for (let i = 0; i < 5; i++) F.cyl(-.24 + i * .12, .06, .15, .025, .32, '#ffffff', 8);
+    { const a = F.T(-.31, .4, .19), b = F.T(.31, .4, .19), t = F.T(0, .52, .19); F.M.tri(a, b, t, '#ffffff'); }
+    F.box(0, .38, .02, .66, .04, .36, '#ece7dd'); F.gable(0, .42, -.1, .66, .44, .1, pick(['#3f8a6a', '#5c6670', '#4f74a8'], r(1)), '#ffffff');
+    door(F, 0, .1, '#6b4a33', .09, .18); F.box(0, 0, .26, .4, .03, .08, '#d9d4c8');
+  },
+  kita(F, r) {
+    const cols = ['#f6bd4e', '#7fd0cf', '#f4a3b8', '#a8d06d'];
+    F.box(-.1, 0, -.18, .6, .22, .3, cols[Math.floor(r(1) * 4)]); F.gable(-.1, .22, -.18, .66, .38, .12, '#e8473f', '#fff');
+    windows(F, .6, .3, .12, 3, 'f', { w: .08, h: .08 }); door(F, .1, -.03, '#2f6fd6', .07, .13);
+    F.box(0, 0, .26, .9, .006, .4, '#e9c98f'); F.box(-.25, 0, .25, .2, .03, .2, '#d9b070');
+    F.box(.2, 0, .25, .08, .14, .08, '#2f6fd6'); { const a = F.T(.16, .14, .29), b = F.T(.24, .14, .29), c = F.T(.24, 0, .44), d = F.T(.16, 0, .44); F.M.quad(a, b, c, d, '#f2c14e'); }
+    for (let i = 0; i < 8; i++) F.box(-.44 + i * .125, 0, .46, .012, .07, .012, '#ffffff');
+  },
+  library(F, r) { B.bank(F, r); F.box(.0, .22, .2, .2, .04, .01, '#3d6788'); },
+  carwash(F, r) { F.box(0, 0, .02, .9, .006, .9, '#8e939b'); F.box(0, 0, -.1, .5, .26, .4, '#e3eef4'); F.box(0, 0, .1 + .004, .3, .2, .01, '#2f6fd6'); for (let i = 0; i < 4; i++) F.box(-.1 + i * .07, .04, .12, .03, .12, .01, pick(['#e8473f', '#2f6fd6', '#f2c14e'], i / 4)); sign(F, 0, .26, .1, .3, '#2f6fd6'); car(F, -.25, .32, pick(P.car, r(2))); },
+  solar(F, r) { for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const x = -.3 + j * .4, z = -.32 + i * .2; F.box(x, 0, z, .02, .06, .02, '#888'); const a = F.T(x - .17, .05, z - .06), b = F.T(x + .17, .05, z - .06), c = F.T(x + .17, .12, z + .06), d = F.T(x - .17, .12, z + .06); F.M.quad(a, b, c, d, '#2a4f7a'); F.M.quad(d, c, b, a, '#2a4f7a'); } },
+  turbine(F, r) {
+    F.cyl(0, 0, 0, .05, 1.1, '#f4f4f4', 8, '#f4f4f4', .03); F.box(0, 1.08, .02, .06, .06, .14, '#f4f4f4');
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + .3, ex = Math.cos(a) * .5, ey = Math.sin(a) * .5; const p0 = F.T(0, 1.11, .1), p1 = F.T(ex, 1.11 + ey, .1), p2 = F.T(ex * .3 - Math.sin(a) * .04, 1.11 + ey * .3 + Math.cos(a) * .04, .1); F.M.tri(p0, p1, p2, '#ffffff'); F.M.tri(p2, p1, p0, '#e9eef2'); }
+  },
+  watertower(F, r) { for (const [x, z] of [[-.08, -.08], [.08, -.08], [-.08, .08], [.08, .08]]) F.box(x, 0, z, .03, .5, .03, '#9aa3ab'); F.cyl(0, .46, 0, .16, .28, '#e9eef2', 10, '#5c6670'); F.cyl(0, .58, 0, .162, .04, '#4f8fd0', 10); F.cone(0, .741, 0, .17, .1, '#5c6670', 10); },
+  camping(F, r) { for (let i = 0; i < 4; i++) { const tx = -.3 + (i % 2) * .5, tz = -.2 + Math.floor(i / 2) * .4, col = pick(['#e8473f', '#2f6fd6', '#f2a531', '#3aa365'], r(i)); F.cone(tx, 0, tz, .12, .14, col, 4); } F.box(.25, 0, .3, .26, .12, .12, '#ffffff'); F.box(.25, .02, .36 + .002, .1, .05, .004, P.glass2); F.cyl(-.05, 0, .05, .04, .02, '#6b4a33', 6); },
+  boathouse(F, r) {
+    const col = pick(['#cfa77a', '#e9e1cf', '#b9d3e6'], r(1));
+    F.box(0, 0, -.15, .52, .24, .34, col); F.gable(0, .24, -.15, .58, .42, .12, pick(['#3f5a6b', '#8e3331', '#4f6b8a'], r(2)), col);
+    F.box(0, 0, .02 + .004, .24, .16, .01, '#6b4a33'); F.box(0, 0, .26, .7, .02, .28, '#a8714e');
+    for (let i = 0; i < 3; i++) { F.box(-.2 + i * .2, .02, .32, .07, .04, .16, pick(['#ffffff', '#e8473f', '#2f6fd6'], r(3 + i))); }
+    F.cyl(.3, 0, -.38, .006, .4, '#999', 4); F.box(.33, .34, -.38, .06, .04, .005, '#2f6fd6');
+  },
+  powerplant(F, r) {
+    F.cyl(-.2, 0, -.2, .26, .7, '#d9d4c8', 12, '#bdb7a8', .18); F.box(.25, 0, .1, .4, .3, .5, '#dfe3e6'); F.cyl(.3, .3, -.1, .05, .45, '#b5654a', 8);
+    for (let i = 0; i < 2; i++) F.box(.25, .2 + i * .04, .35 + .004, .38, .015, .004, '#f2a531');
+  },
+
   // Praxis: weißes Haus mit Leuchtkreuz
   clinic(F, r, o = {}) {
     const wall = o.wall || pick(['#f7f8fa', '#f4f0e8', '#eef6ef'], r(1)), cross = o.cross || '#2f9e5b';
@@ -354,12 +476,12 @@ let view = null, W = 64, H = 64, roads = new Set(), water = new Set(), styleOf =
 const grassAt = (x, y) => { const n = Math.sin(x * .31 + y * .17) * .5 + Math.sin(x * .13 - y * .29 + 1.7) * .5; tmp.set('#8dcf55').lerp(new THREE.Color('#a3d45c'), (n + 1) / 2 * .8 + hxy(x, y, 99) * .06); return '#' + tmp.getHexString(); };
 const isRoad = (x, y) => roads.has(x + ',' + y), isWater = (x, y) => water.has(x + ',' + y), inMap = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const LOTS = {
-  rural: [['meadow', 30], ['crop', 22], ['grove', 14], ['orchard', 7], ['pasture', 7], ['hay', 6], ['house', 3], ['farmhouse', 3], ['barn', 3], ['timber', 2], ['bungalow', 1], ['allot', 1]],
-  town: [['meadow', 26], ['park', 12], ['grove', 12], ['allot', 5], ['playground', 3], ['square', 3], ['orchard', 4], ['house', 6], ['villa', 3], ['bungalow', 3], ['modern', 2], ['rowhouses', 3], ['timber', 2], ['apartment', 3], ['altbau', 3], ['shop', 3], ['cafe', 2], ['kiosk', 1]],
-  campus: [['meadow', 22], ['park', 18], ['grove', 14], ['playground', 6], ['square', 5], ['apartment', 4], ['modern', 4], ['villa', 3], ['bungalow', 3], ['tower', 3], ['cafe', 2]],
-  industry: [['meadow', 20], ['warehouse', 8], ['parking', 7], ['grove', 18], ['crop', 6], ['tanks', 5], ['containers', 6], ['workshop', 4], ['kiosk', 1]],
-  lake: [['meadow', 24], ['grove', 14], ['park', 12], ['house', 6], ['villa', 5], ['bungalow', 5], ['modern', 3], ['timber', 2], ['cafe', 2], ['playground', 3], ['allot', 2], ['square', 1]],
-  city: [['tower', 14], ['apartment', 9], ['altbau', 8], ['shop', 7], ['cafe', 5], ['park', 14], ['square', 10], ['parking', 5], ['grove', 8], ['meadow', 6], ['kiosk', 2]],
+  rural: [['meadow', 30], ['crop', 22], ['grove', 14], ['orchard', 7], ['pasture', 7], ['hay', 6], ['house', 3], ['farmhouse', 3], ['barn', 3], ['timber', 2], ['bungalow', 1], ['allot', 1], ['windmill', 1], ['greenhouse', 1], ['stable', 1], ['vineyard', 1], ['church', .6], ['turbine', .8], ['watertower', .4], ['solar', .6], ['camping', .4]],
+  town: [['meadow', 26], ['park', 12], ['grove', 12], ['allot', 5], ['playground', 3], ['square', 3], ['orchard', 4], ['house', 6], ['villa', 3], ['bungalow', 3], ['modern', 2], ['rowhouses', 3], ['timber', 2], ['apartment', 3], ['altbau', 3], ['shop', 3], ['cafe', 2], ['kiosk', 1], ['gas', .8], ['church', .8], ['firestation', .6], ['police', .4], ['post', .6], ['supermarket', 1], ['bank', .6], ['kita', 1], ['library', .4], ['sports', .8], ['tennis', .6], ['pool', .4], ['carwash', .4]],
+  campus: [['meadow', 22], ['park', 18], ['grove', 14], ['playground', 6], ['square', 5], ['apartment', 4], ['modern', 4], ['villa', 3], ['bungalow', 3], ['tower', 3], ['cafe', 2], ['kita', 1], ['sports', 1], ['tennis', 1], ['library', 1], ['solar', .6]],
+  industry: [['meadow', 20], ['warehouse', 8], ['parking', 7], ['grove', 18], ['crop', 6], ['tanks', 5], ['containers', 6], ['workshop', 4], ['kiosk', 1], ['solar', 2], ['turbine', 1.5], ['powerplant', .8], ['gas', 1], ['carwash', 1], ['watertower', .8], ['firestation', .5]],
+  lake: [['meadow', 24], ['grove', 14], ['park', 12], ['house', 6], ['villa', 5], ['bungalow', 5], ['modern', 3], ['timber', 2], ['cafe', 2], ['playground', 3], ['allot', 2], ['square', 1], ['camping', 1.5], ['boathouse', 1.5], ['pool', 1], ['church', .6], ['tennis', .6]],
+  city: [['tower', 14], ['apartment', 9], ['altbau', 8], ['shop', 7], ['cafe', 5], ['park', 14], ['square', 10], ['parking', 5], ['grove', 8], ['meadow', 6], ['kiosk', 2], ['parkhaus', 1.5], ['bank', 1.5], ['post', 1], ['police', .8], ['supermarket', 1], ['church', 1], ['hotel', 1], ['library', .6]],
 };
 const weighted = (list, r) => { let t = 0; for (const e of list) t += e[1]; let a = r * t; for (const e of list) { a -= e[1]; if (a < 0) return e[0]; } return list[0][0]; };
 function facing(x, y) {
@@ -409,7 +531,7 @@ function build() {
     const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
     const fr = 3.2 + 2.2 * Math.sin(x * .37 + y * .23) + 1.2 * Math.sin(x * .11 - y * .41 + 2);
     if (edge < fr && rr(77) > edge / fr + .05) type = rr(78) < .55 ? 'grove' : 'meadow';
-    if (/shop|tower|cafe|kiosk|altbau/.test(type) && !nearRoad) type = style === 'city' ? 'apartment' : style === 'industry' ? 'warehouse' : 'house';
+    if (/shop|tower|cafe|kiosk|altbau|gas|supermarket|parkhaus|carwash|post|bank|police|firestation/.test(type) && !nearRoad) type = style === 'city' ? 'apartment' : style === 'industry' ? 'warehouse' : 'house';
     // Rund um Kunden und Firmen bleibt es frei, damit sie herausstechen
     if (nearBusy && !/meadow|crop|grove|park|pasture|hay|orchard|allot/.test(type)) type = style === 'rural' || style === 'industry' ? 'meadow' : 'park';
     lot(T, M, x, y, type, style, rr);
@@ -601,7 +723,7 @@ function lot(T, M, x, y, type, style, rr) {
     }
     default: {
       // Grundstück mit Rasenplatte bzw. Pflaster
-      const paved = /shop|tower|apartment|warehouse|altbau|cafe|kiosk/.test(type);
+      const paved = /shop|tower|apartment|warehouse|altbau|cafe|kiosk|gas|supermarket|parkhaus|carwash|post|bank|police|firestation|library|hotel/.test(type);
       base(paved ? '#d6d0c2' : grass);
       if (!paved) T.box(0, 0, 0, .94, .008, .94, shade(grass, 1.05));
       (B[type] || B.house)(M(x, y, rot, SC), r);
@@ -615,13 +737,27 @@ function customer(M, G, c) {
   T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); T.box(0, 0, 0, .96, .012, .96, '#e9e3d4');
   if (c.kind === 'corp') corp(F.M, c, r);
   else if (/klinik|krankenhaus/.test(n)) B.hospital(F, r);
-  else if (/praxis|physio|apothek|pflege/.test(n)) B.clinic(F, r, { cross: /apothek/.test(n) ? '#e8473f' : '#2f9e5b' });
+  else if (/praxis|physio|apothek|pflege|zahnarzt|tierarzt/.test(n)) B.clinic(F, r, { cross: /apothek/.test(n) ? '#e8473f' : '#2f9e5b' });
   else if (/kanzlei|steuer|notar|anwält|versicherung/.test(n)) B.kanzlei(F, r);
   else if (/gasthof|gasthaus|wirt|brauerei|restaurant/.test(n)) B.inn(F, r);
   else if (/hotel|kurhaus|wellness/.test(n)) B.hotel(F, r);
   else if (/autohaus|fahrrad/.test(n)) B.showroom(F, r);
   else if (/möbelhaus|baumarkt|kaufhaus|getränkemarkt|großhandel/.test(n)) B.bigstore(F, r);
   else if (/bäckerei|metzgerei|café|cafe|konditor/.test(n)) B.cafe(F, r);
+  else if (/gärtnerei|blumen/.test(n)) B.greenhouse(F, r);
+  else if (/reiterhof|reitstall|pferde/.test(n)) B.stable(F, r);
+  else if (/weingut|winzer/.test(n)) B.vineyard(F, r);
+  else if (/kraftwerk|stadtwerk|energie/.test(n)) B.powerplant(F, r);
+  else if (/segel|boot|tauch|strandbad|yacht/.test(n)) (/strandbad/.test(n) ? B.pool : B.boathouse)(F, r);
+  else if (/ferienhof|camping/.test(n)) (r(9) < .5 ? B.camping : B.farmhouse)(F, r);
+  else if (/bücherei|bibliothek|archiv/.test(n)) B.library(F, r);
+  else if (/verlag|bank|sparkasse|hochschul|institut/.test(n)) B.bank(F, r);
+  else if (/logistik|spedition|lager/.test(n)) B.warehouse(F, r);
+  else if (/tankstelle/.test(n)) B.gas(F, r);
+  else if (/supermarkt|markt/.test(n)) B.supermarket(F, r);
+  else if (/kita|kindergarten/.test(n)) B.kita(F, r);
+  else if (/feuerwehr/.test(n)) B.firestation(F, r);
+  else if (/coworking|start-up|startup|labor|yoga|studio|agentur/.test(n)) B.modern(F, r);
   else if (c.kind === 'farm') (r(9) < .5 ? B.farmhouse : B.barn)(F, r);
   else if (c.kind === 'workshop') B.workshop(F, r);
   else if (c.kind === 'factory') B.factory(F, r);
