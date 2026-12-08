@@ -558,15 +558,16 @@
     return `<div class="card tender hl">${head}<div class="tbody">${body}</div></div>`;
   }
   function pTenders() {
-    const f = ui.boerse || (ui.boerse = { d: 'all', open: true, sort: 'end' });
+    const f = ui.boerse || (ui.boerse = { d: 'all', open: true, sort: localStorage.getItem('bc.tsort') || 'end' });
     const avail = Object.entries(K.DISTRICTS).filter(([, d]) => d.lvl <= me().lvl);
     if (f.d !== 'all' && !avail.some(([k]) => k === f.d)) f.d = 'all';
     let list = S.tenders.filter((T) => (f.d === 'all' || cust(T.c).d === f.d) && (!f.open || !T.lock));
-    list.sort((a, b) => (!!b.big - !!a.big) || (b.direct - a.direct) || (f.sort === 'bud' ? (b.bud || b.market * 30) - (a.bud || a.market * 30) : a.end - b.end));
+    const mineC = (T) => (cust(T.c)?.holder === me().id ? 1 : 0), budOf = (T) => T.bud || T.market * 30;
+    list.sort((a, b) => (!!b.big - !!a.big) || (b.direct - a.direct) || (f.sort === 'mine' ? mineC(b) - mineC(a) || a.end - b.end : f.sort === 'bud' ? budOf(b) - budOf(a) : a.end - b.end));
     const locked = S.tenders.filter((T) => T.lock).length;
     let h = `<p class="intro">${TAB.tenders[3]} Tippe eine Anfrage an, um ein Angebot abzugeben.</p>`;
     h += `<div class="chips" style="margin-bottom:10px">${avail.length > 1 ? [['all', 'Überall'], ...avail.map(([k, d]) => [k, d.name])].map(([k, n]) => `<button class="chip" data-act="bfilter" data-k="d" data-v="${k}" aria-pressed="${f.d === k}">${esc(n)}</button>`).join('') : ''}
-        <button class="chip" data-act="bfilter" data-k="sort" data-v="${f.sort === 'end' ? 'bud' : 'end'}" aria-pressed="false">${f.sort === 'end' ? '⏳ Frist zuerst' : '💶 Größte zuerst'}</button>
+        <button class="chip" data-act="bfilter" data-k="sort" data-v="${{ end: 'bud', bud: 'mine', mine: 'end' }[f.sort] || 'end'}" aria-pressed="false" title="Sortierung wechseln">${{ end: '⏳ Frist zuerst', bud: '💶 Größtes Budget zuerst', mine: '🤝 Meine Kunden zuerst' }[f.sort] || '⏳ Frist zuerst'}</button>
         ${locked ? `<button class="chip" data-act="bfilter" data-k="open" data-v="${f.open ? '' : '1'}" aria-pressed="${!f.open}">${f.open ? `🔒 ${locked} gesperrte zeigen` : '🔒 Gesperrte ausblenden'}</button>` : ''}</div>`;
     return h + (list.length ? list.map(tenderCard).join('') : empty('📭', 'Gerade keine passenden Anfragen. Neue kommen laufend.'));
   }
@@ -978,7 +979,7 @@
         else if (k[0] === 'e' && ui.open[k]) { const e = me().staff.find((x) => `e${x.id}` === k), where = e && staffWhere(e); if (where !== undefined) { ui.mapHl = where; showOnMap(where); } }
         break;
       }
-      case 'opentender': { const t = Number(b.dataset.t); openTab('tenders'); ui.open[`t${t}`] = true; ui.selT = t; ui.boerse = { d: 'all', open: false, sort: 'end' }; renderAll(true); document.querySelector(`[data-x="t${t}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      case 'opentender': { const t = Number(b.dataset.t); openTab('tenders'); ui.open[`t${t}`] = true; ui.selT = t; ui.boerse = { d: 'all', open: false, sort: localStorage.getItem('bc.tsort') || 'end' }; renderAll(true); document.querySelector(`[data-x="t${t}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
       case 'pickfirm': ui.selFirm = Number(b.dataset.f); ui.sel = null; inspector(); return;
       case 'tut-go': { const k = b.dataset.k; if (k === 'firm') ui.secs.pol = true; if (unlocked.has(k)) openTab(k); else { ui.hint = k; toast('Dieser Bereich taucht auf, sobald es so weit ist.', 'unlock'); } break; }
       case 'tut-hide': tutState.hidden = true; tutSave(); tutorial(); toast('Tutorial ausgeblendet. Du schaffst das auch so.', 'ok'); return;
@@ -1019,7 +1020,7 @@
         await act({ type: 'policy', policy: { [key]: [...cur] } }, true); return;
       }
       case 'account': showAccount(); return;
-      case 'bfilter': { const k = b.dataset.k, v = b.dataset.v; ui.boerse[k] = k === 'open' ? !!v : v; break; }
+      case 'bfilter': { const k = b.dataset.k, v = b.dataset.v; ui.boerse[k] = k === 'open' ? !!v : v; if (k === 'sort') localStorage.setItem('bc.tsort', v); break; }
       case 'logfilter': ui.logFilter = b.dataset.k; break;
       case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
       case 'close': $('modal').hidden = true; return;
