@@ -218,7 +218,7 @@
   const logoSvg = (f, size) => (window.BCLogos ? window.BCLogos.svg(f.logo, f.color, size) : '');
   // Kamera zum Kunden fahren, dabei den Teil der Karte meiden, den das Panel verdeckt
   function showOnMap(cid) {
-    const c = cust(cid); if (!c || !window.BCMap?.focus) return;
+    const c = cid != null ? cust(cid) : S.firms.find((f) => f.mine); if (!c || !window.BCMap?.focus) return;
     const d = $('drawer').getBoundingClientRect(), m = $('map').getBoundingClientRect(), mobile = !matchMedia('(min-width: 761px)').matches;
     const offX = !mobile && ui.drawer ? Math.max(0, m.right - d.left) / 2 : 0, offY = mobile && ui.drawer ? Math.max(0, m.bottom - d.top) / 2 : 0;
     BCMap.focus(c.x, c.y, 3.6, offX, offY);
@@ -584,7 +584,17 @@
       if (e.sick) return `<span class="ko">🤒 krank, noch ${dur(e.sickUntil - t)}</span>`;
       if (e.training) return e.trainCert ? `🎓 lernt für ${esc(K.CERTS[e.trainCert].name)}, noch ${dur(e.trainUntil - t)}` : `📚 in der Schulung, noch ${dur(e.trainUntil - t)}`;
       const P = m.projects.find((p) => p.id === e.pid);
-      return P ? `🛠️ bei ${esc(cust(P.c).name)}` : '😎 frei';
+      if (P) return `🛠️ bei ${esc(cust(P.c).name)}`;
+      const T = (m.tickets || []).find((x) => x.wid === e.id);
+      if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
+      return '😎 frei, im Büro';
+    };
+    // Wo steckt jemand? Kunde bei Projekt oder Vor-Ort-Ticket, sonst Firmensitz
+    const whereC = (e) => {
+      if (e.sick) return undefined;
+      const P = m.projects.find((p) => p.id === e.pid); if (P) return P.c;
+      const T = (m.tickets || []).find((x) => x.wid === e.id); if (T && e.role !== 'desk') return T.c;
+      return null;
     };
     const staff = m.staff.map((e) => {
       const o = ui.open[`e${e.id}`];
@@ -592,7 +602,7 @@
         <span class="sicon" aria-hidden="true">${e.founder ? '🧑‍💼' : e.trait && e.trait.good === false ? '😬' : '🧑‍🔧'}</span>
         <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]} · ${status(e)}</span></span>
         <span class="price" style="font-size:14px">${esc(e.motText.split(',')[0])}</span></button>
-        ${o ? `<div class="tbody"><div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
+        ${o ? `<div class="tbody">${whereC(e) !== undefined ? `<button class="linkbtn small" data-act="showmap" data-c="${whereC(e) ?? ''}">📍 ${whereC(e) != null ? `Bei ${esc(cust(whereC(e)).name)} zeigen` : 'Im Büro zeigen'}</button>` : ''}<div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
         ${e.certs.length ? `<div class="chips">${e.certs.map((k) => `<span class="tag ok">${K.CERTS[k].icon} ${esc(K.CERTS[k].name)}</span>`).join('')}</div>` : ''}
         <div class="mute small">Gehalt ${eur(e.sal)} pro Tag · <span class="${e.motLow ? 'ko' : ''}">${esc(e.motText)}</span>${e.probation ? ` · Probezeit bis ${gt(e.probation)}` : ''}</div>
         <div class="row" style="margin-top:8px">
@@ -631,7 +641,7 @@
     const list = m.tickets || [];
     const help = `<label class="sw"><input type="checkbox" data-pol="ticketHelp" ${m.ticketHelp ? 'checked' : ''}> Freie Leute ohne Projekt nehmen Tickets an</label><div class="mute small">Der Servicedesk arbeitet Tickets immer ab.</div>`;
     const rows = list.map((t) => { const [ic, tx] = TK_MOOD[t.mood]; return `<div class="tk${t.mood === 'late' || t.mood === 'angry' ? ' bad' : ''}"><span aria-hidden="true">${ic}</span>
-      <span><b>${esc(t.name)}</b>${t.sla ? ' <span class="tag">🚑 SLA</span>' : ''}<span class="sub">„${esc(t.txt)}“ · ${t.who ? `🛠️ ${esc(t.who)}` : esc(tx)}</span></span>
+      <span><button class="linkbtn tkname" data-act="showmap" data-c="${t.c}" title="Auf der Karte zeigen">📍 ${esc(t.name)}</button>${t.sla ? ' <span class="tag">🚑 SLA</span>' : ''}<span class="sub">„${esc(t.txt)}“ · ${t.who ? `🛠️ ${esc(t.who)}` : esc(tx)}</span></span>
       ${t.who ? '' : `<button class="btn sec small" data-act="ticket" data-id="${t.id}">Jemanden schicken</button>`}</div>`; }).join('');
     return sec('tickets', `🎫 Tickets`, `${rows || '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>'}<div style="margin-top:10px">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm'), list.length ? `${list.length}` : '');
   }
@@ -936,7 +946,7 @@
       case 'tab': if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'close-drawer': ui.drawer = false; ui.mapHl = null; break;
       case 'showmap': { // am Handy verdeckt das Panel die Karte: dann zuklappen
-        const cid = Number(b.dataset.c); ui.mapHl = cid;
+        const cid = b.dataset.c ? Number(b.dataset.c) : null; ui.mapHl = cid;
         if (!matchMedia('(min-width: 761px)').matches) ui.drawer = false;
         setTimeout(() => showOnMap(cid), 60); break;
       }

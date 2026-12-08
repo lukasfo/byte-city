@@ -872,6 +872,7 @@ function ticketWorkers(C, W) {
   return C.staff.filter((e) => avail(e, W) && (e.role === 'desk' || C.pol.ticketHelp !== false));
 }
 const ticketSpeed = (e) => (e.role === 'desk' ? 0.8 + e.skill * 0.08 : 0.45 + e.skill * 0.04);
+const ticketOrder = (a, b) => ((b.late || 0) - (a.late || 0)) || (b.sla - a.sla) || a.due - b.due;
 function stepTickets(W, h) {
   if (!W.tickets?.length) return;
   W.tickets = W.tickets.filter((t) => W.contracts[t.c]?.co === t.co && W.companies[t.co]);
@@ -881,10 +882,15 @@ function stepTickets(W, h) {
     const C = W.companies[coId], workers = ticketWorkers(C, W), ids = new Set(workers.map((e) => e.id));
     for (const t of list) if (t.who && !ids.has(t.who)) t.who = null;
     const busy = new Set(list.map((t) => t.who).filter(Boolean));
-    // Dringendes zuerst: SLA-Kunden, dann wessen Geduld zuerst endet
-    list.sort((a, b) => (b.sla - a.sla) || a.due - b.due);
+    // Dringendes zuerst: verärgerte Kunden, dann SLA-Kunden, dann wessen Geduld zuerst endet
+    list.sort(ticketOrder);
     for (const t of list) {
       if (!t.who) { const e = workers.filter((x) => !busy.has(x.id)).sort((a, b) => ticketFit(b, t) - ticketFit(a, t))[0]; if (e) { t.who = e.id; busy.add(e.id); } }
+      // Verärgerter Kunde und niemand frei: jemanden von einem ruhigen Ticket abziehen (nicht von manuell geschickten)
+      if (!t.who && t.late) {
+        const calm = list.filter((x) => x.who && !x.late && !x.boost && !x.done).sort((a, b) => b.due - a.due)[0];
+        if (calm) { t.who = calm.who; calm.who = null; }
+      }
       const cu = customer(W, t.c), ct = W.contracts[t.c];
       if (t.who) {
         const e = C.staff.find((x) => x.id === t.who);
@@ -1524,9 +1530,9 @@ export function view(W, companyId, names = {}) {
       id: C.id, name: C.name, color: C.color, d: C.d, x: C.x, y: C.y, cash: C.cash, rep: C.rep, lvl: C.lvl, done: C.done, earned: C.earned,
       rooms: C.rooms, pol: C.pol, created: C.created, protectedUntil: C.created + PROTECT_HOURS,
       dailyCost: dailyCost(C), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
-      tickets: (W.tickets || []).filter((t) => t.co === C.id).sort((a, b) => a.due - b.due).map((t) => {
+      tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
         const cu = customer(W, t.c), e = t.who && C.staff.find((x) => x.id === t.who), left = t.due - W.t;
-        return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, sla: t.sla,
+        return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, wid: e ? e.id : null, sla: t.sla,
           mood: t.late >= 2 ? 'angry' : t.late ? 'late' : left < patience(W, cu) * 0.35 ? 'soon' : 'calm' };
       }),
       ticketHelp: C.pol.ticketHelp !== false, ticketStats: C.tk || { done: 0, late: 0 },

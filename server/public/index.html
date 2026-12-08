@@ -33,7 +33,10 @@ button{font-family:inherit}
 #mapwrap{position:fixed;inset:0;background:var(--sky)}
 canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 #mapwrap .bcmap-zoom{top:auto;bottom:22px;right:22px;transition:right .3s ease}
-#mapwrap .bcmap-zoom button{border-radius:14px;box-shadow:var(--shadow);border:0}
+#mapwrap .bcmap-zoom button,#mapwrap .bcsound-btn{border-radius:14px;box-shadow:var(--shadow);border:1px solid light-dark(rgba(255,255,255,.7),rgba(255,255,255,.06));background:var(--glass);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);color:var(--ink);transition:transform .08s,background-color .15s,color .15s}
+#mapwrap .bcmap-zoom button:hover,#mapwrap .bcsound-btn:hover{background:color-mix(in srgb,var(--you) 14%,var(--panel));color:light-dark(var(--youd),var(--you2))}
+#mapwrap .bcmap-zoom button:active,#mapwrap .bcsound-btn:active{transform:scale(.92)}
+#mapwrap .bcmap-zoom button:focus-visible,#mapwrap .bcsound-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--you) 45%,transparent);outline-offset:2px}
 body.drawer-open #mapwrap .bcmap-zoom{right:calc(min(440px,100vw - 120px) + 34px)}
 
 /* ---------- Glas-Panels ---------- */
@@ -114,7 +117,9 @@ body.drawer-open #drawer{transform:none;visibility:visible}
 .chip:disabled{opacity:.5;cursor:default}
 .tk{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .tk .sub{display:block;font-size:13px;color:var(--mute)}
-.tk.bad b{color:var(--bad)}
+.tk.bad b,.tk.bad .tkname{color:var(--bad)}
+.tk .tkname{color:var(--ink,inherit);min-height:0;padding:0;font-size:15px;text-align:left}
+.tk .tkname:hover{text-decoration:underline}
 .msbox{margin-top:10px;padding-top:8px;border-top:1px dashed var(--soft)}
 .chip.ms{cursor:default;display:inline-flex;align-items:center;gap:4px;font-weight:600}
 .chip.ms.on{background:color-mix(in srgb,var(--good) 18%,var(--soft))}
