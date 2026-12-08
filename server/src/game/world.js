@@ -207,7 +207,11 @@ const sz = (cu) => cu.scale ?? cu.size; // wirtschaftliche Größe des Kunden
 const ctLoad = (cu) => 0.6 + 0.4 * sz(cu); // große Kunden machen mehr Support-Arbeit
 const msLoad = (cu, s) => MANAGED[s].load * (1 + (sz(cu) - 1) * 0.25);
 export const hasCert = (C, k) => C.staff.some((e) => e.certs?.includes(k));
-const certFor = (s) => Object.keys(CERTS).find((k) => CERTS[k].services.includes(s));
+const certFor = (s) => Object.keys(CERTS).find((k) => CERTS[k].gate?.includes(s));
+// Wie viel Zertifikat jemand für ein Thema mitbringt (0 = nichts, höhere Stufen zählen mehr)
+const certTier = (k) => { let n = 1, c = CERTS[k]; while (c?.need) { n++; c = CERTS[c.need]; } return n; };
+const certPower = (e, s) => Math.max(0, ...(e.certs || []).filter((k) => CERTS[k]?.topics.includes(s)).map(certTier));
+const certMs = (C, ms) => C.staff.some((e) => (e.certs || []).some((k) => CERTS[k]?.ms.includes(ms)));
 const minTeam = (cu) => (sz(cu) >= 3 ? Math.floor(sz(cu)) - 1 : 0);
 const payroll = (C) => C.staff.reduce((a, e) => a + e.sal, 0);
 const stageOf = (C) => C.stage || 1;
@@ -321,6 +325,7 @@ function msResolve(W, O) {
   if (own && sat >= 60) chance = (0.7 + interest * 0.35) * (O.pct <= fairPct(sat) ? 1 : clamp(1 - (O.pct - fairPct(sat)) / 40, 0.1, 1));
   else chance = interest * clamp(1.6 - ratio, 0.1, 1.1) * (own ? 0.6 + (sat - 40) / 100 : 0.45);
   if (O.pushy) chance *= 0.6;
+  if (certMs(C, O.s)) chance *= 1.15;
   if (cur && cur.co !== C.id) chance *= (cur.fee > fee * 1.1 ? 1 : 0.4) * (cur.sat < 55 ? 1.3 : 0.6);
   if (rnd() < chance) {
     const H = cur && W.companies[cur.co];
@@ -435,7 +440,7 @@ function score(W, C, T) {
   // Preis: Große Unterschiede zählen, kleine merken Kunden kaum (abnehmender Ertrag, keine Strafe für billige Angebote)
   const p = Math.pow(clamp(1 - (b.pct - 60) / 60, 0, 1), 0.6);
   const fit = C.staff.filter((e) => sv.roles.includes(e.role) && !(e.sickUntil > W.t));
-  const q = fit.length ? Math.max(...fit.map((e) => e.skill)) / 10 : 0.1;
+  const q = (fit.length ? Math.max(...fit.map((e) => e.skill)) / 10 : 0.1) + Math.min(0.15, 0.05 * Math.max(0, ...C.staff.map((e) => certPower(e, T.s))));
   const z = freeStaff(C, W, sv.roles).length ? 1 : 0.2;
   const r = C.rep / (C.rep + 300);
   const near = C.d === cu.d || C.branches?.some((b) => b.d === cu.d && !b.until) ? 0.08 : 0;
@@ -835,8 +840,8 @@ function stepCompany(C, W, h) {
     for (const e of C.staff) {
       if (e.pid !== P.id || e.sickUntil > W.t) continue;
       const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? 0.7 : 1;
-      rate += (sv.roles.includes(e.role) ? 1 : 0.5) * (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed;
-      e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h);
+      rate += (sv.roles.includes(e.role) ? 1 : 0.5) * (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed * (1 + 0.1 * certPower(e, P.s));
+      e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1));
       e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1);
       if (e.worked != null) {
         const before = e.worked;
@@ -857,7 +862,7 @@ function stepCompany(C, W, h) {
   for (const e of [...C.staff]) {
     if (!e.pid) e.mot = Math.min(100, e.mot + (C.rooms.kueche ? 1.2 : 0.6) * h);
     if (wev?.mot) e.mot = clamp(e.mot + wev.mot * h, 0, 100);
-    if (e.trainUntil && e.trainUntil <= W.t && e.trainCert) { const k = e.trainCert; e.trainUntil = 0; delete e.trainCert; (e.certs ||= []).includes(k) || e.certs.push(k); if (!C.bot) clog(C, W, `${e.name} hat bestanden: ${CERTS[k].name}. Damit kannst du jetzt ${CERTS[k].services.map((x) => SERVICES[x].name).join(' und ')} anbieten.`, 'ok'); }
+    if (e.trainUntil && e.trainUntil <= W.t && e.trainCert) { const k = e.trainCert; e.trainUntil = 0; delete e.trainCert; (e.certs ||= []).includes(k) || e.certs.push(k); e.mot = Math.min(100, e.mot + 15); if (!C.bot) clog(C, W, `${e.name} hat bestanden: ${CERTS[k].name} und ist sichtlich stolz.${CERTS[k].gate ? ` Damit kannst du jetzt ${CERTS[k].gate.map((x) => SERVICES[x].name).join(' und ')} anbieten.` : ''} Bei diesen Themen geht es jetzt schneller, und Kunden schätzen das.`, 'ok'); }
     if (e.trainUntil && e.trainUntil <= W.t) { e.trainUntil = 0; if (e.skill < 10) { e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; } clog(C, W, `${e.name} hat die Schulung abgeschlossen und ist eine Stufe besser geworden.${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
     if (!e.founder && !(e.sickUntil > W.t) && rnd() < 0.0015 * h * (wev?.sick || 1)) {
       e.sickUntil = W.t + ri(6, 14);
@@ -948,7 +953,7 @@ const ticketFit = (e, t) => { const r = (t.roles || ['desk', 'tech']).indexOf(e.
 function ticketWorkers(C, W) {
   return C.staff.filter((e) => avail(e, W) && (e.role === 'desk' || C.pol.ticketHelp !== false));
 }
-const ticketSpeed = (e) => (e.role === 'desk' ? 0.8 + e.skill * 0.08 : 0.45 + e.skill * 0.04);
+const ticketSpeed = (e) => (e.role === 'desk' ? 0.8 + e.skill * 0.08 : 0.45 + e.skill * 0.04) * ((e.certs || []).some((k) => CERTS[k]?.tickets) ? 1.25 : 1);
 const ticketOrder = (a, b) => ((b.late || 0) - (a.late || 0)) || (b.sla - a.sla) || a.due - b.due;
 // ---------- Kunden verändern sich: wachsen, ziehen um, fusionieren, gehen pleite ----------
 const CU_SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2 };
@@ -1302,8 +1307,8 @@ function stepWorld(W, h) {
   // Computer-Firmen machen nebenbei Zertifikate
   for (const C of Object.values(W.companies)) {
     if (!C.bot || rnd() > 0.01 * h) continue;
-    const k = Object.keys(CERTS).find((x) => !hasCert(C, x) && CERTS[x].services.some((s) => SERVICES[s].lvl <= C.lvl) && C.cash > CERTS[x].cost * 3);
-    const e = k && C.staff.find((x) => CERTS[k].roles.includes(x.role) && avail(x, W));
+    const k = Object.keys(CERTS).find((x) => !hasCert(C, x) && CERTS[x].gate?.some((s) => SERVICES[s].lvl <= C.lvl) && C.cash > CERTS[x].cost * 3);
+    const e = k && C.staff.find((x) => CERTS[k].roles.includes(x.role) && avail(x, W) && (!CERTS[k].need || x.certs?.includes(CERTS[k].need)) && !x.certs?.includes(k));
     if (e) { C.cash -= CERTS[k].cost; e.trainUntil = W.t + CERTS[k].hours; e.trainCert = k; }
   }
   // Computer-Firmen verkaufen gelegentlich Dienste an ihre Kunden
@@ -1373,6 +1378,7 @@ function stepWorld(W, h) {
     }
     W.season = seaNow;
   }
+  if (!W.cert2) { W.cert2 = true; for (const C of Object.values(W.companies)) for (const e of C.staff) { if (e.certs?.includes('security') && !e.certs.includes('secbase')) e.certs.push('secbase'); if (e.certs?.includes('microsoft') && !e.certs.includes('m365s')) e.certs.push('m365s'); } }
   if (!W.svc3) { W.svc3 = true; for (const cu of W.customers) addNeeds(cu); }
   stepCustomerLife(W, h);
   W.nextBig ??= W.t + ri(48, 96);
@@ -1495,6 +1501,7 @@ export function act(W, companyId, a) {
       if (!k) throw new GameError('Dieses Zertifikat gibt es nicht.');
       if (!k.roles.includes(e.role)) throw new GameError(`${k.name} ist nichts für ${ROLES[e.role]}.`);
       if (e.certs?.includes(a.cert)) throw new GameError(`${e.name} hat das schon.`);
+      if (k.need && !e.certs?.includes(k.need)) throw new GameError(`Dafür braucht ${e.name} zuerst ${CERTS[k.need].name}.`);
       if (!avail(e, W)) throw new GameError(`${e.name} ist gerade nicht frei.`);
       const cost = Math.round(k.cost * (C.rooms.schulung ? 0.7 : 1));
       if (C.cash < cost) throw new GameError(`Die Zertifizierung kostet ${eur(cost)}. Dafür reicht dein Kontostand nicht.`);

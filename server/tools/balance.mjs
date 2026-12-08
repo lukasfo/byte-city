@@ -69,8 +69,8 @@ for (let run = 0; run < RUNS; run++) {
       }
       // Zertifikate: wer manuell spielt, macht sie, sobald die Leistungen freigeschaltet sind und Geld da ist
       if (s.manual && CERTS && h % 24 === 6) for (const [k, c] of Object.entries(CERTS)) {
-        if (C.staff.some((e) => e.certs?.includes(k) || e.trainCert === k) || !c.services.some((x) => SERVICES[x].lvl <= C.lvl) || C.cash < c.cost * 2.5) continue;
-        const e = C.staff.find((x) => c.roles.includes(x.role) && !x.pid && !(x.trainUntil > W.t));
+        if (C.staff.some((e) => e.certs?.includes(k) || e.trainCert === k) || !(c.topics || c.services).some((x) => SERVICES[x].lvl <= C.lvl) || C.cash < c.cost * 2.5) continue;
+        const e = C.staff.find((x) => c.roles.includes(x.role) && !x.pid && !(x.trainUntil > W.t) && (!c.need || x.certs?.includes(c.need)));
         if (e) try { act(W, C.id, { type: 'certify', employeeId: e.id, cert: k }); } catch {}
       }
       // Kundenpflege: wer manuell spielt, schaut alle paar Tage bei seinen Kunden vorbei

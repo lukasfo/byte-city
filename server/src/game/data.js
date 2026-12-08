@@ -285,11 +285,29 @@ export const MANAGED = {
 };
 
 // Zertifikate: bekommt eine Person aus dem Team über eine Schulung. Geht die Person, ist das Zertifikat weg.
+// Zertifikate. topics = Projekte, bei denen es hilft (schneller, Kunden schätzen es), ms = passende Managed Services,
+// gate = Projekte, die ohne dieses Zertifikat gesperrt sind, need = vorherige Stufe derselben Reihe.
 export const CERTS = {
-  datev: { name: 'DATEV-Partner', icon: '🧾', roles: ['admin', 'berater'], cost: 800, hours: 16, services: ['datev'] },
-  cloud: { name: 'Cloud-Zertifikat', icon: '☁️', roles: ['admin'], cost: 1200, hours: 20, services: ['iaas'] },
-  microsoft: { name: 'Microsoft-Partner', icon: '🪟', roles: ['berater', 'admin', 'tech'], cost: 1400, hours: 20, services: ['workplace'] },
-  security: { name: 'Security-Zertifikat', icon: '🛡️', roles: ['sec', 'admin'], cost: 1800, hours: 24, services: ['soc', 'rz'] },
+  servicedesk: { name: 'Servicedesk-Profi', icon: '🎧', roles: ['desk', 'tech'], cost: 500, hours: 10, topics: ['stoerung', 'headsets'], ms: ['helpdesk'], tickets: true },
+  pr1: { name: 'Drucksysteme-Techniker', icon: '🖨️', roles: ['tech'], cost: 500, hours: 10, topics: ['drucker', 'proddruck'], ms: ['print'] },
+  bk1: { name: 'Datensicherung Basis', icon: '💾', roles: ['admin', 'tech'], cost: 600, hours: 12, topics: ['backup', 'nas'], ms: ['backup'] },
+  bk2: { name: 'Datensicherung Experte', icon: '💾', roles: ['admin'], cost: 1200, hours: 18, need: 'bk1', topics: ['backup', 'nas', 'archiv', 'iaas', 'notfall'], ms: ['backup'] },
+  net1: { name: 'Netzwerk Basis', icon: '🌐', roles: ['admin', 'tech'], cost: 600, hours: 12, topics: ['netz', 'gastwlan', 'schulnetz'], ms: ['network'] },
+  net2: { name: 'Netzwerk Profi', icon: '🌐', roles: ['admin', 'tech'], cost: 1100, hours: 16, need: 'net1', topics: ['netz', 'gastwlan', 'schulnetz', 'glasfaser', 'kamera'], ms: ['network'] },
+  net3: { name: 'Netzwerk Experte', icon: '🌐', roles: ['admin'], cost: 1800, hours: 22, need: 'net2', topics: ['netz', 'schulnetz', 'glasfaser', 'standorte', 'rz'], ms: ['network'] },
+  fw1: { name: 'Firewall Stufe 1', icon: '🧱', roles: ['sec', 'admin'], cost: 700, hours: 12, topics: ['netz', 'glasfaser'], ms: ['firewall'] },
+  fw2: { name: 'Firewall Stufe 2', icon: '🧱', roles: ['sec', 'admin'], cost: 1300, hours: 18, need: 'fw1', topics: ['netz', 'glasfaser', 'standorte', 'security'], ms: ['firewall'] },
+  fw3: { name: 'Firewall Stufe 3', icon: '🧱', roles: ['sec'], cost: 2000, hours: 24, need: 'fw2', topics: ['netz', 'standorte', 'soc', 'rz', 'security'], ms: ['firewall', 'sla'] },
+  secbase: { name: 'Security-Grundlagen', icon: '🔐', roles: ['sec', 'admin', 'berater'], cost: 700, hours: 12, topics: ['security', 'passwort', 'mfa', 'dsgvo'], ms: ['av', 'awareness'] },
+  security: { name: 'Security-Zertifikat', icon: '🛡️', roles: ['sec', 'admin'], cost: 1800, hours: 24, need: 'secbase', topics: ['security', 'soc', 'rz', 'secaudit', 'mfa', 'notfall'], ms: ['av', 'awareness', 'firewall'], gate: ['soc', 'rz'] },
+  m365s: { name: 'Modern-Work-Spezialist', icon: '☁️', roles: ['berater', 'admin', 'tech'], cost: 700, hours: 12, topics: ['m365', 'mfa', 'mdm', 'video', 'os'], ms: ['m365'] },
+  microsoft: { name: 'Microsoft-Partner', icon: '🪟', roles: ['berater', 'admin', 'tech'], cost: 1400, hours: 20, need: 'm365s', topics: ['m365', 'workplace', 'rollout', 'os', 'mdm'], ms: ['m365', 'workplace'], gate: ['workplace'] },
+  cloud: { name: 'Cloud-Zertifikat', icon: '⛅', roles: ['admin'], cost: 1200, hours: 20, topics: ['iaas', 'server'], ms: ['patch'], gate: ['iaas'] },
+  cloud2: { name: 'Cloud-Architekt', icon: '⛅', roles: ['admin'], cost: 2000, hours: 24, need: 'cloud', topics: ['iaas', 'cloudmig', 'server', 'standorte'], ms: ['patch', 'backup'] },
+  datev: { name: 'DATEV-Partner', icon: '🧾', roles: ['admin', 'berater'], cost: 800, hours: 16, topics: ['datev'], ms: ['backup'], gate: ['datev'] },
+  datev2: { name: 'DATEV-Experte', icon: '🧾', roles: ['admin', 'berater'], cost: 1300, hours: 18, need: 'datev', topics: ['datev', 'archiv', 'dsgvo'], ms: ['docu'] },
+  praxis: { name: 'Praxis-IT-Spezialist', icon: '💳', roles: ['admin', 'tech'], cost: 800, hours: 14, topics: ['praxis', 'kasse'], ms: ['backup', 'helpdesk'] },
+  schule: { name: 'Schul-IT-Spezialist', icon: '🏫', roles: ['tech', 'admin'], cost: 800, hours: 14, topics: ['tafeln', 'schulnetz', 'mdm'], ms: ['network'] },
 };
 // Kundengröße je Stadtteil (Wirtschaft: Budget, Aufwand, Wartung, Supportlast). Die Karte nutzt weiter cu.size.
 export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [2, 2.5, 3, 3.5], industrie: [3, 3.5, 4, 5],

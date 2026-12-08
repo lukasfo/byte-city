@@ -594,10 +594,14 @@
   /* ---------- Team ---------- */
   // Zertifikate, die diese Person machen könnte (nur sinnvolle, die der Firma noch fehlen)
   function certRow(e, m) {
-    const opts = Object.entries(K.CERTS || {}).filter(([k, c]) => c.roles.includes(e.role) && !e.certs.includes(k) && !m.certs.includes(k) && c.services.some((s) => svc(s).lvl <= m.lvl + 1));
+    const opts = Object.entries(K.CERTS || {}).filter(([k, c]) => c.roles.includes(e.role) && !e.certs.includes(k) && (!c.need || e.certs.includes(c.need)) && c.topics.some((s) => svc(s)?.lvl <= m.lvl + 1));
     if (!opts.length) return '';
     const busy = e.pid || e.sick || e.training, cut = m.rooms.schulung ? 0.7 : 1;
-    return `<div class="small mute" style="margin-top:8px">Zertifikat machen:</div><div class="chips">${opts.map(([k, c]) => `<button class="chip" data-act="certify" data-e="${e.id}" data-k="${k}" ${busy ? 'disabled' : ''} title="${esc(`Für ${c.services.map((s) => svc(s).name).join(' und ')}. Dauert ${c.hours} Stunden.`)}">${c.icon} ${esc(c.name)} · ${eur(Math.round(c.cost * cut))}</button>`).join('')}</div>`;
+    const about = (c) => `Hilft bei ${c.topics.map((s) => svc(s)?.name).filter(Boolean).slice(0, 4).join(', ')}${c.gate ? `. Nötig für ${c.gate.map((s) => svc(s).name).join(' und ')}` : ''}. Dauert ${c.hours} Stunden.`;
+    return `<div class="small mute" style="margin-top:8px">Zertifikat machen. Kunden schätzen das, die Leute sind stolz drauf, und bei passenden Themen geht es schneller.</div>
+      <div class="certpick"><select data-certsel="${e.id}" aria-label="Zertifikat für ${esc(e.name)}">${opts.map(([k, c]) => `<option value="${k}" title="${esc(about(c))}"${ui.certSel?.[e.id] === k ? ' selected' : ''}>${c.icon} ${esc(c.name)} · ${eur(Math.round(c.cost * cut))}${c.gate ? ' 🔓' : ''}</option>`).join('')}</select>
+      <button class="btn sec small" data-act="certify" data-e="${e.id}" ${busy ? 'disabled' : ''}>Starten</button></div>
+      <div class="small mute certabout" data-certabout="${e.id}">${esc(about((opts.find(([k]) => k === ui.certSel?.[e.id]) || opts[0])[1]))}</div>`;
   }
   // Wo steckt jemand? Kunde bei Projekt oder Vor-Ort-Ticket, sonst Firmensitz (null); krank: undefined
   function staffWhere(e) {
@@ -1003,7 +1007,7 @@
       case 'decide': await act({ type: 'decide', id: Number(b.dataset.id), choice: b.dataset.c }); return;
       case 'upgrade': await act({ type: 'upgrade' }); return;
       case 'branch': await act({ type: 'branch', d: b.dataset.d }); return;
-      case 'certify': await act({ type: 'certify', employeeId: id, cert: b.dataset.k }); return;
+      case 'certify': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'certify', employeeId: id, cert: b.dataset.k || sel?.value }); return; }
       case 'loan': await act({ type: 'loan', amount: Number(b.dataset.v) }); return;
       case 'repay': await act({ type: 'repay', amount: Number(b.dataset.v) }); return;
       case 'ticket': await act({ type: 'ticket', ticketId: Number(b.dataset.id) }); return;
@@ -1062,6 +1066,7 @@
   });
   document.addEventListener('change', async (e) => {
     const t = e.target;
+    if (t.matches('[data-certsel]')) { (ui.certSel ||= {})[t.dataset.certsel] = t.value; const c = K.CERTS[t.value], el = document.querySelector(`[data-certabout="${t.dataset.certsel}"]`); if (c && el) el.textContent = t.selectedOptions[0]?.title || ''; return; }
     if (t.matches('[data-tsort]')) { ui.boerse.sort = t.value; localStorage.setItem('bc.tsort', t.value); renderAll(true); return; }
     if (t.matches('[data-tlocked]')) { ui.boerse.open = !t.checked; renderAll(true); return; }
     if (t.dataset.pol) {
