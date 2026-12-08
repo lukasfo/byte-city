@@ -224,6 +224,7 @@
     BCMap.focus(c.x, c.y, 3.6, offX, offY);
     pushMap();
   }
+  window.addEventListener('bcmap-ready', () => pushMap()); // 3D-Karte kommt als Modul etwas später
   function pushMap() {
     if (!window.BCMap || !S) return;
     if (!mapReady) {
