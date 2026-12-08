@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { pool } from './db.js';
 import {
   COOKIE, hashPassword, checkPassword, createSession, deleteSession, deleteOtherSessions, userFromToken, parseCookies, sessionCookie,
-  tooManyAttempts, noteFailedAttempt,
+  tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over,
 } from './auth.js';
 import * as store from './game/store.js';
 import { act, view, catalog, GameError } from './game/world.js';
@@ -49,9 +49,12 @@ const ip = (req) => {
 };
 const token = (req) => parseCookies(req.headers.cookie)[COOKIE];
 
+const SLOW = 'Zu viele Anfragen. Bitte warte kurz.';
 async function requireUser(req) {
   const u = await userFromToken(token(req));
   if (!u) throw new HttpError(401, 'Bitte melde dich an.');
+  // Pro Konto höchstens 100 Anfragen in 10 Sekunden (das Spiel selbst fragt etwa alle 2 Sekunden)
+  if (hit(`user:${u.id}`, 100, 10000)) throw new HttpError(429, SLOW);
   return u;
 }
 async function requireAdmin(req) {
@@ -77,7 +80,10 @@ const routes = {
   'GET /api/catalog': async () => catalog,
 
   'POST /api/register': async (req, res) => {
-    if (tooManyAttempts(ip(req))) throw new HttpError(429, 'Zu viele Versuche. Bitte warte ein paar Minuten.');
+    const addr = ip(req);
+    if (tooManyAttempts(addr) || hit(`reg:${addr}`, 20, 10 * 60000)) throw new HttpError(429, 'Zu viele Versuche. Bitte warte ein paar Minuten.');
+    // Höchstens 3 neue Konten pro IP und Stunde
+    if (over(`regok:${addr}`, 3)) throw new HttpError(429, 'Von hier wurden gerade schon mehrere Konten angelegt. Bitte versuch es später noch mal.');
     const b = await readBody(req);
     const username = String(b.username || '').trim();
     const displayName = String(b.displayName || username).trim().slice(0, 24);
@@ -117,17 +123,22 @@ const routes = {
       throw err;
     }
     await store.save();
+    hit(`regok:${addr}`, 3, 60 * 60000);
     const t = await createSession(row.id);
     res.setHeader('set-cookie', sessionCookie(t, req));
     return { user: publicUser(row) };
   },
 
   'POST /api/login': async (req, res) => {
-    if (tooManyAttempts(ip(req))) throw new HttpError(429, 'Zu viele Fehlversuche. Bitte warte ein paar Minuten.');
+    const addr = ip(req);
+    if (tooManyAttempts(addr) || hit(`login:${addr}`, 30, 10 * 60000)) throw new HttpError(429, 'Zu viele Fehlversuche. Bitte warte ein paar Minuten.');
     const b = await readBody(req);
-    const { rows: [u] } = await pool.query('select * from users where lower(username) = lower($1)', [String(b.username || '').trim()]);
+    const name = String(b.username || '').trim().slice(0, 64);
+    if (accountLocked(name)) throw new HttpError(429, 'Für dieses Konto gab es zu viele falsche Passwörter. Bitte warte eine Viertelstunde.');
+    const { rows: [u] } = await pool.query('select * from users where lower(username) = lower($1)', [name]);
     if (!u || !(await checkPassword(String(b.password || ''), u.password_hash))) {
-      noteFailedAttempt(ip(req));
+      noteFailedAttempt(addr);
+      if (u) noteFailedLogin(name);
       throw new HttpError(401, 'Benutzername oder Passwort falsch.');
     }
     store.ensureCompany(u.id);
@@ -145,8 +156,9 @@ const routes = {
   'POST /api/password': async (req) => {
     const u = await requireUser(req);
     const b = await readBody(req);
+    if (accountLocked(u.username)) throw new HttpError(429, 'Zu viele falsche Passwörter. Bitte warte eine Viertelstunde.');
     const { rows: [row] } = await pool.query('select password_hash from users where id = $1', [u.id]);
-    if (!(await checkPassword(String(b.old || ''), row.password_hash))) throw new HttpError(403, 'Das alte Passwort stimmt nicht.');
+    if (!(await checkPassword(String(b.old || ''), row.password_hash))) { noteFailedLogin(u.username); throw new HttpError(403, 'Das alte Passwort stimmt nicht.'); }
     if (String(b.new || '').length < 8) throw new HttpError(400, 'Das neue Passwort braucht mindestens 8 Zeichen.');
     await pool.query('update users set password_hash = $1 where id = $2', [await hashPassword(String(b.new)), u.id]);
     await deleteOtherSessions(u.id, token(req)); // andere Geräte abmelden

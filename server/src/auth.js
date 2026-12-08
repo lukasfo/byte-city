@@ -62,22 +62,33 @@ export function sessionCookie(token, req) {
   return `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure}`;
 }
 
-// Einfacher Schutz gegen Passwort-Raten: höchstens 10 Fehlversuche pro IP in 10 Minuten
-const attempts = new Map();
-export function tooManyAttempts(ip) {
+// Zähler pro Zeitfenster gegen Spam und Passwort-Raten. Liegen im Speicher, das reicht für einen Server.
+const buckets = new Map();
+const MIN = 60 * 1000;
+// Zählt einen Treffer und meldet, ob das Limit damit überschritten ist
+export function hit(key, max, ms) {
   const now = Date.now();
-  const list = (attempts.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
-  attempts.set(ip, list);
-  return list.length >= 10;
+  let b = buckets.get(key);
+  if (!b || b.reset <= now) { b = { n: 0, reset: now + ms }; buckets.set(key, b); }
+  b.n++;
+  return b.n > max;
 }
-export function noteFailedAttempt(ip) {
-  attempts.set(ip, [...(attempts.get(ip) || []), Date.now()]);
+// Prüft nur, ohne zu zählen
+export function over(key, max) {
+  const b = buckets.get(key);
+  return !!b && b.reset > Date.now() && b.n >= max;
 }
-// Alte Einträge regelmäßig wegräumen, damit die Liste nicht endlos wächst
 setInterval(() => {
   const now = Date.now();
-  for (const [k, list] of attempts) if (!list.some((t) => now - t < 10 * 60 * 1000)) attempts.delete(k);
-}, 10 * 60 * 1000).unref();
+  for (const [k, b] of buckets) if (b.reset <= now) buckets.delete(k);
+}, 5 * MIN).unref();
+
+// Höchstens 10 Fehlversuche pro IP in 10 Minuten
+export const tooManyAttempts = (ip) => over(`fail:${ip}`, 10);
+export const noteFailedAttempt = (ip) => hit(`fail:${ip}`, 10, 10 * MIN);
+// Höchstens 10 falsche Passwörter pro Konto in 15 Minuten, egal von welcher IP
+export const accountLocked = (name) => over(`acct:${name.toLowerCase()}`, 10);
+export const noteFailedLogin = (name) => hit(`acct:${name.toLowerCase()}`, 10, 15 * MIN);
 
 export async function cleanupSessions() {
   await pool.query('delete from sessions where expires_at < now()');
