@@ -35,20 +35,45 @@ const P = {
 };
 
 /* ---------- Netz-Baukasten: Dreiecke mit Farbe sammeln, am Ende ein Netz ---------- */
+// Die Kamera dreht sich nie: Flächen, die von der Kamera weg und zugleich zur Sonne zeigen, sieht man nie und
+// sie werfen auch keinen Schatten (der Schatten nutzt die sonnenabgewandten Flächen). Die lassen wir weg.
+const VIEW = [1, 1.02, 1], SUNV = [-30, 60, 42];
 class Mesher {
-  constructor() { this.p = []; this.c = []; }
+  constructor(cull) { this.p = []; this.c = []; this.cull = !!cull; }
   tri(a, b, c, col) {
+    if (this.cull) {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      if (nx * VIEW[0] + ny * VIEW[1] + nz * VIEW[2] <= 0 && nx * SUNV[0] + ny * SUNV[1] + nz * SUNV[2] >= 0) return;
+    }
     this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     tmp.set(col); for (let i = 0; i < 3; i++) this.c.push(tmp.r, tmp.g, tmp.b);
   }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
-  mesh(mat) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.computeVertexNormals();
-    return new THREE.Mesh(g, mat);
+  mesh(mat) { return geoMesh(new Float32Array(this.p), this.c, mat); }
+  // In Kacheln (size × size Felder) aufteilen: was außerhalb des Bildes liegt, zeichnet die GPU nicht
+  chunks(mat, size = 12) {
+    const P = this.p, C = this.c, parts = new Map();
+    for (let t = 0; t < P.length; t += 9) {
+      const cx = Math.floor((P[t] + P[t + 3] + P[t + 6]) / 3 / size), cz = Math.floor((P[t + 2] + P[t + 5] + P[t + 8]) / 3 / size), k = cx + ',' + cz;
+      let q = parts.get(k); if (!q) parts.set(k, q = { p: [], c: [] });
+      for (let i = 0; i < 9; i++) { q.p.push(P[t + i]); q.c.push(C[t + i]); }
+    }
+    const g = new THREE.Group(); for (const q of parts.values()) g.add(geoMesh(new Float32Array(q.p), q.c, mat)); return g;
   }
+}
+function geoMesh(pos, col, mat) {
+  const g = new THREE.BufferGeometry(), c8 = new Uint8Array(col.length);
+  for (let i = 0; i < col.length; i++) c8[i] = Math.round(Math.min(1, col[i]) * 255);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(c8, 3, true));
+  g.computeVertexNormals(); g.computeBoundingSphere();
+  return new THREE.Mesh(g, mat);
+}
+// Netze wirklich freigeben (sonst wächst der Grafikspeicher bei jedem Neubau)
+function dispose(o) {
+  if (!o) return; if (o.parent) o.parent.remove(o);
+  o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material !== mat) { const ms = Array.isArray(x.material) ? x.material : [x.material]; for (const m of ms) m.dispose(); } });
 }
 
 // Ein Rahmen: lokale Koordinaten (lx nach rechts, lz nach vorn zur Straße), gedreht in 90°-Schritten
@@ -89,7 +114,6 @@ function frame(M, ox, oz, rot = 0, s = 1) {
       for (let i = 0; i < seg; i++) {
         const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832;
         M.tri(T(x + Math.cos(a1) * r, y, z + Math.sin(a1) * r), T(x + Math.cos(a0) * r, y, z + Math.sin(a0) * r), T(x, y + h, z), i % 2 ? col : shade(col, 1.06));
-        M.tri(T(x + Math.cos(a0) * r, y, z + Math.sin(a0) * r), T(x + Math.cos(a1) * r, y, z + Math.sin(a1) * r), T(x, y, z), shade(col, .8));
       }
     },
     // Low-Poly-Kugel (Ikosaeder, leicht verbeult)
@@ -751,7 +775,7 @@ const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: tru
 let staticGroup = null, dynGroup = null, labels = [], picks = [];
 
 function build() {
-  const S = new Mesher(), G = new Mesher(), M = (x, y, rot, s) => frame(S, x, y, rot, s);
+  const S = new Mesher(true), G = new Mesher(true), M = (x, y, rot, s) => frame(S, x, y, rot, s);
   const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.max(W, H) / 2) + 1; // Rand um die Karte
   const g = frame(G, 0, 0);
   island(G);
@@ -797,9 +821,9 @@ function build() {
     lot(T, M, x, y, type, style, rr);
   }
 
-  const sm = S.mesh(mat), gm = G.mesh(mat);
-  sm.castShadow = true; sm.receiveShadow = true; gm.receiveShadow = true;
-  if (staticGroup) scene.remove(staticGroup);
+  const sm = S.chunks(mat), gm = G.chunks(mat);
+  sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
+  dispose(staticGroup);
   staticGroup = new THREE.Group(); staticGroup.add(gm, sm); scene.add(staticGroup);
   stats.tris = (S.p.length + G.p.length) / 9;
   renderer.shadowMap.needsUpdate = true;
@@ -874,10 +898,10 @@ function island(G) {
 }
 const clouds = [];
 function makeClouds() {
-  for (const c of clouds) scene.remove(c.mesh); clouds.length = 0;
+  for (const c of clouds) dispose(c.mesh); clouds.length = 0;
   const cx = (W - 1) / 2, cz = (H - 1) / 2, rad = Math.max(W, H) * .75;
   for (let i = 0; i < 9; i++) {
-    const M = new Mesher(), F = frame(M, 0, 0), r = (k) => hxy(i, k, 123), s = 1.6 + r(1) * 2.2;
+    const M = new Mesher(true), F = frame(M, 0, 0), r = (k) => hxy(i, k, 123), s = 1.6 + r(1) * 2.2;
     for (let j = 0; j < 4; j++) F.blob((j - 1.5) * s * .55, (r(10 + j) - .5) * s * .2, (r(20 + j) - .5) * s * .5, s * (.45 + r(30 + j) * .3), j % 2 ? '#ffffff' : '#f6f8fb', i * 9 + j, .6);
     const m = M.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: .95, emissive: '#ffffff', emissiveIntensity: .45 }));
     const a = r(2) * 6.2832, y = -4 - r(3) * 22;
@@ -1117,7 +1141,7 @@ function makePerson(r) {
   const m = M.mesh(mat); scene.add(m); return m;
 }
 function spawn() {
-  for (const m of movers) scene.remove(m.mesh);
+  for (const m of movers) dispose(m.mesh);
   movers.length = 0;
   const list = [...roads].map((k) => k.split(',').map(Number));
   if (!list.length) return;
@@ -1154,13 +1178,13 @@ function scaffold(F, r) {
 
 /* ---------- Kunden und Firmen: eigenes Netz, wird bei Änderungen neu gebaut ---------- */
 function buildDyn() {
-  const S = new Mesher(), G = new Mesher(), M = (x, y, rot, s) => frame(S, x, y, rot, s);
+  const S = new Mesher(true), G = new Mesher(true), M = (x, y, rot, s) => frame(S, x, y, rot, s);
   labels = []; picks = [];
   for (const c of view.customers) customer(M, G, c);
   for (const f of view.firms) firm(M, G, f);
-  const sm = S.mesh(mat), gm = G.mesh(mat);
-  sm.castShadow = true; sm.receiveShadow = true; gm.receiveShadow = true;
-  if (dynGroup) { scene.remove(dynGroup); dynGroup.traverse((o) => o.geometry && o.geometry.dispose()); }
+  const sm = S.chunks(mat), gm = G.chunks(mat);
+  sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
+  dispose(dynGroup);
   dynGroup = new THREE.Group(); dynGroup.add(gm, sm); scene.add(dynGroup);
   stats.dynTris = (S.p.length + G.p.length) / 9;
   renderer.shadowMap.needsUpdate = true;
@@ -1168,7 +1192,7 @@ function buildDyn() {
 // Gesperrte Stadtteile: leicht abgedunkelt
 let lockGroup = null;
 function buildLocks() {
-  if (lockGroup) { scene.remove(lockGroup); lockGroup.traverse((o) => o.geometry && o.geometry.dispose()); }
+  dispose(lockGroup);
   lockGroup = new THREE.Group();
   const m = new THREE.MeshBasicMaterial({ color: '#28402c', transparent: true, opacity: .16, depthWrite: false });
   for (const d of districts) if (d.unlocked === false) {
@@ -1181,7 +1205,7 @@ function buildLocks() {
 let rings = [];
 function youColor() { try { return getComputedStyle(document.documentElement).getPropertyValue('--you').trim() || '#ff7a1a'; } catch (e) { return '#ff7a1a'; } }
 function buildRings() {
-  for (const r of rings) { scene.remove(r); r.geometry.dispose(); } rings = [];
+  for (const r of rings) dispose(r); rings = [];
   const col = youColor();
   for (const c of view.customers) if (c.selected) {
     const big = c.kind === 'corp', g = new THREE.RingGeometry(big ? 1.55 : .56, big ? 1.72 : .66, 40); g.rotateX(-Math.PI / 2);
@@ -1199,6 +1223,7 @@ function logoTexture(f) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64);
   if (f && window.BCLogos) window.BCLogos.draw(x, f.logo, f.color, 32, 32, 50); else { x.fillStyle = f ? f.color : '#2f6fd6'; x.beginPath(); x.arc(32, 32, 22, 0, 6.3); x.fill(); }
+  if (logoTex.size > 64) { for (const t of logoTex.values()) t.dispose(); logoTex.clear(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; logoTex.set(key, t); return t;
 }
 function makeVan(col, f) {
@@ -1247,7 +1272,7 @@ function syncShuttles(list) {
     const k = t.firmId + '|' + t.from.join(',') + '|' + t.to.join(',') + '|' + t.kind; keep.add(k);
     const ck = t.to.join(','), slot = perCust.get(ck) || 0; perCust.set(ck, slot + 1);
     const old = shuttles.get(k); if (old && old.state !== 'back') continue;
-    if (old) { scene.remove(old.mesh); }
+    if (old) dispose(old.mesh);
     const R = routeOf(t.from, t.to, slot), f = firmBy.get(t.firmId);
     shuttles.set(k, { ...R, state: firstSync ? 'park' : 'out', d: firstSync ? R.len : 0, mesh: makeVan(t.color || (f && f.color) || '#2f6fd6', f), mine: t.mine });
   }
@@ -1267,7 +1292,7 @@ function stepShuttles(dt) {
     const v = 1.7;
     if (sh.state === 'out') { sh.d += dt * v; if (sh.d >= sh.len) { sh.d = sh.len; sh.state = sh.once ? 'back' : 'park'; sh.wait = sh.once ? 1.5 : 0; } placeOn(sh.mesh, sh.segs, sh.d, false); }
     else if (sh.state === 'park') placeOn(sh.mesh, sh.segs, sh.len, false);
-    else { if (sh.wait > 0) { sh.wait -= dt; continue; } sh.d -= dt * v; if (sh.d <= 0) { scene.remove(sh.mesh); shuttles.delete(k); continue; } placeOn(sh.mesh, sh.segs, sh.d, true); }
+    else { if (sh.wait > 0) { sh.wait -= dt; continue; } sh.d -= dt * v; if (sh.d <= 0) { dispose(sh.mesh); shuttles.delete(k); continue; } placeOn(sh.mesh, sh.segs, sh.d, true); }
   }
 }
 
@@ -1297,8 +1322,11 @@ let fitZoom = 1;
 
 function applyQuality() {
   if (!renderer) return;
-  renderer.setPixelRatio(Math.min(LOW ? 1 : 2, window.devicePixelRatio || 1));
-  sun.shadow.mapSize.set(LOW ? 2048 : 4096, LOW ? 2048 : 4096);
+  // Retina mit voller Dichte kostet das Vierfache; 1,5 sieht kaum anders aus
+  renderer.setPixelRatio(Math.min(LOW ? 1 : 1.5, window.devicePixelRatio || 1));
+  sun.shadow.mapSize.set(2048, 2048);
+  // Niedrig: ganz ohne Schatten, das spart auf dem Handy und Notebook am meisten
+  if (renderer.shadowMap.enabled === LOW) { renderer.shadowMap.enabled = !LOW; mat.needsUpdate = true; }
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   renderer.shadowMap.needsUpdate = true;
   document.documentElement.classList.toggle('bc-gfx-low', LOW);
@@ -1392,6 +1420,7 @@ function drawOverlay(now) {
 /* ---------- Steuerung ---------- */
 function bind() {
   const ptrs = new Map(); let moved = 0, down = null;
+  for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown']) window.addEventListener(ev, markInput, { passive: true });
   cv.style.touchAction = 'none';
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 1) { moved = 0; down = [e.clientX, e.clientY]; } });
   const end = (e) => { ptrs.delete(e.pointerId); };
@@ -1442,10 +1471,17 @@ const SRC = import.meta.url;
 
 /* ---------- Schleife ---------- */
 let last = performance.now(), frames = 0, fpsT = last, slow = 0, fps = 0, cpu = 0, ringCol = '';
+// Bildrate: beim Ziehen/Zoomen bis 60, sonst 30, nach einer Minute ohne Eingabe oder ohne Fokus 15 (niedrig: 30/20/10)
+let lastInput = 0;
+const markInput = () => { lastInput = performance.now(); };
+function frameGap(now) {
+  const active = now - lastInput < 1500, idle = now - lastInput > 60000 || !document.hasFocus();
+  return 1000 / (active ? (LOW ? 30 : 60) : idle ? (LOW ? 10 : 15) : (LOW ? 20 : 30)) - 2;
+}
 function loop(now) {
   requestAnimationFrame(loop);
   if (document.hidden || !view) return;
-  if (LOW && now - last < 30) return;
+  if (now - last < frameGap(now)) return;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   stepMovers(dt); stepClouds(dt); stepShuttles(dt);
   const t0 = performance.now(); renderer.render(scene, cam); drawOverlay(now); slow += performance.now() - t0;
@@ -1485,7 +1521,7 @@ function update(v) {
     placeSun();
     const t0 = performance.now(); build(); spawn(); makeClouds(); stats.buildMs = Math.round(performance.now() - t0);
     sigDyn = ''; sigLock = ''; sigSel = '';
-    for (const [k, sh] of shuttles) { scene.remove(sh.mesh); shuttles.delete(k); } firstSync = true;
+    for (const [k, sh] of shuttles) { dispose(sh.mesh); shuttles.delete(k); } firstSync = true;
   }
   if (sDyn !== sigDyn) { sigDyn = sDyn; buildDyn(); }
   else districts = v.map.districts || districts;
@@ -1511,7 +1547,7 @@ window.BCMap = {
   focus(x, y, zoom, offX = 0, offY = 0) { if (!cv) return; resize(); state.tx = x; state.tz = y; state.zoom = clampZoom(Math.max(fitZoom, .7) * 1.8 * Math.max(1.2, zoom || 3)); place(); panPx(-offX, -offY); place(); },
   get quality() { return LOW ? 'niedrig' : 'hoch'; },
   setQuality(q) { LOW = q === 'niedrig'; try { localStorage.setItem('bc.gfx', LOW ? 'niedrig' : 'hoch'); } catch (e) { /* egal */ } applyQuality(); if (view) spawn(); },
-  stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, buildMs: stats.buildMs, shuttles: shuttles.size }; },
+  stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, drawn: renderer ? renderer.info.render.triangles : 0, geos: renderer ? renderer.info.memory.geometries : 0, texs: renderer ? renderer.info.memory.textures : 0, buildMs: stats.buildMs, shuttles: shuttles.size }; },
 };
 window.__goTo = (x, z, zoom) => goTo(x, z, zoom);
 window.dispatchEvent(new Event('bcmap-ready'));
