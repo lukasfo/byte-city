@@ -216,6 +216,14 @@
   const titleIcon = (id) => S.awards?.titles.find((t) => t.id === id)?.icon || null;
   const titleOf = (id) => S.awards?.titles.find((t) => t.id === id);
   const logoSvg = (f, size) => (window.BCLogos ? window.BCLogos.svg(f.logo, f.color, size) : '');
+  // Kamera zum Kunden fahren, dabei den Teil der Karte meiden, den das Panel verdeckt
+  function showOnMap(cid) {
+    const c = cust(cid); if (!c || !window.BCMap?.focus) return;
+    const d = $('drawer').getBoundingClientRect(), m = $('map').getBoundingClientRect(), mobile = !matchMedia('(min-width: 761px)').matches;
+    const offX = !mobile && ui.drawer ? Math.max(0, m.right - d.left) / 2 : 0, offY = mobile && ui.drawer ? Math.max(0, m.bottom - d.top) / 2 : 0;
+    BCMap.focus(c.x, c.y, 3.6, offX, offY);
+    pushMap();
+  }
   function pushMap() {
     if (!window.BCMap || !S) return;
     if (!mapReady) {
@@ -237,7 +245,7 @@
           id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look,
           holderColor: colorOf(c.holder) || null,
           tender: null, // Aufträge stehen unter Anfragen, nicht auf der Karte
-          selected: ui.sel === c.id,
+          selected: ui.sel === c.id || ui.mapHl === c.id,
         };
       }),
       events: S.events,
@@ -507,7 +515,7 @@
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
       <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? '<span class="tag">🔒 gesperrt</span>' : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
-    let body = personaLine(c);
+    let body = personaLine(c) + `<button class="linkbtn small" data-act="showmap" data-c="${c.id}">📍 Auf der Karte zeigen</button>`;
     if (T.direct) body += `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
     if (T.lock) body += `<div class="mute small" style="margin-top:8px">${esc(T.lock)}</div>`;
     else if (isC) {
@@ -885,8 +893,24 @@
   let pointerDown = false;
   addEventListener('pointerdown', () => { pointerDown = true; });
   addEventListener('pointerup', () => setTimeout(() => { pointerDown = false; }, 50));
+  // GUI-Akzent = Firmenfarbe. Helle Farben bekommen dunkle Schrift, Text in Akzentfarbe wird bei Bedarf abgedunkelt.
+  let accentOf = null;
+  function applyAccent(hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex || '') || hex === accentOf) return;
+    accentOf = hex;
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const mix = (t, k) => '#' + rgb.map((v) => Math.round(v + (t - v) * k).toString(16).padStart(2, '0')).join('');
+    const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const light = 1.05 / (lum(rgb) + 0.05) < 2.4; // nur sehr helle Farben (z. B. Gold) bekommen dunkle Schrift
+    let k = 0.2; while (k < 0.7 && (1.05) / (lum(rgb.map((v) => v * (1 - k))) + 0.05) < 4.5) k += 0.05; // Text auf Weiß mind. 4,5:1
+    const st = document.documentElement.style;
+    st.setProperty('--you', hex); st.setProperty('--you2', mix(255, 0.22)); st.setProperty('--youd', mix(0, k));
+    st.setProperty('--on-you', light ? '#1d2a20' : '#fff');
+    document.documentElement.dataset.acc = light ? 'light' : 'dark';
+  }
   function renderAll(force) {
     if (!S || !S.me) return;
+    applyAccent(me()?.color);
     if (!unlocked?.has(ui.tab)) ui.tab = 'tenders';
     stats(); tabs();
     if (!$('inspector').hidden) inspector();
@@ -909,8 +933,19 @@
     switch (a) {
       case 'tab': if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'close-drawer': ui.drawer = false; break;
+      case 'showmap': { // am Handy verdeckt das Panel die Karte: dann zuklappen
+        const cid = Number(b.dataset.c); ui.mapHl = cid;
+        if (!matchMedia('(min-width: 761px)').matches) ui.drawer = false;
+        setTimeout(() => showOnMap(cid), 60); break;
+      }
       case 'close-insp': ui.sel = null; ui.selFirm = null; inspector(); pushMap(); return;
-      case 'expand': { const k = b.dataset.x; ui.open[k] = !ui.open[k]; break; }
+      case 'expand': {
+        const k = b.dataset.x; ui.open[k] = !ui.open[k];
+        // Anfrage oder eigener Kunde aufgeklappt: Kunde auf der Karte zeigen
+        const T = k[0] === 't' && S.tenders.find((x) => `t${x.id}` === k), cid = T ? T.c : k[0] === 'c' ? Number(k.slice(1)) : null;
+        if (cid != null) { ui.mapHl = ui.open[k] ? cid : null; if (ui.open[k]) showOnMap(cid); else pushMap(); }
+        break;
+      }
       case 'opentender': { const t = Number(b.dataset.t); openTab('tenders'); ui.open[`t${t}`] = true; ui.selT = t; ui.boerse = { d: 'all', open: false, sort: 'end' }; renderAll(true); document.querySelector(`[data-x="t${t}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
       case 'pickfirm': ui.selFirm = Number(b.dataset.f); ui.sel = null; inspector(); return;
       case 'tut-go': { const k = b.dataset.k; if (k === 'firm') ui.secs.pol = true; if (unlocked.has(k)) openTab(k); else { ui.hint = k; toast('Dieser Bereich taucht auf, sobald es so weit ist.', 'unlock'); } break; }

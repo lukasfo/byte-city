@@ -1820,7 +1820,8 @@
     },
     fit() { if (cv) { fit(); pendingFocus = true; } },
     // Kamera auf eine Kachel richten (z. B. Kunde in der Liste angetippt)
-    focus(x, y, zoom) { if (!cv || !VW) return; const p = iso(x, y); cam.k = Math.min(maxK(), Math.max(cam.base, cam.base * (zoom || 3))); cam.tx = cv.clientWidth / 2 - p[0] * cam.k; cam.ty = cv.clientHeight / 2 - (p[1] - 20) * cam.k; cam.user = true; clampCam(); },
+    // offX/offY: Mitte nach links/oben verschieben, wenn ein Panel einen Teil der Karte verdeckt
+    focus(x, y, zoom, offX = 0, offY = 0) { if (!cv || !VW) return; const p = iso(x, y); cam.k = Math.min(maxK(), Math.max(1.2, cam.base * (zoom || 3))); cam.tx = cv.clientWidth / 2 - offX - p[0] * cam.k; cam.ty = cv.clientHeight / 2 - offY - (p[1] - 20) * cam.k; cam.user = true; clampCam(); },
     get quality() { return GFX; },
     setQuality(q) { GFX = q === 'niedrig' ? 'niedrig' : 'hoch'; document.documentElement.classList.toggle('bc-gfx-low', low()); try { localStorage.setItem('bc.gfx', GFX); } catch (e) { /* egal */ } resetChunks(); if (low()) parts = []; },
     stats() { const r = { ms: statN ? +(statDraw / statN).toFixed(2) : 0, frames: statN, objs: statN ? Math.round(statObj / statN) : 0, chunks: chunks.size, jobs: jobs.length }; statDraw = 0; statN = 0; statObj = 0; return r; },
