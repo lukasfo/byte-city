@@ -906,6 +906,7 @@
   }
   function openTab(k) {
     ui.tab = k; ui.drawer = true; ui.fresh?.delete(k); if (ui.hint === k) ui.hint = null;
+    ui.open = {}; ui.secs = {}; ui.mapHl = null; delete $('pane').dataset.tab; // beim Öffnen ist alles zugeklappt
     if (k === 'admin') ui.admin = null;
     if (k === 'rank') ui.history = null;
     $('pane').scrollTop = 0;
@@ -984,7 +985,7 @@
       }
       case 'opentender': { const t = Number(b.dataset.t); openTab('tenders'); ui.open[`t${t}`] = true; ui.selT = t; ui.boerse = { d: 'all', open: false, sort: localStorage.getItem('bc.tsort') || 'end' }; renderAll(true); document.querySelector(`[data-x="t${t}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
       case 'pickfirm': ui.selFirm = Number(b.dataset.f); ui.sel = null; inspector(); return;
-      case 'tut-go': { const k = b.dataset.k; if (k === 'firm') ui.secs.pol = true; if (unlocked.has(k)) openTab(k); else { ui.hint = k; toast('Dieser Bereich taucht auf, sobald es so weit ist.', 'unlock'); } break; }
+      case 'tut-go': { const k = b.dataset.k; if (unlocked.has(k)) { openTab(k); if (k === 'firm') ui.secs.pol = true; } else { ui.hint = k; toast('Dieser Bereich taucht auf, sobald es so weit ist.', 'unlock'); } break; }
       case 'tut-hide': tutState.hidden = true; tutSave(); tutorial(); toast('Tutorial ausgeblendet. Du schaffst das auch so.', 'ok'); return;
       case 'tut-toggle': ui.tutMin = !ui.tutMin; tutorial(); return;
       case 'evtoggle': ui.evOpen = !ui.evOpen; banners(); return;
