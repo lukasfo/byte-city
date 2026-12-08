@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { pool } from './db.js';
 import {
-  COOKIE, hashPassword, checkPassword, createSession, deleteSession, userFromToken, parseCookies, sessionCookie,
+  COOKIE, hashPassword, checkPassword, createSession, deleteSession, deleteOtherSessions, userFromToken, parseCookies, sessionCookie,
   tooManyAttempts, noteFailedAttempt,
 } from './auth.js';
 import * as store from './game/store.js';
@@ -39,7 +39,14 @@ async function readBody(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { throw new HttpError(400, 'Ungültiges JSON'); }
 }
 
-const ip = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress;
+// X-Forwarded-For nur glauben, wenn die Anfrage von einem Proxy im eigenen Netz kommt (z. B. Caddy im Docker-Netz).
+// Sonst könnte jeder den Header selbst setzen und so die Sperre gegen Passwort-Raten umgehen.
+const privateAddr = (a = '') => /^(::1|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd][0-9a-f]{2}:)/i.test(a.replace(/^::ffff:/i, ''));
+const ip = (req) => {
+  const peer = req.socket.remoteAddress || '';
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return privateAddr(peer) && fwd.length ? fwd[fwd.length - 1] : peer;
+};
 const token = (req) => parseCookies(req.headers.cookie)[COOKIE];
 
 async function requireUser(req) {
@@ -142,6 +149,7 @@ const routes = {
     if (!(await checkPassword(String(b.old || ''), row.password_hash))) throw new HttpError(403, 'Das alte Passwort stimmt nicht.');
     if (String(b.new || '').length < 8) throw new HttpError(400, 'Das neue Passwort braucht mindestens 8 Zeichen.');
     await pool.query('update users set password_hash = $1 where id = $2', [await hashPassword(String(b.new)), u.id]);
+    await deleteOtherSessions(u.id, token(req)); // andere Geräte abmelden
     return { ok: true, msg: 'Passwort geändert' };
   },
 

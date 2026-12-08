@@ -1300,6 +1300,8 @@ export function act(W, companyId, a) {
       for (const X of Object.values(W.companies)) { const y = X.staff.find((z) => z.id === Number(a.employeeId)); if (y) { F = X; e = y; } }
       if (!e || F === C) throw new GameError('Diese Person gibt es nicht mehr dort.');
       if (e.founder) throw new GameError('Gründer lassen sich nicht abwerben.');
+      // Nur wer im Flurfunk auftaucht, ist offen für einen Wechsel (gleiche Regel wie in der Ansicht)
+      if (e.mot >= 45 || (e.hiredAt != null && W.t - e.hiredAt < 48)) throw new GameError(`${e.name} denkt gerade nicht an einen Wechsel.`);
       if (W.t - F.created < PROTECT_HOURS) throw new GameError(`${F.name} ist neu in der Stadt und noch geschützt.`);
       if (C.staff.length >= maxStaff(C)) throw new GameError('Dein Büro ist voll.');
       if (C.cash < 0) throw new GameError('Mit negativem Kontostand kann man niemanden locken.');
@@ -1372,7 +1374,9 @@ export function act(W, companyId, a) {
     case 'setFee': {
       const cid = Number(a.customerId), ct = W.contracts[cid], cu = customer(W, cid);
       if (!ct || ct.co !== C.id) throw new GameError('Das ist nicht dein Wartungskunde.');
-      const mf = marketFee(cu), pct = clamp(Math.round(Number(a.pct) / 5) * 5, 70, 150);
+      const raw = Number(a.pct);
+      if (!Number.isFinite(raw)) throw new GameError('Ungültiger Preis');
+      const mf = marketFee(cu), pct = clamp(Math.round(raw / 5) * 5, 70, 150);
       const oldRatio = ct.fee / mf, fee = Math.round((mf * pct) / 100), newRatio = fee / mf;
       if (fee === ct.fee) return null;
       ct.sat = clamp(ct.sat + (newRatio > oldRatio ? -(newRatio - oldRatio) * 45 : (oldRatio - newRatio) * 25), 0, 100);

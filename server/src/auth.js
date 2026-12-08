@@ -30,6 +30,10 @@ export async function createSession(userId) {
   return token;
 }
 
+export async function deleteOtherSessions(userId, token) {
+  await pool.query('delete from sessions where user_id = $1 and token_hash <> $2', [userId, sha(token || '')]);
+}
+
 export async function deleteSession(token) {
   if (token) await pool.query('delete from sessions where token_hash = $1', [sha(token)]);
 }
@@ -69,6 +73,11 @@ export function tooManyAttempts(ip) {
 export function noteFailedAttempt(ip) {
   attempts.set(ip, [...(attempts.get(ip) || []), Date.now()]);
 }
+// Alte Einträge regelmäßig wegräumen, damit die Liste nicht endlos wächst
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, list] of attempts) if (!list.some((t) => now - t < 10 * 60 * 1000)) attempts.delete(k);
+}, 10 * 60 * 1000).unref();
 
 export async function cleanupSessions() {
   await pool.query('delete from sessions where expires_at < now()');

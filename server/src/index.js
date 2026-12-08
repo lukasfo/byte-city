@@ -41,7 +41,8 @@ async function serveStatic(req, res) {
   let rel = decodeURIComponent(url.pathname);
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(config.publicDir, rel));
-  if (!file.startsWith(path.normalize(config.publicDir))) return json(res, 400, { error: 'Ungültiger Pfad' });
+  const root = path.normalize(config.publicDir + path.sep);
+  if (!file.startsWith(root)) return json(res, 400, { error: 'Ungültiger Pfad' });
   try {
     const s = await stat(file);
     if (!s.isFile()) throw new Error('kein Datei');
@@ -67,6 +68,10 @@ async function serveStatic(req, res) {
 }
 
 const server = http.createServer(async (req, res) => {
+  // Grundschutz: keine Einbettung in fremde Seiten (Clickjacking), kein Raten von Dateitypen, keine Adressen an Fremde
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('referrer-policy', 'same-origin');
   try {
     if (req.url === '/api/health') return await health(res);
     if (req.url.startsWith('/api/')) return await handleApi(req, res);
