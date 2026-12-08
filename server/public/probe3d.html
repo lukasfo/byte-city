@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Byte City · 3D-Probe</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(180deg,#cfe8f3,#e9f3e2);font:14px/1.4 Nunito,system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#hud{position:fixed;left:12px;top:12px;background:rgba(255,255,255,.88);border-radius:14px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.12);max-width:330px}
+#hud b{font-size:16px}#hud .m{color:#5f6f64;font-size:13px}
+#hud button{font:700 13px Nunito,sans-serif;border:0;border-radius:10px;padding:6px 10px;margin:6px 4px 0 0;background:#eef3ea;cursor:pointer}
+#hud button[aria-pressed=true]{background:#1c2a21;color:#fff}
+#tip{position:fixed;pointer-events:none;background:#1c2a21;color:#fff;font-weight:700;padding:4px 10px;border-radius:10px;font-size:13px;display:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><b>3D-Probe</b><div class="m">Deine echte Karte in echtem 3D. Ziehen verschiebt, Mausrad oder zwei Finger zoomen. <span id="fps"></span></div>
+<div><button data-go="dorf">Dorf</button><button data-go="innenstadt">Innenstadt</button><button data-go="industrie">Industrie</button><button data-go="seeufer">See</button><button data-go="all">Alles</button></div>
+<div><button id="q" aria-pressed="false">Grafik niedrig</button></div></div>
+<div id="tip"></div>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+<script type="module" src="js/probe3d.js"></script>
+</body>
+</html>
