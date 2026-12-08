@@ -226,6 +226,7 @@ Der Wartungsvertrag ist nur der Anfang. Bestandskunden kann man einzelne Dienste
 | 🛡️ Managed Virenschutz | 1 | wehrt viele Cyberangriffe ab |
 | 📈 Monitoring & Patch-Management | 1 | rund um die Uhr überwacht, Updates eingespielt: viel weniger Tickets und Störungen, Notfälle oft vorher abgefangen, etwas Angriffsschutz |
 | 💾 Managed Backup | 1 | begrenzt den Schaden nach Ransomware |
+| 🖨️ Managed Print | 1 | Toner und Wartung, etwas zufriedenere Kunden |
 | 🎧 Helpdesk-Flatrate | 1 | deutlich zufriedenere Kunden, braucht Servicedesk |
 | 📒 IT-Dokumentation | 1 | etwas zufriedenere Kunden |
 | 🧱 Managed Firewall | 2 | starker Angriffsschutz |
@@ -240,6 +241,7 @@ Der Wartungsvertrag ist nur der Anfang. Bestandskunden kann man einzelne Dienste
 - **Aufwand:** Jeder Dienst belastet den Support wie ein Stück Wartungsvertrag. Zu viele Dienste für zu wenige Leute machen Kunden unzufrieden, dann kündigen sie einzelne Dienste.
 - **Kündigung:** zu teuer, schlechte Betreuung, oder der Kunde wechselt den Wartungsdienstleister und nimmt Dienste oft mit.
 - **Konkurrenz:** Unzufriedene Kunden anderer Firmen kann man mit einzelnen Diensten locken, auch mit Diensten, die sie schon woanders haben (klappt eher, wenn man günstiger ist). Computer-Firmen verkaufen ebenfalls Dienste.
+- **Aus Projekten:** Was ein Projekt einrichtet, betreut die Firma danach weiter. Backup-Lösung → Managed Backup, Drucker → Managed Print, Netzwerk und Firewall → Managed Firewall, Arbeitsplätze → Virenschutz und Patch-Management usw. (`SERVICES[].ms`). Der Dienst kommt nach Abschluss zum üblichen Preis in den Vertrag, ein Dienst bei der Konkurrenz wird dabei ersetzt. Fehlt Stufe oder passende Person, bleibt es beim einmaligen Projekt. Die Anfrage zeigt vorher, was danach weiterläuft.
 - **Cyberangriffe:** Vertragskunden werden selten angegriffen. Schutzdienste wehren ab (Ruf-Plus für den Anbieter), ein Backup rettet die Daten. Ohne Schutz ist der Kunde am Boden, und danach plötzlich offen für Sicherheitsdienste.
 
 ### Treue Stammkunden
@@ -266,7 +268,8 @@ Simulation (60 Tage, 80 Läufe, jeweils eine Spielerfirma gegen drei Computer-Fi
 - Servicedesk-Leute arbeiten Tickets immer ab. Mit der Richtlinie „Freie Leute helfen mit“ springen auch Leute ohne Projekt ein. Von Hand: „Jemanden schicken“ (schnellste freie Person, etwas schneller als sonst).
 - **Geduld:** Dorf bis zu zwei Tage, Kleinstadt ein Tag, Gewerbe etwa 10 Stunden, Industrie wenige Stunden, große Kunden noch weniger. Ungeduldige Charaktere warten kürzer, die Helpdesk-Flatrate macht geduldiger. SLA-Kunden kommen immer zuerst dran, sind aber besonders verärgert, wenn es dauert.
 - Erledigte Tickets heben die Stimmung ein wenig, liegengebliebene drücken sie deutlich. Das ersetzt die frühere reine Kapazitätsrechnung für Wartungskunden.
-- Anzeige: schlanke Liste im Bereich Kunden mit Emoji-Stimmung (🙂 😐 😤 😠), wer dran ist, keine Uhren.
+- Reihenfolge: verärgerte Kunden zuerst, dann SLA-Kunden, dann wessen Geduld zuerst endet. Ist für einen verärgerten Kunden niemand frei, wird jemand von einem ruhigen Ticket abgezogen (nicht von Hand Geschickte).
+- Anzeige: schlanke Liste im Bereich Kunden mit Emoji-Stimmung (🙂 😐 😤 😠), wer dran ist, ein schmaler Fortschrittsbalken ohne Zahl, keine Uhren. Ein Tipp auf den Kunden zeigt ihn auf der Karte.
 
 ### Konzerne
 

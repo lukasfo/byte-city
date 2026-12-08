@@ -518,6 +518,7 @@
       <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? '<span class="tag">🔒 gesperrt</span>' : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
     let body = personaLine(c) + `<button class="linkbtn small mobonly" data-act="showmap" data-c="${c.id}">📍 Auf der Karte zeigen</button>`;
+    if (sv.ms?.length) body += `<div class="small" style="margin-top:6px">🔁 Danach betreut ihr das weiter: ${sv.ms.map((k) => K.MANAGED?.[k] ? `${K.MANAGED[k].icon} ${esc(K.MANAGED[k].name)}` : '').filter(Boolean).join(', ')}. Läuft als Managed Service im Wartungsvertrag.</div>`;
     if (T.direct) body += `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
     if (T.lock) body += `<div class="mute small" style="margin-top:8px">${esc(T.lock)}</div>`;
     else if (isC) {
@@ -642,7 +643,7 @@
     const list = m.tickets || [];
     const help = `<label class="sw"><input type="checkbox" data-pol="ticketHelp" ${m.ticketHelp ? 'checked' : ''}> Freie Leute ohne Projekt nehmen Tickets an</label><div class="mute small">Der Servicedesk arbeitet Tickets immer ab.</div>`;
     const rows = list.map((t) => { const [ic, tx] = TK_MOOD[t.mood]; return `<div class="tk${t.mood === 'late' || t.mood === 'angry' ? ' bad' : ''}"><span aria-hidden="true">${ic}</span>
-      <span><button class="linkbtn tkname" data-act="showmap" data-c="${t.c}" title="Auf der Karte zeigen">📍 ${esc(t.name)}</button>${t.sla ? ' <span class="tag">🚑 SLA</span>' : ''}<span class="sub">„${esc(t.txt)}“ · ${t.who ? `🛠️ ${esc(t.who)}` : esc(tx)}</span></span>
+      <span><button class="linkbtn tkname" data-act="showmap" data-c="${t.c}" title="Auf der Karte zeigen">📍 ${esc(t.name)}</button>${t.sla ? ' <span class="tag">🚑 SLA</span>' : ''}<span class="sub">„${esc(t.txt)}“ · ${t.who ? `🛠️ ${esc(t.who)}` : esc(tx)}</span>${t.who && t.prog != null ? `<span class="bar tkbar" title="${t.prog < 0.3 ? 'gerade angefangen' : t.prog < 0.7 ? 'gut dabei' : 'fast fertig'}"><i style="width:${Math.round(4 + t.prog * 96)}%"></i></span>` : ''}</span>
       ${t.who ? '' : `<button class="btn sec small" data-act="ticket" data-id="${t.id}">Jemanden schicken</button>`}</div>`; }).join('');
     return sec('tickets', `🎫 Tickets`, `${rows || '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>'}<div style="margin-top:10px">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm'), list.length ? `${list.length}` : '');
   }

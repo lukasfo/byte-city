@@ -326,7 +326,7 @@ function msResolve(W, O) {
 // Wirkung der Dienste auf den Kunden
 function msHas(W, cid, s) { return !!W.managed?.[cid]?.[s]; }
 function msDisrupt(W, cid) { return (msHas(W, cid, 'patch') ? 0.45 : 1) * (msHas(W, cid, 'network') ? 0.75 : 1) * (msHas(W, cid, 'workplace') ? 0.8 : 1); }
-function msSatBonus(W, cid) { return (msHas(W, cid, 'helpdesk') ? 0.25 : 0) + (msHas(W, cid, 'docu') ? 0.08 : 0) + (msHas(W, cid, 'm365') ? 0.1 : 0) + (msHas(W, cid, 'workplace') ? 0.25 : 0); }
+function msSatBonus(W, cid) { return (msHas(W, cid, 'helpdesk') ? 0.25 : 0) + (msHas(W, cid, 'docu') ? 0.08 : 0) + (msHas(W, cid, 'm365') ? 0.1 : 0) + (msHas(W, cid, 'workplace') ? 0.25 : 0) + (msHas(W, cid, 'print') ? 0.06 : 0); }
 // Cyberangriff auf einen Kunden: Schutzdienste wehren ihn ab, ein Backup begrenzt den Schaden
 function cyberAttack(W, cu) {
   const cid = cu.id, ct = W.contracts[cid], H = ct && W.companies[ct.co];
@@ -571,9 +571,25 @@ function finishProject(C, W, P) {
   }
   pop(W, cu.x, cu.y, 'done', 'Fertig', C);
   pop(W, C.x, C.y, 'money', `+${eur(rest)}`, C, true);
+  msFromProject(C, W, cu, sv);
   clog(C, W, `Fertig: ${sv.name} für ${cu.name}. Restzahlung ${eur(rest)}${P.late ? ' (der Kunde behält wegen der Verspätung etwas ein)' : ''}, der Ruf steigt${P.late ? ' nur ein bisschen' : ''}.${spice(FLAVOR.done, 0.55)}`, 'ok');
 }
 
+// Was ein Projekt einrichtet, betreut die Firma danach als Managed Service weiter (z. B. Backup → Managed Backup)
+function msFromProject(C, W, cu, sv) {
+  const got = [], later = [];
+  for (const s of sv.ms || []) {
+    const M = MANAGED[s], cur = W.managed?.[cu.id]?.[s];
+    if (!M || cur?.co === C.id) continue;
+    if (M.lvl > C.lvl || !C.staff.some((e) => M.roles.includes(e.role))) { later.push(M.name); continue; }
+    const H = cur && W.companies[cur.co], fee = msFee(cu, s);
+    ((W.managed ||= {})[cu.id] ||= {})[s] = { co: C.id, fee, sat: 80, since: W.t };
+    if (H && H !== C) clog(H, W, `${cu.name} hat ${M.name} gekündigt: ${C.name} hat das neu eingerichtet und betreut es jetzt.`, 'ko');
+    got.push(`${M.icon} ${M.name} (${eur(fee)} pro Tag)`);
+  }
+  if (got.length) clog(C, W, `${cu.name}: Was ihr eingerichtet habt, betreut ihr jetzt weiter. Neu im Vertrag: ${got.join(', ')}.`, 'ok');
+  else if (later.length && !C.bot) clog(C, W, `${cu.name} hätte ${later.join(' und ')} gern gleich mit dazu gehabt. Dafür fehlt dir noch die Stufe oder die passende Person.`);
+}
 function checkLevel(C, W) {
   const fees = contractsOf(W, C.id).length;
   let nl = C.lvl;
@@ -854,7 +870,8 @@ function newTicket(W, C, cu) {
   if (W.tickets.filter((t) => t.c === cu.id).length >= 2) return;
   const own = TICKETS[cu.d] || [];
   const txt = pick(own.length && rnd() < 0.35 ? own : TICKETS.all);
-  W.tickets.push({ id: nextId(W), c: cu.id, co: C.id, at: W.t, due: W.t + patience(W, cu), left: ri(1, 3) * (0.8 + 0.2 * sz(cu)), txt, who: null, late: 0, sla: msHas(W, cu.id, 'sla'), roles: ticketRoles(txt) });
+  const work = ri(1, 3) * (0.8 + 0.2 * sz(cu));
+  W.tickets.push({ id: nextId(W), c: cu.id, co: C.id, at: W.t, due: W.t + patience(W, cu), left: work, work, txt, who: null, late: 0, sla: msHas(W, cu.id, 'sla'), roles: ticketRoles(txt) });
   if (!C.bot) pop(W, cu.x, cu.y, 'ticket', 'Ticket', C, true);
 }
 // Wer passt am besten zu einem Ticket? Grob aus dem Betreff abgeleitet.
@@ -1532,7 +1549,7 @@ export function view(W, companyId, names = {}) {
       dailyCost: dailyCost(C), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
       tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
         const cu = customer(W, t.c), e = t.who && C.staff.find((x) => x.id === t.who), left = t.due - W.t;
-        return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, wid: e ? e.id : null, sla: t.sla,
+        return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, wid: e ? e.id : null, sla: t.sla, prog: t.work ? clamp(1 - t.left / t.work, 0, 1) : null,
           mood: t.late >= 2 ? 'angry' : t.late ? 'late' : left < patience(W, cu) * 0.35 ? 'soon' : 'calm' };
       }),
       ticketHelp: C.pol.ticketHelp !== false, ticketStats: C.tk || { done: 0, late: 0 },
