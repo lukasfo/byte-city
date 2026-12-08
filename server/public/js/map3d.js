@@ -824,7 +824,7 @@ function build() {
   const sm = S.chunks(mat), gm = G.chunks(mat);
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(staticGroup);
-  staticGroup = new THREE.Group(); staticGroup.add(gm, sm); scene.add(staticGroup);
+  staticGroup = new THREE.Group(); staticGroup.add(gm, sm); sceneS.add(staticGroup); dirty = true;
   stats.tris = (S.p.length + G.p.length) / 9;
   renderer.shadowMap.needsUpdate = true;
 }
@@ -1185,8 +1185,8 @@ function buildDyn() {
   const sm = S.chunks(mat), gm = G.chunks(mat);
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(dynGroup);
-  dynGroup = new THREE.Group(); dynGroup.add(gm, sm); scene.add(dynGroup);
-  stats.dynTris = (S.p.length + G.p.length) / 9;
+  dynGroup = new THREE.Group(); dynGroup.add(gm, sm); sceneS.add(dynGroup); dirty = true;
+  stats.dynTris = (S.p.length + G.p.length) / 9; overlayDirty = true;
   renderer.shadowMap.needsUpdate = true;
 }
 // Gesperrte Stadtteile: leicht abgedunkelt
@@ -1199,7 +1199,7 @@ function buildLocks() {
     const g = new THREE.PlaneGeometry(d.x1 - d.x0 + 1, d.y1 - d.y0 + 1); g.rotateX(-Math.PI / 2);
     const p = new THREE.Mesh(g, m); p.position.set((d.x0 + d.x1) / 2, .9, (d.y0 + d.y1) / 2); p.renderOrder = 2; lockGroup.add(p);
   }
-  scene.add(lockGroup);
+  sceneS.add(lockGroup); dirty = true;
 }
 // Auswahlring in der Firmenfarbe des Spielers
 let rings = [];
@@ -1314,7 +1314,10 @@ function addEvents(list, now) {
 }
 
 /* ---------- Szene, Licht, Kamera ---------- */
-let renderer = null, scene = null, hemi = null, sun = null, cam = null, ov = null, octx = null, tip = null;
+let renderer = null, scene = null, sceneS = null, hemi = null, sun = null, cam = null, ov = null, octx = null, tip = null;
+// Zwei Ebenen: Stillstehendes (Boden, Gebäude, Schatten) wird nur neu gezeichnet, wenn sich Kamera oder Karte ändern,
+// und als fertiges Bild samt Tiefe wiederverwendet. Pro Bild kommen nur Autos, Leute, Firmenwagen, Wolken und Ringe dazu.
+let rt = null, comp = null, compScene = null, compCam = null, dirty = true, overlayDirty = true, sizeKey = '';
 const DIR = new THREE.Vector3(1, 1.02, 1).normalize();
 const state = { tx: 32, tz: 32, zoom: 1 };
 const stats = { tris: 0, dynTris: 0 };
@@ -1339,8 +1342,13 @@ function placeSun() {
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02;
 }
 function resize() {
-  const w = cv.clientWidth || 1, h = cv.clientHeight || 1; renderer.setSize(w, h, false);
-  const pr = Math.min(2, window.devicePixelRatio || 1); ov.width = w * pr; ov.height = h * pr; octx.setTransform(pr, 0, 0, pr, 0, 0);
+  const w = cv.clientWidth || 1, h = cv.clientHeight || 1, pr = Math.min(2, window.devicePixelRatio || 1), key = w + 'x' + h + '@' + renderer.getPixelRatio();
+  // Größe nur bei echter Änderung setzen: sonst legt der Browser bei jedem Verschieben die Zeichenflächen neu an
+  if (key !== sizeKey) {
+    sizeKey = key; renderer.setSize(w, h, false); ov.width = w * pr; ov.height = h * pr; octx.setTransform(pr, 0, 0, pr, 0, 0);
+    const b = renderer.getDrawingBufferSize(new THREE.Vector2()); rt.setSize(b.x, b.y);
+  }
+  dirty = true; overlayDirty = true;
   const viewH = 70 / state.zoom, a = w / h;
   Object.assign(cam, { left: -viewH * a / 2, right: viewH * a / 2, top: viewH / 2, bottom: -viewH / 2 }); cam.updateProjectionMatrix();
   // „Alles“: ganze Insel passt ins Bild
@@ -1405,7 +1413,7 @@ function drawOverlay(now) {
   }
   // aufsteigende Symbole
   for (let i = pops.length - 1; i >= 0; i--) {
-    const p = pops[i], age = (now - p.t0) / 2600; if (age < 0) continue; if (age > 1) { pops.splice(i, 1); continue; }
+    const p = pops[i], age = (now - p.t0) / 2600; if (age < 0) continue; if (age > 1) { pops.splice(i, 1); overlayDirty = true; continue; }
     const [x, y0] = toScreen(p.x, .6, p.y), y = y0 - 20 - age * 46, a = age < .15 ? age / .15 : 1 - Math.max(0, age - .6) / .4;
     const ic = ICON[p.icon] || [p.icon || '✦', p.color || '#2f6fd6'], R = p.mine ? 14 : 11, emoji = /\p{Extended_Pictographic}/u.test(ic[0]);
     octx.globalAlpha = a; octx.beginPath(); octx.arc(x, y, R, 0, 6.2832); octx.fillStyle = emoji ? '#ffffff' : ic[1]; octx.fill(); octx.lineWidth = 2.5; octx.strokeStyle = emoji ? ic[1] : '#ffffff'; octx.stroke();
@@ -1414,7 +1422,6 @@ function drawOverlay(now) {
     octx.globalAlpha = 1;
   }
   // Auswahlring pulsiert leicht
-  for (const r of rings) { const s = 1 + Math.sin(now / 260) * .05; r.scale.set(s, 1, s); }
 }
 
 /* ---------- Steuerung ---------- */
@@ -1484,7 +1491,13 @@ function loop(now) {
   if (now - last < frameGap(now)) return;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   stepMovers(dt); stepClouds(dt); stepShuttles(dt);
-  const t0 = performance.now(); renderer.render(scene, cam); drawOverlay(now); slow += performance.now() - t0;
+  for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
+  const t0 = performance.now();
+  if (dirty || renderer.shadowMap.needsUpdate) { dirty = false; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sceneS, cam); renderer.setRenderTarget(null); }
+  renderer.render(compScene, compCam);
+  renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true;
+  if (overlayDirty || pops.length) { overlayDirty = false; drawOverlay(now); }
+  slow += performance.now() - t0;
   frames++; if (now - fpsT > 1000) { fps = frames; cpu = +(slow / frames).toFixed(2); frames = 0; slow = 0; fpsT = now; const yc = youColor(); if (yc !== ringCol) { ringCol = yc; buildRings(); } }
 }
 
@@ -1495,9 +1508,20 @@ function init(canvas, pickHandler) {
   try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
   catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-  scene = new THREE.Scene();
-  hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); scene.add(hemi);
-  sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; scene.add(sun); scene.add(sun.target);
+  sceneS = new THREE.Scene(); scene = new THREE.Scene();
+  hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); sceneS.add(hemi);
+  sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; sceneS.add(sun); sceneS.add(sun.target);
+  // gleiches Licht für die bewegte Ebene, ohne Schatten
+  scene.add(new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25)); const sun2 = new THREE.DirectionalLight('#ffe2b4', 1.75); sun2.position.set(-30, 60, 42); scene.add(sun2);
+  rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) });
+  compCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); compScene = new THREE.Scene();
+  comp = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tColor; uniform sampler2D tDepth; varying vec2 vUv; void main() { gl_FragColor = texture2D(tColor, vUv); gl_FragDepth = texture2D(tDepth, vUv).r;\n#include <colorspace_fragment>\n}',
+    depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth, blending: THREE.NoBlending, toneMapped: false,
+  }));
+  comp.frustumCulled = false; compScene.add(comp);
   cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 400);
   ui(); bind(); applyQuality();
   requestAnimationFrame(loop);
