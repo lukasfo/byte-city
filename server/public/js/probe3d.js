@@ -374,7 +374,7 @@ let staticGroup = null, labels = [];
 
 function build() {
   const S = new Mesher(), G = new Mesher(), M = (x, y, rot, s) => frame(S, x, y, rot, s);
-  const R = 2; // Rand um die Karte
+  const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.max(W, H) / 2) + 1; // Rand um die Karte
   const g = frame(G, 0, 0);
   island(G);
   const busy = new Set([...view.customers.map((c) => c.x + ',' + c.y), ...view.firms.map((f) => f.x + ',' + f.y)]);
@@ -383,8 +383,7 @@ function build() {
 
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
-    if (!inMap(x, y)) { if (!onIsland(x, y)) continue; T.box(0, -.15, 0, 1, .15, 1, grassAt(x, y)); if (rr(2) < .35) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
-    if (x === 0 || y === 0 || x === W - 1 || y === H - 1) T.box(0, -.15, 0, 1, .13, 1, '#6fb446');
+    if (!inMap(x, y)) { if (!onIsland(x, y)) continue; if (rr(2) < .5 + .3 * Math.sin(x * .4 + y * .3)) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
     if (isWater(x, y)) {
       T.box(0, -.12, 0, 1, .07, 1, rr(1) < .5 ? '#3fb6f2' : '#3ab0ee');
       if (rr(2) < .25) T.box((rr(3) - .5) * .5, -.049, (rr(4) - .5) * .5, .14 + rr(5) * .1, .002, .012, '#bfe6f7');
@@ -422,30 +421,33 @@ function build() {
 /* ---------- Schwebende Insel: abgerundeter Rand, darunter ein Erd- und Felskegel ---------- */
 const ISL = { seg: 96 };
 function islandR(a) {
-  // abgerundetes Quadrat (Superellipse), leicht unregelmäßig
-  const c = Math.abs(Math.cos(a)), s2 = Math.abs(Math.sin(a)), e = 5, base = Math.pow(Math.pow(c, e) + Math.pow(s2, e), -1 / e);
-  const wob = 1 + Math.sin(a * 5 + 1.3) * .018 + Math.sin(a * 11 + .4) * .012;
-  return (Math.max(W, H) / 2 + 2.6) * base * wob;
+  // rundliches Quadrat (Superellipse), so groß, dass auch die Ecken des Spielfelds sicher draufliegen
+  const c = Math.abs(Math.cos(a)), s2 = Math.abs(Math.sin(a)), e = 4, base = Math.pow(Math.pow(c, e) + Math.pow(s2, e), -1 / e);
+  const wob = 1 + Math.sin(a * 5 + 1.3) * .015 + Math.sin(a * 11 + .4) * .01;
+  const half = Math.max(W, H) / 2, size = (half * Math.SQRT2 + 3.2) / Math.pow(.5, -1 / e);
+  return size * base * wob;
 }
 function onIsland(x, y) { const cx = (W - 1) / 2, cy = (H - 1) / 2, dx = x - cx, dy = y - cy; return Math.hypot(dx, dy) < islandR(Math.atan2(dy, dx)) - .8; }
 function island(G) {
-  const cx = (W - 1) / 2, cz = (H - 1) / 2, n = ISL.seg, depth = Math.max(W, H) * .8, rings = 9;
+  const cx = (W - 1) / 2, cz = (H - 1) / 2, depth = Math.max(W, H) * .8, rings = 9, half = Math.max(W, H) / 2;
+  // Winkel: gleichmäßig plus genau die vier Ecken des Spielfelds, damit der Grasrand lückenlos anschließt
+  const A = []; for (let i = 0; i < 96; i++) A.push(i / 96 * 6.2832); for (let k = 0; k < 4; k++) A.push(Math.PI / 4 + k * Math.PI / 2);
+  A.sort((p, q) => p - q); const n = A.length;
   const ring = (k) => {
-    const t = k / rings, y = k === 0 ? -.15 : -.2 - depth * Math.pow(t, 1.25), sc = k === 0 ? 1 : Math.pow(1 - t, .75) * (k === 1 ? .985 : 1);
-    const pts = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, j = k ? 1 + (hxy(i, k, 5) - .5) * .16 * Math.min(1, t * 3) : 1, rr = islandR(a) * sc * j; pts.push([cx + Math.cos(a) * rr, y + (k > 1 ? (hxy(i, k, 6) - .5) * depth * .05 : 0), cz + Math.sin(a) * rr]); }
-    return pts;
+    const t = k / rings, y = k === 0 ? 0 : -.15 - depth * Math.pow(t, 1.25), sc = k === 0 ? 1 : Math.pow(1 - t, .75) * (k === 1 ? .985 : 1);
+    return A.map((a, i) => { const j = k ? 1 + (hxy(i, k, 5) - .5) * .16 * Math.min(1, t * 3) : 1, rr = islandR(a) * sc * j; return [cx + Math.cos(a) * rr, y + (k > 1 ? (hxy(i, k, 6) - .5) * depth * .05 : 0), cz + Math.sin(a) * rr]; });
   };
   const R = []; for (let k = 0; k <= rings; k++) R.push(ring(k));
-  // Oberseite: Gras
-  const top = R[0], C = [cx, -.15, cz];
-  for (let i = 0; i < n; i++) G.tri(C, top[(i + 1) % n], top[i], i % 2 ? '#8dcf55' : '#90d058');
+  // Oberseite: Grasring zwischen Spielfeldrand und Inselrand
+  const inner = A.map((a) => { const c = Math.cos(a), s2 = Math.sin(a), d = half / Math.max(Math.abs(c), Math.abs(s2)); return [cx + c * d, 0, cz + s2 * d]; });
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; G.quad(inner[i], inner[j], R[0][j], R[0][i], grassAt(Math.round(R[0][i][0]), Math.round(R[0][i][2]))); }
   // Lippe aus Gras, dann Erde, dann Fels
   const band = (k) => k === 0 ? '#6fb446' : k === 1 ? '#9a6440' : k < 4 ? (k % 2 ? '#8a5a3b' : '#9a6440') : k < 7 ? '#8c8478' : '#77706a';
   for (let k = 0; k < rings; k++) for (let i = 0; i < n; i++) {
     const a = R[k][i], b = R[k][(i + 1) % n], c = R[k + 1][(i + 1) % n], d = R[k + 1][i], col = band(k);
     G.quad(a, b, c, d, hxy(i, k, 9) < .5 ? col : shade(col, 1.08));
   }
-  const tip = [cx + 1.5, -.12 - depth * 1.06, cz - 1];
+  const tip = [cx + 1.5, -.15 - depth * 1.06, cz - 1];
   for (let i = 0; i < n; i++) G.tri(R[rings][i], R[rings][(i + 1) % n], tip, '#6c665f');
 }
 const clouds = [];
