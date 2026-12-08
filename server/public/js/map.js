@@ -51,7 +51,7 @@
   // Grafikqualität: 'hoch' oder 'niedrig' (spart Rechenzeit und Akku)
   let GFX = 'hoch'; try { GFX = localStorage.getItem('bc.gfx') === 'niedrig' ? 'niedrig' : 'hoch'; } catch (e) { /* egal */ }
   const low = () => GFX === 'niedrig';
-  let lastDraw = 0, frameNo = 0, statDraw = 0, statN = 0;
+  let lastDraw = 0, frameNo = 0, statDraw = 0, statN = 0, statObj = 0;
 
   /* ---------- Hilfen ---------- */
   const iso = (x, y) => [OX + (x - y) * TW, OY + (x + y) * TH + TH];
@@ -1280,7 +1280,7 @@
           const pr = c.selected && !RM.matches ? 2 * Math.sin(now / 250) : 0;
           ctx.beginPath(); ctx.ellipse(cx, cy, 31 + pr, 15.5 + pr / 2, 0, 0, 6.2832); ctx.stroke();
         }
-        const r = customerBuilding(c, cx, cy); o.bh = r.h || 40;
+        const r = custSprite(c, cx, cy, o); o.bh = r.h || 40;
         if (r.chimney) marks.smoke.push([r.chimney, hashStr(c.id), c.kind === 'factory' ? 2 : 1]);
         if (c.holderColor) marks.flags.push([cx + 24, cy - 2, c.holderColor]);
         // Ausschreibungen stehen unter Anfragen, nicht auf der Karte
@@ -1489,6 +1489,39 @@
     ctx.drawImage(o.spr.c, o.sx + b[0], o.sy + b[2], b[1] - b[0], b[3] - b[2]);
     for (const sm of o.spr.smoke) marks.smoke.push(sm);
   }
+  // Kundengebäude ändern sich nie, werden aber jedes Bild neu gemalt (sie liegen über den Kacheln), und alles,
+  // was davor steht, muss danach erneut drüber. Weit draußen sind alle Kunden gleichzeitig zu sehen, das waren
+  // über 2000 Zeichenaufrufe je Bild. Darum dann: Gebäude samt Bäumen und Häusern davor als ein fertiges Bild.
+  let custSpr = new Map(), custStep = 1;
+  const CUST_SPR_MAX = 1.5;
+  function custSprite(c, cx, cy, o) {
+    if (custStep > CUST_SPR_MAX) return customerBuilding(c, cx, cy);
+    const corp = c.kind === 'corp', bx = corp ? 120 : 70, top = corp ? 300 : 200, bot = corp ? 70 : 40;
+    const key = c.id + '|' + c.name + '|' + c.kind + '|' + c.look + '|' + c.x + ',' + c.y;
+    let e = custSpr.get(key);
+    if (!e || e.s !== custStep) {
+      if (custSpr.size > 400) custSpr.clear();
+      const cvs = e && e.c || document.createElement('canvas'), sc = custStep;
+      cvs.width = Math.ceil(2 * bx * sc); cvs.height = Math.ceil((top + bot) * sc);
+      const keep = ctx; ctx = cvs.getContext('2d');
+      let r;
+      try {
+        ctx.setTransform(sc, 0, 0, sc, bx * sc, top * sc);
+        r = customerBuilding(c, 0, 0);
+        // was davor steht, wie beim Zeichnen mit Verdeckung
+        const front = [], d = c.x + c.y, hh = (r.h || 40) + 12;
+        queryStatics(o.sx - 36, o.sx + 36, o.sy - hh, o.sy + 18, s => { if (s.d > d || (s.d === d && s.x > c.x)) front.push(s); });
+        front.sort((a, b) => a.d - b.d || a.x - b.x);
+        ctx.setTransform(sc, 0, 0, sc, (bx - o.sx) * sc, (top - o.sy) * sc);
+        const junk = { flags: [], bubbles: [], labels: [], smoke: [], bars: [], titles: [] };
+        for (const s of front) drawObj(s, 0, junk);
+      } finally { ctx = keep; }
+      e = { s: custStep, c: cvs, r: { ...r, chimney: r.chimney ? [r.chimney[0], r.chimney[1]] : null } };
+      custSpr.set(key, e);
+    }
+    ctx.drawImage(e.c, cx - bx, cy - top, 2 * bx, top + bot);
+    return { ...e.r, chimney: e.r.chimney ? [cx + e.r.chimney[0], cy + e.r.chimney[1]] : null };
+  }
   function shimmer(x, y, now) {
     const [cx, cy] = iso(x, y), ph = (now / 1600 + hxy(x, y)) % 1;
     line([cx - 8 + ph * 6, cy - 2 + ph * 3], [cx + 2 + ph * 6, cy + 3 + ph * 3], `rgba(255,255,255,${.5 * Math.sin(ph * 3.14)})`, 1.2);
@@ -1497,12 +1530,14 @@
      Die Karte wird in Kacheln zu 512 Bildpunkten je Zoomstufe vorgezeichnet. Pro Bild werden
      nur noch die sichtbaren Kacheln kopiert, darüber kommen Bewegtes, Kunden und Firmensitze.
      Was vor etwas Bewegtem steht, wird danach noch einmal drübergemalt (Verdeckung). */
-  const CHUNK = 512, PAD = 2, LOWS = Math.pow(1.5, -2), MAXCH = 96, GC = 64;
+  const CHUNK = 512, PAD = 2, LOWS = Math.pow(1.5, -2), GC = 64;
+  // je Kachel rund 1 MB Grafikspeicher: am Handy weniger aufheben, damit iOS die Seite nicht neu lädt
+  const MAXCH = (navigator.deviceMemory && navigator.deviceMemory <= 4) || Math.min(screen.width, screen.height) < 820 ? 40 : 96;
   let bgC = null, bgKey = '', bgPrev = '', gen = 0;
   let chunks = new Map(), jobs = [], grid = new Map(), liveStatics = [], smokeOf = new Map(), lastFull = 0;
   function resetChunks() { gen++; chunks = new Map(); jobs = []; lastFull = 0; smokeOf = new Map(); }
   function indexStatics() {
-    grid = new Map(); liveStatics = [];
+    grid = new Map(); liveStatics = []; custSpr = new Map();
     statics.forEach((o, i) => {
       o.i = i; o.stamp = 0;
       const b = boxOf(o);
@@ -1571,6 +1606,7 @@
   }
 
   const LIVEBOX = { car: [-26, 26, -26, 14], ped: [-6, 6, -22, 4], kid: [-6, 6, -22, 4], light: [-8, 8, -34, 4], fountain: [-24, 24, -34, 12], cust: [-50, 56, -150, 24], hq: [-70, 70, -240, 34] };
+  const all_n = (a, b) => a.length + b.length;
   function draw(now) {
     requestAnimationFrame(draw);
     if (!view || !cv || document.hidden) return;
@@ -1622,7 +1658,7 @@
 
     // Bewegtes, Kunden und Firmensitze nach Tiefe sortiert zeichnen
     hits = []; const marks = { flags: [], bubbles: [], labels: [], smoke: [], bars: [], tripIcons: [], titles: [] };
-    built = 0; showNames = zf >= 1.8;
+    built = 0; showNames = zf >= 1.8; custStep = step;
     const live = [], skip = low() ? 2 : 1;
     const add = (k, ref, fx, fy, box) => { const p = iso(fx, fy); if (vis(p[0], p[1])) live.push({ k, ref, d: fx + fy, x: fx, sx: p[0], sy: p[1], b: box, occ: false }); };
     cars.forEach((c, i) => { if (i % skip === 0) add('car', c, c.fx, c.fy, LIVEBOX.car); });
@@ -1634,13 +1670,15 @@
     const occ = [];
     const dynOcc = !low() && zf >= 1.4;
     for (const L of live) {
-      if (!dynOcc && L.k !== 'st') continue;
+      if (!dynOcc && (L.k !== 'st' || L.ref.k === 'light' || L.ref.k === 'kid' || L.ref.k === 'fountain')) continue;
+      if (L.k === 'st' && L.ref.k === 'cust' && step <= CUST_SPR_MAX) continue; // steckt schon im fertigen Bild
       const b = L.b;
       queryStatics(L.sx + b[0], L.sx + b[1], L.sy + b[2], L.sy + b[3], o => {
         if (o.stamp === frameNo || !(o.d > L.d || (o.d === L.d && o.x > L.x))) return;
         o.stamp = frameNo; occ.push({ k: 'occ', ref: o, d: o.d, x: o.x, occ: true });
       });
     }
+    statObj += all_n(live, occ);
     const all = live.concat(occ).sort((a, b) => a.d - b.d || a.x - b.x || (a.occ ? 1 : 0) - (b.occ ? 1 : 0));
     const junk = { flags: [], bubbles: [], labels: [], smoke: [], bars: [], titles: [] };
     for (const o of all) {
@@ -1779,6 +1817,6 @@
     focus(x, y, zoom) { if (!cv || !VW) return; const p = iso(x, y); cam.k = Math.min(maxK(), Math.max(cam.base, cam.base * (zoom || 3))); cam.tx = cv.clientWidth / 2 - p[0] * cam.k; cam.ty = cv.clientHeight / 2 - (p[1] - 20) * cam.k; cam.user = true; clampCam(); },
     get quality() { return GFX; },
     setQuality(q) { GFX = q === 'niedrig' ? 'niedrig' : 'hoch'; document.documentElement.classList.toggle('bc-gfx-low', low()); try { localStorage.setItem('bc.gfx', GFX); } catch (e) { /* egal */ } resetChunks(); if (low()) parts = []; },
-    stats() { const r = { ms: statN ? +(statDraw / statN).toFixed(2) : 0, frames: statN, chunks: chunks.size, jobs: jobs.length }; statDraw = 0; statN = 0; return r; },
+    stats() { const r = { ms: statN ? +(statDraw / statN).toFixed(2) : 0, frames: statN, objs: statN ? Math.round(statObj / statN) : 0, chunks: chunks.size, jobs: jobs.length }; statDraw = 0; statN = 0; statObj = 0; return r; },
   };
 })();
