@@ -569,8 +569,10 @@ function placeBid(W, C, T, pct) {
 
 function autoAssign(C, W, P, quiet) {
   const sv = SERVICES[P.s];
-  let f = freeStaff(C, W, sv.roles).sort((a, b) => shownLevel(b) - shownLevel(a)).slice(0, P.work > 20 ? 3 : 2);
-  if (!f.length) f = freeStaff(C, W).slice(0, 1);
+  // Der Servicedesk bleibt bei den Tickets: die Automatik setzt ihn nie auf Projekte (von Hand geht es weiter)
+  const pool = (roles) => freeStaff(C, W, roles).filter((e) => e.role !== 'desk');
+  let f = pool(sv.roles).sort((a, b) => shownLevel(b) - shownLevel(a)).slice(0, P.work > 20 ? 3 : 2);
+  if (!f.length) f = pool().slice(0, 1);
   f.forEach((e) => { e.pid = P.id; });
   if (f.length && !C.bot) clog(C, W, `Richtlinie: ${f.map((e) => e.name).join(' und ')} arbeitet jetzt an ${customer(W, P.c).name}.`.replace('arbeitet', f.length > 1 ? 'arbeiten' : 'arbeitet'), 'auto');
 }
