@@ -513,11 +513,12 @@
     const isC = sv.contract;
     const head = `<button class="thead" data-act="expand" data-x="t${T.id}" aria-expanded="${!!open}">
         <span class="sicon" aria-hidden="true">${sicon(T.s)}</span>
-        <span><b>${esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : esc(sv.name)}</span></span>
+        <span><b>${T.big ? `${T.big.icon} ${esc(T.big.title)}` : esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : T.big ? `${esc(sv.name)} für ${T.big.n} Kunden` : esc(sv.name)}</span></span>
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
-      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? '<span class="tag">🔒 gesperrt</span>' : ''}</div>`;
+      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? '<span class="tag">🔒 gesperrt</span>' : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
     let body = personaLine(c) + `<button class="linkbtn small mobonly" data-act="showmap" data-c="${c.id}">📍 Auf der Karte zeigen</button>`;
+    if (T.big) body += `<div class="small" style="margin-top:6px">Für ${T.big.names.map(esc).join(', ')}. Alle Firmen bieten verdeckt bis zur Frist, viel Arbeit, aber auch viele Referenzen.</div>`;
     if (sv.ms?.length) body += `<div class="small" style="margin-top:6px">🔁 Danach betreut ihr das weiter: ${sv.ms.map((k) => K.MANAGED?.[k] ? `${K.MANAGED[k].icon} ${esc(K.MANAGED[k].name)}` : '').filter(Boolean).join(', ')}. Läuft als Managed Service im Wartungsvertrag.</div>`;
     if (T.direct) body += `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
     if (T.lock) body += `<div class="mute small" style="margin-top:8px">${esc(T.lock)}</div>`;
@@ -546,7 +547,7 @@
     const avail = Object.entries(K.DISTRICTS).filter(([, d]) => d.lvl <= me().lvl);
     if (f.d !== 'all' && !avail.some(([k]) => k === f.d)) f.d = 'all';
     let list = S.tenders.filter((T) => (f.d === 'all' || cust(T.c).d === f.d) && (!f.open || !T.lock));
-    list.sort((a, b) => (b.direct - a.direct) || (f.sort === 'bud' ? (b.bud || b.market * 30) - (a.bud || a.market * 30) : a.end - b.end));
+    list.sort((a, b) => (!!b.big - !!a.big) || (b.direct - a.direct) || (f.sort === 'bud' ? (b.bud || b.market * 30) - (a.bud || a.market * 30) : a.end - b.end));
     const locked = S.tenders.filter((T) => T.lock).length;
     let h = `<p class="intro">${TAB.tenders[3]} Tippe eine Anfrage an, um ein Angebot abzugeben.</p>`;
     h += `<div class="chips" style="margin-bottom:10px">${avail.length > 1 ? [['all', 'Überall'], ...avail.map(([k, d]) => [k, d.name])].map(([k, n]) => `<button class="chip" data-act="bfilter" data-k="d" data-v="${k}" aria-pressed="${f.d === k}">${esc(n)}</button>`).join('') : ''}
@@ -562,7 +563,7 @@
     return `<p class="intro">${TAB.projects[3]}</p>` + m.projects.map((P) => {
       const sv = svc(P.s), team = m.staff.filter((e) => e.pid === P.id), free = freeStaff(), t = now();
       const pc = Math.min(100, (P.done / P.work) * 100);
-      return `<div class="card"><div class="row"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}</span></span></span><b>${eur(P.price)}</b></div>
+      return `<div class="card"><div class="row"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}</span></span></span><b>${eur(P.price)}</b></div>
         <div class="bar"><i style="width:${pc}%"></i></div>
         <div class="mute small">${Math.floor(pc)} % · ${P.late ? '<span class="ko">⏰ überfällig</span>' : `Abgabe in ${dur(P.due - t)}`}</div>
         <div class="chips">${team.map((e) => `<button class="chip" data-act="unassign" data-e="${e.id}" title="Vom Projekt abziehen">${esc(e.name)}${e.sick ? ' 🤒' : ''} ✕</button>`).join('') || '<span class="ko small">Niemand arbeitet daran.</span>'}</div>

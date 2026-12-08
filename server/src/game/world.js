@@ -1,7 +1,7 @@
 // Die Spielwelt: Zustand, Simulation (läuft serverseitig weiter) und Spieleraktionen.
 // Der Zustand ist ein reines JSON-Objekt, damit er sich einfach in PostgreSQL sichern lässt.
 import {
-  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS,
+  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS,
 } from './data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
@@ -242,6 +242,11 @@ function eventFor(W, s, d) {
 export function lockReason(C, W, T) {
   const sv = SERVICES[T.s], cu = customer(W, T.c), dd = DISTRICTS[cu.d];
   if (T.direct && T.direct !== C.id) return 'Der Kunde fragt gerade nur bei seinem Stammdienstleister an.';
+  if (T.big) {
+    if (C.lvl < 3) return 'Großaufträge gehen nur an etablierte Firmen (ab Stufe 3).';
+    const fit = C.staff.filter((e) => SERVICES[T.s].roles.includes(e.role)).length, need = Math.min(5, 1 + T.big.n);
+    if (fit < need) return `Für so viele Kunden auf einmal brauchst du mindestens ${need} Leute als ${SERVICES[T.s].roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
+  }
   if (cu.corp != null) {
     const K = CORPS[cu.corp];
     if (C.lvl < 4) return 'Konzerne arbeiten erst mit Firmen ab Stufe 4 zusammen.';
@@ -490,11 +495,12 @@ function resolveTender(W, T) {
   if (SERVICES[T.s].contract) return resolveContractTender(W, T, sc);
   const price = Math.round((T.bud * T.bids[win.id].pct) / 1000) * 10;
   const ev = eventFor(W, T.s, cu.d);
-  const work = sv.work * WORK_FACTOR * (ev?.work || 1) * (1 + (sz(cu) - 1) * 0.3);
-  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + work * 1.4 + 4, late: false, start: W.t };
+  const work = sv.work * WORK_FACTOR * (ev?.work || 1) * (1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1);
+  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + work * 1.4 + 4, late: false, start: W.t, ...(T.big ? { big: T.big } : {}) };
   WC.projects.push(P);
   W.lastWinner[T.c] = WC.id;
   W.busyUntil[T.c] = P.due + 2;
+  if (T.big) { for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; worldLog(W, `${T.big.icon} ${WC.name} gewinnt den Großauftrag von ${T.big.title} (${sv.name}).`); }
   const mat = materialCost(WC, T, W);
   P.mat = mat;
   WC.cash += price * 0.3 - mat; WC.earned += price * 0.3;
@@ -557,7 +563,7 @@ function finishProject(C, W, P) {
   const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1));
   const rest = P.price * (P.late ? 0.7 - LATE_CUT : 0.7); // Verspätung: der Kunde behält einen Teil ein
   C.cash += rest; C.earned += rest; C.rep += gain; C.done++;
-  (C.refs ||= {})[cu.d] = (C.refs[cu.d] || 0) + 1; // Referenz für größere Kunden
+  (C.refs ||= {})[cu.d] = (C.refs[cu.d] || 0) + (P.big ? Math.min(3, P.big.n) : 1); // Referenz für größere Kunden
   team.forEach((e) => { e.pid = 0; e.mot = Math.min(100, e.mot + 5); });
   C.projects = C.projects.filter((x) => x !== P);
   W.busyUntil[P.c] = W.t + ri(2, 6);
@@ -999,6 +1005,33 @@ function stepCustomerLife(W, h) {
   else if (!(W.contracts[cu.id]?.sat > 70 && rnd() < 0.6)) cuBankrupt(W, cu); // gut betreute Kunden gehen seltener unter
 }
 
+// ---------- Großaufträge ----------
+const bigHits = (B, cu) => cu.corp == null && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
+function newBigJob(W) {
+  const opts = [];
+  for (const B of BIG_JOBS) for (const s of B.services) {
+    const byD = {};
+    for (const cu of W.customers) if (bigHits(B, cu) && cu.services.includes(s) && !W.tenders.some((T) => T.c === cu.id) && (W.busyUntil[cu.id] || 0) <= W.t) (byD[cu.d] ||= []).push(cu);
+    const groups = Object.values(byD).filter((l) => l.length >= 3);
+    for (const list of groups) opts.push({ B, s, list });
+    const all = Object.values(byD).flat(); // zu wenige je Stadtteil: dann stadtweit
+    if (!groups.length && all.length >= 3) opts.push({ B, s, list: all, city: true });
+  }
+  // Sommerferien: Schulträger zuerst
+  const sea = seasonsAt(W.t).some((x) => x.id === 'ferien'), pool = sea && opts.some((o) => o.B.id === 'schule') && rnd() < 0.7 ? opts.filter((o) => o.B.id === 'schule') : opts;
+  if (!pool.length) return;
+  const { B, s, list, city } = pick(pool), cs = list.sort(() => rnd() - 0.5).slice(0, Math.min(list.length, 3 + Math.floor(rnd() * 3)));
+  cs.sort((a, b) => DISTRICTS[b.d].lvl - DISTRICTS[a.d].lvl); // Hauptkunde = anspruchsvollster Stadtteil
+  const sv = SERVICES[s], cu = cs[0], dn = DISTRICTS[cu.d].name;
+  const bud = Math.round(cs.reduce((a, c) => a + ri(sv.bud[0], sv.bud[1]) * (1 + (sz(c) - 1) * 0.25), 0) * 0.9 / 100) * 100;
+  const T = { id: nextId(W), c: cu.id, s, bud, start: W.t, end: W.t + ri(20, 32), bids: {},
+    big: { id: B.id, title: city ? `${B.title} der Stadt` : `${B.title} ${dn}`, icon: B.icon, cs: cs.map((c) => c.id), n: cs.length } };
+  W.tenders.push(T);
+  for (const c of cs) W.busyUntil[c.id] = T.end + 1;
+  worldLog(W, `${B.icon} Großauftrag: ${T.big.title} vergibt ${sv.name} für ${cs.length} Kunden. Alle Firmen können bis zur Frist bieten.`);
+  for (const C of Object.values(W.companies)) if (!C.bot && !lockReason(C, W, T)) clog(C, W, `${B.icon} Großauftrag: ${T.big.title} vergibt ${sv.name} für ${cs.length} Kunden auf einmal. ${B.text} Schau in die Anfragen.`, 'ask');
+}
+
 function zeroDayWave(W) {
   const hits = W.customers.filter((cu) => W.contracts[cu.id] && W.companies[W.contracts[cu.id].co] && rnd() < 0.55 * (msHas(W, cu.id, 'patch') ? 0.35 : 1) * (msHas(W, cu.id, 'firewall') ? 0.6 : 1));
   const before = (W.tickets || []).length;
@@ -1274,6 +1307,8 @@ function stepWorld(W, h) {
     W.season = seaNow;
   }
   stepCustomerLife(W, h);
+  W.nextBig ??= W.t + ri(48, 96);
+  if (W.t >= W.nextBig) { if (!W.tenders.some((T) => T.big)) newBigJob(W); W.nextBig = W.t + ri(72, 120); }
   // Zero-Day-Welle: selten, trifft viele Wartungskunden gleichzeitig
   W.nextWave ??= W.t + ri(240, 480);
   if (W.t >= W.nextWave) { zeroDayWave(W); W.nextWave = W.t + ri(300, 600); }
@@ -1655,7 +1690,7 @@ export function view(W, companyId, names = {}) {
       };
     }),
     tenders: W.tenders.filter((T) => !T.direct || T.direct === companyId).map((T) => ({
-      direct: !!T.direct, corp: !!T.corp, fair: T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : null,
+      direct: !!T.direct, corp: !!T.corp, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : null,
       id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, market: T.market || null, incumbent: T.incumbent || null,
       // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
       buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),

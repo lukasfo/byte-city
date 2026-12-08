@@ -227,6 +227,13 @@ export const SEASONS = [
     end: 'Die Ferien sind vorbei. In den Schulen klingelt es wieder, auch am Telefon.', ticket: 0.25, tender: 3, services: ['schulnetz', 'tafeln', 'arbeitsplatz'] },
 ];
 
+// ---------- Großaufträge: ein Auftraggeber für mehrere Kunden, alle Firmen bieten bis zur Frist ----------
+export const BIG_JOBS = [
+  { id: 'schule', title: 'Schulträger', icon: '🏫', who: { kind: 'school' }, services: ['tafeln', 'schulnetz', 'arbeitsplatz'], text: 'Der Schulträger vergibt das für mehrere Schulen auf einmal.' },
+  { id: 'kanzlei', title: 'Kanzleiverbund', icon: '🧾', who: { svc: 'datev' }, services: ['datev', 'backup', 'security'], text: 'Mehrere Kanzleien haben sich zusammengetan und vergeben gemeinsam.' },
+  { id: 'praxis', title: 'Praxisnetz', icon: '🩺', who: { name: ['praxis', 'zahnarzt', 'apotheke'] }, services: ['backup', 'security', 'arbeitsplatz', 'telefon'], text: 'Ein Netz aus Praxen will alles aus einer Hand.' },
+];
+
 // ---------- Managed Services: laufende Zusatzdienste für Bestandskunden ----------
 // fee = marktüblicher Preis pro Spieltag (wird mit der Kundengröße skaliert), lvl = ab Firmenstufe,
 // roles = mindestens eine dieser Rollen muss im Team sein, load = Betreuungsaufwand (zählt gegen die Servicedesk-Kapazität),
