@@ -517,7 +517,7 @@
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
       <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? '<span class="tag">🔒 gesperrt</span>' : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
-    let body = personaLine(c) + `<button class="linkbtn small" data-act="showmap" data-c="${c.id}">📍 Auf der Karte zeigen</button>`;
+    let body = personaLine(c) + `<button class="linkbtn small mobonly" data-act="showmap" data-c="${c.id}">📍 Auf der Karte zeigen</button>`;
     if (T.direct) body += `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
     if (T.lock) body += `<div class="mute small" style="margin-top:8px">${esc(T.lock)}</div>`;
     else if (isC) {
@@ -578,6 +578,13 @@
     const busy = e.pid || e.sick || e.training, cut = m.rooms.schulung ? 0.7 : 1;
     return `<div class="small mute" style="margin-top:8px">Zertifikat machen:</div><div class="chips">${opts.map(([k, c]) => `<button class="chip" data-act="certify" data-e="${e.id}" data-k="${k}" ${busy ? 'disabled' : ''} title="${esc(`Für ${c.services.map((s) => svc(s).name).join(' und ')}. Dauert ${c.hours} Stunden.`)}">${c.icon} ${esc(c.name)} · ${eur(Math.round(c.cost * cut))}</button>`).join('')}</div>`;
   }
+  // Wo steckt jemand? Kunde bei Projekt oder Vor-Ort-Ticket, sonst Firmensitz (null); krank: undefined
+  function staffWhere(e) {
+    const m = me(); if (e.sick) return undefined;
+    const P = m.projects.find((p) => p.id === e.pid); if (P) return P.c;
+    const T = (m.tickets || []).find((x) => x.wid === e.id); if (T && e.role !== 'desk') return T.c;
+    return null;
+  }
   function pTeam() {
     const m = me(), full = m.staff.length >= m.maxStaff, t = now();
     const status = (e) => {
@@ -589,20 +596,14 @@
       if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
       return '😎 frei, im Büro';
     };
-    // Wo steckt jemand? Kunde bei Projekt oder Vor-Ort-Ticket, sonst Firmensitz
-    const whereC = (e) => {
-      if (e.sick) return undefined;
-      const P = m.projects.find((p) => p.id === e.pid); if (P) return P.c;
-      const T = (m.tickets || []).find((x) => x.wid === e.id); if (T && e.role !== 'desk') return T.c;
-      return null;
-    };
+    const whereC = staffWhere;
     const staff = m.staff.map((e) => {
       const o = ui.open[`e${e.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="e${e.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${e.founder ? '🧑‍💼' : e.trait && e.trait.good === false ? '😬' : '🧑‍🔧'}</span>
         <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]} · ${status(e)}</span></span>
         <span class="price" style="font-size:14px">${esc(e.motText.split(',')[0])}</span></button>
-        ${o ? `<div class="tbody">${whereC(e) !== undefined ? `<button class="linkbtn small" data-act="showmap" data-c="${whereC(e) ?? ''}">📍 ${whereC(e) != null ? `Bei ${esc(cust(whereC(e)).name)} zeigen` : 'Im Büro zeigen'}</button>` : ''}<div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
+        ${o ? `<div class="tbody">${whereC(e) !== undefined ? `<button class="linkbtn small mobonly" data-act="showmap" data-c="${whereC(e) ?? ''}">📍 ${whereC(e) != null ? `Bei ${esc(cust(whereC(e)).name)} zeigen` : 'Im Büro zeigen'}</button>` : ''}<div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
         ${e.certs.length ? `<div class="chips">${e.certs.map((k) => `<span class="tag ok">${K.CERTS[k].icon} ${esc(K.CERTS[k].name)}</span>`).join('')}</div>` : ''}
         <div class="mute small">Gehalt ${eur(e.sal)} pro Tag · <span class="${e.motLow ? 'ko' : ''}">${esc(e.motText)}</span>${e.probation ? ` · Probezeit bis ${gt(e.probation)}` : ''}</div>
         <div class="row" style="margin-top:8px">
@@ -956,6 +957,7 @@
         // Anfrage oder eigener Kunde aufgeklappt: Kunde auf der Karte zeigen
         const T = k[0] === 't' && S.tenders.find((x) => `t${x.id}` === k), cid = T ? T.c : k[0] === 'c' ? Number(k.slice(1)) : null;
         if (cid != null) { ui.mapHl = ui.open[k] ? cid : null; if (ui.open[k]) showOnMap(cid); else pushMap(); }
+        else if (k[0] === 'e' && ui.open[k]) { const e = me().staff.find((x) => `e${x.id}` === k), where = e && staffWhere(e); if (where !== undefined) { ui.mapHl = where; showOnMap(where); } }
         break;
       }
       case 'opentender': { const t = Number(b.dataset.t); openTab('tenders'); ui.open[`t${t}`] = true; ui.selT = t; ui.boerse = { d: 'all', open: false, sort: 'end' }; renderAll(true); document.querySelector(`[data-x="t${t}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
