@@ -383,7 +383,7 @@ function build() {
 
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
-    if (!inMap(x, y)) { if (!onIsland(x, y)) continue; if (rr(2) < .5 + .3 * Math.sin(x * .4 + y * .3)) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
+    if (!inMap(x, y)) { if (!onIsland(x, y)) continue; const out = Math.max(-x, -y, x - W + 1, y - H + 1); if (rr(6) < .7 - out * .07 + .2 * Math.sin(x * .4 + y * .3)) tree(M(x, y), (rr(13) - .5) * .7, (rr(14) - .5) * .7, (k) => rr(30 + k), rr(15) < .3 ? 'pine' : rr(15) < .45 ? 'bush' : 'round'); if (rr(2) < .5 - out * .05) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
     if (isWater(x, y)) {
       T.box(0, -.12, 0, 1, .07, 1, rr(1) < .5 ? '#3fb6f2' : '#3ab0ee');
       if (rr(2) < .25) T.box((rr(3) - .5) * .5, -.049, (rr(4) - .5) * .5, .14 + rr(5) * .1, .002, .012, '#bfe6f7');
@@ -401,6 +401,9 @@ function build() {
     const nearRoad = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isRoad(x + dx, y + dy));
     const nearBusy = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy)));
     if (type === 'parking' && !nearRoad) type = style === 'industry' ? 'warehouse' : 'park';
+    // Zum Inselrand hin läuft die Bebauung in Wiese und Wald aus, damit keine harte Kante entsteht
+    const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
+    if (edge < 3 && rr(77) > edge / 3 + .1) type = rr(78) < .55 ? 'grove' : 'meadow';
     if (/shop|tower|cafe|kiosk|altbau/.test(type) && !nearRoad) type = style === 'city' ? 'apartment' : style === 'industry' ? 'warehouse' : 'house';
     // Rund um Kunden und Firmen bleibt es frei, damit sie herausstechen
     if (nearBusy && !/meadow|crop|grove|park|pasture|hay|orchard|allot/.test(type)) type = style === 'rural' || style === 'industry' ? 'meadow' : 'park';
