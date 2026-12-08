@@ -566,9 +566,12 @@
     list.sort((a, b) => (!!b.big - !!a.big) || (b.direct - a.direct) || (f.sort === 'mine' ? mineC(b) - mineC(a) || a.end - b.end : f.sort === 'bud' ? budOf(b) - budOf(a) : a.end - b.end));
     const locked = S.tenders.filter((T) => T.lock).length;
     let h = `<p class="intro">${TAB.tenders[3]} Tippe eine Anfrage an, um ein Angebot abzugeben.</p>`;
-    h += `<div class="chips" style="margin-bottom:10px">${avail.length > 1 ? [['all', 'Überall'], ...avail.map(([k, d]) => [k, d.name])].map(([k, n]) => `<button class="chip" data-act="bfilter" data-k="d" data-v="${k}" aria-pressed="${f.d === k}">${esc(n)}</button>`).join('') : ''}
-        <button class="chip" data-act="bfilter" data-k="sort" data-v="${{ end: 'bud', bud: 'mine', mine: 'end' }[f.sort] || 'end'}" aria-pressed="false" title="Sortierung wechseln">${{ end: '⏳ Frist zuerst', bud: '💶 Größtes Budget zuerst', mine: '🤝 Meine Kunden zuerst' }[f.sort] || '⏳ Frist zuerst'}</button>
-        ${locked ? `<button class="chip" data-act="bfilter" data-k="open" data-v="${f.open ? '' : '1'}" aria-pressed="${!f.open}">${f.open ? `🔒 ${locked} gesperrte zeigen` : '🔒 Gesperrte ausblenden'}</button>` : ''}</div>`;
+    const sorts = [['end', '⏳ Frist läuft zuerst ab'], ['bud', '💶 Größtes Budget zuerst'], ['mine', '🤝 Meine Kunden zuerst']];
+    h += `<div class="tbar">
+      ${avail.length > 1 ? `<div class="tbar-row"><span class="tbar-l">Stadtteil</span><div class="chips">${[['all', 'Überall'], ...avail.map(([k, d]) => [k, d.name])].map(([k, n]) => `<button class="chip" data-act="bfilter" data-k="d" data-v="${k}" aria-pressed="${f.d === k}">${esc(n)}</button>`).join('')}</div></div>` : ''}
+      <div class="tbar-row"><label class="tbar-l" for="tsort">Sortieren</label><select id="tsort" data-tsort>${sorts.map(([k, n]) => `<option value="${k}"${f.sort === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+      ${locked ? `<label class="sw tbar-sw"><input type="checkbox" data-tlocked ${f.open ? '' : 'checked'}> Gesperrte Anfragen zeigen <small class="mute">(${locked})</small></label>` : ''}
+    </div>`;
     return h + (list.length ? list.map(tenderCard).join('') : empty('📭', 'Gerade keine passenden Anfragen. Neue kommen laufend.'));
   }
 
@@ -1058,6 +1061,8 @@
   });
   document.addEventListener('change', async (e) => {
     const t = e.target;
+    if (t.matches('[data-tsort]')) { ui.boerse.sort = t.value; localStorage.setItem('bc.tsort', t.value); renderAll(true); return; }
+    if (t.matches('[data-tlocked]')) { ui.boerse.open = !t.checked; renderAll(true); return; }
     if (t.dataset.pol) {
       const k = t.dataset.pol;
       const v = t.type === 'checkbox' ? t.checked : Number(t.value);
