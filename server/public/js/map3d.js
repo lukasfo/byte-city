@@ -1,5 +1,5 @@
 /*
- * Byte City – 3D-Karte (Low-Poly-Diorama mit three.js), gleiche Schnittstelle wie die 2D-Karte (map.js):
+ * Byte City – Stadtkarte als Low-Poly-Diorama mit three.js. Schnittstelle für app.js:
  *   BCMap.init(canvas, onPick), BCMap.update(view), BCMap.fit(), BCMap.focus(x, y, zoom, offX, offY),
  *   BCMap.quality, BCMap.setQuality('hoch'|'niedrig'), BCMap.stats()
  * Unbewegtes (Boden, Straßen, Füllbebauung) ist ein großes Netz, Kunden und Firmen ein zweites, das bei
@@ -1456,7 +1456,8 @@ function loop(now) {
 let onPick = () => {}, sigStatic = '', sigDyn = '', sigLock = '', sigSel = '', prevStage = null, pendingFocus = true;
 function init(canvas, pickHandler) {
   cv = canvas; onPick = pickHandler || (() => {});
-  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+  catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   scene = new THREE.Scene();
   hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); scene.add(hemi);
@@ -1503,7 +1504,6 @@ function focusMine() {
   const me = view.firms.find((f) => f.mine && !f.branch); if (me) goTo(me.x, me.y + 1, Math.max(fitZoom, .7) * 4); else fit();
 }
 window.BCMap = {
-  is3d: true,
   init, update,
   // wie die 2D-Karte: nach dem Einpassen auf die eigene Firma schauen
   fit() { if (!cv) return; fit(); pendingFocus = true; if (view) focusMine(); },

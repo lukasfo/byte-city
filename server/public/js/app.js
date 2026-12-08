@@ -1,7 +1,7 @@
 /*
  * Byte City – Oberfläche
  * Holt den Spielstand vom Server (/api/state), zeigt ihn an und schickt Aktionen an /api/action.
- * Die Spiellogik läuft komplett auf dem Server. Die Karte zeichnet js/map.js.
+ * Die Spiellogik läuft komplett auf dem Server. Die Karte zeichnet js/map3d.js (3D, three.js).
  */
 (function () {
   'use strict';

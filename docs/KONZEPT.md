@@ -435,12 +435,12 @@ Etwa alle 3 bis 6 Spieltage gilt für alle ein Ereignis, meist 2 Spieltage lang,
 
 ## Grafik und UI
 
-Stil: **isometrische, flache Vektorgrafik** mit bunten Häusern, grauen Straßen, grünen Wiesen und runden Bäumen, freundliche Farben.
+Stil: **Low-Poly-Diorama in 3D** auf einer schwebenden Insel, schräg von oben, mit bunten Häusern, grauen Straßen, grünen Wiesen und runden Bäumen, warme freundliche Farben.
 
 - **Stadtansicht:** ganze Map, zoom- und verschiebbar. Fähnchen zeigen, wer welchen Kunden betreut.
 - **Firmenansicht:** das eigene Grundstück, Mitarbeiter als Figuren, Fortschrittsbalken über Projekten.
 - **Bedienung:** obere Leiste (Kontostand, Ruf, Stufe, Zeit), Seitenleiste mit Aufträgen, Projekten, Team, Richtlinien, Rangliste und Bericht. Tagesbericht beim Einloggen. Optional Benachrichtigungen bei wichtigen Ereignissen.
-- **Umsetzung:** Gebäude als Bausteine im gleichen isometrischen Raster, sie wachsen sichtbar mit der Firmenstufe (Garage, Bürohaus, Glasturm).
+- **Umsetzung:** three.js mit wenigen zusammengefassten Netzen und einmal berechnetem Schatten; rund 90 Gebäudearten, jede Kundenbranche hat ein eigenes Modell. Firmensitze wachsen sichtbar mit der Firmenstufe (Garage, Bürohaus, Glasturm).
 
 ## Technische Architektur
 
@@ -458,7 +458,7 @@ Redis (geplante Ereignisse, Live-Nachrichten) ──── Simulations-Worker (F
 
 | Baustein | Vorschlag | Warum |
 | --- | --- | --- |
-| Karte und Gebäude | Canvas, später ggf. PixiJS | Schnelles 2D-Rendering für isometrische Kacheln |
+| Karte und Gebäude | three.js (WebGL) | 3D-Diorama, flüssig auch auf Handys |
 | Spielserver | Node.js | Gleiche Sprache wie im Browser, Spielregeln können geteilt werden |
 | Echtzeit-Updates | WebSocket | Ergebnisse erscheinen sofort |
 | Datenbank | PostgreSQL | Zuverlässig, gut für Konten, Transaktionen, Ranglisten |
