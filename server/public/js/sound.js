@@ -106,15 +106,16 @@
       if (!el || el.querySelector('.bcsound')) return;
       const wrap = document.createElement('div'); wrap.className = 'bcsound';
       wrap.innerHTML = '<button type="button" class="bcsound-btn" aria-haspopup="true" aria-expanded="false"></button>'
-        + '<div class="bcsound-pop" hidden><label>Lautstärke<input type="range" min="0" max="100" step="5"></label>'
+        + '<div class="bcsound-pop" hidden><b class="bcsound-h">Einstellungen</b><label>Lautstärke<input type="range" min="0" max="100" step="5"></label>'
         + '<label class="bcsound-row"><input type="checkbox" data-k="muted"> Stumm</label>'
         + '<label class="bcsound-row"><input type="checkbox" data-k="ambient"> Atmosphäre (Wind, Vögel)</label>'
         + '<div class="bcsound-gfx" role="radiogroup" aria-label="Grafik"><span>Grafik</span><div><button type="button" role="radio" data-g="hoch">Hoch</button><button type="button" role="radio" data-g="niedrig">Niedrig</button></div><small>Niedrig spart Akku: weniger Verkehr, keine Effekte.</small></div></div>';
       const btn = wrap.querySelector('.bcsound-btn'), pop = wrap.querySelector('.bcsound-pop'), rng = pop.querySelector('input[type=range]');
-      const icon = (on) => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on ? '<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
+      // Zahnrad: Einstellungen für Ton und Grafik
+      const icon = () => '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6a7.6 7.6 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.7 7.7 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.6 7.6 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.6 7.6 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.7 7.7 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.6 7.6 0 0 1 1.9-1.1zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>';
       ui = { refresh() {
         const on = !st.muted && st.volume > 0;
-        btn.innerHTML = icon(on); btn.setAttribute('aria-label', on ? 'Ton: an, Einstellungen öffnen' : 'Ton: aus, Einstellungen öffnen');
+        btn.innerHTML = icon(); btn.title = 'Einstellungen'; btn.setAttribute('aria-label', `Einstellungen (Ton ${on ? 'an' : 'aus'}, Grafik)`);
         const q = window.BCMap && window.BCMap.quality || 'hoch';
         pop.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.g === q)));
         rng.value = Math.round(st.volume * 100); pop.querySelector('[data-k=muted]').checked = st.muted; pop.querySelector('[data-k=ambient]').checked = st.ambient;
@@ -136,7 +137,7 @@
         + '.bcsound-gfx{display:flex;flex-direction:column;gap:6px;border-top:1px solid #eef0ee;padding-top:10px}.bcsound-gfx div{display:flex;gap:6px}'
         + '.bcsound-gfx button{flex:1;min-height:34px;border-radius:10px;border:1px solid rgba(0,0,0,.14);background:#f5f6f4;font:700 13px Nunito,system-ui,sans-serif;color:#1c2a21;cursor:pointer}'
         + '.bcsound-gfx button[aria-checked=true]{background:#ff7a1a;border-color:#ff7a1a;color:#fff}.bcsound-gfx button:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}'
-        + '.bcsound-gfx small{font-weight:600;font-size:12px;color:#5d6b62}';
+        + '.bcsound-gfx small{font-weight:600;font-size:12px;color:#5d6b62}.bcsound-h{font-size:15px}';
       document.head.appendChild(css);
       el.appendChild(wrap); ui.refresh();
     },
