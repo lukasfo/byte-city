@@ -686,6 +686,13 @@ function makeDecision(C, W) {
   if (calm.some((e) => shownLevel(e) >= 4)) kinds.push('headhunter');
   if (C.projects.some((P) => P.done < P.work * 0.6 && !P.extra)) kinds.push('extra');
   if (contractsOf(W, C.id).length) kinds.push('emergency');
+  // Mitarbeiter-Geschichten
+  const sad = veterans.filter((e) => e.mot < 40 && !(e.askedAt > W.t - 96));
+  if (sad.length) kinds.push('quitwish', 'quitwish');
+  const learners = veterans.filter((e) => !(e.askedAt > W.t - 168) && !e.pid && !e.training && e.skill < 10);
+  if (learners.length && C.cash > 1500) kinds.push('course');
+  const all = C.staff.filter((e) => !e.founder && !(e.askedAt > W.t - 168) && !e.sick);
+  if (all.length) kinds.push('crisis');
   if (!kinds.length) return null;
   const kind = pick(kinds);
   const D = { id: nextId(W), kind, until: W.t + DECISION_HOURS };
@@ -704,6 +711,21 @@ function makeDecision(C, W) {
     const P = pick(C.projects.filter((x) => x.done < x.work * 0.6 && !x.extra)), cu = customer(W, P.c), add = Math.round((P.price * 0.3) / 10) * 10;
     Object.assign(D, { p: P.id, amount: add, text: `${rnd() < 0.6 ? fill(pick(FLAVOR.extra), { c: cu.name }) : `${cu.name} hat einen Zusatzwunsch zum laufenden Projekt.`} Das bringt ${eur(add)} mehr, dafür etwa 40 % mehr Arbeit. Die Abgabefrist verlängert sich nur ein wenig.`,
       options: [['yes', `Annehmen (+${eur(add)})`], ['no', 'Ablehnen']], def: 'no' });
+  } else if (kind === 'quitwish') {
+    const e = pick(sad), amount = Math.max(30, Math.round((e.sal * 0.15) / 10) * 10);
+    e.askedAt = W.t;
+    Object.assign(D, { e: e.id, amount, text: fill(pick(FLAVOR.quitwish), { n: e.name }),
+      options: [['talk', 'Ehrliches Gespräch (kostet nichts, klappt nicht immer)'], ['yes', `Mehr Gehalt (+${eur(amount)} pro Tag)`], ['no', `${e.name} gehen lassen`]], def: 'no' });
+  } else if (kind === 'course') {
+    const e = pick(learners), amount = ri(4, 9) * 100;
+    e.askedAt = W.t;
+    Object.assign(D, { e: e.id, amount, text: `${fill(pick(FLAVOR.course), { n: e.name })} Kostet ${eur(amount)} und einen Tag Abwesenheit.`,
+      options: [['yes', `Bezahlen (${eur(amount)})`], ['no', 'Lieber nicht']], def: 'no' });
+  } else if (kind === 'crisis') {
+    const e = pick(all);
+    e.askedAt = W.t;
+    Object.assign(D, { e: e.id, until: W.t + 8, text: fill(pick(FLAVOR.crisis), { n: e.name }),
+      options: [['yes', 'Frei geben'], ['no', 'Geht gerade nicht']], def: 'no' });
   } else {
     const [cid] = pick(contractsOf(W, C.id)), cu = customer(W, Number(cid));
     if (W.managed?.[cid]?.sla?.co === C.id) { const ct = W.contracts[cid]; ct.sat = Math.min(100, ct.sat + 5); clog(C, W, `Notfall bei ${cu.name}, mitten in der Nacht. Dein SLA-Team hat es erledigt, bevor der Kunde richtig wach war.`, 'auto'); return null; }
@@ -724,6 +746,19 @@ function decide(C, W, D, choice, auto) {
   } else if (D.kind === 'headhunter' && e) {
     if (choice === 'yes') { e.sal += D.amount; e.mot = Math.min(100, e.mot + 10); clog(C, W, `${e.name} bleibt dank Gegenangebot.`, 'ok'); }
     else { e.pid = 0; leave(C, W, e, `${pre}${e.name} hat gekündigt und ist weg.`); }
+  } else if (D.kind === 'quitwish' && e) {
+    if (choice === 'yes') { e.sal += D.amount; e.mot = Math.min(100, e.mot + 30); clog(C, W, `${e.name} bleibt. Mit mehr Gehalt sieht die Welt gleich freundlicher aus.`, 'ok'); }
+    else if (choice === 'talk' && rnd() < 0.35 + e.mot / 100 + (C.rooms?.kueche ? 0.1 : 0)) { e.mot = Math.min(100, e.mot + 25); clog(C, W, `Das Gespräch mit ${e.name} hat gutgetan. ${e.name} bleibt und hat wieder Lust.`, 'ok'); }
+    else { e.pid = 0; leave(C, W, e, `${pre}${choice === 'talk' ? `Das Gespräch hat nichts mehr geändert. ` : ''}${e.name} hat gekündigt und räumt den Schreibtisch.`); }
+  } else if (D.kind === 'course' && e) {
+    if (choice === 'yes') {
+      C.cash -= D.amount; e.busyUntil = W.t + 24; e.mot = Math.min(100, e.mot + 15);
+      const up = e.skill < 10 && rnd() < 0.5; if (up) e.skill += 1;
+      clog(C, W, `${e.name} ist für einen Tag bei der Weiterbildung. ${up ? 'Kommt mit neuen Ideen zurück, man merkt es bei der Arbeit.' : 'Hat jedenfalls viele Visitenkarten gesammelt.'}`, 'ok');
+    } else { e.mot = Math.max(0, e.mot - 8); clog(C, W, `${pre}${e.name} geht nicht zur Weiterbildung und ist etwas enttäuscht.`); }
+  } else if (D.kind === 'crisis' && e) {
+    if (choice === 'yes') { e.pid = 0; e.busyUntil = W.t + ri(16, 40); e.mot = Math.min(100, e.mot + 20); clog(C, W, `${e.name} hat frei bekommen und ist dankbar. So etwas merkt man sich.`, 'ok'); }
+    else { e.mot = Math.max(0, e.mot - 20); clog(C, W, `${pre}${e.name} muss trotzdem arbeiten. Mit dem Kopf ist ${e.name} aber woanders.`, 'ko'); }
   } else if (D.kind === 'extra') {
     const P = C.projects.find((x) => x.id === D.p);
     if (P && choice === 'yes') { P.extra = true; P.price += D.amount; P.due += (P.work * 0.4) / Math.max(1, C.staff.filter((e) => e.pid === P.id).length) + 2; P.work *= 1.4; clog(C, W, `Zusatzwunsch angenommen: ${customer(W, P.c).name} zahlt ${eur(D.amount)} mehr.`, 'ok'); }
@@ -743,7 +778,15 @@ function decide(C, W, D, choice, auto) {
   }
 }
 
+function stepQuirks(C, W, h) {
+  if (C.bot || C.staff.length < 2 || rnd() > h / 60) return; // etwa alle zweieinhalb Spieltage
+  const e = pick(C.staff), Q = pick(FLAVOR.quirks);
+  if (Q.mot) e.mot = clamp(e.mot + Q.mot, 0, 100);
+  if (Q.team) for (const x of C.staff) if (x !== e) x.mot = clamp(x.mot + Q.team, 0, 100);
+  clog(C, W, fill(Q.text, { n: e.name }), 'fun');
+}
 function stepDecisions(C, W, h) {
+  stepQuirks(C, W, h);
   C.decisions = C.decisions || [];
   for (const D of [...C.decisions]) if (W.t >= D.until) decide(C, W, D, D.def, true);
   // Im Schnitt etwa eine Chefsache pro Spieltag, höchstens drei offen
@@ -1626,7 +1669,7 @@ export function act(W, companyId, a) {
     case 'decide': {
       const D = (C.decisions || []).find((x) => x.id === Number(a.id));
       if (!D) throw new GameError('Diese Entscheidung ist schon erledigt.');
-      if (!['yes', 'no'].includes(a.choice)) throw new GameError('Ungültige Wahl');
+      if (!(D.options || []).some((o) => o[0] === a.choice)) throw new GameError('Ungültige Wahl');
       decide(C, W, D, a.choice, false);
       return 'Entschieden';
     }

@@ -206,6 +206,39 @@ export const FLAVOR = {
     'Leidet an akuter Montagsmüdigkeit. Mit Attest.',
     'Hat beim Pubquiz zu laut die richtige Antwort geschrien. Stimme weg.',
   ],
+  // Mitarbeiter-Geschichten
+  quitwish: [
+    '{n} sitzt seit Tagen still vor dem Bildschirm und hat heute nach einem Gespräch gefragt. Es klingt nach Kündigung.',
+    '{n} hat „nur mal kurz“ den Lebenslauf aktualisiert. Auf dem Firmendrucker.',
+    '{n} sagt, die Luft sei raus, und überlegt zu gehen.',
+    '{n} hat ein Angebot von einer Firma, die angeblich Vier-Tage-Woche hat, und will reden.',
+  ],
+  course: [
+    '{n} möchte auf eine Fachkonferenz. Zwei Tage Vorträge, ein Tag Networking am Buffet.',
+    '{n} hat einen Abendkurs gefunden und fragt, ob die Firma die Gebühr übernimmt.',
+    '{n} will eine Weiterbildung machen. „Damit ich endlich verstehe, was ich da jeden Tag tue.“',
+    '{n} möchte zu einem Workshop in der Nachbarstadt. Mit Zertifikat zum Aufhängen.',
+  ],
+  crisis: [
+    '{n} hat einen Wasserschaden in der Wohnung und bräuchte einen Tag frei.',
+    '{n} muss sich um ein krankes Familienmitglied kümmern und fragt nach zwei freien Tagen.',
+    '{n} zieht um, und der Umzugswagen kommt natürlich mitten in der Woche.',
+    '{n} wirkt völlig durch und fragt vorsichtig nach ein paar Tagen Pause.',
+    '{n} hat Liebeskummer und ist heute eher nicht zu gebrauchen. Frei geben?',
+  ],
+  // Eigenheiten im Büroalltag: kleine Meldungen ohne Entscheidung (mot = leichte Wirkung auf die Person)
+  quirks: [
+    { text: '{n} hat das Kabelchaos im Lager mit Kabelbindern und Etiketten bezwungen. Alle sind beeindruckt.', mot: 5 },
+    { text: '{n} bringt seit Neuestem selbstgebackenen Kuchen mit. Die Stimmung im Büro steigt messbar.', mot: 4, team: 3 },
+    { text: '{n} besteht darauf, dass der Server einen Namen bekommt. Er heißt jetzt Gerhard.', mot: 3 },
+    { text: '{n} hat sich mit dem Drucker angelegt und verloren.', mot: -4 },
+    { text: '{n} hat heimlich das WLAN in „Kein Netz für Nachbarn“ umbenannt.', mot: 2 },
+    { text: '{n} erklärt in der Mittagspause sehr ausführlich, warum Tabs besser sind als Leerzeichen. Der Rest des Teams isst schneller.', team: -2 },
+    { text: '{n} hat bei einem Kunden einen Drucker repariert, der gar nicht kaputt war. Der Kunde ist trotzdem dankbar.', mot: 3 },
+    { text: '{n} kam heute im Anzug. Niemand weiß, warum. Gerüchte machen die Runde.', mot: 1 },
+    { text: '{n} hat ein Wiki für die Firma angelegt. Bisher gibt es eine Seite: „Wo ist der Schlüssel zum Serverraum?“', mot: 3 },
+    { text: '{n} hat zum dritten Mal diese Woche den Kaffee alle gemacht und keinen neuen gekauft. Spannungen im Team.', team: -3 },
+  ],
   // Gründe für Gehaltswünsche
   raise: [
     'Begründung: „Die Kaffeemaschine ist auch teurer geworden.“',
