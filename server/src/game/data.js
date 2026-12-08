@@ -215,6 +215,18 @@ export const WORLD_EVENTS = [
   { id: 'gewerbefest', name: 'Tag der offenen Tür im Gewerbegebiet', good: true, text: 'Firmen im Gewerbegebiet zeigen sich modern: mehr Aufträge dort.', district: 'gewerbe', rate: 1.7, hours: 24 },
 ];
 
+// ---------- Spielkalender: 1 Spielwoche = 1 Monat, ein Spieljahr hat 12 Wochen ----------
+export const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+// Wiederkehrende Saisonzeiten. who: welche Kunden betroffen sind (svc = hat diese Leistung im Bedarf, kind = Gebäudeart)
+export const SEASONS = [
+  { id: 'abschluss', name: 'Jahresabschluss', icon: '🧾', months: [11, 0, 1], who: { svc: 'datev' },
+    text: 'Die Kanzleien stecken im Jahresabschluss. Von dort kommen mehr Tickets und Anfragen, und die Geduld ist knapp.',
+    end: 'Der Jahresabschluss ist durch. In den Kanzleien wird wieder gelächelt.', ticket: 2.2, tender: 1.8, patience: 0.7, services: ['datev', 'backup', 'stoerung', 'm365'] },
+  { id: 'ferien', name: 'Sommerferien', icon: '🏖️', months: [6, 7], who: { kind: 'school' },
+    text: 'Sommerferien: Die Schulen sind leer, jetzt werden Schulnetze und Tafeln umgebaut. Tickets aus Schulen gibt es kaum.',
+    end: 'Die Ferien sind vorbei. In den Schulen klingelt es wieder, auch am Telefon.', ticket: 0.25, tender: 3, services: ['schulnetz', 'tafeln', 'arbeitsplatz'] },
+];
+
 // ---------- Managed Services: laufende Zusatzdienste für Bestandskunden ----------
 // fee = marktüblicher Preis pro Spieltag (wird mit der Kundengröße skaliert), lvl = ab Firmenstufe,
 // roles = mindestens eine dieser Rollen muss im Team sein, load = Betreuungsaufwand (zählt gegen die Servicedesk-Kapazität),

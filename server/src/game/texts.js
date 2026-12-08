@@ -2,6 +2,7 @@
 // Je mehr Varianten, desto seltener wiederholt sich etwas. Neue Zeilen einfach dazuschreiben.
 
 export const FLAVOR = {
+  zeroday: ['Das Wort „kritisch“ fällt heute auffällig oft.', 'Irgendwo schreibt gerade jemand einen sehr langen Blogartikel darüber.', 'Patch-Dienstag war gestern. Heute ist Patch-Alles-Tag.'],
   // Kundenstimme nach einem fertigen Projekt
   done: [
     '„Und das Internet ist jetzt auch schneller?“',
@@ -561,6 +562,7 @@ export const CV_HOBBY = [
 
 // Ticket-Betreffzeilen: kurz und sachlich, ab und zu etwas Eigenes je Stadtteil
 export const TICKETS = {
+  zeroday: ['Bitte dringend patchen, steht in der Zeitung', 'Der Browser will ständig ein Update', 'Ist unser VPN auch betroffen?', 'Komische Anmeldeversuche heute Nacht', 'Der Chef hat im Radio was von einer Lücke gehört', 'Firewall meldet lauter rote Sachen', 'Müssen wir jetzt alles abschalten?'],
   all: [
     'Drucker druckt nur noch Hieroglyphen', 'Outlook startet nicht', 'WLAN ist weg', 'Passwort vergessen', 'Bildschirm bleibt schwarz',
     'E-Mails kommen nicht an', 'Rechner ist furchtbar langsam', 'Scanner scannt nur die halbe Seite', 'Teams-Ton geht nicht',

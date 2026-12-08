@@ -1,10 +1,10 @@
 // Die Spielwelt: Zustand, Simulation (läuft serverseitig weiter) und Spieleraktionen.
 // Der Zustand ist ein reines JSON-Objekt, damit er sich einfach in PostgreSQL sichern lässt.
 import {
-  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS,
+  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS,
 } from './data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from './texts.js';
-import { generateCity, districtRects, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
+import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
 import * as AW from './awards.js';
 
 export class GameError extends Error {}
@@ -221,6 +221,11 @@ export function value(C, W) {
   return Math.round(C.cash - (C.loan || 0) + rooms + C.rep * 20 + fees * 30);
 }
 
+// Spielkalender und Saisonzeiten
+export const monthOf = (t) => Math.floor(t / 168) % 12;
+const seasonsAt = (t) => SEASONS.filter((S) => S.months.includes(monthOf(t)));
+const seasonHits = (S, cu) => (S.who.svc ? cu.services.includes(S.who.svc) : true) && (S.who.kind ? cu.kind === S.who.kind : true);
+const seasonFor = (W, cu) => seasonsAt(W.t).find((S) => seasonHits(S, cu)) || null;
 const currentEvent = (W) => (W.event && WORLD_EVENTS.find((e) => e.id === W.event.id)) || null;
 // Gilt das Ereignis für diese Leistung in diesem Stadtteil? (s oder d dürfen fehlen)
 function applies(ev, s, d) {
@@ -863,13 +868,14 @@ function patience(W, cu) {
   if (cu.persona === 'ungeduldig') p *= 0.6;
   if (cu.persona === 'chaotisch') p *= 1.2;
   if (msHas(W, cu.id, 'helpdesk')) p *= 1.5; // Die wissen, dass jemand rangeht
+  p *= seasonFor(W, cu)?.patience || 1;
   return p;
 }
-function newTicket(W, C, cu) {
+function newTicket(W, C, cu, text) {
   W.tickets ||= [];
   if (W.tickets.filter((t) => t.c === cu.id).length >= 2) return;
   const own = TICKETS[cu.d] || [];
-  const txt = pick(own.length && rnd() < 0.35 ? own : TICKETS.all);
+  const txt = text || pick(own.length && rnd() < 0.35 ? own : TICKETS.all);
   const work = ri(1, 3) * (0.8 + 0.2 * sz(cu));
   W.tickets.push({ id: nextId(W), c: cu.id, co: C.id, at: W.t, due: W.t + patience(W, cu), left: work, work, txt, who: null, late: 0, sla: msHas(W, cu.id, 'sla'), roles: ticketRoles(txt) });
   if (!C.bot) pop(W, cu.x, cu.y, 'ticket', 'Ticket', C, true);
@@ -890,6 +896,122 @@ function ticketWorkers(C, W) {
 }
 const ticketSpeed = (e) => (e.role === 'desk' ? 0.8 + e.skill * 0.08 : 0.45 + e.skill * 0.04);
 const ticketOrder = (a, b) => ((b.late || 0) - (a.late || 0)) || (b.sla - a.sla) || a.due - b.due;
+// ---------- Kunden verändern sich: wachsen, ziehen um, fusionieren, gehen pleite ----------
+const CU_SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2 };
+const MOVE_TO = { weiler: 'dorf', dorf: 'stadt', vorstadt: 'stadt', stadt: 'gewerbe', gewerbe: 'industrie', technologiepark: 'innenstadt', seeufer: 'innenstadt' };
+const cuBusy = (W, cu) => Object.values(W.companies).some((C) => C.projects.some((P) => P.c === cu.id));
+function holderOf(W, cu) { const ct = W.contracts[cu.id]; return ct ? W.companies[ct.co] : null; }
+// Alles zu einem Kunden entfernen (Vertrag, Dienste, Tickets, Anfragen); Bieter werden informiert
+function forgetCustomer(W, cu) {
+  for (const T of W.tenders.filter((x) => x.c === cu.id)) for (const co of Object.keys(T.bids)) { const B = W.companies[co]; if (B && !B.bot) clog(B, W, `Die Anfrage von ${cu.name} hat sich erledigt.`); }
+  W.tenders = W.tenders.filter((x) => x.c !== cu.id);
+  W.tickets = (W.tickets || []).filter((t) => t.c !== cu.id);
+  W.msOffers = (W.msOffers || []).filter((O) => O.c !== cu.id);
+  if (W.managed) delete W.managed[cu.id];
+  delete W.contracts[cu.id]; delete W.busyUntil[cu.id];
+}
+// Neuer Betrieb an einer Stelle (Nachmieter oder nach Umzug)
+function newBusiness(W, d, x, y) {
+  const names = new Set(W.customers.map((c) => c.name)), surnames = new Set();
+  const { part, name } = customerName(d, rnd, names, surnames);
+  const pool = [...(part[3] || DISTRICTS[d].services)].sort(() => rnd() - 0.5);
+  const easy = pool.filter((s) => SERVICES[s].lvl <= DISTRICTS[d].lvl);
+  const services = [...new Set([easy[0] || pool[0], ...pool.slice(0, 2 + Math.floor(rnd() * 2))])];
+  const scale = pick(SCALE[d]);
+  return { id: Math.max(0, ...W.customers.map((c) => c.id)) + 1, name, d, x, y, kind: part[2], services, size: CU_SIZE[d] || 1, scale, seats: seatsFor(scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t };
+}
+function freeLot(W, d) {
+  const road = new Set((W.map.roads || []).map(([x, y]) => `${x},${y}`)), water = new Set((W.map.water || []).map(([x, y]) => `${x},${y}`));
+  const busy = [...W.customers.map((c) => [c.x, c.y, c.kind === 'corp' ? 3 : 2]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3])])];
+  const out = [];
+  for (let y = 1; y < (W.map.h || MAP_H) - 1; y++) for (let x = 1; x < (W.map.w || MAP_W) - 1; x++) {
+    const k = `${x},${y}`;
+    if (road.has(k) || water.has(k) || districtAt(x, y) !== d) continue;
+    if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => road.has(`${x + dx},${y + dy}`))) continue;
+    if (busy.some(([bx, by, r]) => Math.max(Math.abs(bx - x), Math.abs(by - y)) < r)) continue;
+    out.push([x, y]);
+  }
+  return out.length ? pick(out) : null;
+}
+function cuGrow(W, cu) {
+  const top = SCALE[cu.d][SCALE[cu.d].length - 1], H = holderOf(W, cu);
+  if (cu.scale >= top + 0.5) return MOVE_TO[cu.d] && DISTRICTS[MOVE_TO[cu.d]] ? cuMove(W, cu, MOVE_TO[cu.d]) : false;
+  const old = cu.seats;
+  cu.scale = Math.round((cu.scale + 0.5) * 2) / 2; cu.seats = Math.max(old + 2, seatsFor(cu.scale, rnd()));
+  const extra = DISTRICTS[cu.d].services.filter((s) => !cu.services.includes(s));
+  const add = extra.length && rnd() < 0.6 ? pick(extra) : null;
+  if (add) cu.services.push(add);
+  const ct = W.contracts[cu.id];
+  if (ct) ct.fee = Math.round(ct.fee * (1 + 0.5 * (cu.seats - old) / Math.max(1, old)));
+  pop(W, cu.x, cu.y, 'star', 'Wächst', H || undefined);
+  worldLog(W, `📈 ${cu.name} wächst und hat jetzt rund ${cu.seats} Arbeitsplätze.`);
+  if (H && !H.bot) clog(H, W, `📈 ${cu.name} wächst: jetzt rund ${cu.seats} Arbeitsplätze. Der Wartungsvertrag wächst mit, es gibt aber auch mehr Tickets.${add ? ` Neu im Gespräch: ${SERVICES[add].name}.` : ''}`, 'ok');
+  return true;
+}
+function cuMove(W, cu, d) {
+  if (cuBusy(W, cu)) return false;
+  const lot = freeLot(W, d); if (!lot) return false;
+  const from = DISTRICTS[cu.d].name, H = holderOf(W, cu), oldX = cu.x, oldY = cu.y, oldD = cu.d;
+  W.tenders = W.tenders.filter((x) => x.c !== cu.id);
+  cu.x = lot[0]; cu.y = lot[1]; cu.d = d; cu.size = CU_SIZE[d] || cu.size; cu.scale = Math.max(cu.scale, SCALE[d][0]); cu.seats = Math.max(cu.seats, seatsFor(cu.scale, rnd()));
+  const N = newBusiness(W, oldD, oldX, oldY); W.customers.push(N);
+  pop(W, cu.x, cu.y, 'star', 'Neu hier', H || undefined);
+  worldLog(W, `🚚 ${cu.name} zieht von ${from} in den Stadtteil ${DISTRICTS[d].name}. In die alten Räume zieht ${N.name} ein.`);
+  if (H && !H.bot) clog(H, W, `🚚 ${cu.name} zieht um, von ${from} in den Stadtteil ${DISTRICTS[d].name}. Neue Räume, neues Netz: Da kommt bestimmt bald eine Anfrage.`, 'ok');
+  if (!W.tenders.some((T) => T.c === cu.id)) { const s = ['netz', 'arbeitsplatz', 'telefon'].find((x) => cu.services.includes(x)) || cu.services[0]; newTender(W, cu, s); }
+  return true;
+}
+function cuMerge(W, a, b) {
+  if (cuBusy(W, a) || cuBusy(W, b)) return false;
+  const Ha = holderOf(W, a), Hb = holderOf(W, b), ctB = W.contracts[b.id];
+  a.scale = Math.min(SCALE[a.d][SCALE[a.d].length - 1] + 0.5, a.scale + 0.5); a.seats += Math.round(b.seats * 0.7);
+  if (W.contracts[a.id] && ctB && Ha === Hb) W.contracts[a.id].fee += Math.round(ctB.fee * 0.6);
+  if (Hb && Hb !== Ha && !Hb.bot) clog(Hb, W, `🤝 ${b.name} wurde von ${a.name} übernommen. Der Wartungsvertrag läuft aus${Ha ? `, die IT macht künftig ${Ha.name}` : ''}.`, 'ko');
+  if (Ha && !Ha.bot) clog(Ha, W, `🤝 ${a.name} übernimmt ${b.name}. Mehr Arbeitsplätze, ${Ha === Hb ? 'beide Verträge laufen jetzt bei einem Kunden zusammen' : 'mehr Geld im Vertrag, aber auch mehr Arbeit'}.`, 'ok');
+  if (W.contracts[a.id] && ctB && Ha !== Hb) W.contracts[a.id].fee += Math.round(ctB.fee * 0.4);
+  const oldName = b.name; forgetCustomer(W, b);
+  const N = newBusiness(W, b.d, b.x, b.y); Object.assign(b, N);
+  worldLog(W, `🤝 ${a.name} übernimmt ${oldName}. In die frei gewordenen Räume zieht ${b.name} ein.`);
+  pop(W, a.x, a.y, 'star', 'Übernahme', Ha || undefined);
+  return true;
+}
+function cuBankrupt(W, cu) {
+  if (cuBusy(W, cu)) return false;
+  const H = holderOf(W, cu), ct = W.contracts[cu.id], oldName = cu.name;
+  if (H && ct) {
+    const lost = Math.round(ct.fee * 2); H.cash -= lost;
+    if (!H.bot) clog(H, W, `📉 ${oldName} ist pleite. Der Wartungsvertrag endet, und die letzte Rechnung (${eur(lost)}) siehst du wohl nie wieder.`, 'ko');
+    pop(W, cu.x, cu.y, 'warn', 'Pleite', H);
+  }
+  forgetCustomer(W, cu);
+  const N = newBusiness(W, cu.d, cu.x, cu.y); Object.assign(cu, N);
+  worldLog(W, `📉 ${oldName} hat aufgegeben. Im Gebäude eröffnet bald ${cu.name}.`);
+  return true;
+}
+function stepCustomerLife(W, h) {
+  if (rnd() > h / 36) return; // im Schnitt alle anderthalb Spieltage eine Veränderung
+  const pool = W.customers.filter((c) => c.corp == null && (c.since == null || W.t - c.since > 72) && DISTRICTS[c.d].lvl <= 4);
+  if (!pool.length) return;
+  const cu = pick(pool), r = rnd();
+  if (r < 0.45) cuGrow(W, cu);
+  else if (r < 0.6) { if (MOVE_TO[cu.d] && DISTRICTS[MOVE_TO[cu.d]] && cu.scale >= SCALE[cu.d][1]) cuMove(W, cu, MOVE_TO[cu.d]); else cuGrow(W, cu); }
+  else if (r < 0.78) { const b = pick(pool.filter((x) => x !== cu && x.d === cu.d)); if (b) cuMerge(W, cu, b); }
+  else if (!(W.contracts[cu.id]?.sat > 70 && rnd() < 0.6)) cuBankrupt(W, cu); // gut betreute Kunden gehen seltener unter
+}
+
+function zeroDayWave(W) {
+  const hits = W.customers.filter((cu) => W.contracts[cu.id] && W.companies[W.contracts[cu.id].co] && rnd() < 0.55 * (msHas(W, cu.id, 'patch') ? 0.35 : 1) * (msHas(W, cu.id, 'firewall') ? 0.6 : 1));
+  const before = (W.tickets || []).length;
+  for (const cu of hits) newTicket(W, W.companies[W.contracts[cu.id].co], cu, pick(TICKETS.zeroday || TICKETS.all));
+  const n = (W.tickets || []).length - before;
+  if (!n) return;
+  worldLog(W, '🐛 Zero-Day-Welle: Eine frische Sicherheitslücke geht um. Überall klingeln gleichzeitig die Telefone.');
+  for (const C of Object.values(W.companies)) {
+    if (C.bot) continue;
+    const mine = W.tickets.slice(before).filter((t) => t.co === C.id).length;
+    clog(C, W, mine ? `🐛 Zero-Day-Welle: Eine frische Sicherheitslücke geht um, bei deinen Kunden gehen ${mine === 1 ? 'ein Ticket' : mine <= 3 ? 'ein paar Tickets' : 'jede Menge Tickets'} ein. Wer Patch-Management hat, ist fein raus.${spice(FLAVOR.zeroday, 0.5)}` : '🐛 Zero-Day-Welle in der Stadt. Deine Kunden bleiben verschont, diesmal.', mine ? 'ko' : '');
+  }
+}
 function stepTickets(W, h) {
   if (!W.tickets?.length) return;
   W.tickets = W.tickets.filter((t) => W.contracts[t.c]?.co === t.co && W.companies[t.co]);
@@ -954,7 +1076,7 @@ function stepContracts(W, h) {
     else ct.sat = Math.max(0, ct.sat - 0.3 * h);
     // Neue Tickets: große Kunden melden sich öfter, Patch-Management, Monitoring usw. verhindern viele Störungen
     const tcu = customer(W, Number(cid));
-    if (tcu && rnd() < TICKET_RATE * h * ctLoad(tcu) * msDisrupt(W, cid) * (msHas(W, cid, 'helpdesk') ? 1.3 : 1)) newTicket(W, C, tcu);
+    if (tcu && rnd() < TICKET_RATE * h * ctLoad(tcu) * msDisrupt(W, cid) * (msHas(W, cid, 'helpdesk') ? 1.3 : 1) * (seasonFor(W, tcu)?.ticket || 1)) newTicket(W, C, tcu);
     // Zu teuer oder unzufrieden: Der Kunde schaut sich um
     const cu0 = customer(W, Number(cid));
     if (cu0 && !(ct.reviewAfter > W.t) && !W.tenders.some((T) => T.c === cu0.id)) {
@@ -1109,6 +1231,8 @@ function stepWorld(W, h) {
       const hit = ev.services ? cu.services.filter((x) => ev.services.includes(x)) : cu.services;
       if (hit.length) { rate *= ev.rate; s = pick(hit); }
     }
+    const sea = seasonFor(W, cu);
+    if (sea?.tender) { rate *= sea.tender; if (!s && rnd() < 0.6) { const hit = cu.services.filter((x) => sea.services.includes(x)); if (hit.length) s = pick(hit); } }
     if (rnd() < rate * h) newTender(W, cu, s && rnd() < 0.5 ? s : undefined);
   }
   // Automatische Angebote und Fristende
@@ -1136,6 +1260,23 @@ function stepWorld(W, h) {
   }
   // Erfolge: Abzeichen und Wochentitel
   AW.step(W, awardHelpers);
+  // Saisonzeiten: Beginn und Ende im Bericht
+  const seaNow = seasonsAt(W.t).map((x) => x.id).join(',');
+  if (W.season == null) W.season = seaNow;
+  else if (W.season !== seaNow) {
+    const was = W.season.split(',').filter(Boolean);
+    for (const S of SEASONS) {
+      const on = seaNow.split(',').includes(S.id), before = was.includes(S.id);
+      if (on === before) continue;
+      worldLog(W, `${S.icon} ${on ? S.text : S.end}`);
+      for (const C of Object.values(W.companies)) if (!C.bot) clog(C, W, `${S.icon} ${on ? S.text : S.end}`);
+    }
+    W.season = seaNow;
+  }
+  stepCustomerLife(W, h);
+  // Zero-Day-Welle: selten, trifft viele Wartungskunden gleichzeitig
+  W.nextWave ??= W.t + ri(240, 480);
+  if (W.t >= W.nextWave) { zeroDayWave(W); W.nextWave = W.t + ri(300, 600); }
   // Weltereignisse
   if (W.event && W.event.until <= W.t) { worldLog(W, `Vorbei: ${currentEvent(W)?.name}.`); W.event = null; }
   if (!W.event && W.t >= W.nextEvent) {
@@ -1475,6 +1616,7 @@ export function view(W, companyId, names = {}) {
   const firms = ranking(W, names);
   const out = {
     t: W.t, speed: W.speed, generation: W.generation,
+    calendar: { month: MONTHS[monthOf(W.t)], seasons: seasonsAt(W.t).map((x) => ({ id: x.id, name: x.name, icon: x.icon, text: x.text })) },
     event: W.event ? { ...currentEvent(W), until: W.event.until, districtName: currentEvent(W)?.district ? DISTRICTS[currentEvent(W).district].name : null } : null,
     map: {
       ...W.map,

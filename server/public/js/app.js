@@ -375,7 +375,7 @@
       pill('⭐', Math.round(m.rep), 'Ruf', 'opt'),
       pill('👥', `${m.staff.length}/${m.maxStaff}`, 'Team', 'opt'),
       pill('🤝', m.contracts, 'Verträge', 'opt'),
-      pill('🕐', gt(now()).replace('Tag ', 'Tag&nbsp;'), 'Spielzeit'),
+      pill('🕐', gt(now()).replace('Tag ', 'Tag&nbsp;'), S.calendar ? `${esc(S.calendar.month)}${S.calendar.seasons.map((x) => ` <span title="${esc(x.text)}">${x.icon}</span>`).join('')}` : 'Spielzeit'),
     ].join('');
     if (html !== lastHud) { morph($('stats'), html); lastHud = html; }
     if (lastCash != null && Math.round(m.cash) !== Math.round(lastCash)) {
