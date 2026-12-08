@@ -204,13 +204,12 @@ details.sec .card{margin-bottom:8px}
 
 /* Anmeldung */
 #auth{min-height:100vh;display:grid;place-items:center;padding:20px;overflow:auto;height:100%;position:relative;isolation:isolate}
-/* Hintergrund der Anmeldung: schwebende Insel im Himmel, Wolken ziehen vorbei (nur transform, läuft auch auf dem Handy flüssig) */
+/* Hintergrund der Anmeldung: Insel im Himmel, Wolken ziehen vorbei (nur transform, läuft auch auf dem Handy flüssig) */
 .authbg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
   background:radial-gradient(circle at 82% 12%,light-dark(rgba(255,236,190,.95),rgba(255,170,110,.35)) 0,transparent 32%),
     linear-gradient(180deg,light-dark(#8fcdf0,#1d2b4d) 0%,light-dark(#c4e5f6,#3b4878) 48%,light-dark(#fbe7c9,#d98a63) 100%)}
 .authbg .inselbox{position:absolute;left:50%;top:50%;width:min(92vw,112vh,1300px);transform:translate(-50%,-50%);z-index:1}
-.authbg .insel{display:block;width:100%;height:auto;animation:schweben 7s cubic-bezier(.45,0,.55,1) infinite alternate;will-change:transform;backface-visibility:hidden;transform:translate3d(0,0,0)}
-@keyframes schweben{to{transform:translate3d(0,-22px,0)}}
+.authbg .insel{display:block;width:100%;height:auto}
 .authbg .wolke{position:absolute;left:0;width:var(--w);height:auto;opacity:var(--o,.95);animation:ziehen var(--t) linear infinite;animation-delay:var(--d);transform:translate3d(-30vw,0,0);will-change:transform}
 .authbg .wolke.vorn{z-index:2}
 @keyframes ziehen{to{transform:translate3d(130vw,0,0)}}
@@ -220,7 +219,6 @@ details.sec .card{margin-bottom:8px}
 @media(max-width:900px){
   #auth{align-items:start;padding-top:min(62vw,340px)}
   .authbg .inselbox{top:8px;width:min(94vw,540px);transform:translateX(-50%)}
-  @keyframes schweben{to{transform:translate3d(0,-12px,0)}}
 }
 #auth[hidden],#game[hidden]{display:none}
 #auth .card{max-width:440px;width:100%;padding:28px;border-radius:28px;box-shadow:var(--shadow);border:0}
