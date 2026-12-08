@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Byte City</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundliches Aufbauspiel, verspielt, aber aufgeräumt wie ein gutes Strategiespiel
+   IDEA: Die Stadt ist das Spielbrett und füllt den ganzen Bildschirm, die Bedienung schwebt darüber
+   PICTURE: isometrische Stadt, darüber schwebende Glas-Panels mit runden Ecken
+   COLOUR and TYPE: Wiesengrün und Himmel, Orange für die eigene Firma; Fredoka für Titel, Nunito für Text
+   LAYOUT: Vollbild-Karte, oben Leiste mit dem Wichtigsten, links Icon-Leiste, rechts ausklappbares Panel; mobil unten */
+:root{color-scheme:light dark;
+  --bg:light-dark(#e6f2d8,#121d17);--panel:light-dark(#ffffff,#1b2a22);--glass:light-dark(rgba(255,255,255,.86),rgba(22,36,28,.86));
+  --ink:light-dark(#1c2a21,#e6f0e8);--mute:light-dark(#5f6f64,#9cb1a4);--line:light-dark(#e2ebd9,#2b3f33);--sky:light-dark(#cdeaf6,#1b3140);
+  --you:#ff7a1a;--you2:#ff9a3d;--youd:#d95f00;--good:#2b9a43;--bad:#d6334a;--soft:light-dark(#f3f7ef,#22342a);--blue:#3d7bff;
+  --shadow:0 10px 30px rgba(20,40,25,.16),0 2px 6px rgba(20,40,25,.08);--r:20px;--dock:84px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.15;margin:0}
+button{font-family:inherit}
+.neg{color:var(--bad)!important}
+.mute{color:var(--mute);font-size:14px}.small{font-size:13px}
+.ok{color:var(--good)}.ko{color:var(--bad)}
+
+/* ---------- Karte im Vollbild ---------- */
+#mapwrap{position:fixed;inset:0;background:var(--sky)}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#mapwrap .bcmap-zoom{top:auto;bottom:22px;right:22px;transition:right .3s ease}
+#mapwrap .bcmap-zoom button{border-radius:14px;box-shadow:var(--shadow);border:0}
+body.drawer-open #mapwrap .bcmap-zoom{right:calc(min(440px,100vw - 120px) + 34px)}
+
+/* ---------- Glas-Panels ---------- */
+.glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:var(--shadow);border:1px solid light-dark(rgba(255,255,255,.7),rgba(255,255,255,.06))}
+
+/* Kopfleiste */
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;z-index:5;pointer-events:none}
+#hud>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:18px}
+.brand .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,var(--you2),var(--youd));box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.brand b{font:600 17px Fredoka,sans-serif;display:block;line-height:1.1}
+.brand small{font-size:12px;color:var(--mute);font-weight:700}
+.res{display:flex;gap:6px;margin-left:auto;padding:6px;border-radius:18px}
+.pill{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:14px;background:var(--soft);white-space:nowrap}
+.pill .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:16px;background:var(--panel)}
+.pill b{font-size:15px;display:block;line-height:1.1}
+.pill small{display:block;font-size:11px;color:var(--mute);font-weight:700;line-height:1.1}
+.pill.flash-up{animation:up .9s}.pill.flash-down{animation:down .9s}
+@keyframes up{30%{background:color-mix(in srgb,var(--good) 30%,var(--soft))}}
+@keyframes down{30%{background:color-mix(in srgb,var(--bad) 30%,var(--soft))}}
+.avatar{width:52px;height:52px;border-radius:18px;border:0;cursor:pointer;font:700 18px Fredoka,sans-serif;color:#fff;background:linear-gradient(135deg,#5c7cfa,#3d5bd9)}
+
+/* Meldungen über der Karte */
+#banners{position:fixed;top:82px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:4;width:min(560px,calc(100vw - 24px))}
+.banner{border-radius:16px;padding:8px 14px;font-size:14px;display:flex;gap:10px;align-items:center;cursor:pointer;border:0;color:var(--ink);text-align:left;width:100%}
+.banner .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.banner.open .t{white-space:normal}
+.banner.boss{background:linear-gradient(135deg,var(--you2),var(--you));color:#fff;font-weight:700;width:auto;animation:nudge 2.4s infinite}
+@keyframes nudge{0%,80%,100%{transform:none}85%{transform:rotate(-1.5deg)}90%{transform:rotate(1.5deg)}}
+
+/* Icon-Leiste */
+#dock{position:fixed;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:24px;z-index:5;max-height:calc(100vh - 100px);overflow-y:auto;scrollbar-width:none}
+.dk{position:relative;width:68px;padding:8px 2px 6px;border:0;border-radius:16px;background:none;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 11px Nunito,sans-serif;transition:background .15s,transform .1s}
+.dk .ic{font-size:22px;line-height:1;width:42px;height:42px;display:grid;place-items:center;border-radius:14px;transition:background .15s}
+.dk:hover .ic{background:var(--soft)}
+.dk:active{transform:scale(.94)}
+.dk[aria-pressed=true]{color:var(--ink)}
+.dk[aria-pressed=true] .ic{background:linear-gradient(135deg,var(--you2),var(--you));box-shadow:0 4px 12px color-mix(in srgb,var(--you) 40%,transparent)}
+.badge{position:absolute;top:4px;right:8px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;line-height:20px;text-align:center;border:2px solid var(--panel);animation:pop .3s}
+.dk.new::after{content:"Neu";position:absolute;top:2px;right:2px;background:var(--blue);color:#fff;font-size:10px;padding:0 5px;border-radius:8px;animation:pop .4s}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.dk:focus-visible{outline:3px solid #4dabf7;outline-offset:1px}
+
+/* Ausklappbares Panel */
+#drawer{position:fixed;top:82px;right:12px;bottom:12px;width:min(440px,calc(100vw - 120px));border-radius:24px;z-index:4;display:flex;flex-direction:column;overflow:hidden;transform:translateX(calc(100% + 30px));transition:transform .3s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+body.drawer-open #drawer{transform:none;visibility:visible}
+.dhead{display:flex;align-items:center;gap:12px;padding:16px 16px 12px 18px}
+.dhead .ic{font-size:24px}
+.dhead h2{font-size:22px;flex:1}
+.x{width:40px;height:40px;border-radius:12px;border:0;background:var(--soft);color:var(--ink);font-size:18px;cursor:pointer}
+#pane{padding:4px 16px 20px;overflow-y:auto;flex:1;overscroll-behavior:contain}
+.intro{margin:0 0 12px;color:var(--mute);font-size:14px}
+
+/* Karten und Bausteine */
+.card{border-radius:16px;padding:12px 14px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);box-shadow:0 1px 2px rgba(20,40,25,.05)}
+.card.hl{border-color:var(--you);box-shadow:0 0 0 3px color-mix(in srgb,var(--you) 22%,transparent)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:9px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.tag.ok{color:var(--good)}.tag.hot{background:color-mix(in srgb,var(--you) 16%,var(--panel));color:var(--youd)}
+.btn{font:700 14px Nunito,sans-serif;border:0;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;background:linear-gradient(180deg,var(--you2),var(--you));color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14);transition:transform .08s,filter .15s}
+.btn:hover{filter:brightness(1.05)}.btn:active{transform:translateY(1px) scale(.98)}
+.btn.sec{background:var(--soft);color:var(--ink);box-shadow:inset 0 -2px 0 var(--line)}
+.btn.warn{background:linear-gradient(180deg,#e85466,var(--bad))}.btn:disabled{opacity:.45;cursor:default;transform:none;filter:none}
+.btn.small{min-height:36px;padding:6px 12px;font-size:13px}
+.btn.wide{width:100%}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.banner:focus-visible,.avatar:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}
+.bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#3fbf5b,var(--good));transition:width .6s}
+.bidrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.bidrow input[type=range]{flex:1 1 140px;accent-color:var(--you);min-height:40px}
+.bidrow output{font-weight:700;white-space:nowrap;min-width:110px}
+/* Regler immer gleich breit: Regler über die ganze Zeile, Preis fest darunter (keine Sprünge beim Ziehen) */
+.bidrow:has(input[type=range]){display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.bidrow input[type=range]{width:100%;margin:0}
+.bidrow:has(input[type=range]) output{min-width:0;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font:700 13px Nunito,sans-serif;border:0;background:var(--soft);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:34px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.chip:disabled{opacity:.5;cursor:default}
+.tk{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tk .sub{display:block;font-size:13px;color:var(--mute)}
+.tk.bad b{color:var(--bad)}
+.msbox{margin-top:10px;padding-top:8px;border-top:1px dashed var(--soft)}
+.chip.ms{cursor:default;display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.chip.ms.on{background:color-mix(in srgb,var(--good) 18%,var(--soft))}
+.chip.ms .msx{border:0;background:none;color:var(--mute);cursor:pointer;font:inherit;padding:0 2px}
+.log p{margin:0 0 10px;font-size:14px;padding-left:10px;border-left:3px solid var(--line)}.log time{color:var(--mute);font-size:12px;display:block}
+.log p.ok{color:var(--ink);border-left-color:var(--good)}.log p.ko{color:var(--ink);border-left-color:var(--bad)}
+.log p.auto{color:var(--mute)}.log p.ask{font-weight:700;border-left-color:var(--you)}.log p.fun{border-left-color:#e0a400}
+label.sw{display:flex;gap:10px;align-items:center;padding:6px 0;font-weight:700}
+label.sw input{width:22px;height:22px;accent-color:var(--you)}
+select,input[type=text],input[type=password],input[type=number]{font:16px Nunito,sans-serif;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-height:44px;width:100%}
+.field{display:block;margin:10px 0;font-weight:700;font-size:13px}
+.field input,.field select{margin-top:4px}
+.firm{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.firm .place{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font:600 15px Fredoka,sans-serif;color:#fff}
+.quote{font-style:italic;color:var(--mute);margin-top:4px}
+.note{font-size:12px;color:var(--mute);margin-top:12px}
+h3.sec{margin:18px 0 8px;font-size:17px}
+.empty{text-align:center;padding:22px 10px;color:var(--mute)}
+.empty .big{font-size:40px;display:block;margin-bottom:6px}
+.linkbtn{background:none;border:0;color:var(--youd);font:700 14px Nunito,sans-serif;cursor:pointer;padding:8px 0;min-height:40px}
+
+/* Aufklappbare Abschnitte */
+details.sec{border-radius:16px;background:var(--soft);margin-bottom:10px}
+details.sec>summary{list-style:none;cursor:pointer;padding:12px 14px;font:600 16px Fredoka,sans-serif;display:flex;align-items:center;gap:8px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"›";margin-left:auto;font-size:22px;color:var(--mute);transition:transform .2s}
+details.sec[open]>summary::after{transform:rotate(90deg)}
+details.sec>summary small{font:700 12px Nunito,sans-serif;color:var(--mute)}
+details.sec>.in{padding:0 10px 10px}
+details.sec .card{margin-bottom:8px}
+
+/* Auftragskarten: kompakt, Details auf Klick */
+.tender{padding:0;overflow:hidden}
+.thead{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;width:100%;border:0;background:none;color:inherit;text-align:left;font:inherit}
+.thead:hover{background:var(--soft)}
+.sicon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--soft)}
+.thead b{display:block;line-height:1.2}
+.thead .sub{font-size:13px;color:var(--mute);display:block;line-height:1.3}
+.price{font:600 17px Fredoka,sans-serif;text-align:right;white-space:nowrap}
+.price small{display:block;font:700 11px Nunito,sans-serif;color:var(--mute)}
+.tbody{padding:0 14px 14px;border-top:1px solid var(--line);animation:fade .2s}
+@keyframes fade{from{opacity:0;transform:translateY(-4px)}}
+.meta{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px 70px;margin-top:-4px}
+.mine-bid{color:var(--good);font-weight:700}
+
+/* Info-Karte zu angetippten Gebäuden */
+#inspector{position:fixed;left:calc(var(--dock) + 24px);bottom:22px;width:min(380px,calc(100vw - 24px));border-radius:22px;padding:14px 16px;z-index:4;animation:fade .2s}
+#inspector[hidden]{display:none}
+#inspector .x{position:absolute;top:10px;right:10px;width:34px;height:34px}
+#inspector .card{border:0;box-shadow:none;background:none;padding:0;margin:0}
+
+/* Mini-Tutorial */
+#tutorial{position:fixed;top:82px;left:calc(var(--dock) + 24px);width:310px;border-radius:20px;padding:12px 14px;z-index:6;animation:fade .3s}
+#tutorial[hidden]{display:none}
+.tutbar{display:flex;gap:4px;margin:6px 0 8px}.tutbar i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.tutbar i.on{background:var(--good)}.tutbar i.cur{background:var(--you);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.45}}
+.tutcur{display:flex;gap:10px;align-items:center;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%}
+.tutcur .ic{width:36px;height:36px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:18px;flex:none}
+.dk.hint .ic{animation:ring 1.4s infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--you) 70%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+.toast.yay{background:linear-gradient(135deg,var(--you2),var(--youd));color:#fff}
+/* Meldungen unten */
+#toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:10;pointer-events:none;width:min(520px,calc(100vw - 24px))}
+.toast{display:flex;gap:10px;align-items:flex-start;background:var(--ink);color:var(--panel);padding:10px 14px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:var(--shadow);animation:tin .3s cubic-bezier(.2,.8,.2,1);max-width:100%}
+.toast.out{opacity:0;transform:translateY(10px);transition:all .3s}
+@keyframes tin{from{opacity:0;transform:translateY(16px) scale(.96)}}
+
+/* Fenster */
+#modal{position:fixed;inset:0;background:rgba(10,20,14,.45);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:9}
+#modal[hidden]{display:none}
+#modal>.card{max-width:520px;width:100%;max-height:85vh;overflow:auto;padding:22px;border-radius:24px;animation:tin .25s}
+#modal h2{font-size:26px;margin-bottom:6px}
+.steps{display:grid;gap:10px;margin:16px 0}
+.step{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:center;background:var(--soft);border-radius:16px;padding:10px 12px}
+.step .ic{font-size:26px;width:48px;height:48px;border-radius:14px;background:var(--panel);display:grid;place-items:center}
+
+.offline{position:fixed;top:0;left:0;right:0;background:var(--bad);color:#fff;text-align:center;font-weight:700;font-size:14px;padding:6px;z-index:11}
+.offline[hidden]{display:none}
+
+/* Anmeldung */
+#auth{min-height:100vh;display:grid;place-items:center;padding:20px;overflow:auto;height:100%;
+  background:radial-gradient(circle at 20% 110%,#8fd16a 0 30%,transparent 31%),radial-gradient(circle at 85% 120%,#6fbf4f 0 35%,transparent 36%),linear-gradient(180deg,#bfe6f7,#e6f5d8)}
+#auth[hidden],#game[hidden]{display:none}
+#auth .card{max-width:440px;width:100%;padding:28px;border-radius:28px;box-shadow:var(--shadow);border:0}
+#auth .logo{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;font-size:34px;background:linear-gradient(135deg,var(--you2),var(--youd));margin-bottom:12px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
+#auth h1{font-size:38px;margin-bottom:4px}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;margin:14px 0 4px}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:10px;font:700 14px Nunito,sans-serif;color:var(--mute);cursor:pointer;min-height:40px}
+.seg button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:20px;margin:6px 0}
+.colors{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.profprev{display:flex;align-items:center;gap:12px}
+.logopick{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:6px}
+.logopick button{height:46px;border-radius:12px;border:2px solid transparent;background:var(--soft);cursor:pointer;display:grid;place-items:center}
+.logopick button[aria-pressed=true]{border-color:var(--ink);background:var(--panel)}
+.bclogo{vertical-align:middle;flex:none}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.bdg{position:relative;border:1px dashed var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px;color:var(--mute);background:transparent}
+.bdg b{color:var(--mute)}.bdg .bi{font-size:24px;filter:grayscale(1);opacity:.45}
+.bdg.got{border:1.5px solid #e0a520;color:var(--ink);background:linear-gradient(160deg,light-dark(#fff3c4,#4a3c12),light-dark(#fffaf0,#22342a) 70%);box-shadow:0 0 0 3px light-dark(rgba(242,194,48,.18),rgba(242,194,48,.12)),0 4px 14px light-dark(rgba(224,165,32,.18),rgba(0,0,0,.3))}
+.bdg.got b{color:var(--ink)}.bdg.got .mute{color:light-dark(#7a5d00,#f2d27a)}.bdg.got .bi{filter:none;opacity:1}
+.bdg.got::after{content:"✓";position:absolute;top:8px;right:9px;width:20px;height:20px;border-radius:50%;background:#e0a520;color:#fff;font:800 12px/20px Nunito,sans-serif;text-align:center}
+.race{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rr{display:flex;gap:10px;align-items:flex-start}.rr .bi{font-size:22px;width:28px;text-align:center}
+.colors button{width:34px;height:34px;border-radius:12px;border:3px solid transparent;cursor:pointer}
+.colors button[aria-pressed=true]{border-color:var(--ink)}
+table.users{width:100%;border-collapse:collapse;font-size:14px}table.users td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+
+/* Handy: Leiste unten, Panel als Blatt von unten */
+@media(max-width:760px){
+  :root{--dock:0px}
+  #hud{top:8px;left:8px;right:8px;gap:6px}
+  .brand{padding:6px}.brand>div{display:none}
+  .res{padding:4px;gap:4px;overflow-x:auto;scrollbar-width:none}
+  .pill{padding:4px 8px 4px 4px;gap:6px}.pill .ic{width:26px;height:26px;font-size:14px}.pill small{display:none}.pill.opt{display:none}
+  .avatar{width:44px;height:44px;border-radius:14px;font-size:16px}
+  #banners{top:64px}
+  #dock{left:8px;right:8px;top:auto;bottom:8px;transform:none;flex-direction:row;justify-content:space-around;padding:4px;border-radius:20px;max-height:none;overflow-x:auto}
+  .dk{width:auto;min-width:56px;flex:1 0 auto}
+  #drawer{top:auto;left:8px;right:8px;bottom:84px;width:auto;height:min(72vh,640px);transform:translateY(calc(100% + 100px))}
+  body.drawer-open #mapwrap .bcmap-zoom{right:22px}
+  #mapwrap .bcmap-zoom{bottom:96px}
+  #inspector{left:8px;right:8px;width:auto;bottom:84px}
+  #tutorial{top:64px;left:8px;right:8px;width:auto;padding:10px 12px}
+  #toasts{bottom:90px}
+  .meta{padding-left:14px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="auth" hidden>
+  <div class="card">
+    <div class="logo">🏡</div>
+    <h1>Byte City</h1>
+    <p class="mute" style="margin-top:0">Bau dein IT-Systemhaus von der Garage zum Tech-Campus auf und kämpf mit den anderen um die Kunden der Stadt.</p>
+    <div class="seg" role="tablist" id="authtabs"></div>
+    <form id="authform" autocomplete="on"></form>
+  </div>
+</div>
+<div id="game" hidden>
+  <div id="offline" class="offline" hidden>Keine Verbindung zum Server. Neuer Versuch läuft …</div>
+  <div id="mapwrap"><canvas id="map" aria-label="Isometrische Stadtkarte mit Kunden und Firmen"></canvas></div>
+  <header id="hud">
+    <div class="brand glass"><div class="logo" aria-hidden="true">🏡</div><div><b id="firmname-hud">Byte City</b><small id="worldname"></small></div></div>
+    <div class="res glass" id="stats"></div>
+    <button class="avatar" data-act="account" id="userbtn" aria-label="Konto">?</button>
+  </header>
+  <div id="banners"></div>
+  <nav id="dock" class="glass" aria-label="Bereiche"></nav>
+  <section id="drawer" class="glass" aria-labelledby="dtitle">
+    <div class="dhead"><span class="ic" id="dicon" aria-hidden="true"></span><h2 id="dtitle"></h2><button class="x" data-act="close-drawer" aria-label="Panel schließen">✕</button></div>
+    <div id="pane"></div>
+  </section>
+  <div id="inspector" class="glass" hidden></div>
+  <aside id="tutorial" class="glass" hidden aria-label="Erste Schritte"></aside>
+</div>
+<div id="modal" hidden><div class="card" id="modalc"></div></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script src="js/logos.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,996 @@
+/*
+ * Byte City – Oberfläche
+ * Holt den Spielstand vom Server (/api/state), zeigt ihn an und schickt Aktionen an /api/action.
+ * Die Spiellogik läuft komplett auf dem Server. Die Karte zeichnet js/map.js.
+ */
+(function () {
+  'use strict';
+
+  /* ---------- Hilfen ---------- */
+  const $ = (id) => document.getElementById(id);
+  const nf = new Intl.NumberFormat('de-DE');
+  const eur = (v) => `${nf.format(Math.round(v))} €`;
+  const pad = (n) => String(n).padStart(2, '0');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const gt = (t) => `Tag ${Math.floor(t / 24) + 1}, ${pad(Math.floor(t % 24))}:${pad(Math.floor((t * 60) % 60))}`;
+  function dur(h) {
+    if (h < 1) return `${Math.max(1, Math.ceil(h * 60))} Min.`;
+    if (h >= 48) return `${Math.round(h / 24)} Tage`;
+    const total = Math.round(h * 60), H = Math.floor(total / 60), M = total % 60;
+    return `${H} Std.${M ? ` ${M} Min.` : ''}`;
+  }
+  function real(h) {
+    const s = h * (K ? K.SPEEDS[S.speed].secPerHour : 3600);
+    if (s < 90) return `${Math.ceil(s)} Sek.`;
+    if (s < 5400) return `${Math.round(s / 60)} Min.`;
+    if (s < 172800) return `${Math.round(s / 3600)} Std.`;
+    return `${Math.round(s / 86400)} Tage`;
+  }
+
+  async function api(path, body) {
+    const opt = body === undefined ? { credentials: 'same-origin' }
+      : { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+    const res = await fetch(path, opt);
+    let data = {};
+    try { data = await res.json(); } catch { /* leer */ }
+    if (res.status === 401 && path !== '/api/login') { showAuth(); throw new Error(data.error || 'Bitte melde dich an.'); }
+    if (!res.ok) throw new Error(data.error || `Fehler ${res.status}`);
+    return data;
+  }
+
+  // Sanftes Aktualisieren: Nur was sich geändert hat, wird im DOM angefasst. So flackert nichts,
+  // Animationen laufen nicht neu an und Eingaben, Fokus und Scrollposition bleiben erhalten.
+  const tpl = document.createElement('template');
+  function morph(target, html) {
+    tpl.innerHTML = html;
+    patchChildren(target, tpl.content);
+  }
+  function patchChildren(oldP, newP) {
+    const oldK = [...oldP.childNodes], newK = [...newP.childNodes];
+    for (let i = 0; i < newK.length; i++) {
+      const o = oldK[i], n = newK[i];
+      if (!o) { oldP.appendChild(n.cloneNode(true)); continue; }
+      if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) { oldP.replaceChild(n.cloneNode(true), o); continue; }
+      if (o.nodeType === 3 || o.nodeType === 8) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; continue; }
+      if (o.nodeType !== 1) continue;
+      patchAttrs(o, n);
+      patchChildren(o, n);
+    }
+    for (let i = oldK.length - 1; i >= newK.length; i--) oldK[i].remove();
+  }
+  function patchAttrs(o, n) {
+    for (const { name } of [...o.attributes]) if (!n.hasAttribute(name)) o.removeAttribute(name);
+    for (const { name, value } of [...n.attributes]) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
+    // Eigenschaften von Eingabefeldern nur ändern, wenn gerade niemand darin tippt oder schiebt
+    if ((o.tagName === 'INPUT' || o.tagName === 'SELECT' || o.tagName === 'TEXTAREA') && o !== document.activeElement) {
+      if (o.type === 'checkbox' || o.type === 'radio') o.checked = n.hasAttribute('checked');
+      else if (o.tagName === 'SELECT') { const v = n.querySelector('option[selected]')?.value; if (v != null && o.value !== v) o.value = v; }
+      else if (n.hasAttribute('value') && o.value !== n.getAttribute('value')) o.value = n.getAttribute('value');
+    }
+    if (o.tagName === 'DETAILS') o.open = n.hasAttribute('open');
+  }
+
+  const KIND_ICON = { ok: '✅', ko: '⚠️', ask: '🔔', fun: '😄', auto: '🤖', unlock: '✨', tut: '🎉' };
+  function toast(m, kind) {
+    const box = $('toasts'), t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = `<span aria-hidden="true">${KIND_ICON[kind] || '💬'}</span><span>${esc(m)}</span>`;
+    if (kind === 'tut') t.classList.add('yay');
+    box.appendChild(t);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 350); }, 4200);
+  }
+
+  /* ---------- Zustand ---------- */
+  let K = null;            // Katalog: Leistungen, Stufen, Rollen …
+  let S = null;            // Spielstand vom Server
+  let receivedAt = 0;      // wann S ankam (für flüssige Uhr)
+  let session = null;      // { user, firstUser, needsInvite }
+  const ui = { tab: 'tenders', drawer: matchMedia('(min-width: 761px)').matches, sel: null, selFirm: null, draft: {}, confirm: '', admin: null, history: null, reportShown: false, open: {}, secs: {} };
+  let pollTimer = null;
+
+  const cust = (id) => S.customers.find((c) => c.id === id);
+  const firm = (id) => S.firms.find((f) => f.id === id);
+  const me = () => S.me;
+  const dname = (d) => K.DISTRICTS[d].name;
+  const svc = (s) => K.SERVICES[s];
+  const freeStaff = (roles) => me().staff.filter((e) => !e.pid && !e.sick && !e.training && (!roles || roles.includes(e.role)));
+  // Spielzeit läuft zwischen zwei Abfragen weiter, damit Fristen flüssig herunterzählen
+  const now = () => S.t + (Date.now() - receivedAt) / 1000 / K.SPEEDS[S.speed].secPerHour;
+
+  /* ---------- Anmeldung ---------- */
+  let authMode = 'login';
+  function showAuth() {
+    clearInterval(pollTimer); pollTimer = null;
+    $('game').hidden = true; $('auth').hidden = false;
+    renderAuth();
+  }
+  function renderAuth(err) {
+    const first = session?.firstUser;
+    if (first) authMode = 'register';
+    $('authtabs').innerHTML = first ? '' : [['login', 'Anmelden'], ['register', 'Registrieren']]
+      .map(([k, n]) => `<button type="button" role="tab" data-auth="${k}" aria-selected="${authMode === k}">${n}</button>`).join('');
+    const f = $('authform');
+    if (authMode === 'login') {
+      f.innerHTML = `
+        <label class="field">Benutzername<input type="text" name="username" autocomplete="username" required></label>
+        <label class="field">Passwort<input type="password" name="password" autocomplete="current-password" required></label>
+        <div class="err">${esc(err || '')}</div>
+        <button class="btn" style="width:100%">Anmelden</button>
+        <p class="mute small">Passwort vergessen? Der Admin deiner Welt kann es zurücksetzen.</p>`;
+    } else {
+      f.innerHTML = `
+        ${first ? '<p class="ok small" style="margin-top:12px"><b>Du bist der Erste hier.</b> Dein Konto wird Admin dieser Welt: Du kannst Kollegen einladen, das Tempo einstellen und die Welt zurücksetzen.</p>' : ''}
+        <label class="field">Benutzername (zum Anmelden)<input type="text" name="username" autocomplete="username" minlength="3" maxlength="24" required></label>
+        <label class="field">Anzeigename<input type="text" name="displayName" maxlength="24" placeholder="z. B. Alex"></label>
+        <label class="field">Name deiner Firma<input type="text" name="firmName" maxlength="28" placeholder="z. B. ByteBude GmbH"></label>
+        <label class="field">Passwort (mindestens 8 Zeichen)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+        ${session?.needsInvite ? '<label class="field">Einladungscode (bekommst du vom Admin)<input type="text" name="invite" required autocomplete="off"></label>' : ''}
+        <div class="err">${esc(err || '')}</div>
+        <button class="btn" style="width:100%">Firma gründen</button>`;
+    }
+    f.querySelector('input')?.focus();
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-auth]');
+    if (b) { authMode = b.dataset.auth; renderAuth(); }
+  });
+  $('authform').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target));
+    const btn = e.target.querySelector('button.btn'); btn.disabled = true;
+    try {
+      const r = await api(authMode === 'login' ? '/api/login' : '/api/register', data);
+      session = { ...session, user: r.user, firstUser: false };
+      await startGame();
+    } catch (err) {
+      renderAuth(err.message);
+      const f = e.target;
+      for (const [k, v] of Object.entries(data)) if (k !== 'password' && f.elements[k]) f.elements[k].value = v;
+    }
+  });
+
+  /* ---------- Spiel starten und abfragen ---------- */
+  async function startGame() {
+    if (!K) K = await api('/api/catalog');
+    $('auth').hidden = true; $('game').hidden = false;
+    await refresh();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(refresh, 2000);
+    if (window.BCMap) setTimeout(() => BCMap.fit && BCMap.fit(), 50);
+  }
+
+  let failing = false;
+  async function refresh() {
+    if (document.hidden && S) return; // im Hintergrund nicht abfragen
+    try {
+      apply(await api(S?.mapKey ? `/api/state?map=${S.mapKey}` : '/api/state'));
+      if (failing) { failing = false; $('offline').hidden = true; }
+    } catch (err) {
+      if (!$('game').hidden) { failing = true; $('offline').hidden = false; }
+    }
+  }
+
+  let lastLogT = null;
+  function feed() {
+    const log = S.me.log;
+    if (lastLogT != null) {
+      const fresh = log.filter((l) => l.t > lastLogT && l.kind !== 'auto' && l.kind !== '');
+      if (fresh.length) toast(fresh.length === 1 ? fresh[0].text : `${fresh[0].text} (+${fresh.length - 1} weitere Meldungen)`, fresh[0].kind);
+    }
+    if (log.length) lastLogT = log[0].t;
+  }
+  function apply(data) {
+    const firstLoad = !S;
+    if (!data.map && S) { data.map = S.map; data.mapKey = S.mapKey; } // Karte unverändert, der Server hat sie weggelassen
+    S = data; receivedAt = Date.now();
+    session.user = data.user;
+    if (!firstLoad) feed(); else lastLogT = S.me?.log[0]?.t ?? 0;
+    checkUnlocks(firstLoad);
+    tutCheck(firstLoad);
+    renderAll(firstLoad);
+    pushMap();
+    if (firstLoad && !localStorage.getItem('bc_intro')) showIntro();
+    else if (S.report && !ui.reportShown) showReport();
+  }
+
+  async function act(action, quiet) {
+    try {
+      const r = await api('/api/action', action);
+      if (r.msg && !quiet) toast(r.msg);
+      apply(r);
+      renderAll(true);
+      return true;
+    } catch (err) {
+      toast(err.message);
+      return false;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && S) { ui.reportShown = false; refresh(); }
+  });
+
+  /* ---------- Karte ---------- */
+  let mapReady = false;
+  const titleIcon = (id) => S.awards?.titles.find((t) => t.id === id)?.icon || null;
+  const titleOf = (id) => S.awards?.titles.find((t) => t.id === id);
+  const logoSvg = (f, size) => (window.BCLogos ? window.BCLogos.svg(f.logo, f.color, size) : '');
+  function pushMap() {
+    if (!window.BCMap || !S) return;
+    if (!mapReady) {
+      mapReady = true;
+      BCMap.init($('map'), (p) => {
+        ui.sel = p && p.kind === 'customer' ? p.id : null;
+        ui.selFirm = p && p.kind === 'firm' ? p.id : null;
+        inspector();
+        if (p && (p.kind === 'customer' || p.kind === 'firm')) tutMark('map');
+        renderAll(true);
+      });
+    }
+    const colorOf = (id) => firm(id)?.color || null;
+    BCMap.update({
+      map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water },
+      customers: S.customers.map((c) => {
+        const T = S.tenders.find((t) => t.c === c.id);
+        return {
+          id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look,
+          holderColor: colorOf(c.holder) || null,
+          tender: null, // Aufträge stehen unter Anfragen, nicht auf der Karte
+          selected: ui.sel === c.id,
+        };
+      }),
+      events: S.events,
+      activity: S.activity,
+      firms: S.firms.flatMap((f) => [
+        { id: f.id, name: f.name, color: f.color, x: f.x, y: f.y, level: f.lvl, stage: f.stage, rooms: f.rooms, construction: f.construction, mine: f.mine,
+          logo: f.logo, slogan: f.slogan, titles: (f.titles || []).map(titleIcon).filter(Boolean) },
+        ...f.branches.map((b) => ({ id: f.id, name: f.name, color: f.color, x: b.x, y: b.y, level: f.lvl, stage: 1, rooms: [], branch: true, logo: f.logo, slogan: f.slogan,
+          construction: b.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine })),
+      ]),
+    });
+  }
+
+  /* ---------- Kopfleiste, Leiste links, Freischalten ---------- */
+  // Bereiche: [Schlüssel, Name, Symbol, Einleitung]
+  const TABS = [
+    ['boss', 'Chefsachen', '🔔', 'Hier landet alles, was keine Richtlinie für dich entscheidet. Entscheidest du nicht rechtzeitig, gilt die vorsichtigere Antwort.'],
+    ['tenders', 'Anfragen', '📋', 'Hier fragen Kunden nach Angeboten. Deine Angebote sind verdeckt, also gut überlegen.'],
+    ['projects', 'Projekte', '🛠️', 'Gewonnene Aufträge. Wer daran arbeitet, entscheidest du (oder deine Richtlinie).'],
+    ['team', 'Team', '👥', 'Deine Leute und wer gerade einen Job sucht.'],
+    ['customers', 'Kunden', '🤝', 'Deine Wartungskunden bringen jeden Tag Geld, solange sie zufrieden sind.'],
+    ['firm', 'Firma', '🏢', ''],
+    ['rank', 'Rangliste', '🏆', 'So stehen die Firmen der Stadt gerade da.'],
+    ['log', 'Neues', '📰', ''],
+    ['admin', 'Admin', '⚙️', ''],
+  ];
+  const TAB = Object.fromEntries(TABS.map((t) => [t[0], t]));
+  // Wann sich ein Bereich zeigt. Am Anfang nur das Nötigste, der Rest kommt mit dem Wachstum.
+  const UNLOCK = {
+    tenders: () => true, team: () => true, firm: () => true, log: () => true,
+    admin: () => session.user.isAdmin,
+    projects: (m) => m.projects.length > 0 || m.done > 0,
+    customers: (m) => m.contracts > 0 || m.done > 0,
+    boss: (m) => m.decisions.length > 0 || m.log.some((l) => l.kind === 'ask'),
+    rank: (m) => now() >= 24 || m.done > 0,
+  };
+  const UNLOCK_TEXT = {
+    projects: 'Du hast deinen ersten Auftrag! Im Bereich „Projekte“ verteilst du dein Team darauf.',
+    customers: 'Erster Wartungskunde: Im Bereich „Kunden“ siehst du, wie zufrieden er ist, und legst den Preis fest.',
+    boss: 'Die erste Chefsache wartet. Solche Entscheidungen nimmt dir keine Automatik ab.',
+    rank: 'Die Rangliste ist da: Schau, wie du gegen die Konkurrenz dastehst.',
+  };
+  let unlocked = null, unlockKey = '';
+  function checkUnlocks(silent) {
+    const key = `bc_unlocked_${session.user.id}_${S.generation}`;
+    if (key !== unlockKey) { unlockKey = key; try { unlocked = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch { unlocked = new Set(); } ui.fresh = new Set(); }
+    let changed = false;
+    for (const [k] of TABS) {
+      if (unlocked.has(k) || !UNLOCK[k](me())) continue;
+      unlocked.add(k); changed = true;
+      if (!silent && UNLOCK_TEXT[k]) { ui.fresh.add(k); toast(UNLOCK_TEXT[k], 'unlock'); }
+    }
+    if (changed) localStorage.setItem(key, JSON.stringify([...unlocked]));
+  }
+  const visibleTabs = () => TABS.filter(([k]) => unlocked?.has(k) && (k !== 'admin' || session.user.isAdmin));
+
+  /* ---------- Mini-Tutorial: erste Schritte als kleine Checkliste ---------- */
+  // Jeder Schritt erledigt sich von selbst, sobald man es im Spiel getan hat. Reihenfolge ist egal.
+  const TUT = [
+    { k: 'map', ic: '👆', t: 'Schau dich in der Stadt um', h: 'Tippe auf ein Gebäude in der Karte, zum Beispiel auf deine Garage mit dem Fähnchen.',
+      done: () => tutFlag('map'), yay: 'Schöne Gegend. Noch ist WLAN hier ein Gerücht.' },
+    { k: 'bid', ic: '📋', t: 'Gib dein erstes Angebot ab', h: 'Öffne die Anfragen, tippe eine an und schieb den Preis zurecht. Tipp: Kleine Aufträge im Dorf sind ein guter Anfang.', go: 'tenders',
+      done: (m) => S.tenders.some((T) => T.myBid) || m.projects.length > 0 || m.done > 0, yay: 'Angebot ist raus! Jetzt heißt es Daumen drücken.' },
+    { k: 'win', ic: '🏆', t: 'Gewinn deinen ersten Auftrag', h: 'Nach der Bieterfrist entscheidet der Kunde. Zu teuer? Dann klappt es beim nächsten Mal mit einem besseren Preis.', go: 'tenders',
+      done: (m) => m.projects.length > 0 || m.done > 0, yay: 'Zuschlag! Der erste Kunde vertraut dir seine IT an. Mutig.' },
+    { k: 'hire', ic: '👥', t: 'Stell deine erste Verstärkung ein', h: 'Sobald mehr Arbeit da ist, als du allein schaffst: Unter Team findest du Bewerber. Der Lebenslauf verrät nur ungefähr, was jemand kann. Gehälter kosten jeden Tag, also nicht zu früh und nicht zu viele.', go: 'team',
+      done: (m) => m.staff.length >= 2, yay: 'Willkommen im Team! Die Kaffeemaschine freut sich über den neuen Kunden.' },
+    { k: 'pol', ic: '🤖', t: 'Wirf einen Blick auf die Richtlinien', h: 'Unter Firma legst du fest, was automatisch laufen soll, zum Beispiel Bieten oder Einstellen. Die großen Entscheidungen bleiben bei dir.', go: 'firm',
+      done: () => tutFlag('pol'), yay: 'Gut. Jetzt arbeitet die Firma auch, wenn du schläfst.' },
+    { k: 'done', ic: '🛠️', t: 'Schließ dein erstes Projekt ab', h: 'Deine Leute arbeiten von selbst daran. Unter Projekte kannst du weitere Leute zuweisen, damit es schneller geht.', go: 'projects',
+      done: (m) => m.done > 0, yay: 'Erstes Projekt fertig, und ein Wartungsvertrag obendrauf. Ab jetzt kommt jeden Tag Geld rein.' },
+  ];
+  const tutKey = () => `bc_tut_${session.user.id}_${S.generation}`;
+  let tutState = null, tutLoaded = '';
+  function tutLoad() {
+    if (tutLoaded === tutKey()) return;
+    tutLoaded = tutKey();
+    try { tutState = JSON.parse(localStorage.getItem(tutLoaded) || 'null'); } catch { tutState = null; }
+    // Wer schon weiter ist (z. B. bestehende Firma), bekommt das Tutorial gar nicht erst
+    if (!tutState) tutState = { done: [], flags: {}, hidden: me().done > 2 || me().lvl > 1 };
+  }
+  const tutSave = () => localStorage.setItem(tutKey(), JSON.stringify(tutState));
+  function tutFlag(k) { return !!tutState?.flags[k]; }
+  function tutMark(k) { if (!S || !tutState || tutState.flags[k]) return; tutState.flags[k] = true; tutSave(); tutCheck(); }
+  function tutCheck(silent) {
+    if (!S) return;
+    tutLoad();
+    let changed = false;
+    for (const st of TUT) {
+      if (tutState.done.includes(st.k) || !st.done(me())) continue;
+      tutState.done.push(st.k); changed = true;
+      if (!silent && !tutState.hidden) { toast(`${st.ic} ${st.yay}`, 'tut'); window.BCSound?.play?.('notify'); }
+      if (ui.hint === st.go) ui.hint = null;
+    }
+    if (changed) {
+      if (tutState.done.length === TUT.length && !tutState.hidden && !silent) { tutState.finished = true; toast('Erste Schritte geschafft! Ab jetzt bist du auf dich gestellt. Viel Erfolg, Chef!', 'tut'); }
+      tutSave();
+    }
+    tutorial();
+  }
+  function tutorial() {
+    const box = $('tutorial');
+    if (!tutState || tutState.hidden || tutState.done.length === TUT.length) { box.hidden = true; ui.hint = null; return; }
+    const cur = TUT.find((st) => !tutState.done.includes(st.k));
+    const n = tutState.done.length;
+    const html = `<div class="row"><b>🎓 Erste Schritte</b><span class="small mute">${n} von ${TUT.length}</span></div>
+      <div class="tutbar">${TUT.map((st) => `<i class="${tutState.done.includes(st.k) ? 'on' : st === cur ? 'cur' : ''}" title="${esc(st.t)}"></i>`).join('')}</div>
+      <button class="tutcur" data-act="tut-toggle" aria-expanded="${!ui.tutMin}"><span class="ic" aria-hidden="true">${cur.ic}</span><b>${esc(cur.t)}</b></button>
+      ${ui.tutMin ? '' : `<div class="small mute" style="margin:4px 0 8px">${esc(cur.h)}</div>
+      <div class="row">${cur.go ? `<button class="btn small" data-act="tut-go" data-k="${cur.go}">Zeig mir wo</button>` : '<span></span>'}<button class="linkbtn small" data-act="tut-hide">Tutorial ausblenden</button></div>`}`;
+    if (html !== box.dataset.h) { morph(box, html); box.dataset.h = html; }
+    box.hidden = false;
+  }
+
+  let lastCash = null, lastHud = '', lastBanner = '', lastDock = '';
+  function stats() {
+    const m = me(), net = m.contractIncome - m.dailyCost;
+    $('worldname').textContent = `Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name} · Welt ${S.generation}`;
+    $('firmname-hud').textContent = m.name;
+    $('userbtn').textContent = (session.user.displayName || '?').slice(0, 1).toUpperCase();
+    $('userbtn').title = `Konto: ${session.user.displayName}`;
+    const pill = (ic, v, l, cls = '', id = '') => `<div class="pill ${cls}"${id ? ` id="${id}"` : ''}><span class="ic" aria-hidden="true">${ic}</span><span><b>${v}</b><small>${l}</small></span></div>`;
+    const html = [
+      pill('💶', `<span class="${m.cash < 0 ? 'neg' : ''}">${eur(m.cash)}</span>`, `${net >= 0 ? '+' : '−'}${eur(Math.abs(net))} am Tag`, '', 'cashpill'),
+      pill('⭐', Math.round(m.rep), 'Ruf', 'opt'),
+      pill('👥', `${m.staff.length}/${m.maxStaff}`, 'Team', 'opt'),
+      pill('🤝', m.contracts, 'Verträge', 'opt'),
+      pill('🕐', gt(now()).replace('Tag ', 'Tag&nbsp;'), 'Spielzeit'),
+    ].join('');
+    if (html !== lastHud) { morph($('stats'), html); lastHud = html; }
+    if (lastCash != null && Math.round(m.cash) !== Math.round(lastCash)) {
+      const el = $('cashpill'); el.classList.remove('flash-up', 'flash-down'); void el.offsetWidth; el.classList.add(m.cash > lastCash ? 'flash-up' : 'flash-down');
+    }
+    lastCash = m.cash;
+    banners();
+  }
+  function banners() {
+    const ev = S.event, nd = me().decisions.length;
+    const html = (nd && !(ui.drawer && ui.tab === 'boss') ? `<button class="banner boss" data-act="tab" data-k="boss">🔔 ${nd} Chefsache${nd > 1 ? 'n warten' : ' wartet'} auf dich</button>` : '')
+      + (ev ? `<button class="banner glass${ui.evOpen ? ' open' : ''}" data-act="evtoggle" aria-expanded="${!!ui.evOpen}"><span aria-hidden="true">${ev.good ? '🎉' : '🌩️'}</span><span class="t"><b>${esc(ev.name)}</b> · ${esc(ev.text)} Noch ${dur(ev.until - now())}.</span></button>` : '');
+    if (html !== lastBanner) { morph($('banners'), html); lastBanner = html; }
+  }
+  function tabs() {
+    const m = me();
+    const open = S.tenders.filter((T) => !T.myBid && !T.lock).length;
+    const idleProjects = m.projects.filter((P) => !m.staff.some((e) => e.pid === P.id)).length;
+    const unhappy = S.customers.filter((c) => c.holder === m.id && c.mood && /unzufrieden|kündigen/.test(c.mood.text)).length;
+    const badge = { tenders: open, projects: idleProjects, boss: m.decisions.length, customers: unhappy };
+    const html = visibleTabs().map(([k, n, ic]) => `<button class="dk${ui.fresh?.has(k) ? ' new' : ''}${ui.hint === k ? ' hint' : ''}" data-act="tab" data-k="${k}" aria-pressed="${ui.drawer && ui.tab === k}" title="${n}"><span class="ic" aria-hidden="true">${ic}</span>${n}${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</button>`).join('');
+    if (html !== lastDock) { morph($('dock'), html); lastDock = html; }
+    const t = TAB[ui.tab] || TAB.tenders;
+    $('dicon').textContent = t[2]; $('dtitle').textContent = t[1];
+    document.body.classList.toggle('drawer-open', !!ui.drawer);
+  }
+  // Aufklappbarer Abschnitt, der sich seinen Zustand merkt
+  function sec(id, title, body, open = false, extra = '') {
+    const o = ui.secs[id] ?? open;
+    return `<details class="sec" data-sec="${id}"${o ? ' open' : ''}><summary>${title}${extra ? ` <small>${extra}</small>` : ''}</summary><div class="in">${body}</div></details>`;
+  }
+  const empty = (ic, text) => `<div class="empty"><span class="big" aria-hidden="true">${ic}</span>${text}</div>`;
+
+  /* ---------- Chefsachen ---------- */
+  function pBoss() {
+    const ds = me().decisions, t = now();
+    let h = ds.length ? ds.map((D) => `<div class="card hl"><div>${esc(D.text)}</div>
+      <div class="mute small" style="margin-top:4px">⏳ noch ${dur(D.until - t)} (≈ ${real(D.until - t)} echt)</div>
+      <div class="row" style="margin-top:10px;justify-content:flex-start">${D.options.map(([k, label]) => `<button class="btn${k === 'no' ? ' sec' : ''} small" data-act="decide" data-id="${D.id}" data-c="${k}">${esc(label)}</button>`).join('')}</div></div>`).join('')
+      : empty('☕', 'Gerade ist nichts zu entscheiden. Ab und zu wollen Mitarbeiter mehr Gehalt, Kunden haben Zusatzwünsche oder es brennt irgendwo.');
+    const auto = me().log.filter((l) => l.kind === 'auto').slice(0, 12);
+    h += sec('bossauto', '🤖 Zuletzt automatisch passiert', `<div class="log">${auto.map((l) => `<p class="auto"><time>${gt(l.t)}</time>${esc(l.text)}</p>`).join('') || '<p class="mute">Noch nichts.</p>'}</div>`);
+    return h;
+  }
+
+  /* ---------- Aufträge ---------- */
+  const SICON = { stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
+    tafeln: '🧑‍🏫', schulnetz: '📶', iaas: '🗄️', digital: '🧭', proddruck: '🏭', soc: '🚨', rz: '🏢', workplace: '🖥️', wartung: '🔧' };
+  const sicon = (s) => SICON[s] || '💼';
+  // Info-Karte zu einem Kunden (für die Karte)
+  function customerCard(c) {
+    const holder = c.holder && firm(c.holder);
+    const mine = holder && holder.mine;
+    let h = `<div class="card"><div class="row" style="padding-right:36px"><h3>${esc(c.name)}</h3><span class="tag">${dname(c.d)}</span></div>
+      ${personaLine(c)}${c.seats ? `<div class="small mute">👥 ${seatsText(c.seats)}</div>` : ''}`;
+    if (holder) {
+      h += `<div class="small" style="margin-top:8px">🔧 Wartung bei <b style="color:${holder.color}">${esc(holder.name)}</b>${mine ? ` · +${eur(c.fee)} pro Tag` : ''}</div>`;
+      if (c.mood) h += `<div class="small">${c.mood.icon} Ist ${esc(c.mood.text)} und ${esc(c.priceFeel)}.</div>`;
+      if (c.quote) h += `<div class="small quote">${esc(c.quote)}</div>`;
+      else if (c.poachable) h += '<div class="small">😟 Wirkt mit seinem Dienstleister nicht glücklich.</div>';
+      if (c.poachable) h += poachButton(c);
+      h += careBox(c) + msBox(c);
+    } else h += '<div class="mute small" style="margin-top:8px">Noch kein Wartungsvertrag. Wer hier einen Auftrag erledigt, bekommt ihn.</div>';
+    const open = S.tenders.find((T) => T.c === c.id);
+    if (open) h += `<button class="btn small wide" style="margin-top:10px" data-act="opentender" data-t="${open.id}">📋 Offene Anfrage: ${esc(svc(open.s).name)}</button>`;
+    else h += `<div class="mute small" style="margin-top:6px">Braucht ab und zu: ${c.services.map((s) => svc(s).name).join(', ')}.</div>`;
+    return `${h}</div>`;
+  }
+  // Charakter des Kunden: nur ein Eindruck, keine Zahlen
+  function personaLine(c) {
+    if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div>`;
+    return c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '';
+  }
+  function poachButton(c) {
+    return `<div style="margin-top:8px"><div class="small mute">Abwerben kostet dich einen Rabatt von ${eur(c.poachCost)}. Ob es klappt, weiß man vorher nie.</div>
+      <button class="btn small" style="margin-top:6px" data-act="poach" data-c="${c.id}">Kunden abwerben</button></div>`;
+  }
+  // Größe des Kunden nur als grober Eindruck
+  const seatsText = (n) => (n == null ? '' : n < 10 ? 'eine Handvoll Arbeitsplätze' : n < 25 ? `rund ${Math.round(n / 5) * 5} Arbeitsplätze` : n < 100 ? `rund ${Math.round(n / 10) * 10} Arbeitsplätze` : `über ${Math.floor(n / 50) * 50} Arbeitsplätze`);
+  // Kundenpflege: kurzer Eindruck plus drei Aktionen
+  const CARE_ICON = { visit: '☕', talk: '🗓️', gift: '🎁' };
+  function careBox(c) {
+    if (!c.care) return '';
+    const btns = Object.entries(K.CARE || {}).map(([k, v]) => `<button class="chip" data-act="care" data-c="${c.id}" data-k="${k}"${c.care.ready ? '' : ' disabled'}>${CARE_ICON[k] || '🤝'} ${esc(v.name)}</button>`).join('');
+    return `<div class="msbox"><div class="small"><b>Kundenpflege</b>${c.care.text ? ` · <span class="mute">${esc(c.care.text)}</span>` : ''}</div><div class="chips">${btns}</div>${c.care.ready ? '' : '<div class="small mute" style="margin-top:4px">Du warst gerade erst da.</div>'}</div>`;
+  }
+  // Managed Services: gebuchte Dienste als Chips, dazu Angebote mit grobem Interesse-Eindruck
+  const MS_INT = { hot: ['🔥', 'hat großes Interesse'], maybe: ['🙂', 'könnte sich das vorstellen'], low: ['🤷', 'sieht eher keinen Bedarf'] };
+  function msBox(c) {
+    const M = K.MANAGED || {}, booked = c.ms || [], offers = c.msOffer || [];
+    if (!booked.length && !offers.length) return '';
+    let h = '<div class="msbox"><div class="small"><b>Managed Services</b></div><div class="chips">';
+    for (const x of booked) {
+      const d = M[x.s]; if (!d) continue;
+      if (x.mine) {
+        const k = `ms${c.id}:${x.s}`;
+        h += `<span class="chip ms on" title="${esc(d.text)}">${d.icon} ${esc(d.name)} · ${eur(x.fee)} ${x.mood?.icon || ''}<button class="msx" data-act="endservice" data-c="${c.id}" data-s="${x.s}" aria-label="${esc(d.name)} kündigen">${ui.confirm === k ? 'Wirklich?' : '✕'}</button></span>`;
+      } else { const f = firm(x.co); h += `<span class="chip ms" title="Bei ${esc(f?.name || 'Konkurrenz')}" style="box-shadow:inset 0 0 0 2px ${f?.color || '#999'}">${d.icon} ${esc(d.name)} <small class="mute">bei ${esc(f?.name || 'Konkurrenz')}</small></span>`; }
+    }
+    h += '</div>';
+    if (offers.length) {
+      const sel = ui.msSel?.[c.id];
+      h += `<div class="small mute" style="margin-top:6px">Anbieten:</div><div class="chips">${offers.map((o) => { const d = M[o.s]; return `<button class="chip" data-act="mssel" data-c="${c.id}" data-s="${o.s}" aria-pressed="${sel === o.s}" title="${esc(MS_INT[o.interest][1])}">${d.icon} ${esc(d.name)} ${o.pending ? '⏳' : MS_INT[o.interest][0]}${c.care?.hint === o.s ? ' 💡' : ''}</button>`; }).join('')}</div>`;
+      const o = offers.find((x) => x.s === sel);
+      if (o) {
+        const d = M[o.s], pct = ui.msDraft?.[`${c.id}:${o.s}`] ?? 100;
+        h += `<div class="small" style="margin-top:6px">${esc(d.text)} Der Kunde ${esc(MS_INT[o.interest][1])}.</div>`;
+        if (o.pending) h += '<div class="small mute">⏳ Der Kunde überlegt noch.</div>';
+        else if (o.block) h += `<div class="small mute">${esc(o.block)}</div>`;
+        else h += `<div class="bidrow"><input type="range" min="70" max="160" step="5" value="${pct}" data-ms-c="${c.id}" data-ms-s="${o.s}" data-fee="${o.fee}" aria-label="Preis für ${esc(d.name)}">
+          <output>${eur((o.fee * pct) / 100)} pro Tag</output></div>
+          <button class="btn small" data-act="offerservice" data-c="${c.id}" data-s="${o.s}">Angebot schicken</button>`;
+      }
+    }
+    return `${h}</div>`;
+  }
+  const leftText = (left) => (left > 0 ? `⏳ ${dur(left)}` : '⏳ wird ausgewertet');
+  function tenderCard(T) {
+    const c = cust(T.c), sv = svc(T.s), m = me();
+    const pct = ui.draft[T.id] ?? T.myBid ?? m.pol.pct;
+    const left = T.end - now();
+    const open = ui.open[`t${T.id}`];
+    const isC = sv.contract;
+    const head = `<button class="thead" data-act="expand" data-x="t${T.id}" aria-expanded="${!!open}">
+        <span class="sicon" aria-hidden="true">${sicon(T.s)}</span>
+        <span><b>${esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : esc(sv.name)}</span></span>
+        <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
+      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? '<span class="tag">🔒 gesperrt</span>' : ''}</div>`;
+    if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
+    let body = personaLine(c);
+    if (T.direct) body += `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
+    if (T.lock) body += `<div class="mute small" style="margin-top:8px">${esc(T.lock)}</div>`;
+    else if (isC) {
+      const inc = T.incumbent && firm(T.incumbent), mineInc = inc && inc.mine, fee = Math.round((T.market * pct) / 100);
+      body += `<div class="small" style="margin-top:8px">${inc ? `Bisher bei <b style="color:${inc.color}">${esc(inc.name)}</b>. ` : ''}${mineInc ? 'Der Kunde schaut sich um, weil er mit Preis oder Betreuung nicht ganz glücklich ist. Bist du günstiger und er zufrieden, bleibt er dir eher treu.' : 'Der bisherige Dienstleister hat einen Vorteil, wenn der Kunde zufrieden war.'}</div>
+        <div class="bidrow"><input type="range" min="60" max="150" step="5" value="${pct}" data-t="${T.id}" data-fee="${T.market}" aria-label="Preis pro Tag"><output>${eur(fee)} pro Tag</output></div>
+        <button class="btn wide${T.myBid ? ' sec' : ''}" data-act="bid" data-t="${T.id}">${T.myBid ? 'Angebot ändern' : 'Angebot abgeben'}</button>
+        ${T.myBid ? `<div class="mine-bid small" style="margin-top:6px">Dein Angebot: ${eur((T.market * T.myBid) / 100)} pro Tag.</div>` : ''}`;
+    } else {
+      const fit = m.staff.filter((e) => sv.roles.includes(e.role) && !e.sick);
+      const q = fit.length ? Math.max(...fit.map((e) => e.level)) : 0;
+      const free = freeStaff(sv.roles).length;
+      const price = Math.round((T.bud * pct) / 1000) * 10;
+      body += `<div class="small" style="margin-top:8px">Braucht ${sv.roles.map((r) => K.ROLES[r]).join(' oder ')}. ${q ? `Dein Bester dafür: etwa Stufe ${q}, ${free ? `${free} frei` : 'gerade alle beschäftigt'}.` : '<span class="ko">Du hast niemanden, der das kann.</span>'}</div>
+        <div class="mute small">Kunden hier achten ${K.DISTRICTS[c.d].focus}.${T.mat ? ` Hardware und Lizenzen kosten dich etwa ${eur(T.mat)}.` : ''} Bieterfrist ≈ ${real(Math.max(0, left))} echt.</div>
+        <div class="bidrow"><input type="range" min="60" max="120" step="5" value="${pct}" data-t="${T.id}" aria-label="Preis in Prozent des Budgets">
+          <output>${pct} % = ${eur(price)}${T.mat ? ` (Marge ${eur(price - T.mat)})` : ''}</output></div>
+        <button class="btn wide${T.myBid ? ' sec' : ''}" data-act="bid" data-t="${T.id}">${T.myBid ? 'Angebot ändern' : 'Angebot abgeben'}</button>
+        ${T.myBid ? `<div class="row" style="margin-top:4px"><span class="mine-bid small">Dein verdecktes Angebot: ${T.myBid} %</span><button class="linkbtn" data-act="withdraw" data-t="${T.id}">Zurückziehen</button></div>` : ''}`;
+    }
+    return `<div class="card tender hl">${head}<div class="tbody">${body}</div></div>`;
+  }
+  function pTenders() {
+    const f = ui.boerse || (ui.boerse = { d: 'all', open: true, sort: 'end' });
+    const avail = Object.entries(K.DISTRICTS).filter(([, d]) => d.lvl <= me().lvl);
+    if (f.d !== 'all' && !avail.some(([k]) => k === f.d)) f.d = 'all';
+    let list = S.tenders.filter((T) => (f.d === 'all' || cust(T.c).d === f.d) && (!f.open || !T.lock));
+    list.sort((a, b) => (b.direct - a.direct) || (f.sort === 'bud' ? (b.bud || b.market * 30) - (a.bud || a.market * 30) : a.end - b.end));
+    const locked = S.tenders.filter((T) => T.lock).length;
+    let h = `<p class="intro">${TAB.tenders[3]} Tippe eine Anfrage an, um ein Angebot abzugeben.</p>`;
+    h += `<div class="chips" style="margin-bottom:10px">${avail.length > 1 ? [['all', 'Überall'], ...avail.map(([k, d]) => [k, d.name])].map(([k, n]) => `<button class="chip" data-act="bfilter" data-k="d" data-v="${k}" aria-pressed="${f.d === k}">${esc(n)}</button>`).join('') : ''}
+        <button class="chip" data-act="bfilter" data-k="sort" data-v="${f.sort === 'end' ? 'bud' : 'end'}" aria-pressed="false">${f.sort === 'end' ? '⏳ Frist zuerst' : '💶 Größte zuerst'}</button>
+        ${locked ? `<button class="chip" data-act="bfilter" data-k="open" data-v="${f.open ? '' : '1'}" aria-pressed="${!f.open}">${f.open ? `🔒 ${locked} gesperrte zeigen` : '🔒 Gesperrte ausblenden'}</button>` : ''}</div>`;
+    return h + (list.length ? list.map(tenderCard).join('') : empty('📭', 'Gerade keine passenden Anfragen. Neue kommen laufend.'));
+  }
+
+  /* ---------- Projekte ---------- */
+  function pProjects() {
+    const m = me();
+    if (!m.projects.length) return empty('🧰', 'Gerade keine laufenden Projekte. Gewinne einen Auftrag unter Anfragen.');
+    return `<p class="intro">${TAB.projects[3]}</p>` + m.projects.map((P) => {
+      const sv = svc(P.s), team = m.staff.filter((e) => e.pid === P.id), free = freeStaff(), t = now();
+      const pc = Math.min(100, (P.done / P.work) * 100);
+      return `<div class="card"><div class="row"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}</span></span></span><b>${eur(P.price)}</b></div>
+        <div class="bar"><i style="width:${pc}%"></i></div>
+        <div class="mute small">${Math.floor(pc)} % · ${P.late ? '<span class="ko">⏰ überfällig</span>' : `Abgabe in ${dur(P.due - t)}`}</div>
+        <div class="chips">${team.map((e) => `<button class="chip" data-act="unassign" data-e="${e.id}" title="Vom Projekt abziehen">${esc(e.name)}${e.sick ? ' 🤒' : ''} ✕</button>`).join('') || '<span class="ko small">Niemand arbeitet daran.</span>'}</div>
+        ${free.length ? `<div class="chips">${free.map((e) => `<button class="chip" data-act="assign" data-p="${P.id}" data-e="${e.id}" style="background:transparent;border:1px dashed var(--line)">+ ${esc(e.name)} · ${K.ROLES[e.role]}${sv.roles.includes(e.role) ? '' : ' (fachfremd)'}</button>`).join('')}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  /* ---------- Team ---------- */
+  // Zertifikate, die diese Person machen könnte (nur sinnvolle, die der Firma noch fehlen)
+  function certRow(e, m) {
+    const opts = Object.entries(K.CERTS || {}).filter(([k, c]) => c.roles.includes(e.role) && !e.certs.includes(k) && !m.certs.includes(k) && c.services.some((s) => svc(s).lvl <= m.lvl + 1));
+    if (!opts.length) return '';
+    const busy = e.pid || e.sick || e.training, cut = m.rooms.schulung ? 0.7 : 1;
+    return `<div class="small mute" style="margin-top:8px">Zertifikat machen:</div><div class="chips">${opts.map(([k, c]) => `<button class="chip" data-act="certify" data-e="${e.id}" data-k="${k}" ${busy ? 'disabled' : ''} title="${esc(`Für ${c.services.map((s) => svc(s).name).join(' und ')}. Dauert ${c.hours} Stunden.`)}">${c.icon} ${esc(c.name)} · ${eur(Math.round(c.cost * cut))}</button>`).join('')}</div>`;
+  }
+  function pTeam() {
+    const m = me(), full = m.staff.length >= m.maxStaff, t = now();
+    const status = (e) => {
+      if (e.sick) return `<span class="ko">🤒 krank, noch ${dur(e.sickUntil - t)}</span>`;
+      if (e.training) return e.trainCert ? `🎓 lernt für ${esc(K.CERTS[e.trainCert].name)}, noch ${dur(e.trainUntil - t)}` : `📚 in der Schulung, noch ${dur(e.trainUntil - t)}`;
+      const P = m.projects.find((p) => p.id === e.pid);
+      return P ? `🛠️ bei ${esc(cust(P.c).name)}` : '😎 frei';
+    };
+    const staff = m.staff.map((e) => {
+      const o = ui.open[`e${e.id}`];
+      return `<div class="card tender"><button class="thead" data-act="expand" data-x="e${e.id}" aria-expanded="${!!o}">
+        <span class="sicon" aria-hidden="true">${e.founder ? '🧑‍💼' : e.trait && e.trait.good === false ? '😬' : '🧑‍🔧'}</span>
+        <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]} · ${status(e)}</span></span>
+        <span class="price" style="font-size:14px">${esc(e.motText.split(',')[0])}</span></button>
+        ${o ? `<div class="tbody"><div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
+        ${e.certs.length ? `<div class="chips">${e.certs.map((k) => `<span class="tag ok">${K.CERTS[k].icon} ${esc(K.CERTS[k].name)}</span>`).join('')}</div>` : ''}
+        <div class="mute small">Gehalt ${eur(e.sal)} pro Tag · <span class="${e.motLow ? 'ko' : ''}">${esc(e.motText)}</span>${e.probation ? ` · Probezeit bis ${gt(e.probation)}` : ''}</div>
+        <div class="row" style="margin-top:8px">
+          ${e.skill !== 10 ? `<button class="btn sec small" data-act="train" data-e="${e.id}" ${e.pid || e.sick || e.training ? 'disabled' : ''}>📚 Schulung (${eur(e.trainCost)})</button>` : '<span></span>'}
+          ${e.founder ? '' : `<button class="btn sec small" data-act="fire" data-e="${e.id}">${ui.confirm === `fire${e.id}` ? (e.probation ? 'Wirklich? (Probezeit, keine Abfindung)' : `Wirklich? Abfindung ${eur(e.sal * 3)}`) : 'Entlassen'}</button>`}
+        </div>${certRow(e, m)}</div>` : ''}</div>`;
+    }).join('');
+    let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
+    const apps = [...S.apps].sort((a, b) => b.cvMax - a.cvMax);
+    const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : '')
+      + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
+      + (apps.length ? apps.map((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
+        <div class="small">Laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}${a.note ? ` · <i>${esc(a.note)}</i>` : ''}</div>
+        <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
+        <button class="btn small" data-act="hire" data-a="${a.id}" ${full ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
+        : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
+    h += sec('apps', '📮 Bewerber', market, true, apps.length ? `${apps.length}` : '');
+    if (m.lvl >= 2 || S.rumors.length) {
+      const rum = '<p class="mute small" style="margin-top:0">Man hört so einiges über die Leute bei der Konkurrenz. Wer unzufrieden ist und ein gutes Angebot bekommt, wechselt vielleicht.</p>'
+        + (S.rumors.length ? S.rumors.map((r) => { const offer = ui.offer?.[r.id] ?? Math.round((r.salHint * 1.2) / 10) * 10; return `<div class="card"><div class="row"><b>${esc(r.name)}</b><span class="tag">${K.ROLES[r.role]}</span></div>
+        <div class="small">Bei <b style="color:${r.color}">${esc(r.firmName)}</b>, ${esc(r.hint)}, ${esc(r.mood)}. Verdient angeblich um die ${eur(r.salHint)} pro Tag.</div>
+        <div class="bidrow"><label class="small" style="flex:1">Dein Angebot pro Tag<input type="number" min="50" step="10" value="${offer}" data-offer="${r.id}"></label>
+          <button class="btn small" data-act="poachemp" data-e="${r.id}" ${full ? 'disabled' : ''}>Abwerben</button></div></div>`; }).join('')
+          : '<p class="mute">Gerade scheinen alle bei der Konkurrenz zufrieden zu sein. Oder sie lassen sich nichts anmerken.</p>');
+      h += sec('rumors', '👂 Flurfunk', rum, false, S.rumors.length ? `${S.rumors.length}` : '');
+    }
+    h += sec('roles', '❔ Wer macht was?', '<p class="small" style="margin:0">Techniker für Hardware und Vor-Ort-Einsätze, Systemadmins für Server, Backup und Netzwerk, Security für Firewall und Schutz, Berater für Microsoft 365, DATEV und Digitalisierung. Der Servicedesk hält deine Wartungskunden zufrieden.</p>');
+    return h;
+  }
+
+  /* ---------- Kunden ---------- */
+  // Servicedesk: offene Tickets, ganz knapp. Farbe/Emoji statt Stoppuhr.
+  const TK_MOOD = { calm: ['🙂', 'wartet geduldig'], soon: ['😐', 'wird bald ungeduldig'], late: ['😤', 'ist ungeduldig'], angry: ['😠', 'beschwert sich'] };
+  function ticketBox(m) {
+    if (!m.contracts) return '';
+    const list = m.tickets || [];
+    const help = `<button class="chip" data-act="tkhelp" aria-pressed="${m.ticketHelp}" title="Wenn an: Leute ohne Projekt helfen im Support. Der Servicedesk arbeitet Tickets immer ab.">🙋 Freie Leute helfen mit</button>`;
+    const rows = list.map((t) => { const [ic, tx] = TK_MOOD[t.mood]; return `<div class="tk${t.mood === 'late' || t.mood === 'angry' ? ' bad' : ''}"><span aria-hidden="true">${ic}</span>
+      <span><b>${esc(t.name)}</b>${t.sla ? ' <span class="tag">🚑 SLA</span>' : ''}<span class="sub">„${esc(t.txt)}“ · ${t.who ? `🛠️ ${esc(t.who)}` : esc(tx)}</span></span>
+      ${t.who ? '' : `<button class="btn sec small" data-act="ticket" data-id="${t.id}">Jemanden schicken</button>`}</div>`; }).join('');
+    return sec('tickets', `🎫 Tickets`, `${rows || '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>'}<div class="chips">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm'), list.length ? `${list.length}` : '');
+  }
+  function pCustomers() {
+    const m = me();
+    const mine = S.customers.filter((c) => c.holder === m.id);
+    let h = `<p class="intro">${TAB.customers[3]} ${esc(m.support)}</p>${ticketBox(m)}`;
+    h += mine.length ? mine.map((c) => {
+      const pct = ui.feeDraft?.[c.id] ?? c.pricePct, o = ui.open[`c${c.id}`];
+      return `<div class="card tender"><button class="thead" data-act="expand" data-x="c${c.id}" aria-expanded="${!!o}">
+        <span class="sicon" aria-hidden="true">${c.mood.icon}</span>
+        <span><b>${esc(c.name)}</b><span class="sub">${esc(c.mood.text)}, ${esc(c.priceFeel)}${c.care?.text && !c.care.text.startsWith('Ihr') ? ' · 💤' : ''}</span></span>
+        <span class="price">+${eur(c.fee + c.ms.filter((x) => x.mine).reduce((a, x) => a + x.fee, 0))}<small>pro Tag${c.ms.some((x) => x.mine) ? ` · ${c.ms.filter((x) => x.mine).map((x) => K.MANAGED[x.s]?.icon).join('')}` : ''}</small></span></button>
+        ${o ? `<div class="tbody">${personaLine(c)}${c.quote ? `<div class="small quote">${esc(c.quote)}</div>` : ''}
+        <div class="bidrow"><input type="range" min="70" max="150" step="5" value="${pct}" data-fee-c="${c.id}" data-fee="${c.market}" aria-label="Wartungspreis pro Tag">
+          <output>${eur((c.market * pct) / 100)} pro Tag</output></div>
+        <button class="btn sec small" data-act="setfee" data-c="${c.id}">Preis ändern</button>
+        <div class="note" style="margin-top:6px">Zu teuer oder schlecht betreut? Dann holt der Kunde irgendwann Vergleichsangebote ein.</div>${careBox(c)}${msBox(c)}</div>` : ''}</div>`;
+    }).join('')
+      : empty('🤝', 'Noch keine Wartungskunden. Jeder fertige Auftrag bringt einen Wartungsvertrag.');
+    const prey = S.customers.filter((c) => c.poachable);
+    if (prey.length) h += sec('prey', '😟 Unzufrieden bei der Konkurrenz', prey.map((c) => { const f = firm(c.holder); return `<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="tag">${dname(c.d)}</span></div>
+      <div class="mute small">Bei <b style="color:${f.color}">${esc(f.name)}</b>, wirkt dort nicht glücklich.</div>${poachButton(c)}${msBox(c)}</div>`; }).join(''), false, `${prey.length}`);
+    return h;
+  }
+
+  /* ---------- Firma ---------- */
+  function levelProgress(m) {
+    const firmRow = firm(m.id);
+    switch (m.lvl) {
+      case 1: return `Ruf ${Math.round(m.rep)} / 100 und ${m.done} / 5 fertige Projekte`;
+      case 2: return `Ruf ${Math.round(m.rep)} / 400 und ${eur(m.earned)} / 20.000 € Umsatz`;
+      case 3: return `Ruf ${Math.round(m.rep)} / 1.200 und ${m.contracts} / 8 Wartungsverträge`;
+      case 4: return `Ruf ${Math.round(m.rep)} / 3.000 und Firmenwert ${eur(firmRow?.value || m.value)} / 1.000.000 €`;
+      default: return 'Höchste Stufe erreicht.';
+    }
+  }
+  const chipsFor = (key, all, names, selected) => `<div class="chips">${all.map((k) => `<button class="chip" data-act="polchip" data-key="${key}" data-v="${k}" aria-pressed="${selected.includes(k)}">${esc(names(k))}</button>`).join('')}</div>`;
+  function hqSection(m) {
+    const B = K.BUILDINGS, cur = B[m.stage], next = B[m.stage + 1], t = now();
+    let h = `<div class="card"><div class="row"><b>${esc(cur.name)}</b><span class="tag">Gebäude ${m.stage} von 5</span></div>
+      <div class="mute small">${esc(cur.text)} Platz für ${cur.max} Leute, Kosten ${eur(cur.rent)} pro Tag${cur.bonus ? `, +${Math.round(cur.bonus * 100)} Punkte bei Anfragen` : ''}.</div>`;
+    if (m.build) {
+      const p = Math.min(1, (t - m.build.start) / (m.build.end - m.build.start));
+      h += `<div class="small" style="margin-top:8px"><b>Im Bau: ${esc(B[m.build.stage].name)}</b> · fertig in ${dur(m.build.end - t)} (≈ ${real(m.build.end - t)} echt)</div><div class="bar"><i style="width:${p * 100}%"></i></div>`;
+    } else if (next) {
+      const ok = next.lvl <= m.lvl, money = m.cash >= next.price;
+      h += `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="row"><b>Nächster Ausbau: ${esc(next.name)}</b><span>${eur(next.price)}</span></div>
+        <div class="mute small">${esc(next.text)} Platz für ${next.max} Leute, Kosten ${eur(next.rent)} pro Tag, +${Math.round(next.bonus * 100)} Punkte bei Anfragen, Bauzeit ${next.hours} Spielstunden.</div>
+        ${ok ? '' : `<div class="small ko">Ab Firmenstufe ${next.lvl} (${esc(K.LEVELS[next.lvl].name)}).</div>`}
+        <button class="btn" style="margin-top:8px" data-act="upgrade" ${ok && money ? '' : 'disabled'}>${ok && !money ? `Noch ${eur(next.price - m.cash)} sparen` : 'Ausbauen'}</button></div>`;
+    } else h += '<div class="ok small" style="margin-top:6px">Ganz ausgebaut. Mehr geht nicht.</div>';
+    h += '</div>';
+    const br = K.BRANCH, maxBr = Math.max(0, m.lvl - 2);
+    h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. Kosten ${eur(br.price)}, ${eur(br.rent)} pro Tag. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}.`}</div>`;
+    h += m.branches.map((b) => `<div class="small" style="margin-top:6px">${esc(K.DISTRICTS[b.d].name)}${b.until ? ` · im Bau, fertig in ${dur(b.until - t)}` : ' · geöffnet'}</div>`).join('');
+    if (m.lvl >= br.lvl && m.branches.length < maxBr) {
+      const options = Object.entries(K.DISTRICTS).filter(([id, d]) => d.lvl <= m.lvl && id !== m.d && !m.branches.some((b) => b.d === id));
+      h += `<div class="chips">${options.map(([id, d]) => `<button class="chip" data-act="branch" data-d="${id}" ${m.cash < br.price ? 'disabled' : ''}>+ ${esc(d.name)}</button>`).join('') || '<span class="mute small">Kein weiterer Stadtteil frei.</span>'}</div>`;
+    }
+    return `${h}</div>`;
+  }
+
+  function pFirm() {
+    const m = me(), p = m.pol, taken = S.firms.filter((f) => !f.mine).map((f) => f.color);
+    const services = Object.keys(K.SERVICES).filter((s) => K.SERVICES[s].lvl <= m.lvl && !K.SERVICES[s].contract);
+    let h = `<div class="card"><div class="row"><h3>${esc(m.name)}</h3><span class="tag hot">Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}</span></div>
+      <div class="mute small">Firmenwert ${eur(m.value)} · ${m.done} Projekte fertig · Umsatz ${eur(m.earned)}</div>
+      ${m.lvl < 5 ? `<div class="small" style="margin-top:8px">🎯 Nächste Stufe (${K.LEVELS[m.lvl + 1].name}): ${levelProgress(m)}</div>` : ''}
+      ${now() < m.protectedUntil ? `<div class="ok small">🛡️ Neu in der Stadt: Bis ${gt(m.protectedUntil)} kann dir niemand Kunden abwerben.</div>` : ''}
+      ${m.negSince != null ? '<div class="ko small"><b>Notverwaltung:</b> Dein Konto ist tief im Minus. Alle 24 Spielstunden geht ein Mitarbeiter, bis du wieder über -2.000 € bist.</div>' : ''}
+    </div>`;
+    h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), true, m.build ? 'im Bau' : '');
+    const on = [p.autoAssign, p.autoBid, p.autoHire].filter(Boolean).length;
+    h += sec('pol', '🤖 Richtlinien (Automatik)', `<p class="mute small" style="margin-top:0">Richtlinien erledigen Routine, auch wenn du nicht da bist. Alles, was sie tun, steht unter „Neues“ (🤖). Große Aufträge, Ausbau, Abwerben, Schulungen, Kündigungen und Chefsachen bleiben deine Sache.</p>
+      <div class="card"><label class="sw"><input type="checkbox" data-pol="autoAssign" ${p.autoAssign ? 'checked' : ''}> Freie Leute automatisch auf Projekte verteilen</label></div>
+      <div class="card"><label class="sw"><input type="checkbox" data-pol="autoBid" ${p.autoBid ? 'checked' : ''}> Automatisch auf Aufträge bieten</label>
+        ${p.autoBid ? `<div class="bidrow"><input type="range" min="60" max="120" step="5" value="${p.pct}" data-pol="pct" aria-label="Preis für automatische Angebote"><output id="polpct">${p.pct} % vom Budget</output></div>
+        <label class="sw"><input type="checkbox" data-pol="onlyFree" ${p.onlyFree ? 'checked' : ''}> Nur, wenn ein passender Mitarbeiter frei ist</label>
+        <label class="field">Nur bis zu diesem Budget (€). Mit Stufe ${m.lvl} höchstens ${eur(m.autoBidMax)}, größere Aufträge sind Chefsache.<input type="number" min="0" step="500" value="${m.autoBidCap}" data-pol="maxBudget"></label>
+        <div class="mute small">Nur diese Leistungen (nichts gewählt = alle):</div>
+        ${chipsFor('services', services, (s) => K.SERVICES[s].name, p.services || [])}` : ''}
+      </div>
+      <div class="card"><label class="sw"><input type="checkbox" data-pol="autoHire" ${p.autoHire ? 'checked' : ''}> Automatisch Bewerber einstellen</label>
+        ${p.autoHire ? `<label class="field">Höchstens so viel Gehalt pro Tag insgesamt (€)<input type="number" min="0" step="50" value="${p.maxPayroll}" data-pol="maxPayroll"></label>
+        <div class="mute small">Nur diese Rollen (nichts gewählt = alle), die Besten zuerst:</div>
+        ${chipsFor('hireRoles', Object.keys(K.ROLES), (r) => K.ROLES[r], p.hireRoles || [])}` : ''}
+      </div>`, false, on ? `${on} an` : 'aus');
+    const built = Object.keys(m.rooms).length;
+    h += sec('rooms', '🛋️ Räume', Object.entries(K.ROOMS).map(([k, r]) => `<div class="card"><div class="row"><b>${esc(r.name)}</b>${m.rooms[k] ? '<span class="tag ok">✓ gebaut</span>' : `<span>${eur(r.price)}</span>`}</div>
+      <div class="mute small">${esc(r.text)}${r.lvl > m.lvl ? ` Ab Stufe ${r.lvl}.` : ''}</div>
+      ${m.rooms[k] ? '' : `<button class="btn sec small" style="margin-top:6px" data-act="room" data-r="${k}" ${r.lvl > m.lvl || m.cash < r.price ? 'disabled' : ''}>Bauen</button>`}</div>`).join(''), false, `${built} von ${Object.keys(K.ROOMS).length}`);
+    h += sec('badges', '🏅 Abzeichen und Titel', badgeSection(), false, `${S.awards?.mine?.badges.length || 0} von ${S.awards?.badges.length || 0}`);
+    const mf = S.firms.find((f) => f.mine) || {}, lg = window.BCLogos?.norm(mf.logo) || { sym: 'chip', shape: 'circle' };
+    h += sec('look', '🎨 Profil: Logo, Farbe, Slogan', `<div class="profprev">${logoSvg({ logo: lg, color: m.color }, 56)}<div><b style="color:${m.color}">${esc(m.name)}</b><div class="mute small">${mf.slogan ? `„${esc(mf.slogan)}“` : 'Noch kein Slogan'}</div></div></div>
+      ${window.BCLogos ? `<div class="mute small" style="margin-top:10px">Symbol:</div>
+      <div class="logopick">${window.BCLogos.SYMBOLS.map((k) => `<button data-act="logo-sym" data-v="${k}" aria-pressed="${lg.sym === k}" title="${esc(window.BCLogos.NAMES[k])}" aria-label="Symbol ${esc(window.BCLogos.NAMES[k])}">${window.BCLogos.svg({ sym: k, shape: lg.shape }, m.color, 34)}</button>`).join('')}</div>
+      <div class="mute small" style="margin-top:8px">Form:</div>
+      <div class="chips">${window.BCLogos.SHAPES.map((k) => `<button class="chip" data-act="logo-shape" data-v="${k}" aria-pressed="${lg.shape === k}">${esc(window.BCLogos.SHAPE_NAMES[k])}</button>`).join('')}</div>` : ''}
+      <label class="field" style="margin-top:10px">Slogan (steht auf der Karte, wenn man über deine Firma fährt)<input type="text" maxlength="${K.SLOGAN_MAX || 40}" value="${esc(mf.slogan || '')}" id="slogan" placeholder="z. B. IT, die einfach läuft"></label>
+      <button class="btn sec small" data-act="slogan">Slogan speichern</button>
+      <label class="field" style="margin-top:14px">Firmenname<input type="text" maxlength="28" value="${esc(m.name)}" id="firmname"></label>
+      <button class="btn sec small" data-act="rename">Namen speichern</button>
+      <div class="mute small" style="margin-top:10px">Firmenfarbe auf der Karte:</div>
+      <div class="colors">${K.FIRM_COLORS.map((c) => `<button style="background:${c}" data-act="color" data-c="${c}" aria-label="Farbe ${c}" aria-pressed="${m.color === c}" ${taken.includes(c) ? 'disabled title="schon vergeben"' : ''}></button>`).join('')}</div>`);
+    return h;
+  }
+
+  /* ---------- Erfolge ---------- */
+  function badgeSection() {
+    const A = S.awards; if (!A) return '<p class="mute">Lädt …</p>';
+    const got = new Map((A.mine?.badges || []).map((b) => [b.id, b.t]));
+    const titles = Object.entries(A.mine?.titles || {}).filter(([, n]) => n > 0);
+    let h = titles.length ? `<div class="card"><b>Deine Wochentitel</b><div class="chips" style="margin-top:6px">${titles.map(([id, n]) => { const T = titleOf(id); return T ? `<span class="chip" title="${esc(T.text)}">${T.icon} ${esc(T.name)}${n > 1 ? ` ×${n}` : ''}</span>` : ''; }).join('')}</div></div>` : '';
+    h += `<p class="mute small">Abzeichen gibt es für Meilensteine. Graue hast du noch nicht, da steht dran, was fehlt.</p><div class="badges">`;
+    h += [...A.badges].sort((a, b) => (got.has(b.id) ? 1 : 0) - (got.has(a.id) ? 1 : 0)).map((b) => { const t = got.get(b.id); return `<div class="bdg${t != null ? ' got' : ''}" title="${esc(b.text)}"><span class="bi" aria-hidden="true">${b.icon}</span><b>${esc(b.name)}</b><span class="small mute">${t != null ? `seit ${gt(t)}` : esc(b.text)}</span></div>`; }).join('');
+    return h + '</div>';
+  }
+  function titleRace() {
+    const A = S.awards; if (!A) return '';
+    const left = A.weekEnd - now();
+    let h = `<div class="card"><div class="row"><b>🏆 Titel der Woche ${A.week}</b><span class="tag">noch ${dur(left)}</span></div>
+      <div class="mute small">Am Ende der Woche bekommt jeweils die beste Firma den Titel. Jede Firma kann höchstens zwei Titel pro Woche holen.</div><div class="race">`;
+    h += A.titles.map((T) => { const r = A.race.find((x) => x.id === T.id) || {}; const L = r.leader;
+      return `<div class="rr"><span class="bi" aria-hidden="true">${T.icon}</span><div><b>${esc(T.name)}</b><div class="small">${L ? `<span style="color:${L.color};font-weight:800">${esc(L.name)}</span> liegt ${esc(L.how)}` : '<span class="mute">Noch ist alles offen.</span>'}</div>${r.me ? `<div class="small ok">${esc(r.me)}</div>` : ''}</div></div>`; }).join('');
+    h += '</div></div>';
+    if (A.current?.length) h += `<div class="card"><b>Titel der letzten Woche</b><div class="small" style="margin-top:4px">${A.current.map((c) => { const T = titleOf(c.id); return `${T?.icon || ''} ${esc(T?.name || '')}: <b style="color:${c.color}">${esc(c.name)}</b>`; }).join('<br>')}</div></div>`;
+    return h;
+  }
+
+  /* ---------- Rangliste ---------- */
+  function pRank() {
+    const mx = Math.max(1, ...S.firms.map((f) => f.value));
+    let h = `<p class="intro">${TAB.rank[3]} Tippe eine Firma an, um sie auf der Karte anzusehen.</p>`;
+    h += titleRace();
+    h += S.firms.map((f, i) => `<div class="firm" data-act="pickfirm" data-f="${f.id}" style="cursor:pointer${f.mine ? ';background:var(--soft);border-radius:14px;padding-inline:6px' : ''}"><span class="place" style="background:${f.color}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
+      <div><b>${logoSvg(f, 18)} ${esc(f.name)}${f.mine ? ' (du)' : ''}</b>${(f.titles || []).map((id) => `<span title="${esc(titleOf(id)?.name || '')}"> ${titleIcon(id) || ''}</span>`).join('')}<div class="mute small">${f.bot ? 'Computer' : esc(f.owner)} · Stufe ${f.lvl} · ${f.contracts} Verträge · 🏅 ${f.badgeCount || 0}</div>
+      <div class="bar" style="height:6px;margin:4px 0 0"><i style="width:${Math.max(2, (f.value / mx) * 100)}%;background:${f.color}"></i></div></div><b>${eur(f.value)}</b></div>`).join('');
+    h += '<p class="note">Firmenwert = Kontostand + Gebäude und Räume + 20 × Ruf + 30 × Wartungseinnahmen pro Tag.</p>';
+    let hist;
+    if (!ui.history) { loadHistory(); hist = '<p class="mute">Lädt …</p>'; }
+    else if (!ui.history.length) hist = '<p class="mute">Noch keine beendete Welt. Setzt der Admin die Welt zurück, landet der Endstand hier.</p>';
+    else hist = ui.history.map((w) => `<div class="card"><b>Welt ${w.generation}</b> <span class="mute small">beendet ${new Date(w.ended_at).toLocaleDateString('de-DE')}</span>
+      <div class="small">${w.ranking.filter((f) => !f.bot).slice(0, 3).map((f, i) => `${['🥇', '🥈', '🥉'][i]} ${esc(f.name)} (${esc(f.owner)}) ${eur(f.value)}`).join('<br>')}</div></div>`).join('');
+    const wk = S.awards?.hist || [];
+    const weeks = wk.length ? wk.map((w) => `<div class="card"><b>Woche ${w.week}</b><div class="small">${w.titles.map((c) => { const T = titleOf(c.id); return `${T?.icon || ''} ${esc(T?.name || '')}: <span style="color:${c.color};font-weight:800">${esc(c.name)}</span>`; }).join('<br>') || '<span class="mute">Diesmal kein Titel vergeben.</span>'}</div></div>`).join('') : '<p class="mute">Die erste Woche läuft noch.</p>';
+    return h + `<div style="margin-top:14px">${sec('weeks', '📅 Frühere Wochentitel', weeks)}${sec('hall', '🏛️ Ruhmeshalle', hist)}</div>`;
+  }
+  // Info-Karte zu einer Firma (für die Karte)
+  function firmCard(sf) {
+    const held = S.customers.filter((c) => c.holder === sf.id);
+    return `<div class="card"><div class="row" style="padding-right:36px"><h3 style="color:${sf.color};display:flex;align-items:center;gap:8px">${logoSvg(sf, 28)}${esc(sf.name)}${sf.mine ? ' (du)' : ''}</h3><span class="tag">${sf.bot ? 'Computer' : esc(sf.owner)}</span></div>
+      ${sf.slogan ? `<div class="small" style="font-style:italic">„${esc(sf.slogan)}“</div>` : ''}
+      ${(sf.titles || []).length ? `<div class="small" style="margin-top:4px">${sf.titles.map((id) => `${titleIcon(id) || ''} ${esc(titleOf(id)?.name || '')}`).join(' · ')}</div>` : ''}
+      <div class="mute small">🏅 ${sf.badgeCount || 0} Abzeichen${sf.titleTotal ? ` · ${sf.titleTotal} Wochentitel insgesamt` : ''}</div>
+      <div class="small" style="margin-top:4px">Stufe ${sf.lvl} · ${esc(K.LEVELS[sf.lvl].name)} · ${esc(K.BUILDINGS[sf.stage].name)}${sf.construction ? ` (baut gerade ${esc(K.BUILDINGS[sf.construction.stage].name)})` : ''}</div>
+      <div class="mute small">${sf.staff} Leute · ${sf.contracts} Wartungsverträge · Firmenwert ${eur(sf.value)}</div>
+      ${sf.rooms.length ? `<div class="mute small">Ausstattung: ${sf.rooms.map((r) => esc(K.ROOMS[r].name)).join(', ')}</div>` : ''}
+      ${held.length ? `<div class="mute small" style="margin-top:4px">Betreut: ${held.map((c) => esc(c.name)).join(', ')}</div>` : ''}
+      ${sf.mine ? '<button class="btn small sec" style="margin-top:10px" data-act="tab" data-k="firm">Zur Firma</button>' : ''}</div>`;
+  }
+  async function loadHistory() {
+    try { ui.history = (await api('/api/history')).history; } catch { ui.history = []; }
+    if (ui.tab === 'rank') renderAll(true);
+  }
+
+  /* ---------- Bericht ---------- */
+  const logLine = (l) => `<p class="${l.kind}"><time>${gt(l.t)}</time>${l.kind === 'auto' ? '🤖 ' : l.kind === 'ask' ? '🔔 ' : l.kind === 'fun' ? '😄 ' : ''}${esc(l.text)}</p>`;
+  function pLog() {
+    const m = me();
+    const f = ui.logFilter || 'all';
+    const list = m.log.filter((l) => f === 'all' || (f === 'auto' ? l.kind === 'auto' : l.kind !== 'auto'));
+    return `<div class="chips" style="margin-bottom:12px">${[['all', 'Alles'], ['manual', 'Ohne Automatik'], ['auto', '🤖 Automatik'], ['city', '🏙️ Stadt']].map(([k, n]) => `<button class="chip" data-act="logfilter" data-k="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}</div>
+      <div class="log">${f === 'city' ? S.worldLog.map((l) => `<p><time>${gt(l.t)}</time>${esc(l.text)}</p>`).join('') : list.map(logLine).join('')}</div>`;
+  }
+
+  /* ---------- Admin ---------- */
+  async function loadAdmin() {
+    try { ui.admin = await api('/api/admin'); } catch (err) { toast(err.message); }
+    if (ui.tab === 'admin') renderAll(true);
+  }
+  function pAdmin() {
+    const A = ui.admin;
+    if (!A) { loadAdmin(); return '<p class="mute">Lädt …</p>'; }
+    return `<div class="card"><b>Kollegen einladen</b>
+        <p class="mute small">Schick deinen Kollegen die Adresse dieser Seite und den Einladungscode. Ohne Code kann sich jeder registrieren, der die Seite erreicht.</p>
+        <div class="row"><span style="font-size:22px;font-weight:700;letter-spacing:2px">${A.invite ? esc(A.invite) : '<span class="mute">kein Code</span>'}</span>
+        <span><button class="btn sec small" data-act="admin-invite" data-v="neu">Neuer Code</button> <button class="btn sec small" data-act="admin-invite" data-v="">Ohne Code</button></span></div></div>
+      <div class="card"><label class="field">Tempo der Welt<select data-admin="speed">${Object.entries(A.speeds).map(([k, n]) => `<option value="${k}" ${A.speed === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        <label class="field">Computer-Firmen als Lückenfüller<select data-admin="bots">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${A.bots === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      <div class="card"><b>Spieler</b><table class="users">${A.users.map((u) => `<tr><td><b>${esc(u.displayName)}</b>${u.isAdmin ? ' <span class="tag">Admin</span>' : ''}<div class="mute small">${esc(u.username)} · ${esc(u.firm || 'keine Firma')} · zuletzt ${u.lastLogin ? new Date(u.lastLogin).toLocaleString('de-DE') : 'nie'}</div></td>
+        <td style="text-align:right">${u.id === session.user.id ? '' : `<button class="linkbtn" data-act="admin-admin" data-u="${u.id}" data-v="${u.isAdmin ? '' : '1'}">${u.isAdmin ? 'Admin entziehen' : 'Zum Admin machen'}</button><br>
+          <button class="linkbtn" data-act="admin-pw" data-u="${u.id}">Passwort zurücksetzen</button><br>
+          <button class="linkbtn" style="color:var(--bad)" data-act="admin-remove" data-u="${u.id}">${ui.confirm === `rm${u.id}` ? 'Wirklich entfernen?' : 'Entfernen'}</button>`}</td></tr>`).join('')}</table></div>
+      <div class="card"><b>Welt zurücksetzen</b><p class="mute small">Neue Stadt, alle Firmen starten bei null. Der Endstand von Welt ${A.generation} kommt in die Ruhmeshalle. Konten bleiben erhalten.</p>
+        <button class="btn warn" data-act="admin-reset">${ui.confirm === 'reset' ? 'Wirklich alles zurücksetzen?' : 'Welt zurücksetzen'}</button></div>`;
+  }
+  async function admin(body) {
+    try {
+      const r = await api('/api/admin', body);
+      if (r.password) showModal(`<h2>Neues Passwort</h2><p>Gib dieses Passwort an den Spieler weiter. Er kann es danach unter „Konto“ ändern.</p><p style="font-size:22px;font-weight:700">${esc(r.password)}</p><button class="btn" data-act="close">Fertig</button>`);
+      else toast(r.msg);
+      await loadAdmin();
+      await refresh();
+    } catch (err) { toast(err.message); }
+  }
+
+  /* ---------- Fenster ---------- */
+  function showModal(html) { $('modalc').innerHTML = html; $('modal').hidden = false; }
+  function showReport() {
+    ui.reportShown = true;
+    const r = S.report;
+    showModal(`<h2>Tagesbericht</h2>
+      <p class="mute">Du warst ${dur(r.hours)} Spielzeit weg. Kontostand ${r.cash >= 0 ? '+' : ''}${eur(r.cash)}, Ruf ${r.rep >= 0 ? '+' : ''}${Math.round(r.rep)}.</p>
+      <div class="log">${r.events.map(logLine).join('') || '<p class="mute">Nichts Besonderes passiert.</p>'}</div>
+      ${me().decisions.length ? `<p class="ok"><b>${me().decisions.length} Chefsache${me().decisions.length > 1 ? 'n warten' : ' wartet'} auf dich.</b></p>` : ''}
+      <button class="btn" data-act="close-report">Weiter</button>`);
+  }
+  function showIntro() {
+    const m = me();
+    showModal(`<h2>Willkommen in Byte City! 👋</h2>
+      <p class="mute" style="margin:0">${esc(m.name)} startet klein: eine Garage im Dorf, du als Gründer und ein bisschen Startkapital. So geht's los:</p>
+      <div class="steps">
+        <div class="step"><span class="ic">📋</span><div><b>Aufträge an Land ziehen</b><div class="small mute">Unter Anfragen suchen Kunden ein Angebot für ihre IT-Aufträge. Biete verdeckt, aber nicht zu billig: Hardware und Gehälter kosten echtes Geld.</div></div></div>
+        <div class="step"><span class="ic">🛠️</span><div><b>Erledigen und Kunden behalten</b><div class="small mute">Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen.</div></div></div>
+        <div class="step"><span class="ic">🏢</span><div><b>Wachsen</b><div class="small mute">Stell Leute ein, bau aus und schalte neue Stadtteile frei. Weitere Bereiche tauchen auf, sobald du sie brauchst.</div></div></div>
+      </div>
+      <p class="small mute">Oben links begleitet dich eine kleine Checkliste durch die ersten Schritte. Die Stadt läuft übrigens weiter, auch wenn du offline bist.</p>
+      <button class="btn wide" data-act="intro-done">Los geht's!</button>`);
+  }
+  // Schwebende Info-Karte zum angetippten Gebäude
+  function inspector() {
+    const box = $('inspector');
+    const c = ui.sel != null && cust(ui.sel), f = ui.selFirm != null && firm(ui.selFirm);
+    if (!c && !f) { box.hidden = true; box.innerHTML = ''; return; }
+    const html = `<button class="x" data-act="close-insp" aria-label="Schließen">✕</button>${c ? customerCard(c) : firmCard(f)}`;
+    const a = document.activeElement;
+    morph(box, html);
+    box.hidden = false;
+  }
+  function openTab(k) {
+    ui.tab = k; ui.drawer = true; ui.fresh?.delete(k); if (ui.hint === k) ui.hint = null;
+    if (k === 'admin') ui.admin = null;
+    if (k === 'rank') ui.history = null;
+    $('pane').scrollTop = 0;
+  }
+  function showAccount() {
+    showModal(`<h2>Konto</h2><p class="mute">Angemeldet als <b>${esc(session.user.displayName)}</b> (${esc(session.user.username)}).</p>
+      <form id="pwform"><label class="field">Altes Passwort<input type="password" name="old" autocomplete="current-password" required></label>
+      <label class="field">Neues Passwort (mindestens 8 Zeichen)<input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
+      <button class="btn sec">Passwort ändern</button></form>
+      <div class="row" style="margin-top:16px"><button class="btn warn" data-act="logout">Abmelden</button><button class="btn" data-act="close">Schließen</button></div>`);
+    $('pwform').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { toast((await api('/api/password', Object.fromEntries(new FormData(e.target)))).msg); $('modal').hidden = true; } catch (err) { toast(err.message); }
+    });
+  }
+
+  /* ---------- Darstellung ---------- */
+  const PANES = { boss: pBoss, tenders: pTenders, projects: pProjects, team: pTeam, customers: pCustomers, firm: pFirm, rank: pRank, log: pLog, admin: pAdmin };
+  let pointerDown = false;
+  addEventListener('pointerdown', () => { pointerDown = true; });
+  addEventListener('pointerup', () => setTimeout(() => { pointerDown = false; }, 50));
+  function renderAll(force) {
+    if (!S || !S.me) return;
+    if (!unlocked?.has(ui.tab)) ui.tab = 'tenders';
+    stats(); tabs();
+    if (!$('inspector').hidden) inspector();
+    if (!ui.drawer) return;
+    const pane = $('pane'), a = document.activeElement;
+    if (!force && (pointerDown || (a && pane.contains(a) && (a.tagName === 'INPUT' || a.tagName === 'SELECT')))) return;
+    const html = (PANES[ui.tab] || pTenders)();
+    if (pane.dataset.tab !== ui.tab) { pane.innerHTML = html; pane.dataset.tab = ui.tab; pane.scrollTop = 0; } // neuer Bereich: frisch aufbauen
+    else morph(pane, html);
+  }
+  // Uhr und Fristen jede Sekunde weiterzählen
+  setInterval(() => { if (S && !$('game').hidden) { stats(); } }, 1000);
+
+  /* ---------- Eingaben ---------- */
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b || !S && !['close', 'logout'].includes(b.dataset.act)) return;
+    const a = b.dataset.act, id = Number(b.dataset.e);
+    if (!['fire', 'admin-reset', 'admin-remove', 'endservice'].includes(a)) ui.confirm = '';
+    switch (a) {
+      case 'tab': if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
+      case 'close-drawer': ui.drawer = false; break;
+      case 'close-insp': ui.sel = null; ui.selFirm = null; inspector(); pushMap(); return;
+      case 'expand': { const k = b.dataset.x; ui.open[k] = !ui.open[k]; break; }
+      case 'opentender': { const t = Number(b.dataset.t); openTab('tenders'); ui.open[`t${t}`] = true; ui.selT = t; ui.boerse = { d: 'all', open: false, sort: 'end' }; renderAll(true); document.querySelector(`[data-x="t${t}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      case 'pickfirm': ui.selFirm = Number(b.dataset.f); ui.sel = null; inspector(); return;
+      case 'tut-go': { const k = b.dataset.k; if (k === 'firm') ui.secs.pol = true; if (unlocked.has(k)) openTab(k); else { ui.hint = k; toast('Dieser Bereich taucht auf, sobald es so weit ist.', 'unlock'); } break; }
+      case 'tut-hide': tutState.hidden = true; tutSave(); tutorial(); toast('Tutorial ausgeblendet. Du schaffst das auch so.', 'ok'); return;
+      case 'tut-toggle': ui.tutMin = !ui.tutMin; tutorial(); return;
+      case 'evtoggle': ui.evOpen = !ui.evOpen; banners(); return;
+      case 'intro-done': localStorage.setItem('bc_intro', '1'); $('modal').hidden = true; ui.drawer = matchMedia('(min-width: 761px)').matches; break;
+      case 'bid': { const T = S.tenders.find((x) => x.id === Number(b.dataset.t)); if (T) { await act({ type: 'bid', tenderId: T.id, pct: ui.draft[T.id] ?? T.myBid ?? me().pol.pct }); delete ui.draft[T.id]; } return; }
+      case 'withdraw': await act({ type: 'withdraw', tenderId: Number(b.dataset.t) }); return;
+      case 'assign': await act({ type: 'assign', employeeId: id, projectId: Number(b.dataset.p) }, true); return;
+      case 'unassign': await act({ type: 'unassign', employeeId: id }, true); return;
+      case 'hire': await act({ type: 'hire', appId: Number(b.dataset.a) }); return;
+      case 'train': await act({ type: 'train', employeeId: id }); return;
+      case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
+      case 'room': await act({ type: 'room', room: b.dataset.r }); return;
+      case 'setfee': { const id = Number(b.dataset.c), c = cust(id); await act({ type: 'setFee', customerId: id, pct: ui.feeDraft?.[id] ?? c.pricePct }); if (ui.feeDraft) delete ui.feeDraft[id]; return; }
+      case 'poachemp': await act({ type: 'poachEmployee', employeeId: id, offer: ui.offer?.[id] ?? Number(document.querySelector(`[data-offer="${id}"]`)?.value) }); return;
+      case 'decide': await act({ type: 'decide', id: Number(b.dataset.id), choice: b.dataset.c }); return;
+      case 'upgrade': await act({ type: 'upgrade' }); return;
+      case 'branch': await act({ type: 'branch', d: b.dataset.d }); return;
+      case 'certify': await act({ type: 'certify', employeeId: id, cert: b.dataset.k }); return;
+      case 'ticket': await act({ type: 'ticket', ticketId: Number(b.dataset.id) }); return;
+      case 'tkhelp': await act({ type: 'policy', policy: { ticketHelp: !me().ticketHelp } }, true); return;
+      case 'care': await act({ type: 'care', customerId: Number(b.dataset.c), kind: b.dataset.k }); return;
+      case 'mssel': { ui.msSel ||= {}; const c = b.dataset.c; ui.msSel[c] = ui.msSel[c] === b.dataset.s ? null : b.dataset.s; if (!$('inspector').hidden) inspector(); break; }
+      case 'offerservice': { const c = Number(b.dataset.c), s = b.dataset.s, k = `${c}:${s}`; await act({ type: 'offerService', customerId: c, service: s, pct: ui.msDraft?.[k] ?? 100 }); if (ui.msDraft) delete ui.msDraft[k]; return; }
+      case 'endservice': { const k = `ms${b.dataset.c}:${b.dataset.s}`; if (ui.confirm === k) { ui.confirm = ''; await act({ type: 'endService', customerId: Number(b.dataset.c), service: b.dataset.s }); return; } ui.confirm = k; if (!$('inspector').hidden) inspector(); break; }
+      case 'poach': await act({ type: 'poach', customerId: Number(b.dataset.c) }); return;
+      case 'rename': await act({ type: 'rename', name: $('firmname').value }); return;
+      case 'color': await act({ type: 'color', color: b.dataset.c }, true); return;
+      case 'logo-sym': { const f = S.firms.find((x) => x.mine), l = window.BCLogos.norm(f?.logo); await act({ type: 'profile', logo: { sym: b.dataset.v, shape: l.shape } }, true); window.BCSound?.play('click'); return; }
+      case 'logo-shape': { const f = S.firms.find((x) => x.mine), l = window.BCLogos.norm(f?.logo); await act({ type: 'profile', logo: { sym: l.sym, shape: b.dataset.v } }, true); window.BCSound?.play('click'); return; }
+      case 'slogan': await act({ type: 'profile', slogan: $('slogan').value }); return;
+      case 'polchip': {
+        const key = b.dataset.key, cur = new Set(me().pol[key] || []);
+        cur.has(b.dataset.v) ? cur.delete(b.dataset.v) : cur.add(b.dataset.v);
+        await act({ type: 'policy', policy: { [key]: [...cur] } }, true); return;
+      }
+      case 'account': showAccount(); return;
+      case 'bfilter': { const k = b.dataset.k, v = b.dataset.v; ui.boerse[k] = k === 'open' ? !!v : v; break; }
+      case 'logfilter': ui.logFilter = b.dataset.k; break;
+      case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
+      case 'close': $('modal').hidden = true; return;
+      case 'bfilter-reset': ui.boerse = null; break;
+      case 'close-report': $('modal').hidden = true; await act({ type: 'seen' }, true); return;
+      case 'admin-invite': await admin({ type: 'invite', code: b.dataset.v }); return;
+      case 'admin-admin': await admin({ type: 'setAdmin', userId: Number(b.dataset.u), admin: !!b.dataset.v }); return;
+      case 'admin-pw': await admin({ type: 'resetPassword', userId: Number(b.dataset.u) }); return;
+      case 'admin-remove': { const k = `rm${b.dataset.u}`; if (ui.confirm === k) { ui.confirm = ''; await admin({ type: 'removeUser', userId: Number(b.dataset.u) }); return; } ui.confirm = k; break; }
+      case 'admin-reset': if (ui.confirm === 'reset') { ui.confirm = ''; ui.history = null; await admin({ type: 'reset', confirm: true }); return; } ui.confirm = 'reset'; break;
+      default: return;
+    }
+    renderAll(true);
+  });
+  // Aufklappzustand von Abschnitten merken (toggle blubbert nicht, daher capture)
+  document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset?.sec) { ui.secs[d.dataset.sec] = d.open; if (d.dataset.sec === 'pol' && d.open) tutMark('pol'); } }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('modal').hidden && S) { if (!$('inspector').hidden) { ui.sel = null; ui.selFirm = null; inspector(); } else if (ui.drawer) { ui.drawer = false; renderAll(true); } } });
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.dataset.offer) { ui.offer = ui.offer || {}; ui.offer[t.dataset.offer] = Number(t.value); }
+    if (t.dataset.msC) { (ui.msDraft ||= {})[`${t.dataset.msC}:${t.dataset.msS}`] = Number(t.value); t.nextElementSibling.textContent = `${eur((Number(t.dataset.fee) * Number(t.value)) / 100)} pro Tag`; return; }
+    if (t.dataset.feeC) {
+      ui.feeDraft = ui.feeDraft || {};
+      ui.feeDraft[t.dataset.feeC] = Number(t.value);
+      t.nextElementSibling.textContent = `${eur((Number(t.dataset.fee) * Number(t.value)) / 100)} pro Tag`;
+    }
+    if (t.dataset.t && t.dataset.fee) { ui.draft[t.dataset.t] = Number(t.value); t.nextElementSibling.textContent = `${eur((Number(t.dataset.fee) * Number(t.value)) / 100)} pro Tag`; return; }
+    if (t.dataset.t) {
+      const T = S.tenders.find((x) => x.id === Number(t.dataset.t)), v = Number(t.value);
+      ui.draft[t.dataset.t] = v;
+      if (T) { const price = Math.round((T.bud * v) / 1000) * 10; t.nextElementSibling.textContent = `${v} % = ${eur(price)}${T.mat ? ` (Marge ${eur(price - T.mat)})` : ''}`; }
+    }
+    if (t.dataset.pol === 'pct') $('polpct').textContent = `${t.value} % vom Budget`;
+  });
+  document.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (t.dataset.pol) {
+      const k = t.dataset.pol;
+      const v = t.type === 'checkbox' ? t.checked : Number(t.value);
+      await act({ type: 'policy', policy: { [k]: v } }, true);
+    }
+    if (t.dataset.admin === 'speed') await admin({ type: 'speed', speed: t.value });
+    if (t.dataset.admin === 'bots') await admin({ type: 'bots', bots: Number(t.value) });
+  });
+
+  /* ---------- Start ---------- */
+  (async function boot() {
+    try {
+      session = await api('/api/session');
+      if (session.user) await startGame(); else showAuth();
+    } catch (err) {
+      document.body.insertAdjacentHTML('afterbegin', `<p class="offline">Der Server ist nicht erreichbar: ${esc(err.message)}</p>`);
+    }
+  })();
+})();

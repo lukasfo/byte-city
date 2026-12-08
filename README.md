@@ -1,0 +1,90 @@
+# Byte City
+
+Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-Systemhaus in einer gemeinsamen, isometrischen Stadt und konkurriert mit den anderen um Kunden, Aufträge und Fachkräfte. Die Welt läuft auf dem Server weiter, auch wenn niemand online ist.
+
+![Byte City im Spiel](docs/screenshots/spiel.webp)
+
+## Features
+
+- **Gemeinsame Welt:** alle Firmen auf einer Karte, verdeckte Angebote auf Kundenanfragen, Abwerben von Kunden und Mitarbeitern
+- **Aufbau:** von der Garage zum Tech-Campus, vier Stadtteile, Räume, Niederlassungen und Managed Services
+- **Steuern statt klicken:** Richtlinien erledigen Routine, wichtige Entscheidungen bleiben Chefsache, ein Bericht fasst die Abwesenheit zusammen
+- **Eindrücke statt Zahlen:** Fähigkeiten von Bewerbern und Stimmung der Kunden sind nur grob erkennbar
+- **Self-Hosting:** eine Welt pro Server, Registrierung per Einladungscode, Admin-Bereich für Tempo, Computer-Gegner und Reset
+
+<details>
+<summary>Übersicht der Karte</summary>
+
+![Übersicht der Karte](docs/screenshots/karte.webp)
+
+</details>
+
+## Schnellstart
+
+Voraussetzung: Docker mit Compose-Plugin.
+
+```bash
+git clone https://github.com/lukasfo/byte-city.git
+cd byte-city
+cp .env.example .env        # mindestens POSTGRES_PASSWORD ändern
+docker compose up -d --build
+```
+
+Das Spiel ist danach unter `http://localhost:8080` erreichbar. Das erste registrierte Konto wird Admin und findet im Admin-Bereich den Einladungscode für weitere Spieler.
+
+## Konfiguration
+
+Alle Einstellungen stehen in `.env`:
+
+| Variable | Bedeutung |
+| --- | --- |
+| `APP_PORT` | Port, unter dem das Spiel erreichbar ist (Standard `8080`) |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Zugangsdaten der Datenbank |
+| `DOMAIN` | Nur für HTTPS über Caddy |
+| `APP_VERSION` | Versionsangabe im Health-Check |
+
+**HTTPS:** `DOMAIN` setzen, Ports 80 und 443 freigeben und mit `docker compose --profile https up -d` starten. Caddy holt das Zertifikat automatisch. Alternativ funktioniert jeder Reverse Proxy oder Tunnel, der auf den App-Port zeigt.
+
+## Betrieb
+
+```bash
+# Aktualisieren (Datenbank-Migrationen laufen beim Start automatisch)
+git pull && docker compose up -d --build
+
+# Zustand prüfen
+docker compose ps
+curl http://localhost:8080/api/health
+```
+
+Der `backup`-Container sichert die Datenbank täglich nach `./backups` und behält 14 Tage. Wiederherstellen:
+
+```bash
+docker compose stop app
+gunzip -c backups/bytecity-<datum>.sql.gz | docker compose exec -T db psql -U bytecity -d bytecity
+docker compose start app
+```
+
+## Entwicklung
+
+Der Server ist Node.js (ab Version 22) ohne Framework, das Frontend reines JavaScript mit Canvas, ohne Build-Schritt.
+
+```bash
+docker compose up -d db redis       # Ports 5432/6379 dafür in docker-compose.yml freigeben
+cd server && npm install
+DATABASE_URL=postgres://bytecity:<passwort>@localhost:5432/bytecity npm start
+```
+
+```
+server/
+├── src/            API, Login und Spielserver
+│   └── game/       Spiellogik: Regeln und Zahlen (data.js), Stadt, Simulation, Speichern, Texte
+├── public/         Browser-Spiel (index.html, js/app.js Oberfläche, js/map.js Karte)
+├── migrations/     Datenbank-Schema
+└── tools/          Balancing-Simulation (node tools/balance.mjs)
+```
+
+Das Spielkonzept mit Regeln und Balancing steht in [docs/KONZEPT.md](docs/KONZEPT.md).
+
+## Lizenz
+
+Alle Rechte vorbehalten. Der Quellcode ist zum Ansehen veröffentlicht, eine Nutzung, Veränderung oder Weitergabe ist ohne Zustimmung nicht gestattet.

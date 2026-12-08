@@ -1,0 +1,270 @@
+// Feste Spieldaten: Leistungen, Firmenstufen, Rollen, Stadtteile, Räume.
+// Alle Zahlen sind Startwerte für das Balancing.
+
+export const SPEEDS = {
+  normal: { name: 'Normal: 1 Spielstunde = 1 Stunde', secPerHour: 3600 },
+  schnell: { name: 'Schnell: 1 Spielstunde = 1 Minute', secPerHour: 60 },
+  test: { name: 'Test: 1 Spielstunde = 10 Sekunden', secPerHour: 10 },
+};
+
+export const ROLES = {
+  tech: 'Techniker',
+  admin: 'Systemadmin',
+  sec: 'Security',
+  berater: 'Berater',
+  desk: 'Servicedesk',
+};
+
+// mat = Anteil Hardware/Lizenzen am Budget (Einkauf beim Großhändler, wird bei Auftragsstart fällig)
+// lvl = ab welcher Firmenstufe, work = Arbeitsstunden bei einer Person Stufe 3, bud = Budgetspanne, rep = Ruf bei pünktlicher Abgabe
+export const SERVICES = {
+  stoerung: { name: 'Störung beheben (Fernwartung)', lvl: 1, work: 2, bud: [200, 450], roles: ['tech', 'admin', 'desk'], rep: 3, mat: 0 },
+  arbeitsplatz: { name: 'Arbeitsplätze einrichten', lvl: 1, work: 8, bud: [900, 1800], roles: ['tech'], rep: 7, mat: 0.45 },
+  backup: { name: 'Backup-Lösung einrichten', lvl: 1, work: 10, bud: [1200, 2400], roles: ['admin'], rep: 9, mat: 0.3 },
+  drucker: { name: 'Multifunktionsdrucker liefern und einrichten', lvl: 1, work: 6, bud: [800, 1600], roles: ['tech'], rep: 6, mat: 0.5 },
+  m365: { name: 'Umstellung auf Microsoft 365', lvl: 2, work: 24, bud: [3500, 6500], roles: ['berater', 'admin'], rep: 18, mat: 0.15 },
+  netz: { name: 'Netzwerk und Firewall', lvl: 2, work: 20, bud: [3000, 5500], roles: ['admin', 'sec'], rep: 16, mat: 0.35 },
+  telefon: { name: 'Cloud-Telefonanlage', lvl: 2, work: 14, bud: [2000, 4000], roles: ['tech', 'admin'], rep: 12, mat: 0.3 },
+  datev: { name: 'DATEV-Kanzleiarbeitsplätze', lvl: 2, work: 16, bud: [2500, 4500], roles: ['admin', 'berater'], rep: 14, mat: 0.3 },
+  security: { name: 'Endpoint- und E-Mail-Security', lvl: 2, work: 12, bud: [2000, 3800], roles: ['sec', 'admin'], rep: 13, mat: 0.25 },
+  tafeln: { name: 'Interaktive Tafeln für Klassenzimmer', lvl: 3, work: 18, bud: [4000, 7000], roles: ['tech'], rep: 14, mat: 0.5 },
+  schulnetz: { name: 'Schulnetz und WLAN', lvl: 3, work: 22, bud: [5000, 8500], roles: ['admin', 'tech'], rep: 17, mat: 0.4 },
+  iaas: { name: 'Server in die Cloud umziehen (IaaS)', lvl: 3, work: 26, bud: [6000, 11000], roles: ['admin'], rep: 22, mat: 0.2, room: 'serverraum' },
+  digital: { name: 'Digitalisierungsberatung', lvl: 3, work: 20, bud: [5000, 9000], roles: ['berater'], rep: 20, mat: 0 },
+  proddruck: { name: 'Produktionsdruck einrichten', lvl: 3, work: 16, bud: [4500, 8000], roles: ['tech'], rep: 15, mat: 0.5 },
+  soc: { name: 'Security-Monitoring rund um die Uhr', lvl: 4, work: 36, bud: [12000, 22000], roles: ['sec'], rep: 35, mat: 0.1, room: 'serverraum' },
+  rz: { name: 'Rechenzentrum modernisieren', lvl: 4, work: 48, bud: [18000, 32000], roles: ['admin', 'sec'], rep: 45, mat: 0.4, room: 'serverraum' },
+  workplace: { name: 'Modern Workplace für 200 Plätze', lvl: 4, work: 40, bud: [15000, 26000], roles: ['berater', 'tech', 'admin'], rep: 38, mat: 0.4 },
+  // Nur bei Konzernen: riesige Projekte mit viel Arbeit
+  rollout: { name: 'Konzernweiter Arbeitsplatz-Rollout', lvl: 4, work: 70, bud: [40000, 70000], roles: ['tech', 'admin', 'berater'], rep: 60, mat: 0.4, corp: true },
+  cloudmig: { name: 'Konzernweite Cloud-Migration', lvl: 4, work: 80, bud: [50000, 90000], roles: ['admin', 'sec'], rep: 70, mat: 0.15, room: 'serverraum', corp: true },
+  secaudit: { name: 'Security-Audit für alle Standorte', lvl: 4, work: 45, bud: [25000, 45000], roles: ['sec', 'berater'], rep: 45, mat: 0, corp: true },
+  // Neuvergabe eines Wartungsvertrags (kein Projekt, nur der laufende Vertrag)
+  wartung: { name: 'Wartungsvertrag', lvl: 1, work: 0, bud: [0, 0], roles: ['desk', 'tech', 'admin'], rep: 0, mat: 0, contract: true },
+};
+
+// Firmenstufen: steigen durch Erfolg und schalten Stadtteile, Leistungen und Gebäude-Ausbau frei
+export const LEVELS = [
+  null,
+  { name: 'Garagen-Startup' },
+  { name: 'Kleines Systemhaus', need: 'Ruf 100 und 5 fertige Projekte' },
+  { name: 'IT-Dienstleister', need: 'Ruf 400 und 20.000 € Umsatz' },
+  { name: 'Regionales Systemhaus', need: 'Ruf 1.200 und 8 Wartungsverträge' },
+  { name: 'Systemhaus-Gruppe', need: 'Ruf 3.000 und Firmenwert 1 Mio. €' },
+];
+
+// Gebäudestufen des Firmensitzes: werden gekauft und gebaut, sobald die Firmenstufe reicht.
+// max = Arbeitsplätze, rent = laufende Kosten pro Tag, hours = Bauzeit in Spielstunden, bonus = Punkte bei Anfragen
+export const BUILDINGS = [
+  null,
+  { name: 'Garage', zu: 'zur', ein: 'eine', lvl: 1, price: 0, hours: 0, max: 3, rent: 60, bonus: 0, text: 'Der Anfang: ein Schreibtisch, ein Lötkolben und viel Kaffee.' },
+  { name: 'Ladenbüro', zu: 'zum', ein: 'ein', lvl: 2, price: 8000, hours: 8, max: 6, rent: 250, bonus: 0.01, text: 'Kleines Büro mit Schaufenster und Kundentheke. Kunden sehen: Hier sitzt ein richtiges Systemhaus.' },
+  { name: 'Bürohaus', zu: 'zum', ein: 'ein', lvl: 3, price: 30000, hours: 16, max: 10, rent: 800, bonus: 0.02, text: 'Drei Etagen, eigene Werkstatt und Parkplätze für die Servicewagen.' },
+  { name: 'Firmenzentrale', zu: 'zur', ein: 'eine', lvl: 4, price: 90000, hours: 24, max: 16, rent: 2000, bonus: 0.03, text: 'Glasbau mit leuchtendem Logo auf dem Dach. Großkunden kommen gern zu Besuch.' },
+  { name: 'Tech-Campus', zu: 'zum', ein: 'ein', lvl: 5, price: 250000, hours: 48, max: 25, rent: 4000, bonus: 0.04, text: 'Turm mit Nebengebäuden und Hubschrauberlandeplatz. Das Wahrzeichen der Stadt.' },
+];
+
+// Niederlassungen: kleines Büro in einem anderen Stadtteil, bringt dort den Nähe-Bonus und 2 Arbeitsplätze
+export const BRANCH = { price: 20000, lvl: 3, rent: 300, hours: 12, max: 2 };
+
+// Stadtteile: Freischaltung, Kartenstil, Gewichtung beim Angebotsvergleich
+// p = Preis, q = Team-Qualität, r = Ruf, z = freie Kapazität
+export const DISTRICTS = {
+  dorf: { name: 'Dorf', lvl: 1, style: 'rural', w: { p: 0.4, q: 0.28, r: 0.15, z: 0.17 },
+    focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security'] },
+  stadt: { name: 'Kleinstadt', lvl: 2, style: 'town', w: { p: 0.35, q: 0.25, r: 0.25, z: 0.15 },
+    focus: 'auf den Preis und einen guten Ruf', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon'] },
+  gewerbe: { name: 'Gewerbegebiet', lvl: 3, style: 'industry', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
+    focus: 'auf Preis, Qualität und Ruf gleichermaßen', services: ['netz', 'telefon', 'm365', 'security', 'proddruck', 'iaas', 'digital', 'arbeitsplatz', 'backup'] },
+  industrie: { name: 'Industriegebiet', lvl: 4, style: 'industry', w: { p: 0.15, q: 0.35, r: 0.35, z: 0.15 },
+    focus: 'auf Qualität und Ruf, der Preis ist zweitrangig', services: ['soc', 'rz', 'workplace', 'iaas', 'netz', 'security', 'digital', 'proddruck'] },
+  // Erweiterung 2026-12: fünf Stadtteile rund um die alte Karte
+  weiler: { name: 'Weiler', lvl: 1, style: 'rural', w: { p: 0.42, q: 0.26, r: 0.14, z: 0.18 },
+    focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security'] },
+  vorstadt: { name: 'Vorstadt', lvl: 2, style: 'town', w: { p: 0.36, q: 0.26, r: 0.22, z: 0.16 },
+    focus: 'auf den Preis und darauf, dass man sich kennt', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon'] },
+  technologiepark: { name: 'Technologiepark', lvl: 3, style: 'campus', w: { p: 0.25, q: 0.35, r: 0.25, z: 0.15 },
+    focus: 'vor allem auf Qualität', services: ['netz', 'iaas', 'digital', 'security', 'm365', 'telefon', 'arbeitsplatz', 'backup'] },
+  seeufer: { name: 'Seeufer', lvl: 3, style: 'lake', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
+    focus: 'auf Qualität und einen guten Ruf', services: ['netz', 'telefon', 'm365', 'iaas', 'security', 'digital', 'arbeitsplatz', 'backup'] },
+  innenstadt: { name: 'Innenstadt', lvl: 4, style: 'city', w: { p: 0.15, q: 0.3, r: 0.4, z: 0.15 },
+    focus: 'auf einen guten Ruf, dann auf Qualität', services: ['soc', 'workplace', 'rz', 'iaas', 'm365', 'security', 'digital', 'datev'] },
+};
+
+// Kundenarten je Stadtteil: [Name, Muster, Gebäudeart, eigene Leistungen (optional)]
+// Muster: P = mit Nachname, PP = zwei Nachnamen + Zusatz, O = mit Ortsbezug, V = mit Vorname („Annas Blumenladen“),
+// K = Kürzel davor („MBT Metallbau“), N = fertiger Name (Liste), damit nicht jeder Kunde gleich klingt
+const SCHOOL = ['tafeln', 'schulnetz', 'arbeitsplatz', 'drucker', 'stoerung'];
+export const NAME_PARTS = {
+  dorf: [['Schreinerei', 'P', 'workshop'], ['Bäckerei', 'P', 'shop'], ['Elektro', 'P', 'workshop'], ['Sanitär', 'P', 'workshop'],
+    ['Malerbetrieb', 'P', 'workshop'], ['Kfz-Werkstatt', 'P', 'workshop'], ['Dachdeckerei', 'P', 'workshop'], ['Zimmerei', 'P', 'workshop'],
+    ['Metzgerei', 'P', 'shop'], ['Hofladen', 'P', 'farm'], ['Gärtnerei', 'P', 'farm'], ['Landmaschinen', 'P', 'farm'], ['Heizungsbau', 'P', 'workshop'],
+    ['Fliesenleger', 'P', 'workshop'], ['Landmetzgerei', 'O', 'shop'], ['Holzwerkstatt', 'O', 'workshop'], ['Kfz-Service', 'O', 'workshop'],
+    ['Hofkäserei', 'O', 'farm'], ['Landbäckerei', 'O', 'shop'], ['Biohof', 'O', 'farm'], ['Gasthof', 'O', 'shop'], ['Blumenladen', 'V', 'shop'],
+    ['Hofcafé', 'V', 'shop'], ['Metallbau', 'K', 'workshop'],
+    [['Sägewerk Talmühle', 'Gasthof Zur Post', 'Hofladen Kräuterwiese', 'Imkerei Goldwabe', 'Fahrradwerkstatt Kettenblatt', 'Reiterhof Hufeisen',
+      'Dorfladen Tante Emma', 'Landtechnik Grünland', 'Baumschule Wurzelwerk', 'Mosterei Apfelgarten'], 'N', 'workshop']],
+  stadt: [['Steuerkanzlei', 'P', 'townhouse', ['datev', 'backup', 'stoerung', 'm365', 'arbeitsplatz']], ['Arztpraxis Dr.', 'P', 'house'],
+    ['Apotheke', 'O', 'shop'], ['Kanzlei', 'P', 'townhouse'], ['Zahnarztpraxis', 'P', 'house'], ['Optiker', 'P', 'shop'], ['Notariat', 'P', 'townhouse'],
+    ['Physiotherapie', 'P', 'house'], ['Tierarztpraxis Dr.', 'P', 'house'], ['Architekturbüro', 'P', 'townhouse'],
+    ['Steuerberater', 'PP', 'townhouse', ['datev', 'backup', 'stoerung', 'm365', 'arbeitsplatz']], ['Rechtsanwälte', 'PP', 'townhouse'],
+    ['Grundschule', 'O', 'school', SCHOOL], ['Realschule', 'O', 'school', SCHOOL], ['Gymnasium', 'O', 'school', SCHOOL],
+    ['Augenzentrum', 'O', 'house'], ['Stadtbücherei', 'O', 'townhouse'], ['Friseursalon', 'V', 'shop'], ['Kosmetikstudio', 'V', 'shop'],
+    [['Buchhandlung Seitenwind', 'Café Kränzchen', 'Fahrschule Vollgas', 'Reisebüro Fernweh', 'Hörakustik Klangfarbe', 'Weinhandlung Rebstock',
+      'Musikschule Tonleiter', 'Kinderarztpraxis Pusteblume', 'Immobilienbüro Schlüsselfertig', 'Bioladen Löwenzahn'], 'N', 'shop']],
+  gewerbe: [['Logistik', 'P', 'factory'], ['Spedition', 'P', 'factory'], ['Möbelhaus', 'P', 'shop'], ['Druckerei', 'P', 'factory'],
+    ['Großhandel', 'P', 'factory'], ['Autohaus', 'P', 'shop'], ['Ingenieurbüro', 'P', 'office'], ['Verlag', 'P', 'office'],
+    ['Metallbau', 'K', 'factory'], ['Elektrotechnik', 'K', 'factory'], ['Kunststofftechnik', 'K', 'factory'], ['Verpackungen', 'K', 'factory'],
+    ['Baumarkt', 'O', 'shop'], ['Gewerbehof', 'O', 'office'], ['Bauunternehmung', 'PP', 'factory'],
+    [['Baustoffe Grundstein', 'Reifen-Center Profil', 'Getränkehandel Durstlöscher', 'Kühlhaus Polarstern', 'Fliesenwelt Mosaik',
+      'Küchenstudio Schneidebrett', 'Werbetechnik Leuchtkraft', 'Fitnesspark Muskelkater'], 'N', 'office']],
+  industrie: [['Maschinenbau', 'P', 'factory'], ['Stahlwerk', 'O', 'factory'], ['Chemiewerk', 'O', 'factory'], ['Automobilzulieferer', 'P', 'factory'],
+    ['Pharma', 'P', 'factory'], ['Papierfabrik', 'P', 'factory'], ['Klinikum', 'O', 'office'], ['Versicherung', 'P', 'office'],
+    ['Antriebstechnik', 'K', 'factory'], ['Präzisionsteile', 'K', 'factory'], ['Kunststoffwerke', 'K', 'factory'], ['Kraftwerk', 'O', 'factory'],
+    [['Feldmark Agrartechnik', 'Talwerk Präzision', 'Hochfeld Elektronik', 'Lindwurm Gießerei', 'Fernblick Solar', 'Morgenrot Glaswerke',
+      'Eisenhut Armaturen', 'Silberbach Medizintechnik'], 'N', 'factory']],
+  weiler: [['Reiterhof', 'O', 'farm'], ['Ferienhof', 'O', 'farm'], ['Hofmolkerei', 'O', 'farm'], ['Weingut', 'P', 'farm'], ['Fischzucht', 'O', 'farm'],
+    ['Schmiede', 'P', 'workshop'], ['Forstbetrieb', 'P', 'workshop'], ['Landgasthof', 'O', 'shop'], ['Landarztpraxis Dr.', 'P', 'house'],
+    ['Hofbäckerei', 'O', 'shop'], ['Lohnunternehmen', 'P', 'farm'],
+    [['Ziegenhof Meckerwiese', 'Brauerei Hopfengold', 'Kräutergarten Salbei', 'Pferdepension Galopp', 'Mühle am Wehr', 'Ölmühle Rapsgold'], 'N', 'farm']],
+  vorstadt: [['Hausarztpraxis', 'P', 'house'], ['Fahrradladen', 'V', 'shop'], ['Bäckerei', 'P', 'shop'], ['Pflegedienst', 'O', 'townhouse'],
+    ['Fahrschule', 'P', 'shop'], ['Hausverwaltung', 'P', 'townhouse'], ['Yogastudio', 'V', 'shop'], ['Getränkemarkt', 'O', 'shop'],
+    ['Grundschule', 'O', 'school', SCHOOL], ['Steuerbüro', 'P', 'townhouse', ['datev', 'backup', 'stoerung', 'm365', 'arbeitsplatz']],
+    ['Kfz-Meisterbetrieb', 'P', 'workshop'], ['Physiotherapie', 'O', 'house'],
+    [['Eiscafé Dolomiti', 'Tanzschule Takt', 'Zoohandlung Pfötchen', 'Waschsalon Schaumkrone', 'Pizzeria Bella Vista', 'Blumenhaus Vergissmeinnicht'], 'N', 'shop']],
+  technologiepark: [['Labor', 'K', 'office'], ['Forschungsinstitut', 'O', 'office'], ['Coworking', 'O', 'office'], ['Medizintechnik', 'K', 'factory'],
+    ['Robotik', 'K', 'factory'], ['Start-up-Zentrum', 'O', 'office'], ['Ingenieurgesellschaft', 'P', 'office'], ['Hochschulinstitut', 'O', 'office'],
+    [['Quantenwerk Labs', 'Sensorik Feinsinn', 'Drohnenwerk Himmelblau', 'Laserzentrum Lichtblick', 'Batteriewerk Ladestrom', 'Biotech Keimzelle'], 'N', 'office']],
+  seeufer: [['Segelschule', 'O', 'shop'], ['Strandbad', 'O', 'shop'], ['Seehotel', 'O', 'townhouse'], ['Bootsverleih', 'V', 'shop'],
+    ['Fischerei', 'P', 'farm'], ['Seerestaurant', 'O', 'shop'], ['Campingplatz', 'O', 'farm'], ['Bootswerft', 'P', 'factory'],
+    ['Kurklinik', 'O', 'office'], ['Wellnesshotel', 'O', 'townhouse'], ['Tauchschule', 'V', 'shop'], ['Ferienwohnungen', 'P', 'house'],
+    [['Seeterrassen Abendrot', 'Yachtclub Windrose', 'Strandkiosk Möwe', 'Kurhaus Seeblick', 'Ruderclub Gleichschlag', 'Fischräucherei Glut'], 'N', 'shop']],
+  innenstadt: [['Bankhaus', 'P', 'office'], ['Versicherung', 'P', 'office'], ['Kaufhaus', 'P', 'shop'], ['Hotel', 'O', 'office'],
+    ['Wirtschaftsprüfer', 'PP', 'townhouse', ['datev', 'backup', 'security', 'm365', 'workplace']], ['Agentur', 'K', 'office'], ['Privatklinik', 'O', 'office'],
+    ['Juwelier', 'P', 'shop'], ['Stadtverwaltung', 'O', 'office'], ['Rechtsanwälte', 'PP', 'townhouse'],
+    [['Kaufhaus Stadtmitte', 'Hotel Goldener Löwe', 'Kino Lichtspiele', 'Galerie Farbklang', 'Konzerthaus am Ring', 'Börsenbüro Bullenstark'], 'N', 'office']],
+};
+export const SURNAMES = ['Huber', 'Lang', 'Kaiser', 'Vogt', 'Berger', 'Krämer', 'Kurz', 'Wagner', 'Brandl', 'Seidl', 'Moser', 'Hofmann',
+  'Winkler', 'Fuchs', 'Lehner', 'Bauer', 'Riedl', 'Schmid', 'Graf', 'Haas', 'Maier', 'Weber', 'Pichler', 'Stadler', 'Lindner', 'Roth',
+  'Zimmermann', 'Hartmann', 'Brunner', 'Eder', 'Gruber', 'Wimmer', 'Aigner', 'Steiner', 'Wolf', 'Schuster', 'Kellner', 'Sommer', 'Winter',
+  'Engel', 'Böhm', 'Keller', 'Frank', 'Albrecht', 'Ludwig', 'Hahn', 'Brandt', 'Kuhn', 'Pfeiffer', 'Sauer', 'Arnold', 'Dietrich', 'Ziegler',
+  'Haller', 'Baumann', 'Lorenz', 'Kraus', 'Neumann', 'Busch', 'Thaler', 'Reiter', 'Ebner', 'Holzer', 'Danner', 'Rieger', 'Bachmann',
+  'Kolb', 'Mayr', 'Forster', 'Unger', 'Sailer', 'Wiesner', 'Hölzl', 'Ostermeier', 'Leitner', 'Kirchner', 'Thurner', 'Strobl', 'Fischer',
+  'Lechner', 'Obermaier', 'Huemer', 'Sedlmeier', 'Kronberger', 'Fendt', 'Rauch', 'Grabmeier', 'Ott', 'Kerner', 'Vollmer', 'Schreiner'];
+export const PLACES = ['am Markt', 'am Ring', 'Nord', 'Süd', 'am Park', 'am Fluss', 'an der Linde', 'Mitte', 'am Hang', 'Ost', 'West',
+  'Sonnenhang', 'Talblick', 'am Mühlbach', 'Lindenhof', 'am Kirchplatz', 'Am Anger', 'Bergblick', 'am Weiher', 'Eichenhain', 'am Bahnhof',
+  'Rosengarten', 'Waldrand', 'am Schlossberg', 'Kastanienallee', 'Hochfeld', 'Seeblick', 'am Tor'];
+export const FIRST_NAMES = ['Lena', 'Jonas', 'Tim', 'Mara', 'Felix', 'Sophie', 'Paul', 'Hannah', 'Ida', 'Ben', 'Mia', 'Noah', 'Lea', 'Elias',
+  'Finn', 'Clara', 'Jakob', 'Emma', 'Anna', 'David', 'Leni', 'Max', 'Johanna', 'Moritz', 'Katharina', 'Florian', 'Sebastian', 'Julia',
+  'Stefan', 'Andrea', 'Thomas', 'Sabine', 'Markus', 'Christina', 'Tobias', 'Laura', 'Michael', 'Simone', 'Benedikt', 'Franziska',
+  'Matthias', 'Theresa', 'Andreas', 'Martina', 'Daniel', 'Veronika', 'Florian', 'Kerstin', 'Uwe', 'Birgit', 'Jürgen', 'Monika', 'Korbinian', 'Vroni'];
+
+// Verborgene Eigenschaften von Mitarbeitern. Sie zeigen sich erst nach einigen Arbeitsstunden (reveal) oder beim ersten Vorfall.
+export const TRAITS = {
+  talent: { name: 'Naturtalent', text: 'lernt auffallend schnell', good: true, reveal: 30, chance: 0.10 },
+  macher: { name: 'Macher', text: 'arbeitet zügig und zuverlässig', good: true, reveal: 16, chance: 0.09 },
+  gemuetlich: { name: 'Gemütlich', text: 'braucht für alles etwas länger', good: false, reveal: 16, chance: 0.12 },
+  katastrophe: { name: 'Katastrophe', text: 'richtet bei Kunden Schaden an', good: false, reveal: null, chance: 0.04 },
+};
+
+// Räume im Firmengebäude: einmal kaufen, wirken dauerhaft
+export const ROOMS = {
+  kueche: { name: 'Kaffeeküche', price: 3000, lvl: 1, text: 'Motivation erholt sich doppelt so schnell.' },
+  schulung: { name: 'Schulungsraum', price: 6000, lvl: 2, text: 'Mitarbeiter sammeln 50 % mehr Erfahrung, Schulungen sind günstiger.' },
+  vertrieb: { name: 'Vertriebsbüro', price: 8000, lvl: 2, text: 'Bessere Chancen bei Anfragen (+4 Punkte).' },
+  serverraum: { name: 'Serverraum', price: 12000, lvl: 3, text: 'Voraussetzung für Cloud-Server, Security-Monitoring und Rechenzentrum.' },
+  lounge: { name: 'Lounge', price: 15000, lvl: 3, text: 'Mitarbeiter verlieren bei Projekten weniger Motivation.' },
+};
+
+export const FIRM_COLORS = ['#ff7a1a', '#3d7bff', '#a04ddb', '#e8384f', '#14a38b', '#e0a400', '#d6336c', '#5c7cfa', '#2f9e44',
+  '#f76707', '#7048e8', '#0c8599', '#c2255c', '#66a80f', '#1971c2', '#ae3ec9'];
+
+export const BOTS = [
+  { name: "Max' ByteWerk", color: '#3d7bff' },
+  { name: 'Sara Systems', color: '#a04ddb' },
+  { name: 'Nordlicht IT', color: '#e8384f' },
+];
+
+// Weltereignisse: gelten für alle Firmen gleichzeitig, meist 2 Spieltage (hours).
+// Wirkung nur auf passende Leistungen (services) und/oder Stadtteile (district), ohne beides für die ganze Stadt.
+// budget = Budget-Faktor, rate = mehr/weniger Anfragen, work = Arbeitsaufwand, mat = Hardware-/Lizenzkosten,
+// sat = Zufriedenheit der Wartungskunden pro Stunde, mot = Motivation pro Stunde, sick = Krankheits-Faktor,
+// apps = Bewerber ('stop' = keine neuen, Zahl = so viele zusätzlich), appSal = Gehaltsforderungen neuer Bewerber
+export const WORLD_EVENTS = [
+  { id: 'ransomware', name: 'Ransomware-Welle', good: true, text: 'Backup- und Security-Aufträge haben 50 % mehr Budget und kommen häufiger.', services: ['backup', 'security', 'soc'], budget: 1.5, rate: 1.6 },
+  { id: 'chipkrise', name: 'Lieferengpass bei Notebooks', good: false, text: 'Arbeitsplatz-Projekte dauern 30 % länger, Hardware ist 30 % teurer, dafür gibt es etwas mehr Budget.', services: ['arbeitsplatz', 'workplace'], work: 1.3, mat: 1.3, budget: 1.15 },
+  { id: 'foerderung', name: 'Förderprogramm Digitale Schule', good: true, text: 'Schulaufträge haben 50 % mehr Budget und kommen häufiger.', services: ['tafeln', 'schulnetz'], budget: 1.5, rate: 2 },
+  { id: 'cloud', name: 'Cloud-Boom', good: true, text: 'Microsoft-365-, Cloud-Server- und Telefonie-Aufträge kommen häufiger und bringen 30 % mehr.', services: ['m365', 'iaas', 'telefon'], budget: 1.3, rate: 1.6 },
+  { id: 'stromausfall', name: 'Stromausfall im Gewerbegebiet', good: false, text: 'Viele Störungen im Gewerbegebiet. Wartungskunden dort werden ungeduldig, Störungsaufträge bringen mehr.', district: 'gewerbe', services: ['stoerung', 'netz'], budget: 1.4, rate: 2.5, sat: -0.5, hours: 24 },
+  { id: 'hitze', name: 'Hitzewelle', good: false, text: 'Serverräume überhitzen, das Team schwitzt: mehr Störungen, Motivation sinkt, öfter krank.', services: ['stoerung'], rate: 2, mot: -0.3, sick: 2 },
+  { id: 'mspreis', name: 'Microsoft erhöht die Lizenzpreise', good: false, text: 'Lizenzen für Microsoft 365 und Modern Workplace kosten 25 % mehr.', services: ['m365', 'workplace'], mat: 1.25, budget: 1.1, hours: 72 },
+  { id: 'messe', name: 'IT-Messe in der Stadt', good: true, text: 'Viele Kunden informieren sich: mehr Anfragen überall und zusätzliche Bewerber auf dem Arbeitsmarkt.', rate: 1.3, apps: 3, hours: 24 },
+  { id: 'fachkraefte', name: 'Fachkräftemangel', good: false, text: 'Kaum neue Bewerber, und wer kommt, will 20 % mehr Gehalt.', apps: 'stop', appSal: 1.2, hours: 72 },
+  { id: 'zeroday', name: 'Zero-Day-Lücke in Firewalls', good: true, text: 'Firewall- und Security-Aufträge bringen 60 % mehr. Wartungskunden sind nervös.', services: ['netz', 'security', 'soc'], budget: 1.6, rate: 2, sat: -0.15 },
+  { id: 'jahresende', name: 'Jahresend-Budget', good: true, text: 'Kunden müssen ihr Budget noch ausgeben: Alle Aufträge bringen 25 % mehr und kommen häufiger.', budget: 1.25, rate: 1.4 },
+  { id: 'datenschutz', name: 'Datenschutz-Prüfungen in der Kleinstadt', good: true, text: 'Kanzleien und Praxen rüsten nach: Security, Backup und DATEV bringen 40 % mehr.', district: 'stadt', services: ['security', 'backup', 'datev'], budget: 1.4, rate: 1.8 },
+  { id: 'ernte', name: 'Erntezeit im Dorf', good: false, text: 'Die Betriebe im Dorf haben keine Zeit für IT: deutlich weniger Anfragen dort.', district: 'dorf', rate: 0.4 },
+  { id: 'glasfaser', name: 'Glasfaserausbau im Dorf', good: true, text: 'Endlich schnelles Internet: Telefonie, Microsoft 365 und Backup im Dorf sind gefragt.', district: 'dorf', services: ['telefon', 'm365', 'backup'], budget: 1.3, rate: 1.8 },
+  { id: 'grippe', name: 'Grippewelle', good: false, text: 'Mitarbeiter werden dreimal so oft krank.', sick: 3 },
+  { id: 'sommerloch', name: 'Sommerloch', good: false, text: 'Viele Kunden sind im Urlaub: weniger Anfragen, aber das Team erholt sich.', rate: 0.6, mot: 0.2, hours: 72 },
+  { id: 'handwerk', name: 'Digitalbonus der Handwerkskammer', good: true, text: 'Handwerksbetriebe im Dorf bekommen Zuschüsse: 40 % mehr Budget und mehr Aufträge.', district: 'dorf', budget: 1.4, rate: 1.5 },
+  { id: 'industrie', name: 'Auftragsboom in der Industrie', good: true, text: 'Die Fabriken investieren: Industrie-Aufträge bringen 30 % mehr.', district: 'industrie', budget: 1.3, rate: 1.5 },
+  { id: 'ki', name: 'KI-Hype', good: true, text: 'Jeder will plötzlich etwas mit KI: Digitalisierungsberatung und Cloud-Server sind gefragt.', services: ['digital', 'iaas'], budget: 1.4, rate: 2 },
+  { id: 'phishing', name: 'Phishing-Kampagne gegen Handwerker', good: false, text: 'Betrügerische Rechnungen per Mail: Wartungskunden im Dorf werden unruhig, Security wird gefragt.', district: 'dorf', services: ['security', 'stoerung'], rate: 1.8, sat: -0.3, hours: 36 },
+  { id: 'streik', name: 'Streik bei den Paketdiensten', good: false, text: 'Hardware kommt verspätet: Drucker- und Arbeitsplatz-Projekte dauern 40 % länger.', services: ['drucker', 'arbeitsplatz', 'tafeln', 'proddruck'], work: 1.4, hours: 36 },
+  { id: 'gewerbefest', name: 'Tag der offenen Tür im Gewerbegebiet', good: true, text: 'Firmen im Gewerbegebiet zeigen sich modern: mehr Aufträge dort.', district: 'gewerbe', rate: 1.7, hours: 24 },
+];
+
+// ---------- Managed Services: laufende Zusatzdienste für Bestandskunden ----------
+// fee = marktüblicher Preis pro Spieltag (wird mit der Kundengröße skaliert), lvl = ab Firmenstufe,
+// roles = mindestens eine dieser Rollen muss im Team sein, load = Betreuungsaufwand (zählt gegen die Servicedesk-Kapazität),
+// need = Grundinteresse je Gebäudeart (0 bis 1, Standard 0.35). Die Wirkung steht in world.js (MS_EFFECT).
+export const MANAGED = {
+  av: { name: 'Managed Virenschutz', icon: '🛡️', lvl: 1, fee: 12, load: 0.2, roles: ['tech', 'sec', 'desk', 'admin'],
+    text: 'Virenschutz mit Überwachung. Wehrt viele Angriffe ab.', need: { workshop: 0.45, shop: 0.5, house: 0.6, townhouse: 0.65, school: 0.6, office: 0.65, factory: 0.6, farm: 0.3 } },
+  patch: { name: 'Monitoring & Patch-Management', icon: '📈', lvl: 1, fee: 18, load: 0.35, roles: ['admin', 'tech', 'desk'],
+    text: 'Rund um die Uhr überwacht, Updates werden geprüft und eingespielt. Viel weniger Störungen, Lücken und Notfälle.', need: { workshop: 0.35, shop: 0.4, townhouse: 0.55, house: 0.5, school: 0.5, office: 0.6, factory: 0.7, farm: 0.15 } },
+  backup: { name: 'Managed Backup', icon: '💾', lvl: 1, fee: 15, load: 0.3, roles: ['admin', 'tech'],
+    text: 'Tägliche Sicherung mit Rücksicherungstest. Rettet den Tag nach einem Angriff.', need: { workshop: 0.35, shop: 0.35, townhouse: 0.75, house: 0.65, school: 0.45, office: 0.7, factory: 0.55, farm: 0.25 } },
+  helpdesk: { name: 'Helpdesk-Flatrate', icon: '🎧', lvl: 1, fee: 21, load: 0.6, roles: ['desk', 'tech'],
+    text: 'Anrufen, so oft man will. Kunden werden deutlich zufriedener, braucht aber Servicedesk.', need: { workshop: 0.4, shop: 0.45, townhouse: 0.5, house: 0.55, school: 0.6, office: 0.55, factory: 0.45, farm: 0.3 } },
+  docu: { name: 'IT-Dokumentation', icon: '📒', lvl: 1, fee: 6, load: 0.1, roles: ['berater', 'admin', 'tech'],
+    text: 'Alles aufgeschrieben, Passwörter im Tresor. Etwas zufriedenere Kunden.', need: { townhouse: 0.5, house: 0.35, school: 0.4, office: 0.45, factory: 0.4 } },
+  firewall: { name: 'Managed Firewall', icon: '🧱', lvl: 2, fee: 18, load: 0.25, roles: ['sec', 'admin'],
+    text: 'Firewall wird gepflegt und überwacht. Starker Schutz gegen Angriffe.', need: { workshop: 0.25, shop: 0.3, townhouse: 0.6, house: 0.55, school: 0.5, office: 0.65, factory: 0.7, farm: 0.15 } },
+  m365: { name: 'Microsoft-365-Betreuung', icon: '☁️', lvl: 2, fee: 12, load: 0.3, roles: ['berater', 'admin', 'desk'],
+    text: 'Konten, Lizenzen und Teams werden betreut. Zufriedenere Anwender.', need: { workshop: 0.3, shop: 0.3, townhouse: 0.6, house: 0.5, school: 0.55, office: 0.65, factory: 0.5 } },
+  network: { name: 'Managed Network', icon: '🌐', lvl: 3, fee: 18, load: 0.3, roles: ['admin'],
+    text: 'WLAN, Switches und Leitungen in einer Hand. Weniger Störungen.', need: { school: 0.65, office: 0.55, factory: 0.7, townhouse: 0.35, house: 0.3 } },
+  awareness: { name: 'Security-Awareness', icon: '🎣', lvl: 3, fee: 10, load: 0.15, roles: ['sec', 'berater'],
+    text: 'Schulungen und Phishing-Tests für die Belegschaft. Weniger erfolgreiche Angriffe.', need: { townhouse: 0.5, house: 0.45, school: 0.45, office: 0.6, factory: 0.55 } },
+  workplace: { name: 'Managed Workplace', icon: '🖥️', lvl: 3, fee: 33, load: 0.7, roles: ['tech', 'desk'],
+    text: 'Geräte zur Miete inklusive Betreuung und Austausch. Teuer, aber Kunden lieben es.', need: { townhouse: 0.4, house: 0.4, school: 0.55, office: 0.5, factory: 0.45 } },
+  sla: { name: 'Notfall-SLA 24/7', icon: '🚑', lvl: 4, fee: 30, load: 0.4, roles: ['admin', 'sec', 'desk'],
+    text: 'Garantierte Reaktionszeit, auch nachts. Notfälle erledigt dein Team dann von selbst.', need: { factory: 0.75, office: 0.6, house: 0.5, townhouse: 0.35, school: 0.3 } },
+};
+
+// Zertifikate: bekommt eine Person aus dem Team über eine Schulung. Geht die Person, ist das Zertifikat weg.
+export const CERTS = {
+  datev: { name: 'DATEV-Partner', icon: '🧾', roles: ['admin', 'berater'], cost: 800, hours: 16, services: ['datev'] },
+  cloud: { name: 'Cloud-Zertifikat', icon: '☁️', roles: ['admin'], cost: 1200, hours: 20, services: ['iaas'] },
+  microsoft: { name: 'Microsoft-Partner', icon: '🪟', roles: ['berater', 'admin', 'tech'], cost: 1400, hours: 20, services: ['workplace'] },
+  security: { name: 'Security-Zertifikat', icon: '🛡️', roles: ['sec', 'admin'], cost: 1800, hours: 24, services: ['soc', 'rz'] },
+};
+// Kundengröße je Stadtteil (Wirtschaft: Budget, Aufwand, Wartung, Supportlast). Die Karte nutzt weiter cu.size.
+export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [2, 2.5, 3, 3.5], industrie: [3, 3.5, 4, 5],
+  weiler: [1, 1, 1, 1.5], vorstadt: [1, 1.5, 2, 2], technologiepark: [2, 2.5, 3, 3.5], seeufer: [2, 2.5, 3, 3.5], innenstadt: [3, 3.5, 4, 5] };
+// Ab welcher Stufe ein Stadtteil Referenzen aus dem vorherigen will
+export const REF_FROM = { gewerbe: 'stadt', industrie: 'gewerbe', technologiepark: 'stadt', seeufer: 'stadt', innenstadt: 'gewerbe' };
+export const REF_NEED = 2;
+
+// Konzerne: wenige, sehr große Kunden mit Augenzwinkern. Ab Stufe 4, hohe Anforderungen, viel Arbeit und viel Geld.
+// d = bevorzugte Stadtteile (der erste, den es in der Welt gibt, wird genommen), cert = Pflicht-Zertifikat für alle Aufträge
+export const CORPS = [
+  { name: 'Elchheim Möbel', icon: '🫎', d: ['gewerbe', 'seeufer'], look: 'store', cert: 'microsoft', services: ['rollout', 'workplace', 'netz', 'security'], hint: 'Möbel zum Selbstaufbauen, IT bitte fertig aufgebaut' },
+  { name: 'Gugelhupf Suchdienste', icon: '🔎', d: ['technologiepark', 'innenstadt', 'industrie'], look: 'campus', cert: 'cloud', services: ['cloudmig', 'iaas', 'soc', 'secaudit'], hint: 'weiß alles, findet nur das eigene WLAN-Passwort nicht' },
+  { name: 'Birnbaum Elektronik', icon: '🍐', d: ['innenstadt', 'technologiepark', 'industrie'], look: 'campus', cert: 'security', services: ['secaudit', 'workplace', 'soc', 'rollout'], hint: 'alles in Weiß, alles abgerundet, alles sehr teuer' },
+  { name: 'Dschungelpaket Versand', icon: '📦', d: ['seeufer', 'gewerbe', 'industrie'], look: 'tower', cert: 'cloud', services: ['cloudmig', 'rz', 'netz', 'rollout'], hint: 'liefert morgen, erwartet die IT gestern' },
+  { name: 'Volksflitzer Werke', icon: '🚗', d: ['industrie', 'seeufer'], look: 'plant', cert: 'security', services: ['rz', 'soc', 'secaudit', 'rollout'], hint: 'baut Autos, die angeblich sehr sauber sind' },
+  { name: 'Bohnenstern Kaffeehäuser', icon: '☕', d: ['innenstadt', 'stadt'], look: 'tower', cert: 'microsoft', services: ['rollout', 'workplace', 'm365', 'netz'], hint: 'schreibt deinen Namen falsch auf jeden Becher' },
+];
