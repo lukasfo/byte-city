@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, readdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { config } from './config.js';
@@ -28,6 +28,14 @@ async function health(res) {
 // kurz nach (no-cache) und bekommt per ETag ein leeres 304, solange sich nichts geändert hat. So gibt es nach
 // einem Update sofort das neue JS statt bis zu einer Stunde altes aus dem Browser-Cache.
 const files = new Map();
+// Die Skripte bekommen in index.html eine Versionsnummer angehängt (?v=…). Ändert sich eine Datei, ändert sich
+// die Adresse, und kein Browser kann mehr ein altes Skript aus seinem Cache nehmen.
+async function assetVersion() {
+  const dir = path.join(config.publicDir, 'js');
+  const parts = await Promise.all((await readdir(dir)).map(async (n) => { const s = await stat(path.join(dir, n)); return `${n}:${s.size}:${s.mtimeMs}`; }));
+  let h = 0; for (const ch of parts.sort().join('|')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h.toString(36);
+}
 async function serveStatic(req, res) {
   const url = new URL(`http://localhost${req.url}`); // so führt auch „//“ nicht zu einem Fehler 500
   let rel = decodeURIComponent(url.pathname);
@@ -37,12 +45,14 @@ async function serveStatic(req, res) {
   try {
     const s = await stat(file);
     if (!s.isFile()) throw new Error('kein Datei');
+    const isHtml = file.endsWith('.html'), v = isHtml ? await assetVersion() : '';
     let f = files.get(file);
-    if (!f || f.mtime !== s.mtimeMs || f.size !== s.size) {
-      const body = await readFile(file);
+    if (!f || f.mtime !== s.mtimeMs || f.size !== s.size || f.v !== v) {
+      let body = await readFile(file);
+      if (isHtml) body = Buffer.from(body.toString('utf8').replace(/(src="js\/[\w.-]+\.js)"/g, `$1?v=${v}"`));
       const type = TYPES[path.extname(file)] || 'application/octet-stream';
       const zip = /^(text|application\/json|image\/svg)/.test(type) && body.length > 1024 ? gzipSync(body, { level: 9 }) : null;
-      f = { body, zip, type, mtime: s.mtimeMs, size: s.size, etag: `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"` };
+      f = { body, zip, type, v, mtime: s.mtimeMs, size: s.size, etag: `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}${v ? '-' + v : ''}"` };
       files.set(file, f);
     }
     const h = { 'content-type': f.type, 'cache-control': 'no-cache', etag: f.etag, vary: 'accept-encoding' };

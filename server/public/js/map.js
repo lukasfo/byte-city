@@ -1792,7 +1792,7 @@
     parent.appendChild(box);
     const mountSound = () => window.BCSound && window.BCSound.mount(box);
     if (window.BCSound) mountSound();
-    else { const sc = document.createElement('script'); sc.src = SRC.replace(/map\.js(\?.*)?$/, 'sound.js'); sc.onload = mountSound; document.head.appendChild(sc); }
+    else { const sc = document.createElement('script'); sc.src = SRC.replace(/map\.js(\?.*)?$/, 'sound.js$1'); sc.onload = mountSound; document.head.appendChild(sc); }
   }
 
   window.BCMap = {
