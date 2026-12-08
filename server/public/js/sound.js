@@ -109,7 +109,8 @@
         + '<div class="bcsound-pop" hidden><b class="bcsound-h">Einstellungen</b><label>Lautstärke<input type="range" min="0" max="100" step="5"></label>'
         + '<label class="bcsound-row"><input type="checkbox" data-k="muted"> Stumm</label>'
         + '<label class="bcsound-row"><input type="checkbox" data-k="ambient"> Atmosphäre (Wind, Vögel)</label>'
-        + '<div class="bcsound-gfx" role="radiogroup" aria-label="Grafik"><span>Grafik</span><div><button type="button" role="radio" data-g="hoch">Hoch</button><button type="button" role="radio" data-g="niedrig">Niedrig</button></div><small>Niedrig spart Akku: weniger Verkehr, keine Effekte.</small></div></div>';
+        + '<div class="bcsound-gfx" role="radiogroup" aria-label="Grafik"><span>Grafik</span><div><button type="button" role="radio" data-g="hoch">Hoch</button><button type="button" role="radio" data-g="niedrig">Niedrig</button></div><small>Niedrig spart Akku: weniger Verkehr, keine Effekte.</small></div>'
+        + '<div class="bcsound-gfx" role="radiogroup" aria-label="Karte"><span>Karte</span><div><button type="button" role="radio" data-m="3d">3D</button><button type="button" role="radio" data-m="2d">Klassisch</button></div><small>Klassisch ist die alte flache Karte. Die Seite lädt dafür neu.</small></div></div>';
       const btn = wrap.querySelector('.bcsound-btn'), pop = wrap.querySelector('.bcsound-pop'), rng = pop.querySelector('input[type=range]');
       // Zahnrad: Einstellungen für Ton und Grafik
       const icon = () => '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6a7.6 7.6 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.7 7.7 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.6 7.6 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.6 7.6 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.7 7.7 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.6 7.6 0 0 1 1.9-1.1zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>';
@@ -118,6 +119,8 @@
         btn.innerHTML = icon(); btn.title = 'Einstellungen'; btn.setAttribute('aria-label', `Einstellungen (Ton ${on ? 'an' : 'aus'}, Grafik)`);
         const q = window.BCMap && window.BCMap.quality || 'hoch';
         pop.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.g === q)));
+        const m = window.BCMap && window.BCMap.is3d ? '3d' : '2d';
+        pop.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.m === m)));
         rng.value = Math.round(st.volume * 100); pop.querySelector('[data-k=muted]').checked = st.muted; pop.querySelector('[data-k=ambient]').checked = st.ambient;
       } };
       btn.addEventListener('click', () => { const open = pop.hidden; pop.hidden = !open; btn.setAttribute('aria-expanded', String(open)); ensure(); });
@@ -126,6 +129,7 @@
       pop.querySelector('[data-k=muted]').addEventListener('change', e => api.setMuted(e.target.checked));
       pop.querySelector('[data-k=ambient]').addEventListener('change', e => api.setAmbient(e.target.checked));
       pop.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { if (window.BCMap && window.BCMap.setQuality) window.BCMap.setQuality(b.dataset.g); play('click'); ui.refresh(); }));
+      pop.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { const cur = window.BCMap && window.BCMap.is3d ? '3d' : '2d'; if (b.dataset.m === cur) return; try { localStorage.setItem('bc.map', b.dataset.m); } catch (e) { /* privat */ } location.reload(); }));
       document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { pop.hidden = true; btn.focus(); } });
       const css = document.createElement('style');
