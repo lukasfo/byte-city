@@ -336,7 +336,7 @@ Die Firmenstufe erlaubt den nächsten Ausbau, gebaut wird er mit eigenem Geld. S
 
 Neben dem Firmenwert in der Rangliste gibt es zwei Arten von Erfolgen. Beide sind locker formuliert und zeigen keine exakten Prozentwerte.
 
-**Wochentitel:** Eine Spielwoche hat 168 Spielstunden (bei Tempo „Normal“ eine echte Woche). Am Ende der Woche bekommt die beste Firma je Kategorie einen Titel. Jede Firma holt höchstens zwei Titel pro Woche, damit sich die Titel verteilen. Für jeden Titel gibt es eine Mindestleistung, damit niemand für „nichts“ gewinnt.
+**Wochentitel:** Eine Spielwoche hat 168 Spielstunden (bei Tempo „Normal“ eine echte Woche, bei „Täglich“ ein echter Tag, bei „Schnell“ knapp drei Stunden). Am Ende der Woche bekommt die beste Firma je Kategorie einen Titel. Jede Firma holt höchstens zwei Titel pro Woche, damit sich die Titel verteilen. Für jeden Titel gibt es eine Mindestleistung, damit niemand für „nichts“ gewinnt.
 
 | Titel | Wofür |
 |---|---|

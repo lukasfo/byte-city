@@ -3,6 +3,7 @@
 
 export const SPEEDS = {
   normal: { name: 'Normal: 1 Spielstunde = 1 Stunde', secPerHour: 3600 },
+  taeglich: { name: 'Täglich: 1 Spielwoche = 1 Tag (1 Spielstunde ≈ 8,5 Minuten)', secPerHour: 86400 / 168 },
   schnell: { name: 'Schnell: 1 Spielstunde = 1 Minute', secPerHour: 60 },
   test: { name: 'Test: 1 Spielstunde = 10 Sekunden', secPerHour: 10 },
 };

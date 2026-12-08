@@ -226,7 +226,7 @@ const routes = {
     const W = store.world();
     switch (b.type) {
       case 'speed':
-        if (!SPEEDS[b.speed]) throw new HttpError(400, 'Unbekanntes Tempo');
+        if (!Object.hasOwn(SPEEDS, String(b.speed))) throw new HttpError(400, 'Unbekanntes Tempo');
         W.speed = b.speed; await store.setSetting('speed', b.speed); store.markDirty();
         return { ok: true, msg: 'Tempo geändert' };
       case 'bots': {
