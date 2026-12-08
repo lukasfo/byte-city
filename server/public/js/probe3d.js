@@ -129,7 +129,7 @@ const B = {
     F.box(0, 0, -.02, w, h, d, wall);
     F.gable(0, h, -.02, w + .08, d + .1, .2, roof, wall);
     windows(F, w, d, h * .55, 2, 'f', { skip: (i) => i === 0 && h < .3 });
-    windows(F, w, d, h * .55, 2, 'r');
+    windows(F, w, d, h * .55, 2, 'r'); windows(F, w, d, h * .55, 2, 'b'); windows(F, w, d, h * .55, 1, 'l');
     if (h > .3) windows(F, w, d, h * .55 - .14, 1, 'r');
     door(F, -w / 4, d / 2 - .02);
     if (r(6) < .6) F.box(w / 4, h + .05, -.08, .06, .2, .06, '#9e5a45');
@@ -154,7 +154,7 @@ const B = {
     const floors = o.floors || 2 + Math.floor(r(1) * 3), fh = .2, h = floors * fh + .04, w = .7, d = .56, col = o.col || pick(P.brick, r(2));
     F.box(0, 0, 0, w, .12, d, shade(col, .9));
     F.box(0, .12, 0, w, h - .12, d, col, shade(col, 1.1));
-    for (let f = 0; f < floors; f++) { const y = .16 + f * fh; windows(F, w, d, y, 3, 'f', { balcony: f > 0 && r(3) < .7 ? '#ffffff' : null }); windows(F, w, d, y, 3, 'r'); }
+    for (let f = 0; f < floors; f++) { const y = .16 + f * fh; windows(F, w, d, y, 3, 'f', { balcony: f > 0 && r(3) < .7 ? '#ffffff' : null }); windows(F, w, d, y, 3, 'r'); windows(F, w, d, y, 3, 'b'); windows(F, w, d, y, 3, 'l'); }
     F.box(0, .02, d / 2 + .004, .16, .09, .012, P.glass2);
     parapet(F, w, d, h, shade(col, .8));
     roofUnits(F, w, d, h, r(4) * 1e3);
@@ -169,7 +169,7 @@ const B = {
       for (let i = 1; i < 4; i++) { F.box(-w / 2 + i * w / 4, .1, d / 2 + .003, .02, h - .1, .006, col); F.box(w / 2 + .003, .1, -d / 2 + i * d / 4, .006, h - .1, .02, col); }
     } else {
       F.box(0, .1, 0, w, h - .1, d, col, shade(col, 1.08));
-      for (let f = 0; f < floors; f++) { windows(F, w, d, .16 + f * fh, 4, 'f', { w: .1, h: .09, col: P.glass }); windows(F, w, d, .16 + f * fh, 4, 'r', { w: .1, h: .09, col: P.glass }); }
+      for (let f = 0; f < floors; f++) for (const fc of ['f', 'r', 'b', 'l']) windows(F, w, d, .16 + f * fh, 4, fc, { w: .1, h: .09, col: P.glass });
     }
     F.box(0, .01, d / 2 + .02, .26, .12, .03, P.glass2);
     parapet(F, w, d, h, shade(col, .8));
@@ -226,6 +226,116 @@ const B = {
     F.cyl(-.38, 0, .38, .008, .5, '#999', 4); F.box(-.33, .42, .38, .1, .06, .005, '#e8473f');
     F.box(0, 0, .33, .7, .008, .14, '#d9b48a');
   },
+  bungalow(F, r) {
+    const wall = pick(['#fbefd9', '#e3eef4', '#fde7cf', '#f4f0e8'], r(1)), roof = pick(['#5c6670', '#c9663c', '#4f74a8', '#8e3331'], r(2));
+    F.box(-.06, 0, -.04, .56, .17, .36, wall); F.hip(-.06, .17, -.04, .64, .44, .09, roof);
+    F.box(-.12, .03, .14 + .004, .2, .1, .012, P.glass2); door(F, .1, .14, '#5c6670', .07, .13);
+    F.box(.32, 0, .02, .2, .14, .26, '#d2c5aa'); F.box(.32, .14, .02, .24, .015, .3, '#9a9fa6'); car(F, .32, .04, pick(P.car, r(3)));
+    F.box(-.06, 0, .3, .6, .006, .12, '#e6dfcf');
+  },
+  villa(F, r) {
+    const wall = pick(['#fbefd9', '#f4f0e8', '#f9e3c6', '#e9f0d8'], r(1)), roof = pick(['#b8432f', '#4f5a66', '#c9663c'], r(2));
+    F.box(-.08, 0, -.08, .46, .34, .36, wall); F.hip(-.08, .34, -.08, .54, .44, .14, roof);
+    F.box(.2, 0, .06, .26, .24, .3, shade(wall, .96)); F.hip(.2, .24, .06, .32, .36, .1, roof);
+    windows(F, .46, .36, .2, 2, 'f', { w: .08, h: .1 }); windows(F, .46, .36, .06, 2, 'f', { skip: (i) => i === 1, w: .08, h: .1 });
+    F.box(-.08, .17, .12, .3, .012, .08, '#ffffff'); F.box(-.08, .182, .155, .3, .04, .008, '#ffffff');
+    door(F, .2, .21, '#6b4a33', .08, .15);
+    if (r(3) < .5) { F.box(-.26, 0, .3, .2, .012, .12, '#ffffff'); F.box(-.26, .004, .3, .17, .012, .09, '#5fd0f2'); }
+    for (let i = 0; i < 7; i++) F.box(-.35 + i * .11, 0, .37, .012, .06, .012, '#ffffff'); F.box(0, .045, .37, .72, .012, .008, '#ffffff');
+  },
+  modern(F, r) {
+    const c1 = pick(['#f7f4ee', '#ececec', '#f2e6cf'], r(1));
+    F.box(-.06, 0, -.04, .5, .2, .4, c1); F.box(.04, .2, -.08, .44, .18, .32, shade(c1, .96));
+    F.box(-.06, .03, .16 + .004, .32, .13, .012, P.glass2); F.box(.04, .23, .08 + .004, .3, .11, .012, P.glass2);
+    F.box(.27, 0, -.04, .012, .2, .4, '#b07a4a'); F.box(.26, .2, -.08, .012, .18, .32, '#b07a4a');
+    parapet(F, .44, .32, .38, '#d8d4cc'); F.box(-.18, 0, .3, .2, .012, .14, '#d6d0c2');
+    if (r(2) < .6) F.box(.25, 0, .28, .16, .012, .1, '#5fd0f2');
+  },
+  rowhouses(F, r) {
+    for (let i = 0; i < 3; i++) {
+      const x = -.24 + i * .24, wall = pick(P.walls, r(1 + i));
+      F.box(x, 0, -.04, .24, .3, .36, wall);
+      windows(F, .24, .36, .2, 1, 'f', { w: .06 }); door(F, x, .14, pick(['#6b4a33', '#2f6fd6', '#3f8a6a', '#b8432f'], r(5 + i)), .06, .13);
+      F.box(x, 0, .27, .2, .03, .14, '#4e9e3f');
+    }
+    for (let i = 0; i < 3; i++) F.box(-.24 + i * .24 + .0, .2, .14 + .004, .07, .08, .012, P.win);
+    F.gable(0, .3, -.04, .78, .44, .16, pick(['#b8432f', '#5c6670', '#c9663c'], r(9)), '#f4ead8');
+  },
+  altbau(F, r) {
+    const col = pick(['#f2d7b0', '#f7e3bf', '#e9c8a8', '#dfe8d5', '#f4c9b5'], r(1)), w = .66, d = .5, h = .64;
+    F.box(0, 0, 0, w, .17, d, shade(col, .9)); F.box(0, .17, 0, w, h - .17, d, col);
+    for (let f = 0; f < 2; f++) { windows(F, w, d, .27 + f * .19, 4, 'f', { w: .07, h: .11, balcony: f === 1 && r(2) < .6 ? '#4a4f58' : null }); windows(F, w, d, .27 + f * .19, 3, 'r', { w: .07, h: .11 }); windows(F, w, d, .27 + f * .19, 4, 'b', { w: .07, h: .11 }); windows(F, w, d, .27 + f * .19, 3, 'l', { w: .07, h: .11 }); F.box(0, .22 + f * .19, d / 2 + .006, w, .015, .012, '#ffffff'); }
+    F.box(0, .02, d / 2 + .004, w * .75, .12, .012, P.glass2); awning(F, 0, .16, d / 2, w * .8, pick(P.awn, r(3)));
+    F.hip(0, h, 0, w + .04, d + .04, .16, pick(['#5c6670', '#8e3331', '#4d5f7a'], r(4)));
+    F.box(-.18, h + .03, .06, .06, .1, .06, '#9e5a45'); F.box(.2, h + .02, .14, .09, .07, .06, col); F.gable(.2, h + .09, .14, .1, .09, .04, '#5c6670', col);
+  },
+  cafe(F, r) {
+    const col = pick(['#f6bd4e', '#f4a3b8', '#7fd0cf', '#f7e3bf'], r(1)), aw = pick(P.awn, r(2));
+    F.box(0, 0, -.14, .5, .26, .3, col); parapet(F, .5, .3, .26, shade(col, .85)); F.box(0, 0, -.14, .5, .26, .3, col);
+    F.box(0, .02, .01 + .004, .36, .14, .012, P.glass2); awning(F, 0, .2, .01, .48, aw); sign(F, 0, .27, .0, .3, aw[0]);
+    F.box(0, 0, .25, .9, .008, .44, '#eadcc0');
+    for (const [tx, tz] of [[-.26, .2], [0, .3], [.26, .2]]) { F.cyl(tx, 0, tz, .05, .045, '#ffffff', 8); F.cyl(tx, .045, tz, .005, .1, '#999', 4); F.cone(tx, .145, tz, .1, .04, aw[0], 8); for (const dx of [-.07, .07]) F.box(tx + dx, 0, tz, .03, .03, .03, '#7a5236'); }
+  },
+  kiosk(F, r) {
+    const col = pick(['#f6bd4e', '#7fd0cf', '#e8473f', '#a8d06d'], r(1));
+    F.box(0, 0, 0, .26, .2, .2, col); F.box(0, .2, 0, .3, .02, .24, '#ffffff'); awning(F, 0, .17, .1, .26, ['#ffffff', col]);
+    F.box(0, .05, .105, .2, .07, .01, P.glass2); F.cyl(.2, 0, .14, .03, .07, '#2b9a43', 6); F.box(-.2, 0, .12, .06, .1, .04, '#e8473f');
+    F.box(0, 0, .2, .6, .006, .2, '#e6dfcf');
+  },
+  farmhouse(F, r) {
+    const wall = pick(['#fbefd9', '#f7dfb8', '#f4f0e8'], r(1)), roof = pick(['#b8432f', '#8e3331', '#5c6670'], r(2));
+    F.box(-.14, 0, 0, .36, .3, .34, wall); F.gable(-.14, .3, 0, .42, .42, .18, roof, wall);
+    windows(F, .36, .34, .17, 2, 'f'); door(F, -.14, .17);
+    F.box(.22, 0, -.04, .36, .26, .3, '#a0522d'); F.gable(.22, .26, -.04, .4, .38, .14, '#5c5f66', '#a0522d');
+    F.box(.22, 0, .11 + .004, .16, .18, .012, '#f4ead8');
+    for (let i = 0; i < 2; i++) F.cyl(.32 - i * .12, 0, .34, .05, .06, '#e9c46a', 8);
+  },
+  // Praxis: weißes Haus mit Leuchtkreuz
+  clinic(F, r, o = {}) {
+    const wall = o.wall || pick(['#f7f8fa', '#f4f0e8', '#eef6ef'], r(1)), cross = o.cross || '#2f9e5b';
+    F.box(0, 0, -.04, .56, .3, .4, wall); parapet(F, .56, .4, .3, '#d9dde2');
+    windows(F, .56, .4, .19, 3, 'f', { skip: (i) => i === 1 }); windows(F, .56, .4, .19, 2, 'r'); windows(F, .56, .4, .19, 2, 'l');
+    F.box(0, .02, .16 + .004, .14, .15, .012, P.glass2); F.box(0, .17, .2, .22, .014, .1, '#ffffff');
+    // Kreuz an der Fassade
+    F.box(.19, .2, .165, .1, .03, .02, cross); F.box(.19, .2 - .035, .165, .03, .1, .02, cross);
+    F.box(0, 0, .3, .5, .006, .2, '#e6dfcf'); for (const dx of [-.22, .22]) F.blob(dx, .06, .3, .06, '#5aa63f', dx * 99, .9);
+  },
+  kanzlei(F, r) { B.villa(F, r); F.box(.33, .02, .2, .1, .07, .012, '#c9a24a'); F.box(.33, .02, .207, .07, .045, .004, '#3b3020'); },
+  inn(F, r) {
+    const wall = '#fbefd9', roof = pick(['#8e3331', '#b8432f'], r(1));
+    F.box(-.06, 0, -.06, .6, .36, .38, wall); F.gable(-.06, .36, -.06, .68, .48, .22, roof, wall);
+    F.box(-.06, .17, .13 + .004, .6, .014, .01, '#6b4a33'); F.box(-.36 + .004, .17, -.06, .01, .014, .38, '#6b4a33');
+    for (let i = 0; i < 4; i++) { F.box(-.33 + i * .18, .17, .13 + .004, .012, .19, .01, '#6b4a33'); }
+    windows(F, .6, .38, .25, 3, 'f', { col: '#3d6788' }); windows(F, .6, .38, .08, 3, 'f', { skip: (i) => i === 1 }); door(F, -.06, .13, '#6b4a33');
+    F.cyl(.3, .25, .14, .006, .1, '#4a4f58', 4); F.box(.33, .25, .14, .06, .07, .01, '#c9a24a');
+    // Biergarten mit Kastanie
+    F.box(.05, 0, .3, .82, .006, .18, '#e6d6b8');
+    for (const tx of [-.2, .05, .3]) { F.box(tx, .05, .3, .14, .012, .06, '#a8714e'); F.box(tx, 0, .3, .02, .05, .02, '#6b4a33'); F.box(tx, .03, .26, .14, .01, .02, '#a8714e'); F.box(tx, .03, .34, .14, .01, .02, '#a8714e'); }
+    F.cyl(-.38, 0, .3, .02, .14, P.trunk, 5); F.blob(-.38, .24, .3, .12, '#5aa63f', 7, 1);
+  },
+  showroom(F, r) {
+    const col = pick(['#e8473f', '#2f6fd6', '#2b9a43'], r(1));
+    F.box(0, 0, -.06, .64, .26, .42, P.glass2, '#f4f4f4'); F.box(0, .26, -.06, .66, .04, .44, '#f4f4f4');
+    for (let i = 0; i < 5; i++) F.box(-.32 + i * .16, 0, .15, .015, .26, .01, '#f4f4f4');
+    F.box(0, .3, .16, .4, .07, .02, col); F.box(0, .32, .172, .26, .03, .005, '#ffffff');
+    car(F, -.15, -.06, pick(P.car, r(2))); car(F, .15, -.06, pick(P.car, r(3)));
+    F.box(0, 0, .32, .9, .008, .22, '#8e939b'); for (let i = 0; i < 3; i++) car(F, -.25 + i * .25, .32, pick(P.car, r(4 + i)));
+    for (const dx of [-.42, .42]) { F.cyl(dx, 0, .42, .008, .4, '#bbb', 4); F.box(dx + .03, .3, .42, .05, .1, .005, col); }
+  },
+  bigstore(F, r, o = {}) {
+    const col = o.col || pick(['#f2c27e', '#dfe3e6', '#f7e3bf', '#e9c8a8'], r(1)), band = o.band || pick(['#e8473f', '#2f6fd6', '#2b9a43', '#f2a531'], r(2));
+    F.box(0, 0, -.1, .8, .3, .52, col); F.box(0, .22, .16 + .004, .8, .08, .012, band);
+    F.box(0, .02, .16 + .004, .3, .16, .012, P.glass2); F.box(0, .18, .2, .34, .015, .1, band);
+    sign(F, 0, .3, .14, .44, band); roofUnits(F, .8, .52, .3, r(3) * 1e3);
+    F.box(0, 0, .32, .9, .008, .26, '#8e939b'); for (let i = 0; i < 3; i++) if (r(5 + i) < .7) car(F, -.3 + i * .3, .34, pick(P.car, r(8 + i)));
+  },
+  hospital(F, r) {
+    F.box(-.05, 0, -.05, .7, .5, .5, '#f7f8fa'); F.box(.22, 0, .18, .28, .26, .22, '#eef3f6');
+    for (let f = 0; f < 3; f++) for (const fc of ['f', 'r', 'l', 'b']) windows(F, .7, .5, .1 + f * .14, 4, fc, { w: .08, h: .07, col: P.glass });
+    parapet(F, .7, .5, .5, '#d9dde2'); F.cyl(-.05, .5, -.05, .18, .01, '#5c6670', 12, '#5c6670'); F.box(-.05, .512, -.05, .14, .003, .03, '#ffffff'); F.box(-.05, .512, -.05, .03, .003, .14, '#ffffff');
+    F.box(.22, .2, .295, .1, .03, .01, '#e8473f'); F.box(.22, .2 - .035, .295, .03, .1, .01, '#e8473f');
+  },
+  hotel(F, r) { B.apartment(F, r, { floors: 4, col: pick(['#f7e3bf', '#f2d7b0', '#e3eef4'], r(1)) }); F.box(0, .02, .32, .3, .012, .1, '#b8432f'); F.box(0, .14, .31, .32, .015, .12, '#c9a24a'); },
   practice(F, r) { B.shop(F, r, { col: '#f4f6f8', awn: ['#2f9e5b', '#ffffff'] }); },
 };
 function van(F, x, z, col) { F.box(x, .025, z, .2, .1, .11, col, shade(col, 1.1)); F.box(x + .06, .05, z, .07, .05, .112, P.glass); for (const dx of [-.06, .06]) for (const dz of [-.055, .055]) F.cyl(x + dx, 0, z + dz, .025, .03, '#222', 6); }
@@ -244,12 +354,12 @@ let view = null, W = 64, H = 64, roads = new Set(), water = new Set(), styleOf =
 const grassAt = (x, y) => { const n = Math.sin(x * .31 + y * .17) * .5 + Math.sin(x * .13 - y * .29 + 1.7) * .5; tmp.set('#8dcf55').lerp(new THREE.Color('#a3d45c'), (n + 1) / 2 * .8 + hxy(x, y, 99) * .06); return '#' + tmp.getHexString(); };
 const isRoad = (x, y) => roads.has(x + ',' + y), isWater = (x, y) => water.has(x + ',' + y), inMap = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const LOTS = {
-  rural: [['meadow', 18], ['crop', 22], ['grove', 13], ['orchard', 8], ['house', 11], ['barn', 5], ['timber', 6], ['pasture', 7], ['hay', 6], ['allot', 2]],
-  town: [['meadow', 10], ['house', 22], ['timber', 6], ['apartment', 10], ['shop', 8], ['park', 9], ['grove', 7], ['square', 4], ['allot', 5], ['playground', 3], ['orchard', 2]],
-  campus: [['meadow', 8], ['park', 16], ['grove', 10], ['apartment', 12], ['house', 10], ['playground', 7], ['square', 6], ['shop', 4], ['tower', 5]],
-  industry: [['meadow', 18], ['warehouse', 10], ['parking', 8], ['grove', 18], ['crop', 6], ['tanks', 5], ['containers', 6], ['workshop', 5]],
-  lake: [['meadow', 10], ['grove', 13], ['park', 11], ['house', 26], ['timber', 8], ['shop', 4], ['playground', 4], ['square', 3], ['allot', 3]],
-  city: [['tower', 22], ['apartment', 18], ['shop', 14], ['park', 11], ['parking', 5], ['square', 10], ['grove', 5], ['meadow', 2]],
+  rural: [['meadow', 30], ['crop', 22], ['grove', 14], ['orchard', 7], ['pasture', 7], ['hay', 6], ['house', 3], ['farmhouse', 3], ['barn', 3], ['timber', 2], ['bungalow', 1], ['allot', 1]],
+  town: [['meadow', 26], ['park', 12], ['grove', 12], ['allot', 5], ['playground', 3], ['square', 3], ['orchard', 4], ['house', 6], ['villa', 3], ['bungalow', 3], ['modern', 2], ['rowhouses', 3], ['timber', 2], ['apartment', 3], ['altbau', 3], ['shop', 3], ['cafe', 2], ['kiosk', 1]],
+  campus: [['meadow', 22], ['park', 18], ['grove', 14], ['playground', 6], ['square', 5], ['apartment', 4], ['modern', 4], ['villa', 3], ['bungalow', 3], ['tower', 3], ['cafe', 2]],
+  industry: [['meadow', 20], ['warehouse', 8], ['parking', 7], ['grove', 18], ['crop', 6], ['tanks', 5], ['containers', 6], ['workshop', 4], ['kiosk', 1]],
+  lake: [['meadow', 24], ['grove', 14], ['park', 12], ['house', 6], ['villa', 5], ['bungalow', 5], ['modern', 3], ['timber', 2], ['cafe', 2], ['playground', 3], ['allot', 2], ['square', 1]],
+  city: [['tower', 14], ['apartment', 9], ['altbau', 8], ['shop', 7], ['cafe', 5], ['park', 14], ['square', 10], ['parking', 5], ['grove', 8], ['meadow', 6], ['kiosk', 2]],
 };
 const weighted = (list, r) => { let t = 0; for (const e of list) t += e[1]; let a = r * t; for (const e of list) { a -= e[1]; if (a < 0) return e[0]; } return list[0][0]; };
 function facing(x, y) {
@@ -266,18 +376,15 @@ function build() {
   const S = new Mesher(), G = new Mesher(), M = (x, y, rot, s) => frame(S, x, y, rot, s);
   const R = 2; // Rand um die Karte
   const g = frame(G, 0, 0);
-  // Sockel: Erde mit Schichten
-  const x0 = -.5 - R, x1 = W - .5 + R, z0 = -.5 - R, z1 = H - .5 + R;
-  g.box((x0 + x1) / 2, -.9, (z0 + z1) / 2, x1 - x0, .78, z1 - z0, P.soil, P.soil);
-  g.box((x0 + x1) / 2, -.2, (z0 + z1) / 2, x1 - x0 + .002, .08, z1 - z0 + .002, '#5fae45', '#5fae45');
-  g.box((x0 + x1) / 2, -.55, (z0 + z1) / 2, x1 - x0 + .004, .03, z1 - z0 + .004, P.soil2, P.soil2);
+  island(G);
   const busy = new Set([...view.customers.map((c) => c.x + ',' + c.y), ...view.firms.map((f) => f.x + ',' + f.y)]);
   const treeSet = new Set((view.map.trees || []).map((t) => Math.round(t[0]) + ',' + Math.round(t[1])));
   labels = [];
 
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
-    if (!inMap(x, y)) { T.box(0, -.12, 0, 1, .12, 1, grassAt(x, y)); if (rr(2) < .35) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
+    if (!inMap(x, y)) { if (!onIsland(x, y)) continue; T.box(0, -.15, 0, 1, .15, 1, grassAt(x, y)); if (rr(2) < .35) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
+    if (x === 0 || y === 0 || x === W - 1 || y === H - 1) T.box(0, -.15, 0, 1, .13, 1, '#6fb446');
     if (isWater(x, y)) {
       T.box(0, -.12, 0, 1, .07, 1, rr(1) < .5 ? '#3fb6f2' : '#3ab0ee');
       if (rr(2) < .25) T.box((rr(3) - .5) * .5, -.049, (rr(4) - .5) * .5, .14 + rr(5) * .1, .002, .012, '#bfe6f7');
@@ -295,8 +402,9 @@ function build() {
     const nearRoad = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isRoad(x + dx, y + dy));
     const nearBusy = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy)));
     if (type === 'parking' && !nearRoad) type = style === 'industry' ? 'warehouse' : 'park';
-    if (/shop|tower/.test(type) && !nearRoad) type = style === 'city' ? 'apartment' : style === 'industry' ? 'warehouse' : 'house';
-    if (nearBusy && /apartment|tower|warehouse|barn|tanks/.test(type)) type = 'meadow';
+    if (/shop|tower|cafe|kiosk|altbau/.test(type) && !nearRoad) type = style === 'city' ? 'apartment' : style === 'industry' ? 'warehouse' : 'house';
+    // Rund um Kunden und Firmen bleibt es frei, damit sie herausstechen
+    if (nearBusy && !/meadow|crop|grove|park|pasture|hay|orchard|allot/.test(type)) type = style === 'rural' || style === 'industry' ? 'meadow' : 'park';
     lot(T, M, x, y, type, style, rr);
   }
   // Kunden und Firmensitze
@@ -310,6 +418,50 @@ function build() {
   stats.tris = (S.p.length + G.p.length) / 9;
   renderer.shadowMap.needsUpdate = true;
 }
+
+/* ---------- Schwebende Insel: abgerundeter Rand, darunter ein Erd- und Felskegel ---------- */
+const ISL = { seg: 96 };
+function islandR(a) {
+  // abgerundetes Quadrat (Superellipse), leicht unregelmäßig
+  const c = Math.abs(Math.cos(a)), s2 = Math.abs(Math.sin(a)), e = 5, base = Math.pow(Math.pow(c, e) + Math.pow(s2, e), -1 / e);
+  const wob = 1 + Math.sin(a * 5 + 1.3) * .018 + Math.sin(a * 11 + .4) * .012;
+  return (Math.max(W, H) / 2 + 2.6) * base * wob;
+}
+function onIsland(x, y) { const cx = (W - 1) / 2, cy = (H - 1) / 2, dx = x - cx, dy = y - cy; return Math.hypot(dx, dy) < islandR(Math.atan2(dy, dx)) - .8; }
+function island(G) {
+  const cx = (W - 1) / 2, cz = (H - 1) / 2, n = ISL.seg, depth = Math.max(W, H) * .8, rings = 9;
+  const ring = (k) => {
+    const t = k / rings, y = k === 0 ? -.15 : -.2 - depth * Math.pow(t, 1.25), sc = k === 0 ? 1 : Math.pow(1 - t, .75) * (k === 1 ? .985 : 1);
+    const pts = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, j = k ? 1 + (hxy(i, k, 5) - .5) * .16 * Math.min(1, t * 3) : 1, rr = islandR(a) * sc * j; pts.push([cx + Math.cos(a) * rr, y + (k > 1 ? (hxy(i, k, 6) - .5) * depth * .05 : 0), cz + Math.sin(a) * rr]); }
+    return pts;
+  };
+  const R = []; for (let k = 0; k <= rings; k++) R.push(ring(k));
+  // Oberseite: Gras
+  const top = R[0], C = [cx, -.15, cz];
+  for (let i = 0; i < n; i++) G.tri(C, top[(i + 1) % n], top[i], i % 2 ? '#8dcf55' : '#90d058');
+  // Lippe aus Gras, dann Erde, dann Fels
+  const band = (k) => k === 0 ? '#6fb446' : k === 1 ? '#9a6440' : k < 4 ? (k % 2 ? '#8a5a3b' : '#9a6440') : k < 7 ? '#8c8478' : '#77706a';
+  for (let k = 0; k < rings; k++) for (let i = 0; i < n; i++) {
+    const a = R[k][i], b = R[k][(i + 1) % n], c = R[k + 1][(i + 1) % n], d = R[k + 1][i], col = band(k);
+    G.quad(a, b, c, d, hxy(i, k, 9) < .5 ? col : shade(col, 1.08));
+  }
+  const tip = [cx + 1.5, -.12 - depth * 1.06, cz - 1];
+  for (let i = 0; i < n; i++) G.tri(R[rings][i], R[rings][(i + 1) % n], tip, '#6c665f');
+}
+const clouds = [];
+function makeClouds() {
+  for (const c of clouds) scene.remove(c.mesh); clouds.length = 0;
+  const cx = (W - 1) / 2, cz = (H - 1) / 2, rad = Math.max(W, H) * .75;
+  for (let i = 0; i < 9; i++) {
+    const M = new Mesher(), F = frame(M, 0, 0), r = (k) => hxy(i, k, 123), s = 1.6 + r(1) * 2.2;
+    for (let j = 0; j < 4; j++) F.blob((j - 1.5) * s * .55, (r(10 + j) - .5) * s * .2, (r(20 + j) - .5) * s * .5, s * (.45 + r(30 + j) * .3), j % 2 ? '#ffffff' : '#f6f8fb', i * 9 + j, .6);
+    const m = M.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: .95, emissive: '#ffffff', emissiveIntensity: .45 }));
+    const a = r(2) * 6.2832, y = -4 - r(3) * 22;
+    m.position.set(cx + Math.cos(a) * rad * (.8 + r(4) * .5), y, cz + Math.sin(a) * rad * (.8 + r(4) * .5));
+    scene.add(m); clouds.push({ mesh: m, a, y, rad: rad * (.8 + r(4) * .5), speed: .004 + r(5) * .004 });
+  }
+}
+function stepClouds(dt) { const cx = (W - 1) / 2, cz = (H - 1) / 2; for (const c of clouds) { c.a += dt * c.speed; c.mesh.position.x = cx + Math.cos(c.a) * c.rad; c.mesh.position.z = cz + Math.sin(c.a) * c.rad; } }
 
 function road(T, x, y) {
   T.box(0, -.02, 0, 1, .02, 1, P.road);
@@ -332,6 +484,8 @@ function road(T, x, y) {
   }
 }
 
+// Kunden und Firmen zeigen ihre Vorderseite immer zur Kamera, damit man sie erkennt
+const faceCam = (x, y) => isRoad(x + 1, y) && !isRoad(x, y + 1) ? Math.PI / 2 : 0;
 function lot(T, M, x, y, type, style, rr) {
   const grass = grassAt(x, y);
   const rot = facing(x, y), F = M(x, y, rot), r = (k) => rr(30 + k);
@@ -405,7 +559,7 @@ function lot(T, M, x, y, type, style, rr) {
     }
     default: {
       // Grundstück mit Rasenplatte bzw. Pflaster
-      const paved = /shop|tower|apartment|warehouse/.test(type);
+      const paved = /shop|tower|apartment|warehouse|altbau|cafe|kiosk/.test(type);
       base(paved ? '#d6d0c2' : grass);
       if (!paved) T.box(0, 0, 0, .94, .008, .94, shade(grass, 1.05));
       (B[type] || B.house)(M(x, y, rot, SC), r);
@@ -414,17 +568,24 @@ function lot(T, M, x, y, type, style, rr) {
 }
 
 function customer(M, G, c) {
-  const F = M(c.x, c.y, facing(c.x, c.y), SC), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
+  const F = M(c.x, c.y, faceCam(c.x, c.y), SC), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
   const T = frame(G, c.x, c.y);
   T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); T.box(0, 0, 0, .96, .012, .96, '#e9e3d4');
-  if (c.kind === 'corp') { const B2 = frame(F.M, c.x, c.y, 0, 1.9); B.tower(B2, r, { floors: 9, col: '#e9e1d2' }); }
-  else if (c.kind === 'farm') B.barn(F, r);
+  if (c.kind === 'corp') corp(F.M, c, r);
+  else if (/klinik|krankenhaus/.test(n)) B.hospital(F, r);
+  else if (/praxis|physio|apothek|pflege/.test(n)) B.clinic(F, r, { cross: /apothek/.test(n) ? '#e8473f' : '#2f9e5b' });
+  else if (/kanzlei|steuer|notar|anwält|versicherung/.test(n)) B.kanzlei(F, r);
+  else if (/gasthof|gasthaus|wirt|brauerei|restaurant/.test(n)) B.inn(F, r);
+  else if (/hotel|kurhaus|wellness/.test(n)) B.hotel(F, r);
+  else if (/autohaus|fahrrad/.test(n)) B.showroom(F, r);
+  else if (/möbelhaus|baumarkt|kaufhaus|getränkemarkt|großhandel/.test(n)) B.bigstore(F, r);
+  else if (/bäckerei|metzgerei|café|cafe|konditor/.test(n)) B.cafe(F, r);
+  else if (c.kind === 'farm') (r(9) < .5 ? B.farmhouse : B.barn)(F, r);
   else if (c.kind === 'workshop') B.workshop(F, r);
   else if (c.kind === 'factory') B.factory(F, r);
   else if (c.kind === 'school') B.school(F, r);
-  else if (c.kind === 'office') (r(1) < .5 ? B.tower : B.apartment)(F, r, { floors: 3 + Math.floor(r(2) * 4) });
-  else if (c.kind === 'townhouse') B.apartment(F, r);
-  else if (/praxis|apothek|physio/.test(n)) B.practice(F, r);
+  else if (c.kind === 'office') (r(1) < .4 ? B.tower : r(1) < .7 ? B.altbau : B.apartment)(F, r, { floors: 3 + Math.floor(r(2) * 4) });
+  else if (c.kind === 'townhouse') (r(1) < .5 ? B.altbau : B.apartment)(F, r);
   else if (c.kind === 'shop') B.shop(F, r);
   else B.house(F, r);
   // Markierung: Fahne in der Farbe des Vertragspartners
@@ -432,14 +593,38 @@ function customer(M, G, c) {
   labels.push({ x: c.x, y: c.y, h: c.kind === 'corp' ? 2 : .6, name: c.name });
 }
 
+function corp(M, c, r) {
+  const look = c.look || 'tower', F = frame(M, c.x, c.y, 0, 1);
+  if (look === 'store') {
+    F.box(0, 0, -.3, 2.4, .7, 1.7, '#e8e1d2'); F.box(0, .5, .56, 2.4, .2, .02, '#e0874a'); F.box(0, .7, -.3, 2.42, .04, 1.72, '#d2c5aa');
+    F.box(0, .05, .56, .8, .4, .02, P.glass2); sign(frame(M, c.x, c.y, 0, 3), 0, .25, .19, .5, '#3f8a6a');
+    F.box(0, 0, 1.15, 2.6, .01, .6, '#8e939b'); for (let i = 0; i < 8; i++) if (r(i) < .7) car(F, -1.05 + i * .3, 1.15, pick(P.car, r(10 + i)));
+  } else if (look === 'campus') {
+    F.box(0, 0, 0, 2.7, .01, 2.7, '#8dcf55');
+    for (const [x, z, w, d, h] of [[-.6, -.6, 1, .8, .55], [.7, -.5, .9, 1, .4], [-.5, .7, 1.1, .7, .35]]) { F.box(x, 0, z, w, h, d, P.glass2, '#f4f4f4'); F.box(x, h, z, w + .04, .04, d + .04, '#f4f4f4'); for (let i = 1; i < 4; i++) F.box(x, i * h / 4, z, w + .01, .02, d + .01, '#ffffff'); }
+    F.cyl(.6, 0, .6, .4, .02, '#d9d4c8', 16, '#5fd0f2'); for (let i = 0; i < 6; i++) tree(F, -1.2 + i * .45, 1.2, (k) => hxy(i, k, 33), 'round');
+    sign(F, 0, 0, 1.3, .6, '#e8473f');
+  } else if (look === 'plant') {
+    B.factory(frame(M, c.x, c.y, 0, 2.6), r);
+  } else {
+    const B2 = frame(M, c.x, c.y, 0, 1.9); B.tower(B2, r, { floors: 11, col: '#e9e1d2' });
+    F.box(0, 0, 1.15, 2.4, .01, .5, '#e6d6b8'); F.cyl(0, 0, 1.15, .2, .04, '#d2c5aa', 12, '#6cc7ee');
+  }
+}
+
 function firm(M, G, f) {
-  const F = M(f.x, f.y, facing(f.x, f.y), SC), r = (k) => hxy(f.id, k, 9), col = f.color || '#ff7a1a', st = f.stage || 1;
+  const F = M(f.x, f.y, faceCam(f.x, f.y), SC), r = (k) => hxy(f.id, k, 9), col = f.color || '#ff7a1a', st = f.stage || 1;
   const T = frame(G, f.x, f.y); T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0');
   T.box(0, 0, 0, .98, .014, .98, shade(col, 1.5));
-  if (st <= 1) { B.house(F, r, { wall: '#f4ead8', roof: col }); F.box(.28, 0, .05, .26, .2, .34, '#e6e1d6'); F.box(.28, .2, .05, .28, .03, .36, shade(col, .8)); F.box(.28, 0, .225, .2, .15, .01, col); }
-  else if (st === 2) B.shop(F, r, { col: '#f4ead8', awn: [col, '#ffffff'] });
-  else if (st === 3) B.apartment(F, r, { floors: 3, col: '#efe6da' });
-  else B.tower(F, r, { floors: st === 4 ? 7 : 10, col: '#e9e1d2' });
+  if (st <= 1) { // Garage
+    F.box(-.12, 0, -.06, .36, .26, .34, '#fbefd9'); F.gable(-.12, .26, -.06, .42, .42, .16, col, '#fbefd9'); door(F, -.18, .11); windows(F, .36, .34, .14, 1, 'r');
+    F.box(.22, 0, -.02, .3, .22, .38, '#e6e1d6'); F.box(.22, .22, -.02, .32, .03, .4, shade(col, .8)); F.box(.22, 0, .17 + .004, .24, .17, .012, col);
+    for (let i = 1; i < 5; i++) F.box(.22, i * .034, .17 + .01, .24, .005, .004, shade(col, .8));
+  } else if (st === 2) B.shop(F, r, { col: '#fbefd9', awn: [col, '#ffffff'] });
+  else if (st === 3) { B.modern(F, r); F.box(-.06, .2, .165, .3, .06, .012, col); }
+  else if (st === 4) B.tower(F, r, { floors: 6, col: '#f6e6cc' });
+  else { F.box(0, 0, 0, .96, .01, .96, '#8dcf55'); for (const [x, z, w, d, h] of [[-.18, -.18, .5, .4, .42], [.24, -.12, .3, .5, .3], [-.12, .26, .5, .22, .22]]) { F.box(x, 0, z, w, h, d, P.glass2, '#f4f4f4'); F.box(x, h, z, w + .02, .02, d + .02, col); } F.cyl(.28, 0, .3, .1, .01, '#d9d4c8', 12, '#5fd0f2'); }
+  if (st > 1) F.box(0, 0, .44, .5, .012, .06, col);
   F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col);
   labels.push({ x: f.x, y: f.y, h: .8, name: f.name, firm: true, color: col });
 }
@@ -538,7 +723,7 @@ cv.addEventListener('pointermove', (e) => {
   state.tx += -dx * u * right.x - dy * u * k * fwd.x * -1; state.tz += -dx * u * right.z - dy * u * k * fwd.z * -1;
   state.tx = Math.max(-4, Math.min(W + 4, state.tx)); state.tz = Math.max(-4, Math.min(H + 4, state.tz)); place();
 });
-function zoomBy(f) { state.zoom = Math.max(.8, Math.min(12, state.zoom * f)); place(); }
+function zoomBy(f) { state.zoom = Math.max(.55, Math.min(12, state.zoom * f)); place(); }
 cv.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * .0015)); }, { passive: false });
 const tip = $('tip'), v3 = new THREE.Vector3();
 function hoverAt(sx, sy) {
@@ -548,7 +733,7 @@ function hoverAt(sx, sy) {
   tip.textContent = best[0].name; tip.style.display = 'block'; tip.style.left = best[1] + 12 + 'px'; tip.style.top = best[2] - 30 + 'px';
 }
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
-  const k = b.dataset.go; if (k === 'all') return goTo(W / 2, H / 2, 1);
+  const k = b.dataset.go; if (k === 'all') return goTo(W / 2, H / 2 + 6, .72);
   const d = districts.find((x) => x.id === k || x.id.startsWith(k)); if (d) goTo((d.x0 + d.x1) / 2, (d.y0 + d.y1) / 2, 7);
 }));
 $('q').addEventListener('click', () => { LOW = !LOW; localStorage.setItem('bc.gfx', LOW ? 'niedrig' : 'hoch'); setQuality(); spawn(); });
@@ -561,7 +746,7 @@ function loop(now) {
   if (document.hidden) return;
   if (LOW && now - last < 30) return;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  stepMovers(dt);
+  stepMovers(dt); stepClouds(dt);
   const t0 = performance.now(); renderer.render(scene, cam); slow += performance.now() - t0;
   frames++; if (now - fpsT > 1000) { $('fps').textContent = `· ${frames} Bilder/s`; window.__probe = { fps: frames, cpu: +(slow / frames).toFixed(2), tris: stats.tris, calls: renderer.info.render.calls }; frames = 0; slow = 0; fpsT = now; }
 }
@@ -576,7 +761,7 @@ async function start() {
   const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
   styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';
   setQuality(); placeSun();
-  const t0 = performance.now(); build(); spawn(); window.__buildMs = Math.round(performance.now() - t0);
+  const t0 = performance.now(); build(); spawn(); makeClouds(); window.__buildMs = Math.round(performance.now() - t0);
   const me = view.firms.find((f) => f.mine); if (me) goTo(me.x, me.y, 9); else goTo(W / 2, H / 2, 1);
   requestAnimationFrame(loop);
 }
