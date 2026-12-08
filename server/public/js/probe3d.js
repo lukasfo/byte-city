@@ -383,7 +383,10 @@ function build() {
 
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
-    if (!inMap(x, y)) { if (!onIsland(x, y)) continue; const out = Math.max(-x, -y, x - W + 1, y - H + 1); if (rr(6) < .7 - out * .07 + .2 * Math.sin(x * .4 + y * .3)) tree(M(x, y), (rr(13) - .5) * .7, (rr(14) - .5) * .7, (k) => rr(30 + k), rr(15) < .3 ? 'pine' : rr(15) < .45 ? 'bush' : 'round'); if (rr(2) < .5 - out * .05) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
+    if (!inMap(x, y)) { if (!onIsland(x, y)) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
+      // vereinzelt Höfe und Häuschen auch außerhalb, damit die Bebauung ausfranst
+      if (out <= 3 && rr(40) < .07 - out * .015) { const st = styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))), kind = st === 'industry' ? 'warehouse' : st === 'city' ? 'apartment' : pick(['house', 'farmhouse', 'barn', 'bungalow', 'timber'], rr(41)); T.box(0, 0, 0, .94, .008, .94, shade(grassAt(x, y), 1.05)); B[kind](M(x, y, rr(42) < .5 ? 0 : Math.PI / 2, SC), (k) => rr(43 + k)); continue; }
+      if (rr(6) < .7 - out * .07 + .2 * Math.sin(x * .4 + y * .3)) tree(M(x, y), (rr(13) - .5) * .7, (rr(14) - .5) * .7, (k) => rr(30 + k), rr(15) < .3 ? 'pine' : rr(15) < .45 ? 'bush' : 'round'); if (rr(2) < .5 - out * .05) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
     if (isWater(x, y)) {
       T.box(0, -.12, 0, 1, .07, 1, rr(1) < .5 ? '#3fb6f2' : '#3ab0ee');
       if (rr(2) < .25) T.box((rr(3) - .5) * .5, -.049, (rr(4) - .5) * .5, .14 + rr(5) * .1, .002, .012, '#bfe6f7');
@@ -395,6 +398,7 @@ function build() {
       continue;
     }
     if (isRoad(x, y)) { road(T, x, y); continue; }
+    if (dirt.has(x + ',' + y)) { T.box(0, -.02, 0, 1, .02, 1, grassAt(x, y)); dirtPath(T, dirt.get(x + ',' + y), x, y); continue; }
     const style = styleOf(x, y);
     if (busy.has(x + ',' + y)) { T.box(0, -.02, 0, 1, .02, 1, grassAt(x, y)); continue; }
     let type = treeSet.has(x + ',' + y) && rr(8) < .6 ? (style === 'rural' ? 'grove' : 'park') : weighted(LOTS[style] || LOTS.town, rr(1));
@@ -403,7 +407,8 @@ function build() {
     if (type === 'parking' && !nearRoad) type = style === 'industry' ? 'warehouse' : 'park';
     // Zum Inselrand hin läuft die Bebauung in Wiese und Wald aus, damit keine harte Kante entsteht
     const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
-    if (edge < 3 && rr(77) > edge / 3 + .1) type = rr(78) < .55 ? 'grove' : 'meadow';
+    const fr = 3.2 + 2.2 * Math.sin(x * .37 + y * .23) + 1.2 * Math.sin(x * .11 - y * .41 + 2);
+    if (edge < fr && rr(77) > edge / fr + .05) type = rr(78) < .55 ? 'grove' : 'meadow';
     if (/shop|tower|cafe|kiosk|altbau/.test(type) && !nearRoad) type = style === 'city' ? 'apartment' : style === 'industry' ? 'warehouse' : 'house';
     // Rund um Kunden und Firmen bleibt es frei, damit sie herausstechen
     if (nearBusy && !/meadow|crop|grove|park|pasture|hay|orchard|allot/.test(type)) type = style === 'rural' || style === 'industry' ? 'meadow' : 'park';
@@ -419,6 +424,38 @@ function build() {
   staticGroup = new THREE.Group(); staticGroup.add(gm, sm); scene.add(staticGroup);
   stats.tris = (S.p.length + G.p.length) / 9;
   renderer.shadowMap.needsUpdate = true;
+}
+
+/* ---------- Ausfransen: Straßen enden nicht alle auf einer Linie ----------
+   Straßen, die bis an den Kartenrand laufen, enden unterschiedlich: manche hören früher auf und gehen als
+   Feldweg weiter, andere laufen als Feldweg noch ein Stück auf die Insel hinaus. */
+let dirt = new Map(); // "x,y" -> Achse ('x' oder 'y')
+function fray() {
+  dirt = new Map();
+  const edges = [];
+  for (let i = 0; i < W; i++) { edges.push([i, 0, 0, 1]); edges.push([i, H - 1, 0, -1]); }
+  for (let j = 0; j < H; j++) { edges.push([0, j, 1, 0]); edges.push([W - 1, j, -1, 0]); }
+  for (const [x0, y0, dx, dy] of edges) {
+    if (!isRoad(x0, y0) || !isRoad(x0 + dx, y0 + dy)) continue;
+    const axis = dx ? 'x' : 'y', h = hxy(x0, y0, 501);
+    // kürzen: bis zu 5 Felder, nur gerade Stücke ohne Abzweig
+    const cut = Math.floor(h * 6);
+    let k = 0;
+    for (; k < cut; k++) {
+      const x = x0 + dx * k, y = y0 + dy * k;
+      const side = dx ? isRoad(x, y - 1) || isRoad(x, y + 1) : isRoad(x - 1, y) || isRoad(x + 1, y);
+      if (side) break;
+    }
+    for (let i = 0; i < k; i++) { const x = x0 + dx * i, y = y0 + dy * i; roads.delete(x + ',' + y); if (hxy(x, y, 502) < .85 || i > 0) dirt.set(x + ',' + y, axis); }
+    // nach außen als Feldweg verlängern
+    const ext = Math.floor(hxy(x0, y0, 503) * 5);
+    for (let i = 1; i <= ext; i++) { const x = x0 - dx * i, y = y0 - dy * i; if (onIsland(x, y)) dirt.set(x + ',' + y, axis); }
+  }
+}
+function dirtPath(T, axis, x, y) {
+  const F2 = frame(T.M, x, y, axis === 'x' ? Math.PI / 2 : 0);
+  F2.box(0, 0, 0, .34, .006, 1, '#cbb38a'); F2.box(-.09, .006, 0, .06, .003, 1, '#b39a72'); F2.box(.09, .006, 0, .06, .003, 1, '#b39a72');
+  if (hxy(x, y, 504) < .4) F2.blob(.3, .04, (hxy(x, y, 505) - .5) * .6, .05, '#7cc24a', x * 7 + y, .8);
 }
 
 /* ---------- Schwebende Insel: abgerundeter Rand, darunter ein Erd- und Felskegel ---------- */
@@ -763,6 +800,7 @@ async function start() {
   W = view.map.w; H = view.map.h; districts = view.map.districts || [];
   roads = new Set((view.map.roads || []).map(([x, y]) => x + ',' + y));
   water = new Set((view.map.water || []).map(([x, y]) => x + ',' + y));
+  fray();
   const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
   styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';
   setQuality(); placeSun();
