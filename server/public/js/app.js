@@ -619,11 +619,11 @@
   function ticketBox(m) {
     if (!m.contracts) return '';
     const list = m.tickets || [];
-    const help = `<button class="chip" data-act="tkhelp" aria-pressed="${m.ticketHelp}" title="Wenn an: Leute ohne Projekt helfen im Support. Der Servicedesk arbeitet Tickets immer ab.">🙋 Freie Leute helfen mit</button>`;
+    const help = `<label class="sw"><input type="checkbox" data-pol="ticketHelp" ${m.ticketHelp ? 'checked' : ''}> Freie Leute ohne Projekt nehmen Tickets an</label><div class="mute small">Der Servicedesk arbeitet Tickets immer ab.</div>`;
     const rows = list.map((t) => { const [ic, tx] = TK_MOOD[t.mood]; return `<div class="tk${t.mood === 'late' || t.mood === 'angry' ? ' bad' : ''}"><span aria-hidden="true">${ic}</span>
       <span><b>${esc(t.name)}</b>${t.sla ? ' <span class="tag">🚑 SLA</span>' : ''}<span class="sub">„${esc(t.txt)}“ · ${t.who ? `🛠️ ${esc(t.who)}` : esc(tx)}</span></span>
       ${t.who ? '' : `<button class="btn sec small" data-act="ticket" data-id="${t.id}">Jemanden schicken</button>`}</div>`; }).join('');
-    return sec('tickets', `🎫 Tickets`, `${rows || '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>'}<div class="chips">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm'), list.length ? `${list.length}` : '');
+    return sec('tickets', `🎫 Tickets`, `${rows || '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>'}<div style="margin-top:10px">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm'), list.length ? `${list.length}` : '');
   }
   function pCustomers() {
     const m = me();
