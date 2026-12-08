@@ -1276,7 +1276,7 @@
         const c = custNow.get(o.c.id) || o.c, isHover = hover && hover.kind === 'customer' && hover.id === c.id;
         if (!c.selected && !isHover) { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.ellipse(cx, cy, 31, 15.5, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
         if (c.selected || isHover) {
-          ctx.strokeStyle = c.selected ? '#ff7a1a' : 'rgba(255,255,255,.95)'; ctx.lineWidth = 3;
+          ctx.strokeStyle = c.selected ? youCol() : 'rgba(255,255,255,.95)'; ctx.lineWidth = 3;
           const pr = c.selected && !RM.matches ? 2 * Math.sin(now / 250) : 0;
           ctx.beginPath(); ctx.ellipse(cx, cy, 31 + pr, 15.5 + pr / 2, 0, 0, 6.2832); ctx.stroke();
         }
@@ -1292,6 +1292,9 @@
 
 
   /* ---------- Ereignisse: Firmenwagen und Hinweise ---------- */
+  // Spielerfarbe aus app.js (--you), sonst Orange
+  let youC = null, youT = 0;
+  function youCol() { const t = performance.now(); if (!youC || t - youT > 2000) { youC = getComputedStyle(document.documentElement).getPropertyValue('--you').trim() || '#ff7a1a'; youT = t; } return youC; }
   const ICON = { trophy: ['🏆', '#f2a531'], badge: ['✦', '#8d4bd1'], bid: ['€', '#ff7a1a'], win: ['✓', '#2b9a43'], lose: ['✗', '#d64545'], project: ['⚙', '#2f6fd6'], done: ['✓', '#2b9a43'], money: ['€', '#2b9a43'],
     hire: ['+', '#2f6fd6'], won: ['€', '#2b9a43'], switch: ['⇄', '#8d4bd1'], alert: ['!', '#d64545'], levelup: ['★', '#f2c230'], quit: ['−', '#d64545'], sick: ['✚', '#d64545'], warn: ['!', '#f2a531'], build: ['▲', '#8d4bd1'], star: ['★', '#f2c230'], ticket: ['🎫', '#2f6fd6'], visit: ['☕', '#8a5a33'] };
   function nearestRoad(x, y) {
@@ -1700,7 +1703,7 @@
     for (const [x, y, col] of marks.flags) flag(x, y, col, now);
     const bob = RM.matches ? 0 : Math.sin(now / 400) * 2.5;
     for (const [cx, y, state] of marks.bubbles) {
-      const by = y + bob, st = state === 'bid' ? '#2b9a43' : state === 'locked' ? '#9aa3a8' : '#ff7a1a';
+      const by = y + bob, st = state === 'bid' ? '#2b9a43' : state === 'locked' ? '#9aa3a8' : youCol();
       ctx.fillStyle = '#fff'; ctx.strokeStyle = st; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, by, 12, 0, 6.2832); ctx.fill(); ctx.stroke();
       poly([[cx - 4, by + 10], [cx + 4, by + 10], [cx, by + 17]], '#fff');
       ctx.fillStyle = st; ctx.font = '600 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(state === 'bid' ? '✓' : '€', cx, by + 5);
