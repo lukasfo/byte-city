@@ -78,7 +78,13 @@
     if (kind === 'tut') t.classList.add('yay');
     box.appendChild(t);
     while (box.children.length > 3) box.firstChild.remove();
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 350); }, 4200);
+    // Lesedauer nach Textlänge (etwa 5 bis 15 Sekunden), beim Drüberfahren pausieren, Antippen schließt
+    let left = Math.min(15000, 5000 + String(m).length * 70), since = Date.now(), timer;
+    const go = () => { since = Date.now(); timer = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 350); }, left); };
+    t.addEventListener('mouseenter', () => { clearTimeout(timer); left -= Date.now() - since; });
+    t.addEventListener('mouseleave', () => { left = Math.max(left, 1500); go(); });
+    t.addEventListener('click', () => { clearTimeout(timer); t.classList.add('out'); setTimeout(() => t.remove(), 350); });
+    go();
   }
 
   /* ---------- Zustand ---------- */

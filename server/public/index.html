@@ -196,7 +196,7 @@ details.sec .card{margin-bottom:8px}
 .toast.yay{background:linear-gradient(135deg,var(--you2),var(--youd));color:#fff}
 /* Meldungen unten */
 #toasts{position:fixed;left:0;right:0;margin:0 auto;bottom:22px;display:flex;flex-direction:column;gap:8px;align-items:center;z-index:10;pointer-events:none;width:min(520px,calc(100vw - 24px))}
-.toast{display:flex;gap:12px;align-items:flex-start;box-sizing:border-box;background:var(--ink);color:var(--panel);padding:10px 14px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:var(--shadow);animation:tin .3s cubic-bezier(.2,.8,.2,1);max-width:100%}
+.toast{display:flex;gap:12px;align-items:flex-start;box-sizing:border-box;background:var(--ink);color:var(--panel);padding:10px 14px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:var(--shadow);animation:tin .3s cubic-bezier(.2,.8,.2,1);max-width:100%;pointer-events:auto;cursor:pointer}
 .toast>span:first-child{flex:none;width:1.5em;text-align:center;line-height:1.35}.toast>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35}
 /* Ist das Panel rechts offen, bleiben Meldungen im sichtbaren Kartenbereich */
 @media (min-width:761px){body.drawer-open #toasts{right:calc(min(440px,100vw - 120px) + 24px);left:calc(var(--dock, 96px) + 24px);width:auto;max-width:520px}}
