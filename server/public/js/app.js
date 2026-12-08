@@ -244,7 +244,7 @@
       customers: S.customers.map((c) => {
         const T = S.tenders.find((t) => t.c === c.id);
         return {
-          id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look,
+          id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, scale: c.scale,
           holderColor: colorOf(c.holder) || null,
           tender: null, // Aufträge stehen unter Anfragen, nicht auf der Karte
           selected: ui.sel === c.id || ui.mapHl === c.id,

@@ -992,7 +992,9 @@ function lot(T, M, x, y, type, style, rr) {
 }
 
 function customer(M, G, c) {
-  const F = M(c.x, c.y, faceCam(c.x, c.y), SC), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
+  // Größe wächst mit den Arbeitsplätzen leicht mit
+  const grow = c.kind === 'corp' ? 1 : Math.max(.92, Math.min(1.18, .9 + Math.log10(1 + (c.seats || 5)) * .12));
+  const F = M(c.x, c.y, faceCam(c.x, c.y), SC * grow), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
   const T = frame(G, c.x, c.y);
   T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); T.box(0, 0, 0, .96, .012, .96, '#e9e3d4');
   if (c.kind === 'corp') corp(F.M, c, r);
@@ -1466,7 +1468,7 @@ function init(canvas, pickHandler) {
 function update(v) {
   if (!renderer || !v || !v.map) return;
   const sStatic = JSON.stringify([v.map.w, v.map.h, v.map.roads || '', v.map.water || '', (v.map.districts || []).map((d) => [d.x0, d.y0, d.x1, d.y1, d.style]), v.map.trees ? v.map.trees.length : 0, v.customers.map((c) => c.x + ',' + c.y), v.firms.map((f) => f.x + ',' + f.y)]);
-  const sDyn = JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, !!f.construction, f.mine, f.logo, f.titles])]);
+  const sDyn = JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, !!f.construction, f.mine, f.logo, f.titles])]);
   const sLock = (v.map.districts || []).map((d) => (d.unlocked === false ? 0 : 1)).join('');
   const sSel = v.customers.filter((c) => c.selected).map((c) => c.id).join(',');
   view = v;
