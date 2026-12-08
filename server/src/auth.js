@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { pool } from './db.js';
+import { config } from './config.js';
 
 const scrypt = promisify(crypto.scrypt);
 const SESSION_DAYS = 60;
@@ -13,7 +14,9 @@ export async function hashPassword(pw) {
   return `scrypt$${salt.toString('base64')}$${key.toString('base64')}`;
 }
 
+export const PW_MAX = 128;
 export async function checkPassword(pw, stored) {
+  if (String(pw).length > PW_MAX) return false; // überlange Passwörter gar nicht erst rechnen
   const [kind, salt, hash] = String(stored).split('$');
   if (kind !== 'scrypt') return false;
   const key = await scrypt(pw, Buffer.from(salt, 'base64'), 64);
@@ -59,7 +62,7 @@ export function parseCookies(header = '') {
 }
 
 export function sessionCookie(token, req) {
-  const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+  const secure = config.cookieSecure || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
   if (!token) return `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
   return `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure}`;
 }

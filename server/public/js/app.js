@@ -130,7 +130,7 @@
         <label class="field">Benutzername (zum Anmelden)<input type="text" name="username" autocomplete="username" minlength="3" maxlength="24" required></label>
         <label class="field">Anzeigename<input type="text" name="displayName" maxlength="24" placeholder="z. B. Alex"></label>
         <label class="field">Name deiner Firma<input type="text" name="firmName" maxlength="28" placeholder="z. B. ByteBude GmbH"></label>
-        <label class="field">Passwort (mindestens 8 Zeichen)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+        <label class="field">Passwort (mindestens 8 Zeichen)<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
         ${session?.needsInvite ? '<label class="field">Einladungscode (bekommst du vom Admin)<input type="text" name="invite" required autocomplete="off"></label>' : ''}
         <div class="err">${esc(err || '')}</div>
         <button class="btn" style="width:100%">Firma gründen</button>`;
@@ -924,7 +924,7 @@
   function showAccount() {
     showModal(`<h2>Konto</h2><p class="mute">Angemeldet als <b>${esc(session.user.displayName)}</b> (${esc(session.user.username)}).</p>
       <form id="pwform"><label class="field">Altes Passwort<input type="password" name="old" autocomplete="current-password" required></label>
-      <label class="field">Neues Passwort (mindestens 8 Zeichen)<input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
+      <label class="field">Neues Passwort (mindestens 8 Zeichen)<input type="password" name="new" autocomplete="new-password" minlength="8" maxlength="128" required></label>
       <button class="btn sec">Passwort ändern</button></form>
       <div class="row" style="margin-top:16px"><button class="btn warn" data-act="logout">Abmelden</button><button class="btn" data-act="close">Schließen</button></div>`);
     $('pwform').addEventListener('submit', async (e) => {

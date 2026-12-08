@@ -1,8 +1,9 @@
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { readFile, stat, readdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
-import { config } from './config.js';
+import { config, weakDbPassword } from './config.js';
 import { pool, redis, waitForServices } from './db.js';
 import { migrate } from './migrate.js';
 import { handleApi } from './api.js';
@@ -36,6 +37,15 @@ async function assetVersion() {
   let h = 0; for (const ch of parts.sort().join('|')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h.toString(36);
 }
+function cspFor(html) {
+  const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+    .map((m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
+  return [
+    "default-src 'self'", `script-src 'self' ${hashes.join(' ')}`.trim(), "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob:", "connect-src 'self'", "object-src 'none'",
+    "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+  ].join('; ');
+}
 async function serveStatic(req, res) {
   const url = new URL(`http://localhost${req.url}`); // so führt auch „//“ nicht zu einem Fehler 500
   let rel;
@@ -54,10 +64,13 @@ async function serveStatic(req, res) {
       if (isHtml) body = Buffer.from(body.toString('utf8').replace(/(src="js\/[\w.-]+\.js)"/g, `$1?v=${v}"`));
       const type = TYPES[path.extname(file)] || 'application/octet-stream';
       const zip = /^(text|application\/json|image\/svg)/.test(type) && body.length > 1024 ? gzipSync(body, { level: 9 }) : null;
-      f = { body, zip, type, v, mtime: s.mtimeMs, size: s.size, etag: `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}${v ? '-' + v : ''}"` };
+      // Content-Security-Policy: Skripte nur vom eigenen Server, die Import-Map in index.html per Hash erlaubt
+      const csp = isHtml ? cspFor(body.toString('utf8')) : null;
+      f = { body, zip, type, v, csp, mtime: s.mtimeMs, size: s.size, etag: `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}${v ? '-' + v : ''}"` };
       files.set(file, f);
     }
     const h = { 'content-type': f.type, 'cache-control': 'no-cache', etag: f.etag, vary: 'accept-encoding' };
+    if (f.csp) h['content-security-policy'] = f.csp;
     if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, h); return res.end(); }
     const gz = f.zip && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
     if (gz) h['content-encoding'] = 'gzip';
@@ -72,6 +85,10 @@ const server = http.createServer(async (req, res) => {
   // Grundschutz: keine Einbettung in fremde Seiten (Clickjacking), kein Raten von Dateitypen, keine Adressen an Fremde
   res.setHeader('x-content-type-options', 'nosniff');
   res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('cross-origin-opener-policy', 'same-origin');
+  res.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  // HSTS nur, wenn die Seite wirklich über HTTPS kommt (hinter einem Proxy) oder ausdrücklich eingeschaltet ist
+  if (config.cookieSecure || req.headers['x-forwarded-proto'] === 'https') res.setHeader('strict-transport-security', 'max-age=15552000');
   res.setHeader('referrer-policy', 'same-origin');
   try {
     if (req.url === '/api/health') return await health(res);
@@ -85,6 +102,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 async function main() {
+  if (weakDbPassword) console.warn('[start] ACHTUNG: Das Datenbank-Passwort ist noch der Beispielwert. Bitte in .env ein eigenes, langes Passwort setzen.');
   await waitForServices();
   await migrate();
   await store.loadWorld();

@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { pool } from './db.js';
 import {
   COOKIE, hashPassword, checkPassword, createSession, deleteSession, deleteOtherSessions, userFromToken, parseCookies, sessionCookie,
-  tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit,
+  tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
 import { act, view, catalog, GameError, cleanName } from './game/world.js';
@@ -63,6 +63,10 @@ async function requireAdmin(req) {
   return u;
 }
 
+// 64 Bit Zufall, in Vierergruppen gut abzutippen (z. B. 3F9A-07C2-B1E4-5D80)
+const newInvite = () => crypto.randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g).join('-');
+const sameInvite = (a, b) => String(a).replace(/[\s-]/g, '').toUpperCase() === String(b).replace(/[\s-]/g, '').toUpperCase();
+
 const userCount = async () => Number((await pool.query('select count(*)::int as n from users')).rows[0].n);
 const publicUser = (u) => ({ id: Number(u.id), username: u.username, displayName: u.display_name, isAdmin: u.is_admin });
 
@@ -91,11 +95,12 @@ const routes = {
     const firmName = cleanName(b.firmName, 28);
     if (!validName(username)) throw new HttpError(400, 'Der Benutzername braucht 3 bis 24 Zeichen (Buchstaben, Ziffern, Punkt, Strich).');
     if (password.length < 8) throw new HttpError(400, 'Das Passwort braucht mindestens 8 Zeichen.');
+    if (password.length > PW_MAX) throw new HttpError(400, `Das Passwort darf höchstens ${PW_MAX} Zeichen haben.`);
     if (displayName.length < 2) throw new HttpError(400, 'Der Anzeigename braucht mindestens 2 Zeichen.');
     if (firmName && firmName.length < 2) throw new HttpError(400, 'Der Firmenname braucht mindestens 2 Zeichen.');
     const first = (await userCount()) === 0;
     const invite = await store.getSetting('invite_code');
-    if (!first && invite && String(b.invite || '').trim().toUpperCase() !== invite.toUpperCase()) {
+    if (!first && invite && !sameInvite(b.invite || '', invite)) {
       noteFailedAttempt(ip(req));
       throw new HttpError(403, 'Der Einladungscode stimmt nicht. Frag den Admin nach dem aktuellen Code.');
     }
@@ -104,18 +109,29 @@ const routes = {
     // Platz im Stundenlimit sofort belegen: Sonst kämen viele gleichzeitige Anfragen alle an der Prüfung oben vorbei
     if (hit(`regok:${addr}`, 3, 60 * 60000)) throw new HttpError(429, 'Von hier wurden gerade schon mehrere Konten angelegt. Bitte versuch es später noch mal.');
     let row;
+    const hash = await hashPassword(password);
+    const db = await pool.connect();
     try {
-      ({ rows: [row] } = await pool.query(
-        'insert into users (username, display_name, password_hash, is_admin) values ($1, $2, $3, $4) returning id, username, display_name, is_admin',
-        [username, displayName, await hashPassword(password), first],
+      await db.query('begin');
+      await db.query('select pg_advisory_xact_lock(424242)');
+      // Ob jemand der erste Spieler ist, entscheidet erst die Datenbank unter der Sperre
+      ({ rows: [row] } = await db.query(
+        'insert into users (username, display_name, password_hash, is_admin) select $1, $2, $3, not exists (select 1 from users) returning id, username, display_name, is_admin',
+        [username, displayName, hash],
       ));
+      // Wer sich ohne Einladungscode als vermeintlich Erster angemeldet hat, aber nicht Erster war, kommt nicht rein
+      if (first && !row.is_admin) throw new HttpError(409, 'Gerade hat sich schon jemand als Erster angemeldet. Frag nach dem Einladungscode.');
+      await db.query('commit');
     } catch (err) {
+      await db.query('rollback').catch(() => {});
       unhit(`regok:${addr}`);
       if (err.code === '23505') throw new HttpError(409, 'Diesen Benutzernamen gibt es schon.');
       throw err;
+    } finally {
+      db.release();
     }
     // Der erste Spieler wird Admin; für alle weiteren wird ein Einladungscode angelegt
-    if (first) await store.setSetting('invite_code', crypto.randomBytes(4).toString('hex').toUpperCase());
+    if (row.is_admin) await store.setSetting('invite_code', newInvite());
     await store.loadNames();
     try {
       // Noch einmal prüfen: Während des Wartens auf die Datenbank kann jemand anderes den Namen genommen haben
@@ -164,6 +180,7 @@ const routes = {
     const { rows: [row] } = await pool.query('select password_hash from users where id = $1', [u.id]);
     if (!(await checkPassword(String(b.old || ''), row.password_hash))) { noteFailedLogin(u.username); throw new HttpError(403, 'Das alte Passwort stimmt nicht.'); }
     if (String(b.new || '').length < 8) throw new HttpError(400, 'Das neue Passwort braucht mindestens 8 Zeichen.');
+    if (String(b.new).length > PW_MAX) throw new HttpError(400, `Das Passwort darf höchstens ${PW_MAX} Zeichen haben.`);
     await pool.query('update users set password_hash = $1 where id = $2', [await hashPassword(String(b.new)), u.id]);
     await deleteOtherSessions(u.id, token(req)); // andere Geräte abmelden
     return { ok: true, msg: 'Passwort geändert' };
@@ -218,7 +235,8 @@ const routes = {
         return { ok: true, msg: `${n} Computer-Firmen` };
       }
       case 'invite': {
-        const code = b.code === 'neu' ? crypto.randomBytes(4).toString('hex').toUpperCase() : String(b.code || '').trim().slice(0, 32);
+        const code = b.code === 'neu' ? newInvite() : String(b.code || '').trim().slice(0, 32);
+        if (code && code.length < 8) throw new HttpError(400, 'Ein eigener Einladungscode braucht mindestens 8 Zeichen.');
         await store.setSetting('invite_code', code);
         return { ok: true, msg: code ? `Einladungscode: ${code}` : 'Registrierung ist jetzt ohne Code offen' };
       }

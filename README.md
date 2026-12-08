@@ -41,6 +41,8 @@ Alle Einstellungen stehen in `.env`:
 | `APP_PORT` | Port, unter dem das Spiel erreichbar ist (Standard `8080`) |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Zugangsdaten der Datenbank |
 | `DOMAIN` | Nur für HTTPS über Caddy |
+| `APP_BIND` | `127.0.0.1`, wenn ein Proxy auf demselben Rechner davor sitzt: Dann ist der App-Port nur lokal erreichbar und niemand umgeht den Proxy. Leer = von überall |
+| `COOKIE_SECURE` | `1`, sobald das Spiel nur noch per HTTPS erreichbar ist: Das Sitzungs-Cookie geht dann nie unverschlüsselt raus |
 | `APP_VERSION` | Versionsangabe im Health-Check |
 
 **HTTPS:** `DOMAIN` setzen, Ports 80 und 443 freigeben und mit `docker compose --profile https up -d` starten. Caddy holt das Zertifikat automatisch. Alternativ funktioniert jeder Reverse Proxy oder Tunnel, der auf den App-Port zeigt.
