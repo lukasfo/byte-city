@@ -897,7 +897,7 @@ function stepTickets(W, h) {
   for (const t of W.tickets) (by[t.co] ||= []).push(t);
   for (const [coId, list] of Object.entries(by)) {
     const C = W.companies[coId], workers = ticketWorkers(C, W), ids = new Set(workers.map((e) => e.id));
-    for (const t of list) if (t.who && !ids.has(t.who)) t.who = null;
+    for (const t of list) { if (t.who && !ids.has(t.who)) t.who = null; t.work ||= Math.max(t.left, 0.5); } // ältere Tickets ohne Gesamtaufwand
     const busy = new Set(list.map((t) => t.who).filter(Boolean));
     // Dringendes zuerst: verärgerte Kunden, dann SLA-Kunden, dann wessen Geduld zuerst endet
     list.sort(ticketOrder);
