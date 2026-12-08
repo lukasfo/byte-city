@@ -87,4 +87,4 @@ Das Spielkonzept mit Regeln und Balancing steht in [docs/KONZEPT.md](docs/KONZEP
 
 ## Lizenz
 
-Alle Rechte vorbehalten. Der Quellcode ist zum Ansehen veröffentlicht, eine Nutzung, Veränderung oder Weitergabe ist ohne Zustimmung nicht gestattet.
+MIT, siehe [LICENSE](LICENSE). Die mitgelieferte Bibliothek three.js in `server/public/vendor/three/` steht unter ihrer eigenen Lizenz.
