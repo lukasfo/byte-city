@@ -972,7 +972,9 @@ function newBusiness(W, d, x, y) {
   const easy = pool.filter((s) => SERVICES[s].lvl <= DISTRICTS[d].lvl);
   const services = [...new Set([easy[0] || pool[0], ...pool.slice(0, 2 + Math.floor(rnd() * 2))])];
   const scale = pick(SCALE[d]);
-  return { id: Math.max(0, ...W.customers.map((c) => c.id)) + 1, name, d, x, y, kind: part[2], services, size: CU_SIZE[d] || 1, scale, seats: seatsFor(scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t };
+  const N = { id: Math.max(0, ...W.customers.map((c) => c.id)) + 1, name, d, x, y, kind: part[2], services, size: CU_SIZE[d] || 1, scale, seats: seatsFor(scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t };
+  addNeeds(N);
+  return N;
 }
 function freeLot(W, d) {
   const road = new Set((W.map.roads || []).map(([x, y]) => `${x},${y}`)), water = new Set((W.map.water || []).map(([x, y]) => `${x},${y}`));
@@ -986,6 +988,19 @@ function freeLot(W, d) {
     out.push([x, y]);
   }
   return out.length ? pick(out) : null;
+}
+// Erweiterung 2026-12: neue Projektarten in den Bedarf der Kunden mischen (Branche aus Gebäudeart und Name)
+const NEW_SVC = ['nas', 'headsets', 'hwtausch', 'passwort', 'gastwlan', 'mfa', 'mdm', 'os', 'kasse', 'praxis', 'server', 'dsgvo', 'video', 'archiv', 'notfall', 'kamera', 'glasfaser', 'standorte'];
+function addNeeds(cu) {
+  if (cu.corp != null) return;
+  const n = cu.name.toLowerCase(), want = [];
+  if (cu.kind === 'shop' || /café|cafe|bäckerei|metzgerei|restaurant|gasthof|laden|markt|kiosk/.test(n)) want.push('kasse');
+  if (/praxis|zahnarzt|apotheke|klinik|physio/.test(n)) want.push('praxis');
+  if (/hotel|pension|ferien|camping|café|cafe/.test(n)) want.push('gastwlan');
+  if (cu.kind === 'school') want.push('mdm');
+  const pool = DISTRICTS[cu.d].services.filter((x) => NEW_SVC.includes(x) && !cu.services.includes(x));
+  for (let i = 0; i < 2 && pool.length; i++) want.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+  for (const x of want) if (SERVICES[x] && !cu.services.includes(x)) cu.services.push(x);
 }
 function cuGrow(W, cu) {
   const top = SCALE[cu.d][SCALE[cu.d].length - 1], H = holderOf(W, cu);
@@ -1358,6 +1373,7 @@ function stepWorld(W, h) {
     }
     W.season = seaNow;
   }
+  if (!W.svc3) { W.svc3 = true; for (const cu of W.customers) addNeeds(cu); }
   stepCustomerLife(W, h);
   W.nextBig ??= W.t + ri(48, 96);
   if (W.t >= W.nextBig) { if (!W.tenders.some((T) => T.big)) newBigJob(W); W.nextBig = W.t + ri(72, 120); }

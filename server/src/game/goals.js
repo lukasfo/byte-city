@@ -45,7 +45,7 @@ const CAREER = [
   { t: 'Bau den Tech-Campus', ok: (C) => (C.stage || 1) >= 5 },
 ];
 
-const reward = (lvl) => ({ cash: 250 + lvl * 250, rep: 4 + lvl * 3 });
+const reward = (lvl) => ({ cash: 100 + lvl * 150, rep: 2 + lvl });
 
 export function step(W, H) {
   const wk = Math.floor(W.t / WEEK);

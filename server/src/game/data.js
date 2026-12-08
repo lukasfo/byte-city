@@ -35,6 +35,25 @@ export const SERVICES = {
   soc: { name: 'Security-Monitoring rund um die Uhr', lvl: 4, work: 36, bud: [12000, 22000], roles: ['sec'], rep: 35, mat: 0.1, room: 'serverraum', ms: ['firewall', 'awareness'] },
   rz: { name: 'Rechenzentrum modernisieren', lvl: 4, work: 48, bud: [18000, 32000], roles: ['admin', 'sec'], rep: 45, mat: 0.4, room: 'serverraum', ms: ['network', 'patch'] },
   workplace: { name: 'Modern Workplace für 200 Plätze', lvl: 4, work: 40, bud: [15000, 26000], roles: ['berater', 'tech', 'admin'], rep: 38, mat: 0.4, ms: ['workplace'] },
+  // Erweiterung 2026-12: mehr klassische Systemhaus-Projekte
+  nas: { name: 'NAS-Speicher einrichten', lvl: 1, work: 7, bud: [700, 1400], roles: ['tech', 'admin'], rep: 5, mat: 0.5, ms: ['backup'] },
+  headsets: { name: 'Telefone und Headsets tauschen', lvl: 1, work: 5, bud: [500, 1000], roles: ['tech', 'desk'], rep: 2, mat: 0.6 },
+  hwtausch: { name: 'Alte PCs austauschen', lvl: 1, work: 9, bud: [1000, 2200], roles: ['tech'], rep: 6, mat: 0.55, ms: ['av', 'patch'] },
+  passwort: { name: 'Passwortmanager einführen', lvl: 2, work: 6, bud: [700, 1400], roles: ['admin', 'sec', 'berater'], rep: 4, mat: 0.15, ms: ['docu'] },
+  gastwlan: { name: 'Gäste-WLAN einrichten', lvl: 1, work: 6, bud: [600, 1200], roles: ['tech', 'admin'], rep: 3, mat: 0.4, ms: ['network'] },
+  mfa: { name: 'Zwei-Faktor-Anmeldung einführen', lvl: 2, work: 8, bud: [1500, 3000], roles: ['sec', 'admin'], rep: 9, mat: 0.1, ms: ['m365'] },
+  mdm: { name: 'Smartphones und Tablets verwalten (MDM)', lvl: 2, work: 10, bud: [1800, 3500], roles: ['admin', 'tech'], rep: 10, mat: 0.2, ms: ['patch'] },
+  os: { name: 'Umstieg auf ein neues Betriebssystem', lvl: 2, work: 12, bud: [2000, 4200], roles: ['tech', 'admin'], rep: 11, mat: 0.2, ms: ['patch'] },
+  kasse: { name: 'Kassensystem einrichten', lvl: 2, work: 8, bud: [1500, 3200], roles: ['tech'], rep: 8, mat: 0.5, ms: ['helpdesk'] },
+  praxis: { name: 'Praxissoftware und Kartenleser', lvl: 2, work: 10, bud: [2000, 4000], roles: ['admin', 'tech'], rep: 10, mat: 0.35, ms: ['backup'] },
+  server: { name: 'Server erneuern', lvl: 2, work: 14, bud: [3000, 6000], roles: ['admin'], rep: 14, mat: 0.5, ms: ['patch', 'backup'] },
+  dsgvo: { name: 'Datenschutz-Check', lvl: 2, work: 8, bud: [1500, 3000], roles: ['berater', 'sec'], rep: 9, mat: 0, ms: ['docu'] },
+  video: { name: 'Videokonferenzraum ausstatten', lvl: 3, work: 10, bud: [3000, 6000], roles: ['tech', 'berater'], rep: 12, mat: 0.55, ms: ['m365'] },
+  archiv: { name: 'Revisionssichere Archivierung', lvl: 3, work: 16, bud: [4000, 7500], roles: ['admin', 'berater'], rep: 15, mat: 0.25, ms: ['backup'] },
+  notfall: { name: 'IT-Notfallplan erstellen', lvl: 3, work: 14, bud: [3500, 6500], roles: ['berater', 'sec'], rep: 15, mat: 0, ms: ['docu'] },
+  kamera: { name: 'Kameras und Zutrittskontrolle anbinden', lvl: 3, work: 14, bud: [3500, 7000], roles: ['tech', 'sec'], rep: 13, mat: 0.5, ms: ['network'] },
+  glasfaser: { name: 'Glasfaseranschluss und neuer Router', lvl: 3, work: 8, bud: [2500, 5000], roles: ['admin', 'tech'], rep: 10, mat: 0.4, ms: ['firewall'] },
+  standorte: { name: 'Standorte vernetzen (SD-WAN)', lvl: 4, work: 30, bud: [10000, 18000], roles: ['admin', 'sec'], rep: 30, mat: 0.35, ms: ['network', 'firewall'] },
   // Nur bei Konzernen: riesige Projekte mit viel Arbeit
   rollout: { name: 'Konzernweiter Arbeitsplatz-Rollout', lvl: 4, work: 70, bud: [40000, 70000], roles: ['tech', 'admin', 'berater'], rep: 60, mat: 0.4, corp: true, ms: ['workplace'] },
   cloudmig: { name: 'Konzernweite Cloud-Migration', lvl: 4, work: 80, bud: [50000, 90000], roles: ['admin', 'sec'], rep: 70, mat: 0.15, room: 'serverraum', corp: true, ms: ['m365'] },
@@ -71,30 +90,30 @@ export const BRANCH = { price: 20000, lvl: 3, rent: 300, hours: 12, max: 2 };
 // p = Preis, q = Team-Qualität, r = Ruf, z = freie Kapazität
 export const DISTRICTS = {
   dorf: { name: 'Dorf', lvl: 1, style: 'rural', w: { p: 0.4, q: 0.28, r: 0.15, z: 0.17 },
-    focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security'] },
+    focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security', 'nas', 'headsets', 'hwtausch', 'passwort'] },
   stadt: { name: 'Kleinstadt', lvl: 2, style: 'town', w: { p: 0.35, q: 0.25, r: 0.25, z: 0.15 },
-    focus: 'auf den Preis und einen guten Ruf', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon'] },
+    focus: 'auf den Preis und einen guten Ruf', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'headsets'] },
   gewerbe: { name: 'Gewerbegebiet', lvl: 3, style: 'industry', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
-    focus: 'auf Preis, Qualität und Ruf gleichermaßen', services: ['netz', 'telefon', 'm365', 'security', 'proddruck', 'iaas', 'digital', 'arbeitsplatz', 'backup'] },
+    focus: 'auf Preis, Qualität und Ruf gleichermaßen', services: ['netz', 'telefon', 'm365', 'security', 'proddruck', 'iaas', 'digital', 'arbeitsplatz', 'backup', 'mfa', 'mdm', 'os', 'server', 'video', 'archiv', 'notfall', 'kamera', 'glasfaser'] },
   industrie: { name: 'Industriegebiet', lvl: 4, style: 'industry', w: { p: 0.15, q: 0.35, r: 0.35, z: 0.15 },
-    focus: 'auf Qualität und Ruf, der Preis ist zweitrangig', services: ['soc', 'rz', 'workplace', 'iaas', 'netz', 'security', 'digital', 'proddruck'] },
+    focus: 'auf Qualität und Ruf, der Preis ist zweitrangig', services: ['soc', 'rz', 'workplace', 'iaas', 'netz', 'security', 'digital', 'proddruck', 'archiv', 'notfall', 'kamera', 'video', 'mdm', 'standorte', 'server'] },
   // Erweiterung 2026-12: fünf Stadtteile rund um die alte Karte
   weiler: { name: 'Weiler', lvl: 1, style: 'rural', w: { p: 0.42, q: 0.26, r: 0.14, z: 0.18 },
-    focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security'] },
+    focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security', 'nas', 'headsets', 'hwtausch', 'passwort', 'gastwlan'] },
   vorstadt: { name: 'Vorstadt', lvl: 2, style: 'town', w: { p: 0.36, q: 0.26, r: 0.22, z: 0.16 },
-    focus: 'auf den Preis und darauf, dass man sich kennt', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon'] },
+    focus: 'auf den Preis und darauf, dass man sich kennt', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan'] },
   technologiepark: { name: 'Technologiepark', lvl: 3, style: 'campus', w: { p: 0.25, q: 0.35, r: 0.25, z: 0.15 },
-    focus: 'vor allem auf Qualität', services: ['netz', 'iaas', 'digital', 'security', 'm365', 'telefon', 'arbeitsplatz', 'backup'] },
+    focus: 'vor allem auf Qualität', services: ['netz', 'iaas', 'digital', 'security', 'm365', 'telefon', 'arbeitsplatz', 'backup', 'mfa', 'mdm', 'video', 'notfall', 'glasfaser', 'archiv'] },
   seeufer: { name: 'Seeufer', lvl: 3, style: 'lake', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
-    focus: 'auf Qualität und einen guten Ruf', services: ['netz', 'telefon', 'm365', 'iaas', 'security', 'digital', 'arbeitsplatz', 'backup'] },
+    focus: 'auf Qualität und einen guten Ruf', services: ['netz', 'telefon', 'm365', 'iaas', 'security', 'digital', 'arbeitsplatz', 'backup', 'gastwlan', 'kasse', 'mdm', 'video', 'kamera', 'glasfaser', 'dsgvo'] },
   innenstadt: { name: 'Innenstadt', lvl: 4, style: 'city', w: { p: 0.15, q: 0.3, r: 0.4, z: 0.15 },
-    focus: 'auf einen guten Ruf, dann auf Qualität', services: ['soc', 'workplace', 'rz', 'iaas', 'm365', 'security', 'digital', 'datev'] },
+    focus: 'auf einen guten Ruf, dann auf Qualität', services: ['soc', 'workplace', 'rz', 'iaas', 'm365', 'security', 'digital', 'datev', 'archiv', 'notfall', 'video', 'mdm', 'standorte', 'kasse', 'kamera'] },
 };
 
 // Kundenarten je Stadtteil: [Name, Muster, Gebäudeart, eigene Leistungen (optional)]
 // Muster: P = mit Nachname, PP = zwei Nachnamen + Zusatz, O = mit Ortsbezug, V = mit Vorname („Annas Blumenladen“),
 // K = Kürzel davor („MBT Metallbau“), N = fertiger Name (Liste), damit nicht jeder Kunde gleich klingt
-const SCHOOL = ['tafeln', 'schulnetz', 'arbeitsplatz', 'drucker', 'stoerung'];
+const SCHOOL = ['tafeln', 'schulnetz', 'arbeitsplatz', 'drucker', 'stoerung', 'mdm', 'gastwlan', 'hwtausch'];
 export const NAME_PARTS = {
   dorf: [['Schreinerei', 'P', 'workshop'], ['Bäckerei', 'P', 'shop'], ['Elektro', 'P', 'workshop'], ['Sanitär', 'P', 'workshop'],
     ['Malerbetrieb', 'P', 'workshop'], ['Kfz-Werkstatt', 'P', 'workshop'], ['Dachdeckerei', 'P', 'workshop'], ['Zimmerei', 'P', 'workshop'],
@@ -229,9 +248,9 @@ export const SEASONS = [
 
 // ---------- Großaufträge: ein Auftraggeber für mehrere Kunden, alle Firmen bieten bis zur Frist ----------
 export const BIG_JOBS = [
-  { id: 'schule', title: 'Schulträger', icon: '🏫', who: { kind: 'school' }, services: ['tafeln', 'schulnetz', 'arbeitsplatz'], text: 'Der Schulträger vergibt das für mehrere Schulen auf einmal.' },
-  { id: 'kanzlei', title: 'Kanzleiverbund', icon: '🧾', who: { svc: 'datev' }, services: ['datev', 'backup', 'security'], text: 'Mehrere Kanzleien haben sich zusammengetan und vergeben gemeinsam.' },
-  { id: 'praxis', title: 'Praxisnetz', icon: '🩺', who: { name: ['praxis', 'zahnarzt', 'apotheke'] }, services: ['backup', 'security', 'arbeitsplatz', 'telefon'], text: 'Ein Netz aus Praxen will alles aus einer Hand.' },
+  { id: 'schule', title: 'Schulträger', icon: '🏫', who: { kind: 'school' }, services: ['tafeln', 'schulnetz', 'arbeitsplatz', 'mdm'], text: 'Der Schulträger vergibt das für mehrere Schulen auf einmal.' },
+  { id: 'kanzlei', title: 'Kanzleiverbund', icon: '🧾', who: { svc: 'datev' }, services: ['datev', 'backup', 'security', 'mfa', 'dsgvo'], text: 'Mehrere Kanzleien haben sich zusammengetan und vergeben gemeinsam.' },
+  { id: 'praxis', title: 'Praxisnetz', icon: '🩺', who: { name: ['praxis', 'zahnarzt', 'apotheke'] }, services: ['backup', 'security', 'arbeitsplatz', 'telefon', 'praxis'], text: 'Ein Netz aus Praxen will alles aus einer Hand.' },
 ];
 
 // ---------- Managed Services: laufende Zusatzdienste für Bestandskunden ----------

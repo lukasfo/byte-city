@@ -529,3 +529,7 @@ Neben Gehaltswünschen und Abwerbeversuchen gibt es als Chefsache: Kündigungswu
 - **Erfolge:** Abzeichen im Firmenprofil, einige geheime erst sichtbar, wenn man sie hat.
 - Anzeige: kleine Karte oben links nach dem Tutorial, standardmäßig zugeklappt.
 
+### Weitere Projektarten
+
+18 zusätzliche Projekte, verteilt nach Stufe und Stadtteil: NAS, Telefone und Headsets, PC-Tausch, Gäste-WLAN (Stufe 1); Passwortmanager, Zwei-Faktor-Anmeldung, MDM, Betriebssystem-Umstieg, Kassensystem, Praxissoftware, Server-Erneuerung, Datenschutz-Check (Stufe 2); Videokonferenzraum, Archivierung, Notfallplan, Kameras und Zutritt, Glasfaser (Stufe 3); Standortvernetzung (Stufe 4). Die meisten führen nach Abschluss zum passenden Managed Service. Läden fragen Kassensysteme an, Praxen Praxissoftware, Hotels und Cafés Gäste-WLAN, Schulen MDM.
+
