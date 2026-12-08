@@ -86,7 +86,7 @@
   let S = null;            // Spielstand vom Server
   let receivedAt = 0;      // wann S ankam (für flüssige Uhr)
   let session = null;      // { user, firstUser, needsInvite }
-  const ui = { tab: 'tenders', drawer: matchMedia('(min-width: 761px)').matches, sel: null, selFirm: null, draft: {}, confirm: '', admin: null, history: null, reportShown: false, open: {}, secs: {} };
+  const ui = { tab: 'tenders', drawer: false, sel: null, selFirm: null, draft: {}, confirm: '', admin: null, history: null, reportShown: false, open: {}, secs: {} };
   let pollTimer = null;
 
   const cust = (id) => S.customers.find((c) => c.id === id);
