@@ -232,6 +232,7 @@
       BCMap.init($('map'), (p) => {
         ui.sel = p && p.kind === 'customer' ? p.id : null;
         ui.selFirm = p && p.kind === 'firm' ? p.id : null;
+        ui.mapHl = null; // Markierung aus Anfragen endet, sobald man selbst auf die Karte tippt
         inspector();
         if (p && (p.kind === 'customer' || p.kind === 'firm')) tutMark('map');
         renderAll(true);
@@ -933,13 +934,13 @@
     if (!['fire', 'admin-reset', 'admin-remove', 'admin-resetfirm', 'endservice'].includes(a)) ui.confirm = '';
     switch (a) {
       case 'tab': if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
-      case 'close-drawer': ui.drawer = false; break;
+      case 'close-drawer': ui.drawer = false; ui.mapHl = null; break;
       case 'showmap': { // am Handy verdeckt das Panel die Karte: dann zuklappen
         const cid = Number(b.dataset.c); ui.mapHl = cid;
         if (!matchMedia('(min-width: 761px)').matches) ui.drawer = false;
         setTimeout(() => showOnMap(cid), 60); break;
       }
-      case 'close-insp': ui.sel = null; ui.selFirm = null; inspector(); pushMap(); return;
+      case 'close-insp': ui.sel = null; ui.selFirm = null; ui.mapHl = null; inspector(); pushMap(); return;
       case 'expand': {
         const k = b.dataset.x; ui.open[k] = !ui.open[k];
         // Anfrage oder eigener Kunde aufgeklappt: Kunde auf der Karte zeigen
