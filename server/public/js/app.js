@@ -986,7 +986,9 @@
       }
       case 'close-insp': ui.sel = null; ui.selFirm = null; ui.mapHl = null; inspector(); pushMap(); return;
       case 'expand': {
-        const k = b.dataset.x; ui.open[k] = !ui.open[k];
+        const k = b.dataset.x, was = !!ui.open[k];
+        for (const x of Object.keys(ui.open)) if (x[0] === k[0]) delete ui.open[x]; // immer nur ein Eintrag je Liste offen
+        ui.open[k] = !was;
         // Anfrage oder eigener Kunde aufgeklappt: Kunde auf der Karte zeigen
         const T = k[0] === 't' && S.tenders.find((x) => `t${x.id}` === k), cid = T ? T.c : k[0] === 'c' ? Number(k.slice(1)) : null;
         if (cid != null) { ui.mapHl = ui.open[k] ? cid : null; if (ui.open[k]) showOnMap(cid); else pushMap(); }
