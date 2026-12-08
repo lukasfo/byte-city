@@ -601,6 +601,7 @@ function msFromProject(C, W, cu, sv) {
   for (const s of sv.ms || []) {
     const M = MANAGED[s], cur = W.managed?.[cu.id]?.[s];
     if (!M || cur?.co === C.id) continue;
+    if (got.length) break; // höchstens ein Dienst pro Projekt
     if (M.lvl > C.lvl || !C.staff.some((e) => M.roles.includes(e.role))) { later.push(M.name); continue; }
     const H = cur && W.companies[cur.co], fee = msFee(cu, s);
     ((W.managed ||= {})[cu.id] ||= {})[s] = { co: C.id, fee, sat: 80, since: W.t }; AW.note(C, 'msSold');
@@ -1016,7 +1017,7 @@ function cuGrow(W, cu) {
   const add = extra.length && rnd() < 0.6 ? pick(extra) : null;
   if (add) cu.services.push(add);
   const ct = W.contracts[cu.id];
-  if (ct) ct.fee = Math.round(ct.fee * (1 + 0.5 * (cu.seats - old) / Math.max(1, old)));
+  if (ct) ct.fee = Math.round(ct.fee * (1 + 0.25 * (cu.seats - old) / Math.max(1, old)));
   pop(W, cu.x, cu.y, 'star', 'Wächst', H || undefined);
   worldLog(W, `📈 ${cu.name} wächst und hat jetzt rund ${cu.seats} Arbeitsplätze.`);
   if (H && !H.bot) clog(H, W, `📈 ${cu.name} wächst: jetzt rund ${cu.seats} Arbeitsplätze. Der Wartungsvertrag wächst mit, es gibt aber auch mehr Tickets.${add ? ` Neu im Gespräch: ${SERVICES[add].name}.` : ''}`, 'ok');
@@ -1064,7 +1065,7 @@ function cuBankrupt(W, cu) {
   return true;
 }
 function stepCustomerLife(W, h) {
-  if (rnd() > h / 36) return; // im Schnitt alle anderthalb Spieltage eine Veränderung
+  if (rnd() > h / 48) return; // im Schnitt alle zwei Spieltage eine Veränderung
   const pool = W.customers.filter((c) => c.corp == null && (c.since == null || W.t - c.since > 72) && DISTRICTS[c.d].lvl <= 4);
   if (!pool.length) return;
   const cu = pick(pool), r = rnd();
@@ -1326,7 +1327,7 @@ function stepWorld(W, h) {
   // Mehr Firmen in der Stadt = etwas mehr Nachfrage, damit am Anfang alle eine Chance haben
   // Große Karte 2026-12: Die Nachfrage verteilt sich auf mehr Kunden. Gesamtmenge hängt an der Zahl der Firmen, nicht an der Kartengröße.
   const spread = 27 / Math.max(27, W.customers.filter((c) => c.corp == null).length);
-  const demand = clamp(0.6 + Object.keys(W.companies).length * 0.1, 1, 3) * spread;
+  const demand = clamp(0.6 + Object.keys(W.companies).length * 0.1, 1, 3) * spread * 0.8; // Balancing 2026-12: mehr Projektarten und Großaufträge, dafür etwas weniger Einzelanfragen
   for (const cu of W.customers) {
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
     let rate = cu.corp != null ? CORP_RATE : (TENDER_RATE[cu.d] ?? 0.05) * demand;

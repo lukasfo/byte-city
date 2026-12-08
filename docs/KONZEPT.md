@@ -533,3 +533,11 @@ Neben Gehaltswünschen und Abwerbeversuchen gibt es als Chefsache: Kündigungswu
 
 18 zusätzliche Projekte, verteilt nach Stufe und Stadtteil: NAS, Telefone und Headsets, PC-Tausch, Gäste-WLAN (Stufe 1); Passwortmanager, Zwei-Faktor-Anmeldung, MDM, Betriebssystem-Umstieg, Kassensystem, Praxissoftware, Server-Erneuerung, Datenschutz-Check (Stufe 2); Videokonferenzraum, Archivierung, Notfallplan, Kameras und Zutritt, Glasfaser (Stufe 3); Standortvernetzung (Stufe 4). Die meisten führen nach Abschluss zum passenden Managed Service. Läden fragen Kassensysteme an, Praxen Praxissoftware, Hotels und Cafés Gäste-WLAN, Schulen MDM.
 
+### Zertifikate
+
+19 Zertifikate in Reihen, teils mit Stufen (Netzwerk Basis/Profi/Experte, Firewall Stufe 1 bis 3, Datensicherung, Security, Modern Work, Cloud, DATEV, Praxis-IT, Schul-IT, Servicedesk, Drucksysteme). Jede Stufe setzt die vorherige voraus. Wirkung: Wer zertifiziert ist, arbeitet bei passenden Projekten schneller (höhere Stufe mehr), Kunden schätzen es bei der Auswahl und beim Buchen passender Managed Services, und die Leute sind stolz (Motivation steigt, sinkt langsamer). Einige bleiben Voraussetzung für bestimmte Projekte und Konzerne. Angezeigt wird nur, wobei ein Zertifikat hilft, keine Zahlen.
+
+### Balancing Dezember (Abend)
+
+Nach Saisonzeiten, Großaufträgen, wachsenden Kunden, Wochenzielen und neuen Projektarten lag der Firmenwert nach 60 Tagen etwa 50 % höher. Angepasst: Einzelanfragen −20 %, Kundenwachstum seltener und mit kleinerem Preisplus, höchstens ein Managed Service pro Projekt, kleinerer Wochenziel-Bonus. Simulation (60 Tage, 10 Läufe): Ausgewogen etwa 112k, Passiv 96k, Computer-Firmen 132k, vorher 100k / 75k / 126k.
+
