@@ -14,17 +14,17 @@ const tmp = new THREE.Color();
 const shade = (hex, f) => { tmp.set(hex); const hsl = {}; tmp.getHSL(hsl); tmp.setHSL(hsl.h, hsl.s, Math.max(0, Math.min(1, hsl.l * f))); return '#' + tmp.getHexString(); };
 
 const P = {
-  grass: '#7cc957', grass2: '#86d160', grassDark: '#5fae45', soil: '#8a5a3b', soil2: '#6e4630',
-  road: '#4a4f58', walk: '#d8d3c6', curb: '#bdb7a8', line: '#f4f1e6',
+  grass: '#8dcf55', grass2: '#94d35b', grassDark: '#6fb446', soil: '#9a6440', soil2: '#7a4b2f',
+  road: '#585b63', walk: '#eadfc8', curb: '#d2c5aa', line: '#fff8e6',
   water: '#4fb3e8', waterDeep: '#3b97d6', sand: '#e9d7a6',
-  walls: ['#f4ead8', '#f2e2c4', '#e9eef2', '#f6d9c4', '#dfe8d5', '#f3e3b3', '#e8d1c0'],
-  roofs: ['#c0503f', '#8e3331', '#4d5f7a', '#5c6670', '#b5653a', '#3f6b57'],
-  brick: ['#c97a56', '#b5654a', '#d99a6c', '#e0b07a', '#9e5a45'],
-  shop: ['#f2b84b', '#7cc4c9', '#e88a6a', '#9fc76b', '#f0e0c0'],
+  walls: ['#fbefd9', '#f7dfb8', '#fde7cf', '#f9d7bf', '#e9f0d8', '#fbe8a8', '#f3d3bd', '#e3eef4'],
+  roofs: ['#d9583f', '#b8432f', '#4f74a8', '#e0874a', '#c9663c', '#3f8a6a', '#7d5aa6'],
+  brick: ['#e08a5c', '#d0704f', '#f0aa6e', '#f2c27e', '#c66a4c'],
+  shop: ['#f6bd4e', '#7fd0cf', '#f29572', '#a8d06d', '#f7e3bf', '#f4a3b8'],
   awn: [['#e8473f', '#fff'], ['#2f6fd6', '#fff'], ['#2b9a43', '#fff'], ['#f2a531', '#fff'], ['#7a4fd1', '#fff']],
-  glass: '#3d6f8c', glass2: '#5a93b0', win: '#33506a', frame: '#ffffff',
-  tower: ['#e9e1d2', '#d7e4ea', '#c9d6df', '#efe6da', '#b7c8c4', '#e6cfae'],
-  leaf: ['#6fbf4f', '#5aae46', '#86c95a', '#4e9e3f', '#9ccc5a'], pine: ['#3f8f4a', '#2f7d45', '#4b9a52'], trunk: '#7a5236',
+  glass: '#3f86a8', glass2: '#78c2dc', win: '#3d6788', frame: '#ffffff',
+  tower: ['#f6e6cc', '#dcebf0', '#f2d7b0', '#fbefdc', '#cfe6dc', '#f0c9a0'],
+  leaf: ['#7cc24a', '#69b444', '#97cf52', '#5aa63f', '#b0d45a', '#e0b84a'], pine: ['#3f9450', '#348648', '#4fa257'], trunk: '#8a5a38',
   car: ['#e8473f', '#2f6fd6', '#f2c14e', '#f4f4f4', '#3aa365', '#353b45', '#ff8a3d', '#8e9aa6'],
   skin: ['#f1c8a5', '#d9a77f', '#a8714e', '#7a4f32'], shirt: ['#e8473f', '#2f6fd6', '#f2a531', '#3aa365', '#7a4fd1', '#f4f4f4', '#353b45'],
 };
@@ -240,14 +240,16 @@ function tree(F, x, z, r, kind) {
 
 /* ---------- Karte bauen ---------- */
 let view = null, W = 64, H = 64, roads = new Set(), water = new Set(), styleOf = () => 'rural', districts = [];
+// Gras: sanfte großflächige Farbwechsel statt Schachbrett
+const grassAt = (x, y) => { const n = Math.sin(x * .31 + y * .17) * .5 + Math.sin(x * .13 - y * .29 + 1.7) * .5; tmp.set('#8dcf55').lerp(new THREE.Color('#a3d45c'), (n + 1) / 2 * .8 + hxy(x, y, 99) * .06); return '#' + tmp.getHexString(); };
 const isRoad = (x, y) => roads.has(x + ',' + y), isWater = (x, y) => water.has(x + ',' + y), inMap = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const LOTS = {
-  rural: [['meadow', 44], ['crop', 22], ['grove', 16], ['house', 5], ['barn', 3], ['timber', 3], ['pasture', 4]],
-  town: [['meadow', 30], ['house', 16], ['timber', 4], ['apartment', 7], ['shop', 5], ['park', 12], ['grove', 12], ['crop', 4]],
-  campus: [['meadow', 36], ['park', 22], ['grove', 16], ['apartment', 6], ['house', 4], ['field', 8]],
-  industry: [['meadow', 40], ['warehouse', 10], ['parking', 8], ['grove', 22], ['crop', 8], ['tanks', 4]],
-  lake: [['meadow', 38], ['grove', 18], ['park', 10], ['house', 14], ['timber', 4]],
-  city: [['tower', 16], ['apartment', 12], ['shop', 8], ['park', 16], ['parking', 6], ['meadow', 18], ['grove', 12]],
+  rural: [['meadow', 18], ['crop', 22], ['grove', 13], ['orchard', 8], ['house', 11], ['barn', 5], ['timber', 6], ['pasture', 7], ['hay', 6], ['allot', 2]],
+  town: [['meadow', 10], ['house', 22], ['timber', 6], ['apartment', 10], ['shop', 8], ['park', 9], ['grove', 7], ['square', 4], ['allot', 5], ['playground', 3], ['orchard', 2]],
+  campus: [['meadow', 8], ['park', 16], ['grove', 10], ['apartment', 12], ['house', 10], ['playground', 7], ['square', 6], ['shop', 4], ['tower', 5]],
+  industry: [['meadow', 18], ['warehouse', 10], ['parking', 8], ['grove', 18], ['crop', 6], ['tanks', 5], ['containers', 6], ['workshop', 5]],
+  lake: [['meadow', 10], ['grove', 13], ['park', 11], ['house', 26], ['timber', 8], ['shop', 4], ['playground', 4], ['square', 3], ['allot', 3]],
+  city: [['tower', 22], ['apartment', 18], ['shop', 14], ['park', 11], ['parking', 5], ['square', 10], ['grove', 5], ['meadow', 2]],
 };
 const weighted = (list, r) => { let t = 0; for (const e of list) t += e[1]; let a = r * t; for (const e of list) { a -= e[1]; if (a < 0) return e[0]; } return list[0][0]; };
 function facing(x, y) {
@@ -275,9 +277,9 @@ function build() {
 
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
-    if (!inMap(x, y)) { T.box(0, -.12, 0, 1, .12, 1, rr(1) < .5 ? P.grass : P.grass2); if (rr(2) < .35) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
+    if (!inMap(x, y)) { T.box(0, -.12, 0, 1, .12, 1, grassAt(x, y)); if (rr(2) < .35) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
     if (isWater(x, y)) {
-      T.box(0, -.12, 0, 1, .07, 1, rr(1) < .5 ? '#5cbdea' : '#58b7e6');
+      T.box(0, -.12, 0, 1, .07, 1, rr(1) < .5 ? '#3fb6f2' : '#3ab0ee');
       if (rr(2) < .25) T.box((rr(3) - .5) * .5, -.049, (rr(4) - .5) * .5, .14 + rr(5) * .1, .002, .012, '#bfe6f7');
       if (rr(6) < .04) { const B2 = frame(T.M, x + (rr(7) - .5) * .4, y + (rr(8) - .5) * .4, rr(9) < .5 ? 0 : Math.PI / 2); B2.box(0, -.07, 0, .1, .05, .24, '#ffffff', '#e9e1cf'); B2.box(0, -.02, -.02, .07, .04, .08, '#f4f4f4'); if (rr(10) < .6) { B2.cyl(0, -.02, .03, .006, .3, '#999', 4); const a = B2.T(0, .26, .03), b = B2.T(0, .01, .03), c = B2.T(0, .01, .13); T.M.tri(a, b, c, '#ffffff'); } }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!isWater(x + dx, y + dy)) {
@@ -288,11 +290,12 @@ function build() {
     }
     if (isRoad(x, y)) { road(T, x, y); continue; }
     const style = styleOf(x, y);
-    if (busy.has(x + ',' + y)) { T.box(0, -.02, 0, 1, .02, 1, P.grass); continue; }
+    if (busy.has(x + ',' + y)) { T.box(0, -.02, 0, 1, .02, 1, grassAt(x, y)); continue; }
     let type = treeSet.has(x + ',' + y) && rr(8) < .6 ? (style === 'rural' ? 'grove' : 'park') : weighted(LOTS[style] || LOTS.town, rr(1));
     const nearRoad = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isRoad(x + dx, y + dy));
     const nearBusy = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy)));
-    if (/house|timber|shop|apartment|tower|warehouse|barn|tanks/.test(type) && !nearRoad) type = style === 'city' ? 'park' : 'meadow';
+    if (type === 'parking' && !nearRoad) type = style === 'industry' ? 'warehouse' : 'park';
+    if (/shop|tower/.test(type) && !nearRoad) type = style === 'city' ? 'apartment' : style === 'industry' ? 'warehouse' : 'house';
     if (nearBusy && /apartment|tower|warehouse|barn|tanks/.test(type)) type = 'meadow';
     lot(T, M, x, y, type, style, rr);
   }
@@ -330,7 +333,7 @@ function road(T, x, y) {
 }
 
 function lot(T, M, x, y, type, style, rr) {
-  const grass = rr(2) < .5 ? P.grass : P.grass2;
+  const grass = grassAt(x, y);
   const rot = facing(x, y), F = M(x, y, rot), r = (k) => rr(30 + k);
   const base = (col) => T.box(0, -.02, 0, 1, .02, 1, col);
   switch (type) {
@@ -340,14 +343,14 @@ function lot(T, M, x, y, type, style, rr) {
       return;
     }
     case 'pasture': {
-      base(P.grass2); for (let i = 0; i < 4; i++) { T.box(-.45 + i * .3, 0, .45, .02, .08, .02, '#fff'); T.box(-.45 + i * .3, 0, -.45, .02, .08, .02, '#fff'); }
+      base(grass); for (let i = 0; i < 4; i++) { T.box(-.45 + i * .3, 0, .45, .02, .08, .02, '#fff'); T.box(-.45 + i * .3, 0, -.45, .02, .08, .02, '#fff'); }
       T.box(0, .05, .45, .92, .015, .01, '#fff'); T.box(0, .05, -.45, .92, .015, .01, '#fff');
       for (let i = 0; i < 2; i++) { const sx = (rr(5 + i) - .5) * .5, sz = (rr(7 + i) - .5) * .5; T.box(sx, .04, sz, .12, .07, .07, '#f4f4f4'); T.box(sx + .07, .07, sz, .04, .04, .04, '#353b45'); }
       return;
     }
     case 'grove': base(grass); for (let i = 0; i < 4; i++) tree(M(x, y), (rr(10 + i) - .5) * .7, (rr(20 + i) - .5) * .7, (k) => rr(40 + i * 5 + k), rr(50 + i) < (style === 'rural' ? .45 : .2) ? 'pine' : 'round'); return;
     case 'park': {
-      base(P.grass2);
+      base(grass);
       const ax = rr(3) < .5, F2 = M(x, y, ax ? 0 : Math.PI / 2);
       F2.box(0, 0, 0, .16, .006, 1, '#e6dfcf');
       for (let i = 0; i < 2 + Math.floor(rr(4) * 2); i++) tree(M(x, y), (rr(10 + i) < .5 ? -1 : 1) * (.22 + rr(15 + i) * .15) * (ax ? 1 : 0) + (ax ? 0 : (rr(25 + i) - .5) * .7), (rr(20 + i) < .5 ? -1 : 1) * (.22 + rr(17 + i) * .15) * (ax ? 0 : 1) + (ax ? (rr(25 + i) - .5) * .7 : 0), (k) => rr(40 + i * 5 + k), rr(30 + i) < .2 ? 'pine' : 'round');
@@ -356,25 +359,55 @@ function lot(T, M, x, y, type, style, rr) {
       else if (rr(5) < .7) { F2.cyl(-.22, 0, -.2, .1, .03, '#7a5236', 8); for (let i = 0; i < 5; i++) F2.box(-.22 + (rr(60 + i) - .5) * .12, .03, -.2 + (rr(65 + i) - .5) * .12, .025, .02, .025, pick(['#e8473f', '#f2c14e', '#fff', '#c58bf0'], rr(70 + i))); }
       return;
     }
-    case 'field': base('#6fbf4f'); T.box(0, 0, 0, .8, .004, .01, '#fff'); T.box(.38, 0, 0, .01, .08, .14, '#fff'); T.box(-.38, 0, 0, .01, .08, .14, '#fff'); return;
+    case 'playground': {
+      base(grass); T.box(0, 0, 0, .86, .01, .86, '#e9c98f');
+      T.box(-.2, 0, -.2, .26, .03, .26, '#d9b070'); T.box(-.2, .03, -.2, .22, .005, .22, '#f2dc9e'); // Sandkasten
+      for (const dx of [-.06, .2]) { F.cyl(dx + .1, 0, .15, .01, .22, '#e8473f', 4); } F.box(.18, .22, .15, .3, .015, .015, '#e8473f'); F.box(.12, .08, .15, .06, .008, .03, '#2f6fd6'); F.box(.24, .08, .15, .06, .008, .03, '#f2c14e');
+      F.box(.22, 0, -.22, .08, .16, .08, '#2f6fd6'); { const a = F.T(.18, .16, -.18), b2 = F.T(.26, .16, -.18), c = F.T(.26, 0, .02), d = F.T(.18, 0, .02); F.M.quad(a, b2, c, d, '#f2c14e'); }
+      tree(M(x, y), -.36, .34, (k) => rr(60 + k), 'round');
+      return;
+    }
+    case 'orchard': base(shade(grass, .97)); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const R2 = (k) => rr(80 + i * 3 + j + k); const tx = -.3 + i * .3, tz = -.3 + j * .3; F.cyl(tx, 0, tz, .015, .08, P.trunk, 5); F.blob(tx, .13, tz, .08, pick(['#7cc24a', '#69b444', '#97cf52'], R2(1)), R2(2) * 99); if (R2(3) < .6) F.box(tx + .04, .14, tz + .05, .02, .02, .02, pick(['#e8473f', '#f2c14e'], R2(4))); } return;
+    case 'hay': base('#d9c27a'); for (let i = 0; i < 6; i++) T.box(-.4 + i * .16, 0, 0, .07, .004, .9, '#cdb26a'); for (let i = 0; i < 3 + Math.floor(rr(3) * 3); i++) { const hx = (rr(10 + i) - .5) * .7, hz = (rr(20 + i) - .5) * .7; const H2 = frame(T.M, x + hx, y + hz, 0); H2.cyl(0, 0, 0, .07, .09, '#e9c46a', 9, '#f2d27a'); } return;
+    case 'allot': {
+      base(grass); for (let i = 0; i < 4; i++) { const qx = i % 2 ? .22 : -.22, qz = i < 2 ? -.22 : .22; T.box(qx, 0, qz, .36, .02, .36, '#8b5e3c'); for (let j = 0; j < 4; j++) T.box(qx - .12 + j * .08, .02, qz, .04, .03, .3, pick(['#6fbf4f', '#9fc76b', '#e8473f', '#f2c14e'], rr(30 + i * 4 + j))); }
+      T.box(.3, 0, -.3, .14, .12, .12, '#a8714e'); T.gable(.3, .12, -.3, .17, .15, .07, '#d9583f', '#a8714e');
+      for (let i = 0; i < 6; i++) { T.box(-.46, 0, -.46 + i * .18, .015, .06, .015, '#fff'); T.box(.46, 0, -.46 + i * .18, .015, .06, .015, '#fff'); } T.box(-.46, .04, 0, .01, .01, .92, '#fff'); T.box(.46, .04, 0, .01, .01, .92, '#fff');
+      return;
+    }
+    case 'square': {
+      base('#e6d6b8'); for (let i = 0; i < 4; i++) T.box(-.375 + i * .25, 0, 0, .23, .006, .96, i % 2 ? '#eadcc0' : '#dcc9a6');
+      T.cyl(0, 0, 0, .16, .05, '#d2c5aa', 12, '#6cc7ee'); T.cyl(0, .05, 0, .02, .1, '#d2c5aa', 6); T.cyl(0, .15, 0, .05, .015, '#d2c5aa', 8, '#6cc7ee');
+      for (const [tx, tz] of [[-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]]) { if (rr(40 + tx * 10 + tz) < .55) { T.cyl(tx, 0, tz, .05, .04, '#ffffff', 8); T.cyl(tx, .04, tz, .005, .1, '#999', 4); T.cone(tx, .14, tz, .1, .04, pick(['#e8473f', '#f2a531', '#2f6fd6', '#3aa365'], rr(50 + tx + tz)), 8); } else tree(M(x, y), tx, tz, (k) => rr(60 + tx * 7 + tz * 3 + k), 'round'); }
+      return;
+    }
+    case 'containers': base('#c9c2b4'); for (let i = 0; i < 5; i++) for (let l = 0; l < (rr(30 + i) < .5 ? 2 : 1); l++) T.box(-.3 + (i % 3) * .3, l * .1, i < 3 ? -.18 : .18, .26, .1, .12, pick(['#e8473f', '#2f6fd6', '#f2a531', '#3aa365', '#e0e0e0'], rr(40 + i * 2 + l))); return;
     case 'parking': {
-      base('#8e939b'); for (let i = 0; i < 4; i++) T.box(-.36 + i * .24, 0, .15, .01, .004, .3, '#f4f1e6');
-      for (let i = 0; i < 3; i++) if (rr(5 + i) < .75) car(F, -.24 + i * .24, .15, pick(P.car, rr(8 + i)), true);
+      // Parkplatz zur Straße hin: Bordstein, vier Buchten hinten, Fahrgasse vorn mit Einfahrt
+      base(grass);
+      F.box(0, 0, 0, .96, .012, .96, '#7d8189'); F.box(0, .012, -.475, .96, .03, .02, P.curb); F.box(-.475, .012, 0, .02, .03, .96, P.curb); F.box(.475, .012, 0, .02, .03, .96, P.curb);
+      for (let i = 0; i < 5; i++) F.box(-.4 + i * .2, .012, -.2, .015, .003, .38, P.line);
+      F.box(0, .012, -.015, .8, .003, .015, P.line);
+      for (let i = 0; i < 4; i++) if (rr(5 + i) < .7) car(F, -.3 + i * .2, -.2, pick(P.car, rr(8 + i)), true);
+      F.box(.3, .012, .25, .012, .003, .12, P.line); F.box(-.3, .012, .25, .012, .003, .12, P.line); // Pfeile/Fahrspur angedeutet
+      if (rr(12) < .6) { F.cyl(-.44, 0, .4, .01, .3, '#4a4f58', 5); F.box(-.44, .3, .4, .1, .08, .015, '#2f6fd6'); F.box(-.44, .32, .409, .04, .04, .003, '#fff'); }
       return;
     }
     case 'tanks': base('#b9b4a8'); for (let i = 0; i < 3; i++) T.cyl(-.25 + i * .25, 0, -.1 + (i % 2) * .2, .12, .3, '#e9eef2', 10, '#dfe4e8'); return;
     case 'meadow': {
       base(grass);
-      if (rr(5) < .3) tree(M(x, y), (rr(6) - .5) * .6, (rr(7) - .5) * .6, (k) => rr(60 + k), 'bush');
-      if (rr(8) < .12) tree(M(x, y), (rr(9) - .5) * .6, (rr(10) - .5) * .6, (k) => rr(70 + k), rr(11) < .4 ? 'pine' : 'round');
-      if (rr(12) < .2) for (let i = 0; i < 3; i++) T.box((rr(13 + i) - .5) * .7, 0, (rr(16 + i) - .5) * .7, .03, .02, .03, pick(['#fff', '#f2c14e', '#e8473f', '#c58bf0'], rr(19 + i)));
+      if (rr(5) < .55) tree(M(x, y), (rr(6) - .5) * .6, (rr(7) - .5) * .6, (k) => rr(60 + k), 'bush');
+      if (rr(14) < .3) { const fx = (rr(15) - .5) * .5, fz = (rr(16) - .5) * .5; for (let i = 0; i < 6; i++) T.box(fx + (rr(90 + i) - .5) * .18, 0, fz + (rr(96 + i) - .5) * .18, .025, .025, .025, pick(['#fff', '#f2c14e', '#e8473f', '#c58bf0', '#ff9fc0'], rr(102 + i))); }
+      if (rr(17) < .08) T.blob((rr(18) - .5) * .6, .02, (rr(19) - .5) * .6, .04, '#a9a59c', rr(20) * 99, .6);
+      if (rr(8) < .3) tree(M(x, y), (rr(9) - .5) * .6, (rr(10) - .5) * .6, (k) => rr(70 + k), rr(11) < .4 ? 'pine' : 'round');
+      if (rr(12) < .4) for (let i = 0; i < 3; i++) T.box((rr(13 + i) - .5) * .7, 0, (rr(16 + i) - .5) * .7, .03, .02, .03, pick(['#fff', '#f2c14e', '#e8473f', '#c58bf0'], rr(19 + i)));
       return;
     }
     default: {
       // Grundstück mit Rasenplatte bzw. Pflaster
       const paved = /shop|tower|apartment|warehouse/.test(type);
       base(paved ? '#d6d0c2' : grass);
-      if (!paved) T.box(0, 0, 0, .94, .012, .94, shade(P.grass, 1.04));
+      if (!paved) T.box(0, 0, 0, .94, .008, .94, shade(grass, 1.05));
       (B[type] || B.house)(M(x, y, rot, SC), r);
     }
   }
@@ -435,7 +468,7 @@ function spawn() {
   movers.length = 0;
   const list = [...roads].map((k) => k.split(',').map(Number));
   if (!list.length) return;
-  const nCar = Math.min(LOW ? 6 : 10, Math.round(list.length / 60)), nPed = LOW ? 15 : 40;
+  const nCar = Math.min(LOW ? 6 : 10, Math.round(list.length / 60)), nPed = LOW ? 20 : 70;
   for (let i = 0; i < nCar + nPed; i++) {
     const car = i < nCar, r = (k) => hxy(i, k, 77), t = list[Math.floor(r(1) * list.length)];
     movers.push({ car, mesh: car ? makeCar(pick(P.car, r(2)), r(3) < .2) : makePerson(r), x: t[0], y: t[1], px: t[0], py: t[1], d: 0, speed: car ? 1.1 + r(4) * .5 : .25 + r(4) * .1, side: r(5) < .5 ? 1 : -1, seed: i });
@@ -460,8 +493,8 @@ function stepMovers(dt) {
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
-const hemi = new THREE.HemisphereLight('#fff4e0', '#7f9a6a', 1.15); scene.add(hemi);
-const sun = new THREE.DirectionalLight('#fff0d8', 1.7); sun.castShadow = true; scene.add(sun); scene.add(sun.target);
+const hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; scene.add(sun); scene.add(sun.target);
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 400);
 const DIR = new THREE.Vector3(1, 1.02, 1).normalize();
 const state = { tx: 32, tz: 32, zoom: 1 };
