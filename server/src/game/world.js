@@ -316,6 +316,7 @@ function msBlock(C, W, cu, s) {
   if (W.managed?.[cu.id]?.[s]?.co === C.id) return 'Den Dienst hat der Kunde schon bei dir.';
   if ((W.msOffers || []).some((O) => O.c === cu.id && O.s === s && O.co === C.id)) return 'Der Kunde überlegt noch.';
   if ((W.msCool?.[`${cu.id}:${s}:${C.id}`] || 0) > W.t) return 'Der Kunde hat gerade erst abgelehnt. Versuch es in ein paar Tagen wieder.';
+  if ((W.msLost?.[`${cu.id}:${s}:${C.id}`] || 0) > W.t) return 'Der Kunde hat den Dienst bei dir gerade erst gekündigt. Gib ihm ein paar Tage.';
   if ((W.msEnded?.[`${cu.id}:${s}:${C.id}`] || 0) > W.t) return 'Du hast den Dienst dort gerade erst beendet. Der Kunde will davon erst mal nichts hören.';
   return '';
 }
@@ -1220,20 +1221,27 @@ function stepContracts(W, h) {
 
 // Managed Services: Einnahmen, Zufriedenheit, Kündigungen
 function stepManaged(W, h, load, cap) {
+  for (const k of ['msCool', 'msEnded', 'msLost']) for (const [key, until] of Object.entries(W[k] || {})) if (until <= W.t) delete W[k][key];
   for (const [cid, m] of Object.entries(W.managed || {})) {
     const cu = customer(W, Number(cid)), ct = W.contracts[cid];
     for (const [s, x] of Object.entries(m)) {
       const P = W.companies[x.co], M = MANAGED[s];
       if (!P || !cu) { delete m[s]; continue; }
       P.cash += (x.fee / 24) * h; P.earned += (x.fee / 24) * h;
-      x.sat = (load[x.co] || 0) <= (cap[x.co] || 0) ? Math.min(100, x.sat + 0.3 * h) : Math.max(0, x.sat - 1 * h);
+      // Überlastung schadet dem Dienst. Beim eigenen Wartungskunden zählt aber auch, wie zufrieden er insgesamt ist:
+      // Ein rundum zufriedener Kunde kündigt nicht wegen eines Dienstes, solange keine Tickets liegen bleiben.
+      const mine = ct?.co === x.co, late = W.tickets?.some((t) => t.c === cu.id && t.late);
+      const over = (load[x.co] || 0) > (cap[x.co] || 0), floor = mine && !late ? ct.sat - 25 : 0;
+      x.sat = !over ? Math.min(100, x.sat + 0.3 * h) : Math.max(0, floor, x.sat - (mine && !late ? 0.4 : 1) * h);
+      if (x.sat >= 50) x.warned = false;
+      else if (!x.warned && !P.bot) { x.warned = true; clog(P, W, `${cu.name} ist mit ${M.name} nicht mehr zufrieden. Der Servicedesk kommt kaum hinterher.`, 'ko'); }
       let why = '';
       // Wechselt der Kunde den Wartungsdienstleister, nimmt er Dienste der alten Firma oft mit
       if (ct && ct.co !== x.co && x.since < ct.since && !x.chk) { x.chk = true; if (rnd() < 0.5) why = `ist für die Wartung zu ${W.companies[ct.co]?.name || 'einer anderen Firma'} gewechselt und kündigt auch ${M.name}.`; }
       const ratio = x.fee / msFee(cu, s);
       if (!why && ratio > 1.2 && rnd() < 0.003 * h * (ratio - 1.1) * 5) why = `findet ${M.name} zu teuer und kündigt den Dienst.`;
       if (!why && x.sat < 20) why = `kündigt ${M.name}, weil die Betreuung nicht klappt. Zu wenig Leute im Servicedesk?`;
-      if (why) { delete m[s]; clog(P, W, `${cu.name} ${why}`, 'ko'); }
+      if (why) { delete m[s]; (W.msLost ||= {})[`${cu.id}:${s}:${x.co}`] = W.t + 168; clog(P, W, `${cu.name} ${why}`, 'ko'); }
     }
   }
 }
