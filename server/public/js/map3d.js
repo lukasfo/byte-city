@@ -1729,7 +1729,7 @@ function lampPools() {
 /* ---------- Weiche Schatten am Boden (Ambient Occlusion) ----------
    Aus dem Tiefenbild der stillen Ebene: Wo nah um einen Punkt herum etwas aufragt (Hauswand, Baum, Zaun),
    wird er etwas dunkler. Gerechnet wird nur, wenn die stille Ebene neu gezeichnet wird, nicht in jedem Bild. */
-let ao = null, AO_ON = false;
+let ao = null, AO_ON = true;
 function initAO() {
   const opt = { type: THREE.HalfFloatType, depthBuffer: false };
   const quad = (frag, uniforms) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: frag })); m.frustumCulled = false; const sc = new THREE.Scene(); sc.add(m); return { sc, m }; };
