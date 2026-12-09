@@ -468,8 +468,13 @@
     } else h += '<div class="mute small" style="margin-top:8px">Noch kein Wartungsvertrag. Wer hier einen Auftrag erledigt, bekommt ihn.</div>';
     const open = S.tenders.find((T) => T.c === c.id);
     if (open) h += `<button class="btn small wide" style="margin-top:10px" data-act="opentender" data-t="${open.id}">📋 Offene Anfrage: ${esc(svc(open.s).name)}</button>`;
-    else h += `<div class="mute small" style="margin-top:6px">Braucht ab und zu: ${c.services.map((s) => svc(s).name).join(', ')}.</div>`;
+    else h += `<div class="mute small" style="margin-top:6px">Braucht ab und zu: ${needsText(c)}</div>`;
     return `${h}</div>`;
+  }
+  // Bedarf kurz halten: höchstens zwei Projektarten, je Kunde fest gewählt, ohne Klammerzusatz
+  function needsText(c) {
+    const list = c.services.map((s, i) => [s, (c.id * 7 + i * 13) % 17]).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([s]) => esc(svc(s).name.replace(/\s*\(.*\)$/, '')));
+    return `${list.join(', ')}${c.services.length > 2 ? ' und mehr' : ''}.`;
   }
   // Charakter des Kunden: nur ein Eindruck, keine Zahlen
   function personaLine(c) {
