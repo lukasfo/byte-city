@@ -520,6 +520,7 @@
         else if (o.block) h += `<div class="small mute">${esc(o.block)}</div>`;
         else h += `<div class="bidrow"><input type="range" min="70" max="160" step="5" value="${pct}" data-ms-c="${c.id}" data-ms-s="${o.s}" data-fee="${o.fee}" aria-label="Preis für ${esc(d.name)}">
           <output>${eur((o.fee * pct) / 100)} pro Tag</output></div>
+          <div class="small mute">${d.per === 'site' ? 'Preis für den ganzen Standort' : `Preis für ${c.seats ? seatsText(c.seats) : 'alle Arbeitsplätze'}`}</div>
           <button class="btn small" data-act="offerservice" data-c="${c.id}" data-s="${o.s}">Angebot schicken</button>`;
       }
     }

@@ -39,7 +39,7 @@ const MAX_CATCHUP_HOURS = 72;
 // Wahrscheinlichkeit pro Spielstunde, dass ein freier Kunde etwas ausschreibt
 const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04 };
 // Balancing: Arbeitsaufwand je Projekt (vielfaches von SERVICES.work), Abzug bei Verspätung
-const WORK_FACTOR = 2.8;
+const WORK_FACTOR = 3.4;
 const LATE_CUT = 0.15;
 // Gehälter: Grundgehalt + je Stufe. Arbeit soll der größte Kostenblock sein, sonst lohnt sich jeder Dumpingpreis.
 const XP_PER_LEVEL = 16; // Arbeitsstunden je Stufe × Stufe: Erfahrung kommt, aber nicht über Nacht
@@ -209,7 +209,9 @@ const freeStaff = (C, W, roles) => C.staff.filter((e) => avail(e, W) && (!roles 
 const customer = (W, id) => W.customers.find((c) => c.id === id);
 const sz = (cu) => cu.scale ?? cu.size; // wirtschaftliche Größe des Kunden
 const ctLoad = (cu) => 0.6 + 0.4 * sz(cu); // große Kunden machen mehr Support-Arbeit
-const msLoad = (cu, s) => MANAGED[s].load * (1 + (sz(cu) - 1) * 0.25);
+// Größenfaktor für Managed Services: 6 Arbeitsplätze = 1, danach pro Arbeitsplatz (gedämpft) bzw. pro Standort (stark gedämpft)
+const msSize = (cu, s) => Math.max(0.6, Math.pow((cu.seats ?? 6 * Math.pow(2.6, sz(cu) - 1)) / 6, MANAGED[s].per === 'site' ? 0.35 : 0.7));
+const msLoad = (cu, s) => MANAGED[s].load * Math.pow(msSize(cu, s), 0.6);
 export const hasCert = (C, k) => C.staff.some((e) => e.certs?.includes(k));
 const certFor = (s) => Object.keys(CERTS).find((k) => CERTS[k].gate?.includes(s));
 // Wie viel Zertifikat jemand für ein Thema mitbringt (0 = nichts, höhere Stufen zählen mehr)
@@ -287,9 +289,10 @@ export function marketFee(cu) {
 // ---------- Managed Services ----------
 // Laufende Zusatzdienste für Kunden (W.managed[kundenId][dienst] = { co, fee, sat, since }). Unabhängig vom Wartungsvertrag:
 // Ein Kunde kann einzelne Dienste auch bei einer anderen Firma buchen.
-export const msFee = (cu, s) => Math.max(3, Math.round(MANAGED[s].fee * (1 + (sz(cu) - 1) * 0.5)));
+export const msFee = (cu, s) => Math.max(3, Math.round(MANAGED[s].fee * msSize(cu, s)));
 const msBy = (W, coId) => Object.entries(W.managed || {}).flatMap(([cid, m]) => Object.entries(m).filter(([, x]) => x.co === coId).map(([s, x]) => [Number(cid), s, x]));
 const SECURITY = ['av', 'firewall', 'backup', 'awareness', 'patch'];
+const tkRecent = (W, cu) => (cu.tk || 0) * Math.exp(-(W.t - (cu.tkT ?? W.t)) / 168); // Tickets der letzten Zeit, klingt nach etwa einer Woche ab
 function msInterest(W, cu, s) {
   let v = MANAGED[s].need[cu.kind] ?? 0.35;
   const per = cu.persona;
@@ -300,6 +303,10 @@ function msInterest(W, cu, s) {
   if (per === 'ungeduldig' && ['helpdesk', 'sla', 'patch'].includes(s)) v += 0.12;
   if (per === 'chaotisch' && ['docu', 'helpdesk'].includes(s)) v += 0.15;
   if (cu.scare > W.t && SECURITY.includes(s)) v += 0.3; // nach einem Angriff ist plötzlich Geld für Sicherheit da
+  // Wer viel Ärger mit Störungen hatte, sieht den Nutzen von Betreuungsdiensten
+  if (['patch', 'helpdesk', 'network', 'workplace', 'print', 'sla'].includes(s)) v += Math.min(0.2, tkRecent(W, cu) * 0.04);
+  // Jeder weitere Dienst muss sich mehr lohnen: Das Budget ist nicht unbegrenzt
+  v -= Object.keys(W.managed?.[cu.id] || {}).filter((x) => x !== s).length * 0.05;
   v += (DISTRICTS[cu.d].lvl - 1) * 0.05;
   return clamp(v, 0.05, 0.95);
 }
@@ -327,8 +334,8 @@ function msResolve(W, O) {
   const own = ct?.co === C.id, ratio = O.pct / 100, fee = Math.round((msFee(cu, O.s) * O.pct) / 100);
   const interest = msInterest(W, cu, O.s), sat = ct?.sat ?? 0;
   let chance;
-  // Zufriedene Stammkunden vertrauen ihrem Dienstleister: Bei fairem Preis sagen sie fast immer ja
-  if (own && sat >= 60) chance = (0.7 + interest * 0.35) * (O.pct <= fairPct(sat) ? 1 : clamp(1 - (O.pct - fairPct(sat)) / 40, 0.1, 1));
+  // Zufriedene Stammkunden vertrauen ihrem Dienstleister, buchen aber nur, was ihnen etwas bringt
+  if (own && sat >= 60) chance = clamp(0.1 + interest * 1.05 + (sat - 60) / 200, 0.05, 0.95) * (O.pct <= fairPct(sat) ? 1 : clamp(1 - (O.pct - fairPct(sat)) / 40, 0.1, 1));
   else chance = interest * clamp(1.6 - ratio, 0.1, 1.1) * (own ? 0.6 + (sat - 40) / 100 : 0.45);
   if (O.pushy) chance *= 0.6;
   if (certMs(C, O.s)) chance *= 1.15;
@@ -1003,6 +1010,7 @@ function newTicket(W, C, cu, text) {
   const own = TICKETS[cu.d] || [];
   const txt = text || pick(own.length && rnd() < 0.35 ? own : TICKETS.all);
   const work = ri(1, 3) * (0.8 + 0.2 * sz(cu));
+  cu.tk = tkRecent(W, cu) + 1; cu.tkT = W.t;
   W.tickets.push({ id: nextId(W), c: cu.id, co: C.id, at: W.t, due: W.t + patience(W, cu), left: work, work, txt, who: null, late: 0, sla: msHas(W, cu.id, 'sla'), roles: ticketRoles(txt) });
   if (!C.bot) pop(W, cu.x, cu.y, 'ticket', 'Ticket', C, true);
 }
@@ -1077,8 +1085,9 @@ function addNeeds(cu) {
 function cuGrow(W, cu) {
   const top = SCALE[cu.d][SCALE[cu.d].length - 1], H = holderOf(W, cu);
   if (cu.scale >= top + 0.5) return MOVE_TO[cu.d] && DISTRICTS[MOVE_TO[cu.d]] ? cuMove(W, cu, MOVE_TO[cu.d]) : false;
-  const old = cu.seats;
+  const old = cu.seats, before = Object.fromEntries(Object.keys(W.managed?.[cu.id] || {}).map((s) => [s, msFee(cu, s)]));
   cu.scale = Math.round((cu.scale + 0.5) * 2) / 2; cu.seats = Math.max(old + 2, seatsFor(cu.scale, rnd()));
+  for (const [s, x] of Object.entries(W.managed?.[cu.id] || {})) x.fee = Math.round(x.fee * msFee(cu, s) / before[s]); // mehr Arbeitsplätze, mehr zu betreuen
   const extra = DISTRICTS[cu.d].services.filter((s) => !cu.services.includes(s));
   const add = extra.length && rnd() < 0.6 ? pick(extra) : null;
   if (add) cu.services.push(add);
@@ -1086,7 +1095,7 @@ function cuGrow(W, cu) {
   if (ct) ct.fee = Math.round(ct.fee * (1 + 0.25 * (cu.seats - old) / Math.max(1, old)));
   pop(W, cu.x, cu.y, 'star', 'Wächst', H || undefined);
   worldLog(W, `📈 ${cu.name} wächst und hat jetzt rund ${cu.seats} Arbeitsplätze.`);
-  if (H && !H.bot) clog(H, W, `📈 ${cu.name} wächst: jetzt rund ${cu.seats} Arbeitsplätze. Der Wartungsvertrag wächst mit, es gibt aber auch mehr Tickets.${add ? ` Neu im Gespräch: ${SERVICES[add].name}.` : ''}`, 'ok');
+  if (H && !H.bot) clog(H, W, `📈 ${cu.name} wächst: jetzt rund ${cu.seats} Arbeitsplätze. Wartungsvertrag und Managed Services wachsen mit, es gibt aber auch mehr Tickets.${add ? ` Neu im Gespräch: ${SERVICES[add].name}.` : ''}`, 'ok');
   return true;
 }
 function cuMove(W, cu, d) {

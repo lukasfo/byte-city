@@ -542,3 +542,7 @@ Neben Gehaltswünschen und Abwerbeversuchen gibt es als Chefsache: Kündigungswu
 
 Nach Saisonzeiten, Großaufträgen, wachsenden Kunden, Wochenzielen und neuen Projektarten lag der Firmenwert nach 60 Tagen etwa 50 % höher. Angepasst: Einzelanfragen −20 %, Kundenwachstum seltener und mit kleinerem Preisplus, höchstens ein Managed Service pro Projekt, kleinerer Wochenziel-Bonus. Simulation (60 Tage, 10 Läufe): Ausgewogen etwa 112k, Passiv 96k, Computer-Firmen 132k, vorher 100k / 75k / 126k.
 
+
+### Einteilung und Managed Services
+
+Die automatische Einteilung plant alle Projekte gemeinsam (passende Leute zuerst, dringende Projekte zuerst, Fachfremde nur im Notfall). Managed Services kosten jetzt je nach Arbeitsplätzen: pro Arbeitsplatz gedämpft (6 Plätze = Grundpreis, 40 Plätze etwa das 3,8-Fache), Firewall, Netzwerk, Dokumentation und Notfall-SLA eher pro Standort. Aufwand wächst mit. Stammkunden buchen nur, was ihnen etwas bringt: Interesse zählt stärker, viele Störungen machen Betreuungsdienste attraktiver, jeder weitere Dienst muss sich mehr lohnen. Ausgleich: WORK_FACTOR 2.8 → 3.4, damit der Firmenwert nach 60 Tagen etwa auf dem vorherigen Niveau liegt.

@@ -258,6 +258,7 @@ export const BIG_JOBS = [
 // fee = marktüblicher Preis pro Spieltag (wird mit der Kundengröße skaliert), lvl = ab Firmenstufe,
 // roles = mindestens eine dieser Rollen muss im Team sein, load = Betreuungsaufwand (zählt gegen die Servicedesk-Kapazität),
 // need = Grundinteresse je Gebäudeart (0 bis 1, Standard 0.35). Die Wirkung steht in world.js (MS_EFFECT).
+// Preis und Aufwand wachsen mit der Zahl der Arbeitsplätze. per: 'site' = eher pro Standort, wächst deutlich langsamer.
 export const MANAGED = {
   av: { name: 'Managed Virenschutz', icon: '🛡️', lvl: 1, fee: 12, load: 0.2, roles: ['tech', 'sec', 'desk', 'admin'],
     text: 'Virenschutz mit Überwachung. Wehrt viele Angriffe ab.', need: { workshop: 0.45, shop: 0.5, house: 0.6, townhouse: 0.65, school: 0.6, office: 0.65, factory: 0.6, farm: 0.3 } },
@@ -267,21 +268,21 @@ export const MANAGED = {
     text: 'Tägliche Sicherung mit Rücksicherungstest. Rettet den Tag nach einem Angriff.', need: { workshop: 0.35, shop: 0.35, townhouse: 0.75, house: 0.65, school: 0.45, office: 0.7, factory: 0.55, farm: 0.25 } },
   helpdesk: { name: 'Helpdesk-Flatrate', icon: '🎧', lvl: 1, fee: 21, load: 0.6, roles: ['desk', 'tech'],
     text: 'Anrufen, so oft man will. Kunden werden deutlich zufriedener, braucht aber Servicedesk.', need: { workshop: 0.4, shop: 0.45, townhouse: 0.5, house: 0.55, school: 0.6, office: 0.55, factory: 0.45, farm: 0.3 } },
-  docu: { name: 'IT-Dokumentation', icon: '📒', lvl: 1, fee: 6, load: 0.1, roles: ['berater', 'admin', 'tech'],
+  docu: { name: 'IT-Dokumentation', icon: '📒', lvl: 1, fee: 6, per: 'site', load: 0.1, roles: ['berater', 'admin', 'tech'],
     text: 'Alles aufgeschrieben, Passwörter im Tresor. Etwas zufriedenere Kunden.', need: { townhouse: 0.5, house: 0.35, school: 0.4, office: 0.45, factory: 0.4 } },
-  firewall: { name: 'Managed Firewall', icon: '🧱', lvl: 2, fee: 18, load: 0.25, roles: ['sec', 'admin'],
+  firewall: { name: 'Managed Firewall', icon: '🧱', lvl: 2, fee: 18, per: 'site', load: 0.25, roles: ['sec', 'admin'],
     text: 'Firewall wird gepflegt und überwacht. Starker Schutz gegen Angriffe.', need: { workshop: 0.25, shop: 0.3, townhouse: 0.6, house: 0.55, school: 0.5, office: 0.65, factory: 0.7, farm: 0.15 } },
   m365: { name: 'Microsoft-365-Betreuung', icon: '☁️', lvl: 2, fee: 12, load: 0.3, roles: ['berater', 'admin', 'desk'],
     text: 'Konten, Lizenzen und Teams werden betreut. Zufriedenere Anwender.', need: { workshop: 0.3, shop: 0.3, townhouse: 0.6, house: 0.5, school: 0.55, office: 0.65, factory: 0.5 } },
   print: { name: 'Managed Print', icon: '🖨️', lvl: 1, fee: 9, load: 0.15, roles: ['tech'],
     text: 'Toner kommt von allein, die Geräte werden gewartet. Weniger Ärger am Drucker.', need: { workshop: 0.3, shop: 0.4, townhouse: 0.55, house: 0.45, school: 0.55, office: 0.6, factory: 0.5, farm: 0.15 } },
-  network: { name: 'Managed Network', icon: '🌐', lvl: 3, fee: 18, load: 0.3, roles: ['admin'],
+  network: { name: 'Managed Network', icon: '🌐', lvl: 3, fee: 18, per: 'site', load: 0.3, roles: ['admin'],
     text: 'WLAN, Switches und Leitungen in einer Hand. Weniger Störungen.', need: { school: 0.65, office: 0.55, factory: 0.7, townhouse: 0.35, house: 0.3 } },
   awareness: { name: 'Security-Awareness', icon: '🎣', lvl: 3, fee: 10, load: 0.15, roles: ['sec', 'berater'],
     text: 'Schulungen und Phishing-Tests für die Belegschaft. Weniger erfolgreiche Angriffe.', need: { townhouse: 0.5, house: 0.45, school: 0.45, office: 0.6, factory: 0.55 } },
   workplace: { name: 'Managed Workplace', icon: '🖥️', lvl: 3, fee: 33, load: 0.7, roles: ['tech', 'desk'],
     text: 'Geräte zur Miete inklusive Betreuung und Austausch. Teuer, aber Kunden lieben es.', need: { townhouse: 0.4, house: 0.4, school: 0.55, office: 0.5, factory: 0.45 } },
-  sla: { name: 'Notfall-SLA 24/7', icon: '🚑', lvl: 4, fee: 30, load: 0.4, roles: ['admin', 'sec', 'desk'],
+  sla: { name: 'Notfall-SLA 24/7', icon: '🚑', lvl: 4, fee: 30, per: 'site', load: 0.4, roles: ['admin', 'sec', 'desk'],
     text: 'Garantierte Reaktionszeit, auch nachts. Notfälle erledigt dein Team dann von selbst.', need: { factory: 0.75, office: 0.6, house: 0.5, townhouse: 0.35, school: 0.3 } },
 };
 
