@@ -240,6 +240,7 @@
     const colorOf = (id) => firm(id)?.color || null;
     BCMap.update({
       map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water },
+      clock: { t: S.t, speed: S.speed }, // Tageszeit und Jahreszeit auf der Karte
       customers: S.customers.map((c) => {
         const T = S.tenders.find((t) => t.c === c.id);
         return {
