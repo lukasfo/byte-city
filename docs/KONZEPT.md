@@ -203,6 +203,7 @@ Die Firma ist ein klassisches **IT-Systemhaus**: Sie entwickelt keine eigene Sof
 ### Ablauf eines Projekts
 
 1. **Angebot gewonnen:** 30 % Anzahlung, Team zuweisen.
+   Mit der Richtlinie „automatisch zuweisen“ kommen passende Leute zuerst auf die dringendsten Projekte. Fachfremde helfen nur aus, wenn sonst niemand passt, bald niemand frei wird oder der Termin wackelt, und wechseln, sobald es Passendes für sie gibt. Von Hand eingeteilte Leute und der Servicedesk bleiben, wo sie sind.
 2. **Umsetzung vor Ort oder per Fernwartung:** Fortschritt in Echtzeit, abhängig von Skill, Motivation und Teamgröße. Fachfremde Leute arbeiten halb so schnell.
 3. **Ereignisse unterwegs:** z. B. „Lieferengpass bei Notebooks“, „Kunde meldet Störung mitten in der Umstellung“, „Techniker krank“.
 4. **Abnahme:** Qualität und Pünktlichkeit bestimmen Restzahlung und Ruf.

@@ -529,7 +529,7 @@ function resolveTender(W, T) {
   clog(WC, W, `Gewonnen: ${sv.name} für ${cu.name} (${eur(price)}). 30 % Anzahlung erhalten${mat ? `, Hardware und Lizenzen für ${eur(mat)} eingekauft` : ''}.${spice(FLAVOR.won, 0.45)}`, 'ok');
   pop(W, cu.x, cu.y, 'win', `${WC.name}: ${eur(price)}`, WC);
   trip(W, WC, cu, 'project');
-  if (WC.pol.autoAssign) autoAssign(WC, W, P, true);
+  planStaff(WC, W, true);
   const w = DISTRICTS[cu.d].w;
   for (const s of sc.slice(1)) {
     const C = W.companies[s.id];
@@ -572,14 +572,62 @@ function placeBid(W, C, T, pct) {
 
 // ---------- Projekte und Mitarbeiter ----------
 
-function autoAssign(C, W, P, quiet) {
-  const sv = SERVICES[P.s];
-  // Der Servicedesk bleibt bei den Tickets: die Automatik setzt ihn nie auf Projekte (von Hand geht es weiter)
-  const pool = (roles) => freeStaff(C, W, roles).filter((e) => e.role !== 'desk');
-  let f = pool(sv.roles).sort((a, b) => shownLevel(b) - shownLevel(a)).slice(0, P.work > 20 ? 3 : 2);
-  if (!f.length) f = pool().slice(0, 1);
-  f.forEach((e) => { e.pid = P.id; });
-  if (f.length && !C.bot) clog(C, W, `Richtlinie: ${f.map((e) => e.name).join(' und ')} arbeitet jetzt an ${customer(W, P.c).name}.`.replace('arbeitet', f.length > 1 ? 'arbeiten' : 'arbeitet'), 'auto');
+// Automatische Einteilung (Richtlinie): Jeder soll dort arbeiten, wo er am meisten schafft.
+// - Passende Leute zuerst, die besten (nach dem, was die Firma über sie weiß) auf die dringendsten Projekte.
+// - Fachfremde springen nur ein, wenn sonst niemand passt, bald niemand frei wird oder der Termin wackelt.
+// - Wird jemand Passendes frei, löst er fachfremde Aushilfen ab. Von Hand eingeteilte Leute bleiben, wo sie sind.
+// - Der Servicedesk bleibt bei den Tickets (von Hand geht es weiter).
+const fits = (e, P) => SERVICES[P.s].roles.includes(e.role);
+const pace = (e, P) => (fits(e, P) ? 1 : 0.5) * (0.6 + shownLevel(e) * 0.12) * (1 + 0.1 * certPower(e, P.s));
+function planStaff(C, W, quiet) {
+  if (!C.pol.autoAssign) return;
+  const projs = C.projects.filter((P) => P.done < P.work).sort((a, b) => a.due - b.due);
+  if (!projs.length) return;
+  const team = (P) => C.staff.filter((e) => e.pid === P.id && !(e.sickUntil > W.t));
+  const rate = (P) => team(P).reduce((a, e) => a + pace(e, P), 0);
+  const free = () => C.staff.filter((e) => avail(e, W) && e.role !== 'desk');
+  const best = (list, P) => list.sort((a, b) => pace(b, P) - pace(a, P))[0];
+  const notes = [];
+  const put = (e, P, out) => { e.pid = P.id; e.auto = true; notes.push(out ? `${e.name} löst ${out.name} bei ${customer(W, P.c).name} ab` : `${e.name} arbeitet jetzt an ${customer(W, P.c).name}`); };
+  // 1. Passende freie Leute lösen fachfremde Aushilfen ab
+  for (const P of projs) for (const e of team(P)) {
+    if (!e.auto || fits(e, P)) continue;
+    const f = best(free().filter((x) => fits(x, P)), P);
+    if (f) { e.pid = 0; e.auto = false; put(f, P, e); }
+  }
+  // 2. Wer fachfremd aushilft, wechselt zu einem Projekt aus seinem Fach, wenn dort noch Leute fehlen
+  for (const P of projs) {
+    const size = P.big ? 4 : P.work > 20 ? 3 : 2;
+    for (const Q of projs) {
+      if (Q === P) continue;
+      for (const e of team(Q)) {
+        if (team(P).length >= size) break;
+        if (!e.auto || fits(e, Q) || !fits(e, P)) continue;
+        e.pid = P.id; notes.push(`${e.name} wechselt zu ${customer(W, P.c).name}, das passt besser`);
+      }
+    }
+  }
+  // 3. Projekte nach Dringlichkeit besetzen
+  for (const P of projs) {
+    const size = P.big ? 4 : P.work > 20 ? 3 : 2;
+    while (team(P).length < size) {
+      const left = P.work - P.done, hours = P.due - W.t;
+      let f = best(free().filter((x) => fits(x, P)), P);
+      if (!f) {
+        const r = rate(P);
+        const atRisk = r ? left / r > hours : true;
+        if (team(P).length && !atRisk) break; // läuft, keine Not für Fachfremde
+        // Wird jemand Passendes bald frei und reicht die Zeit dann noch, lieber warten
+        const soon = C.projects.some((Q) => Q !== P && team(Q).some((x) => fits(x, P)) && (Q.work - Q.done) / Math.max(0.1, rate(Q)) < 6);
+        const typical = 0.6 + 4 * 0.12;
+        if (soon && left / typical + 6 < hours) break;
+        f = best(free(), P);
+      }
+      if (!f) break;
+      put(f, P);
+    }
+  }
+  if (notes.length && !quiet && !C.bot) clog(C, W, `Richtlinie: ${notes.join(', ')}.`, 'auto');
 }
 
 function finishProject(C, W, P) {
@@ -875,8 +923,8 @@ function stepCompany(C, W, h) {
     P.done += rate * h;
     if (!P.late && W.t > P.due) { P.late = true; C.rep = Math.max(0, C.rep - 6); clog(C, W, `Verspätung bei ${customer(W, P.c).name}: Der Termin ist überschritten, dein Ruf leidet. Weise mehr Leute zu.${spice(FLAVOR.late, 0.5, { c: customer(W, P.c).name })}`, 'ko'); }
     if (P.done >= P.work) finishProject(C, W, P);
-    else if (C.pol.autoAssign && !C.staff.some((e) => e.pid === P.id && !(e.sickUntil > W.t))) autoAssign(C, W, P);
   }
+  if (C.pol.autoAssign && W.t >= (C.planAt || 0)) { C.planAt = W.t + 0.5; planStaff(C, W); }
   const wev = currentEvent(W);
   for (const e of [...C.staff]) {
     if (!e.pid) e.mot = Math.min(100, e.mot + (C.rooms.kueche ? 1.2 : 0.6) * h);
@@ -1465,10 +1513,10 @@ export function act(W, companyId, a) {
       if (e.sickUntil > W.t) throw new GameError(`${e.name} ist krank.`);
       if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in einer Schulung.`);
       if (e.busyUntil > W.t) throw new GameError(`${e.name} ist gerade nicht im Büro.`);
-      e.pid = P.id;
+      e.pid = P.id; e.auto = false;
       return null;
     }
-    case 'unassign': emp(a.employeeId).pid = 0; return null;
+    case 'unassign': { const e = emp(a.employeeId); e.pid = 0; e.auto = false; return null; }
     case 'hire': {
       const ap = W.apps.find((x) => x.id === Number(a.appId));
       if (!ap) throw new GameError('Zu spät: Diese Person ist nicht mehr auf dem Arbeitsmarkt.');
