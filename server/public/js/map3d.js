@@ -1514,7 +1514,7 @@ let last = performance.now(), frames = 0, fpsT = last, slow = 0, fps = 0, cpu = 
 let lastInput = 0;
 const markInput = () => { lastInput = performance.now(); };
 function frameGap(now) {
-  if (TV) return 1000 / (LOW ? 20 : 30) - 2; // Infoscreen: Kamera fährt ständig, gleichmäßig 30 Bilder
+  if (TV) return 1000 / ((cine && cine.k < 1) || follow ? (LOW ? 30 : 60) : (LOW ? 20 : 30)) - 2; // Infoscreen: Flüge flüssig, sonst 30 Bilder
   const active = now - lastInput < 1500, idle = now - lastInput > 60000 || !document.hasFocus();
   return 1000 / (active ? (LOW ? 30 : 60) : idle ? (LOW ? 10 : 15) : (LOW ? 20 : 30)) - 2;
 }
@@ -1549,16 +1549,38 @@ function glide(x, z, zoom, ms = 6000, drift = null, offX = 0, offY = 0) {
   place(); panPx(-offX, -offY);
   const to = { ...state };
   Object.assign(state, from); place();
-  const dist = Math.hypot(to.tx - state.tx, to.tz - state.tz);
-  cine = { a: { ...state }, b: to, t0: performance.now(), ms, drift, dip: Math.min(.5, dist / Math.max(W, H) * 1.1) };
+  return startCine(to, ms, drift);
 }
+// Weicher Kameraflug nach van Wijk und Nuij (wie d3.interpolateZoom): bei weiten Wegen erst herauszoomen, dann
+// gleiten, dann wieder hinein, mit gleichmäßig wirkender Geschwindigkeit. w = sichtbare Höhe in Kacheln (70 / zoom).
+function zoomPath(a, b, rho = 1.25) {
+  const w0 = 70 / a.zoom, w1 = 70 / b.zoom, dx = b.tx - a.tx, dz = b.tz - a.tz, d2 = dx * dx + dz * dz, r2 = rho * rho, r4 = r2 * r2;
+  if (d2 < 1e-6) { const S = Math.log(w1 / w0) / rho; return { S: Math.abs(S), at: (t) => ({ tx: a.tx + t * dx, tz: a.tz + t * dz, zoom: 70 / (w0 * Math.exp(rho * t * S)) }) }; }
+  const d1 = Math.sqrt(d2), b0 = (w1 * w1 - w0 * w0 + r4 * d2) / (2 * w0 * r2 * d1), b1 = (w1 * w1 - w0 * w0 - r4 * d2) / (2 * w1 * r2 * d1);
+  const r0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0), r1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1), S = (r1 - r0) / rho;
+  return { S, at: (t) => { const s = t * S, u = w0 / (r2 * d1) * (Math.cosh(r0) * Math.tanh(rho * s + r0) - Math.sinh(r0)); return { tx: a.tx + u * dx, tz: a.tz + u * dz, zoom: 70 / (w0 * Math.cosh(r0) / Math.cosh(rho * s + r0)) }; } };
+}
+// Startet einen Flug; Dauer richtet sich nach der Weglänge (mindestens ms). Gibt die Dauer zurück.
+function startCine(to, ms = 6000, drift = null) {
+  const path = zoomPath({ ...state }, to), dur = Math.max(ms, Math.min(10000, 2200 + path.S * 1500));
+  // Restschwung der vorherigen Drift läuft sanft aus, statt abrupt zu stoppen
+  const v0 = cine && cine.drift && cine.k >= 1 ? cine.drift.map((x) => x * (cine.ramp ?? 1)) : [0, 0, 0];
+  cine = { path, t0: performance.now(), ms: dur, drift, v0, k: 0, ramp: 0, off: [0, 0] };
+  return dur;
+}
+const ease = (k) => 0.5 - 0.5 * Math.cos(Math.PI * k);
 function stepCine(now, dt) {
-  const c = cine, k = Math.min(1, (now - c.t0) / c.ms), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const c = cine, k = Math.min(1, (now - c.t0) / c.ms); c.k = k;
   if (k < 1) {
-    state.tx = c.a.tx + (c.b.tx - c.a.tx) * e; state.tz = c.a.tz + (c.b.tz - c.a.tz) * e;
-    state.zoom = Math.exp(Math.log(c.a.zoom) + (Math.log(c.b.zoom) - Math.log(c.a.zoom)) * e) * (1 - c.dip * Math.sin(Math.PI * e));
+    // Restschwung: Versatz wächst und kommt zur Ruhe (Zeitkonstante 0,9 s)
+    const t = (now - c.t0) / 1000, carry = 0.9 * (1 - Math.exp(-t / 0.9));
+    const p = c.path.at(ease(k));
+    c.off = [c.v0[0] * carry, c.v0[1] * carry];
+    state.tx = p.tx + c.off[0]; state.tz = p.tz + c.off[1]; state.zoom = p.zoom;
   } else if (c.drift) {
-    state.tx += c.drift[0] * dt; state.tz += c.drift[1] * dt; state.zoom *= 1 + (c.drift[2] || 0) * dt;
+    // Nach der Ankunft langsam in die Drift übergehen
+    c.ramp = Math.min(1, c.ramp + dt / 2.5); const r = c.ramp * c.ramp * (3 - 2 * c.ramp);
+    state.tx += c.drift[0] * r * dt; state.tz += c.drift[1] * r * dt; state.zoom *= 1 + (c.drift[2] || 0) * r * dt;
   } else { cine = null; }
   place();
 }
@@ -1573,18 +1595,18 @@ function followTrip(t, o = {}) {
   if (!cv || !renderer || !view || !t || !t.from || !t.to) return 0;
   const f = view.firms.find((x) => x.id === t.firmId && !x.branch), R = routeOf(t.from, t.to, 0);
   if (R.len < 2) return 0;
-  const d0 = Math.max(0, R.len - (o.dist || 20)), key = 'tv' + performance.now(), lead = (o.lead || 4500) / 1000;
+  const d0 = Math.max(0, R.len - (o.dist || 20)), key = 'tv' + performance.now();
   // Der Wagen dieser Fahrt steht schon beim Kunden: solange verstecken, bis der begleitete Wagen dort ankommt
   endFollow();
   const parked = shuttles.get(t.firmId + '|' + t.from.join(',') + '|' + t.to.join(',') + '|' + (t.kind || 'project'));
   if (parked) parked.mesh.visible = false;
-  const sh = { ...R, state: 'out', d: d0, once: true, stay: true, hold: lead, mesh: makeVan(t.color || (f && f.color) || '#2f6fd6', f) };
+  const sh = { ...R, state: 'out', d: d0, once: true, stay: true, hold: 0, mesh: makeVan(t.color || (f && f.color) || '#2f6fd6', f) };
   shuttles.set(key, sh); placeOn(sh.mesh, sh.segs, d0, false);
-  const zoom = clampZoom(Math.max(fitZoom, .7) * (o.zoom || 7));
-  follow = { key, parked, zoom, offX: o.offX || 0, label: o.label || '', color: t.color || (f && f.color) || '#2f6fd6', start: performance.now() + lead * 1000 };
-  const p = sh.mesh.position, T = camTarget(p.x, p.z, zoom, follow.offX);
-  cine = { a: { ...state }, b: T, t0: performance.now(), ms: lead * 1000, drift: null, dip: Math.min(.5, Math.hypot(T.tx - state.tx, T.tz - state.tz) / Math.max(W, H) * 1.1) };
-  return lead * 1000 + (R.len - d0) / 1.7 * 1000;
+  const zoom = clampZoom(Math.max(fitZoom, .7) * (o.zoom || 7)), offX = o.offX || 0;
+  const p = sh.mesh.position, T = camTarget(p.x, p.z, zoom, offX);
+  const lead = startCine(T, o.lead || 4500, null); sh.hold = lead / 1000;
+  follow = { key, parked, zoom, offX, label: o.label || '', color: t.color || (f && f.color) || '#2f6fd6', start: performance.now() + lead };
+  return lead + (R.len - d0) / 1.7 * 1000;
 }
 // Verfolgung beenden: begleiteten Wagen entfernen, versteckten Wagen beim Kunden wieder zeigen
 function endFollow() {
@@ -1599,7 +1621,7 @@ function stepFollow(now, dt) {
   overlayDirty = true;
   if (now < follow.start) return;
   cine = null;
-  const p = sh.mesh.position, T = camTarget(p.x, p.z, follow.zoom, follow.offX), k = Math.min(1, dt * 2.5);
+  const p = sh.mesh.position, T = camTarget(p.x, p.z, follow.zoom, follow.offX), k = Math.min(1, dt * 2.5 * Math.min(1, (now - follow.start) / 1500 + 0.15));
   state.tx += (T.tx - state.tx) * k; state.tz += (T.tz - state.tz) * k; state.zoom += (T.zoom - state.zoom) * k;
   place();
 }
@@ -1661,7 +1683,7 @@ function update(v) {
   if (prevStage) for (const [k, cur] of ps) { const old = prevStage.get(k); if (old && cur[0] > old[0]) { pops.push({ x: cur[2].x, y: cur[2].y, icon: 'party', text: cur[2].mine ? 'Ausgebaut!' : '', t0: performance.now(), mine: cur[2].mine }); if (cur[2].mine) sfx('build'); } else if (old && cur[1] && !old[1] && cur[2].mine) { pops.push({ x: cur[2].x, y: cur[2].y, icon: 'crane', text: '', t0: performance.now(), mine: true }); sfx('notify'); } }
   prevStage = ps;
   if (v.activity) syncShuttles(v.activity.trips);
-  if (pendingFocus) focusMine();
+  if (pendingFocus) { focusMine(); if (TV) { state.zoom = fitZoom * .8; state.tz += 3; place(); } }
 }
 function focusMine() {
   pendingFocus = false; resize();

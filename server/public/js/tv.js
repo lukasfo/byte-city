@@ -50,7 +50,8 @@
     const first = !S;
     S = data;
     renderHead(); renderRank(); feed(first); renderTicker(); pushMap();
-    if (first) setTimeout(nextShot, 2500);
+    if (first) setTimeout(nextShot, 1200);
+    if (first) setTimeout(() => $('mapwrap').classList.add('on'), 4000); // auch ohne 3D-Karte (Hinweis) sichtbar machen
   }
 
   /* ---------- Kopf: Datum, Zahlen, Stadtereignis ---------- */
@@ -211,7 +212,7 @@
   /* ---------- Karte ---------- */
   function pushMap() {
     if (!window.BCMap || !S) return;
-    if (!mapReady) { mapReady = true; window.BCMap.init($('map'), null, { tv: true }); }
+    if (!mapReady) { mapReady = true; window.BCMap.init($('map'), null, { tv: true }); setTimeout(() => $('mapwrap').classList.add('on'), 300); } // Karte sanft einblenden
     const icon = (id) => S.titles.find((t) => t.id === id)?.icon || null;
     const colorOf = (id) => S.firms.find((f) => f.id === id)?.color || null;
     window.BCMap.update({
@@ -241,11 +242,12 @@
   function nextShot() {
     clearTimeout(timer);
     if (!S || !window.BCMap?.glide) { timer = setTimeout(nextShot, 2000); return; }
+    let gd = 0; const go = (...a) => { gd = window.BCMap.glide(...a) || 0; }; // Flugdauer, damit die Einstellung danach noch etwas steht
     const n = shot++, firms = S.firms.filter((f) => f.x != null);
     let ms = 15000;
     const ev = hot.pop();
     if (n % 6 === 0) {
-      window.BCMap.glide(0, 0, 'fit', 7000, [0, 0, 0.01], off() * 0.6);
+      go(0, 0, 'fit', 7000, [0, 0, 0.01], off() * 0.6);
       const held = S.customers.filter((c) => c.holder != null).length;
       caption(`<div class="lg">🗺️</div><div><div class="k">Überblick</div><b>Die ganze Stadt</b><span>${S.firms.length} Firmen kämpfen um ${S.customers.length} Kunden, ${held} sind schon vergeben.</span></div>`);
       ms = 14000;
@@ -261,12 +263,12 @@
         ms = Math.min(24000, dur + 2500);
       } else { timer = setTimeout(nextShot, 100); return; }
     } else if (ev && Date.now() - ev.at < 120000) {
-      window.BCMap.glide(ev.x, ev.y, 3.4, 5000, drift(0.2), off());
+      go(ev.x, ev.y, 3.4, 5000, drift(0.2), off());
       caption(`<div class="lg">${ev.icon}</div><div><div class="k">Gerade eben</div><b>${esc(ev.title)}</b><span>${esc(ev.sub)}</span></div>`);
       ms = 11000;
     } else if (n % 2 === 1 && firms.length) {
       const f = firms[firmIdx++ % firms.length], rank = S.firms.indexOf(f) + 1;
-      window.BCMap.glide(f.x, f.y + 0.5, 3, 6000, drift(0.25), off());
+      go(f.x, f.y + 0.5, 3, 6000, drift(0.25), off());
       const who = f.bot ? 'Computer-Firma' : `Chef: ${f.owner}`;
       caption(`<div class="lg firm">${logo(f)}</div><div><div class="k">Platz ${rank} · ${esc(S.stages[f.stage] || '')}</div><b>${esc(f.name)}</b><span>${f.slogan ? `„${esc(f.slogan)}“ · ` : ''}${esc(who)} · ${f.contracts} Kunden · ${f.staff} Mitarbeiter</span><em>${esc(draw(FIRM_LINES))}</em></div>`);
     } else {
@@ -275,10 +277,10 @@
       const cs = S.customers.filter((c) => c.d === d.id), held = cs.filter((c) => c.holder != null);
       const lead = Object.entries(held.reduce((a, c) => ((a[c.holder] = (a[c.holder] || 0) + 1), a), {})).sort((a, b) => b[1] - a[1])[0];
       const lf = lead && S.firms.find((f) => f.id === Number(lead[0]));
-      window.BCMap.glide((d.x0 + d.x1) / 2, (d.y0 + d.y1) / 2, 2.2, 7000, drift(0.4), off());
+      go((d.x0 + d.x1) / 2, (d.y0 + d.y1) / 2, 2.2, 7000, drift(0.4), off());
       caption(`<div class="lg">📍</div><div><div class="k">Stadtteil</div><b>${esc(d.name)}</b><span>${cs.length} Kunden${lf ? ` · hier vorn: ${esc(lf.name)} (${lead[1]})` : held.length ? '' : ' · noch alles offen'}</span></div>`);
     }
-    timer = setTimeout(nextShot, ms);
+    timer = setTimeout(nextShot, Math.max(ms, gd + 5000));
   }
 
   /* ---------- Dauerbetrieb ---------- */
