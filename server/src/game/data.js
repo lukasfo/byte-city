@@ -59,6 +59,12 @@ export const SERVICES = {
   rollout: { name: 'Konzernweiter Arbeitsplatz-Rollout', lvl: 4, work: 70, bud: [40000, 70000], roles: ['tech', 'admin', 'berater'], rep: 60, mat: 0.4, corp: true, ms: ['workplace'] },
   cloudmig: { name: 'Konzernweite Cloud-Migration', lvl: 4, work: 80, bud: [50000, 90000], roles: ['admin', 'sec'], rep: 70, mat: 0.15, room: 'serverraum', corp: true, ms: ['m365'] },
   secaudit: { name: 'Security-Audit für alle Standorte', lvl: 4, work: 45, bud: [25000, 45000], roles: ['sec', 'berater'], rep: 45, mat: 0, corp: true, ms: ['awareness'] },
+  // Nur beim Stadion (venue): Spieltags-IT für viele Zuschauer
+  stadionwlan: { name: 'WLAN für die ganze Tribüne', lvl: 3, work: 30, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 26, mat: 0.45, venue: true, ms: ['network'] },
+  ticketscan: { name: 'Ticketscanner an den Drehkreuzen', lvl: 3, work: 16, bud: [5000, 9000], roles: ['tech', 'admin'], rep: 16, mat: 0.5, venue: true, ms: ['helpdesk'] },
+  stadionkasse: { name: 'Kassen und Bezahlkarten für die Imbissbuden', lvl: 3, work: 14, bud: [4500, 8000], roles: ['tech'], rep: 14, mat: 0.5, venue: true, ms: ['helpdesk'] },
+  videowand: { name: 'Netz für Anzeigetafel und Videowand', lvl: 3, work: 18, bud: [6000, 11000], roles: ['tech', 'admin'], rep: 18, mat: 0.45, venue: true, ms: ['network'] },
+  presse: { name: 'Pressetribüne mit schnellem Internet', lvl: 3, work: 10, bud: [3000, 5500], roles: ['admin', 'tech'], rep: 10, mat: 0.3, venue: true, ms: ['firewall'] },
   // Neuvergabe eines Wartungsvertrags (kein Projekt, nur der laufende Vertrag)
   wartung: { name: 'Wartungsvertrag', lvl: 1, work: 0, bud: [0, 0], roles: ['desk', 'tech', 'admin'], rep: 0, mat: 0, contract: true },
 };
@@ -317,6 +323,21 @@ export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [
 // Ab welcher Stufe ein Stadtteil Referenzen aus dem vorherigen will
 export const REF_FROM = { gewerbe: 'stadt', industrie: 'gewerbe', technologiepark: 'stadt', seeufer: 'stadt', innenstadt: 'gewerbe' };
 export const REF_NEED = 2;
+
+// Fußballstadion: ein besonderer Großkunde pro Welt, 3×3 Kacheln wie ein Konzern, aber ohne Konzern-Hürden.
+// d = bevorzugte Stadtteile (der erste mit Platz wird genommen), lines = Meldungen, wenn das Stadion anfragt ({s} = Projekt)
+export const STADIUM = {
+  name: 'Abseits-Arena', club: 'FC Abseits 09', icon: '⚽', d: ['gewerbe', 'seeufer', 'technologiepark', 'industrie', 'innenstadt'], scale: 4,
+  services: ['stadionwlan', 'ticketscan', 'stadionkasse', 'videowand', 'presse', 'kamera', 'glasfaser', 'stoerung'],
+  hint: 'Heimat des FC Abseits 09. Am Spieltag muss alles laufen, sonst pfeifen 30.000 Leute.',
+  lines: [
+    'Die Abseits-Arena sucht Unterstützung: {s}.',
+    'Anpfiff in der Abseits-Arena: {s} wird vergeben.',
+    'Der Stadionsprecher der Abseits-Arena bittet um Angebote: {s}.',
+    'Die Abseits-Arena braucht {s}. Der Trainer hat schon gefragt, ob das bis Samstag klappt.',
+    'Nach dem letzten Heimspiel ist klar: {s} muss her. Die Abseits-Arena holt Angebote ein.',
+  ],
+};
 
 // Konzerne: wenige, sehr große Kunden mit Augenzwinkern. Ab Stufe 4, hohe Anforderungen, viel Arbeit und viel Geld.
 // d = bevorzugte Stadtteile (der erste, den es in der Welt gibt, wird genommen), cert = Pflicht-Zertifikat für alle Aufträge

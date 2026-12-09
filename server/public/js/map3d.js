@@ -935,7 +935,7 @@ function build() {
   const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.max(W, H) / 2) + 1; // Rand um die Karte
   const g = frame(G, 0, 0);
   island(G);
-  const busy = new Set([...view.customers.map((c) => c.x + ',' + c.y), ...view.firms.map((f) => f.x + ',' + f.y)]);
+  const busy = new Set([...view.customers.flatMap(custTiles), ...view.firms.map((f) => f.x + ',' + f.y)]);
   const treeSet = new Set((view.map.trees || []).map((t) => Math.round(t[0]) + ',' + Math.round(t[1])));
   const placed = new Map();
 
@@ -991,6 +991,8 @@ function build() {
    Feldweg weiter, andere laufen als Feldweg noch ein Stück auf die Insel hinaus. */
 let dirt = new Map(); // "x,y" -> Achse ('x' oder 'y')
 // An Straßen, an denen Kunden oder Firmen liegen, wird nicht gekürzt
+// Konzerne und Stadion belegen 3×3 Kacheln, alle anderen Kunden eine
+const custTiles = (c) => (c.kind === 'corp' || c.kind === 'stadium' ? [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => (c.x + dx) + ',' + (c.y + dy))) : [c.x + ',' + c.y]);
 let busyTiles = new Set();
 const nearBusyTile = (x, y) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (busyTiles.has((x + dx) + ',' + (y + dy))) return true; return false; };
 function fray() {
@@ -1177,11 +1179,12 @@ function lot(T, M, x, y, type, style, rr) {
 
 function customer(M, G, c) {
   // Größe wächst mit den Arbeitsplätzen leicht mit
-  const grow = c.kind === 'corp' ? 1 : Math.max(.92, Math.min(1.18, .9 + Math.log10(1 + (c.seats || 5)) * .12));
+  const grow = c.kind === 'corp' || c.kind === 'stadium' ? 1 : Math.max(.92, Math.min(1.18, .9 + Math.log10(1 + (c.seats || 5)) * .12));
   const F = M(c.x, c.y, faceCam(c.x, c.y), SC * grow), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
   const T = frame(G, c.x, c.y);
   T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); T.box(0, 0, 0, .96, .012, .96, '#e9e3d4');
   if (c.kind === 'corp') corp(F.M, c, r);
+  else if (c.kind === 'stadium') stadium(F.M, c, r);
   else if (/klinik|krankenhaus/.test(n)) B.hospital(F, r);
   else if (/praxis|physio|apothek|pflege|zahnarzt|tierarzt/.test(n)) B.clinic(F, r, { cross: /apothek/.test(n) ? '#e8473f' : '#2f9e5b' });
   else if (/kanzlei|steuer|notar|anwält|versicherung/.test(n)) B.kanzlei(F, r);
@@ -1239,7 +1242,55 @@ function customer(M, G, c) {
   else B.house(F, r);
   // Markierung: Fahne in der Farbe des Vertragspartners
   if (c.holderColor) { F.cyl(.36, 0, .36, .008, .45, '#9aa3ab', 4); F.box(.4, .38, .36, .08, .06, .008, c.holderColor); }
-  picks.push({ kind: 'customer', id: c.id, x: c.x, y: c.y, h: c.kind === 'corp' ? 1 : .3, big: c.kind === 'corp', name: c.name });
+  picks.push({ kind: 'customer', id: c.id, x: c.x, y: c.y, h: c.kind === 'corp' || c.kind === 'stadium' ? 1 : .3, big: c.kind === 'corp' || c.kind === 'stadium', name: c.name });
+}
+
+// Fußballstadion über 3×3 Kacheln: hohe Tribünen hinten und links, niedrige vorn und rechts, damit man aufs Spielfeld sieht
+function stadium(M, c, r) {
+  const F = frame(M, c.x, c.y, 0, 1), red = '#d63a3a', red2 = '#b92f30', wall = '#e6e1d6', wall2 = '#cfc8b8';
+  F.box(0, 0, 0, 2.9, .012, 2.9, '#d6d0c2');
+  // Spielfeld mit Mähstreifen, Linien und Toren
+  F.box(0, .012, 0, 1.72, .012, 1.12, '#4f9a3a');
+  for (let i = 0; i < 8; i++) F.box(-.7 + i * .2, .024, 0, .1, .002, 1, i % 2 ? '#5aa63f' : '#62b047');
+  const line = (x, z, w, d) => F.box(x, .027, z, w, .002, d, '#ffffff');
+  line(0, -.48, 1.6, .012); line(0, .48, 1.6, .012); line(-.8, 0, .012, .97); line(.8, 0, .012, .97); line(0, 0, .012, .97);
+  F.cyl(0, .026, 0, .13, .002, '#ffffff', 18); F.cyl(0, .027, 0, .118, .002, '#5aa63f', 18);
+  for (const sx of [-1, 1]) {
+    line(sx * .68, 0, .012, .44); line(sx * .74, -.22, .12, .012); line(sx * .74, .22, .12, .012);
+    const gx = sx * .81; F.box(gx, .024, -.09, .012, .07, .012, '#fff'); F.box(gx, .024, .09, .012, .07, .012, '#fff'); F.box(gx, .094, 0, .012, .012, .19, '#fff'); F.box(gx + sx * .03, .024, 0, .05, .002, .18, '#dfe4e8');
+  }
+  // Ein paar Spieler in zwei Trikotfarben und ein Ball
+  for (let i = 0; i < 10; i++) { const px = (r(20 + i) - .5) * 1.4, pz = (r(40 + i) - .5) * .8, col = i < 5 ? red : '#2f6fd6'; F.box(px, .024, pz, .025, .05, .02, col); F.box(px, .074, pz, .018, .018, .018, '#f1c7a3'); }
+  F.box((r(60) - .5) * .6, .024, (r(61) - .5) * .4, .015, .015, .015, '#ffffff');
+  // Tribüne: Stufen mit Sitzreihen (abwechselnd Vereinsfarben) und Zuschauern
+  const crowd = (x, y, z, w, d, k) => { const n = Math.round(Math.max(w, d) / .09); for (let i = 0; i < n; i++) if (r(k + i) < .55) { const t = -.5 + (i + .5) / n; F.box(x + (w > d ? t * w : 0), y, z + (w > d ? 0 : t * d), .022, .035, .022, pick(P.shirt, r(k + 50 + i))); } };
+  const stand = (n, h0, dh, step, len, axis, dir, k) => {
+    for (let i = 0; i < n; i++) {
+      const o = (axis === 'z' ? .58 : .9) + step * (i + .5), h = h0 + i * dh, top = i % 2 ? red : red2;
+      if (axis === 'z') { F.box(0, 0, dir * o, len, h, step, wall, top); crowd(0, h, dir * o, len - .1, 0, k + i * 40); }
+      else { F.box(dir * o, 0, 0, step, h, len, wall, top); crowd(dir * o, h, 0, 0, len - .1, k + i * 40); }
+    }
+  };
+  stand(5, .08, .09, .15, 2.85, 'z', -1, 100); // hinten, hoch
+  stand(3, .08, .09, .15, 1.15, 'x', -1, 400); // links, hoch
+  stand(2, .05, .06, .16, 2.85, 'z', 1, 700); // vorn, niedrig
+  stand(2, .05, .06, .16, 1.15, 'x', 1, 900); // rechts, niedrig
+  // Rückwand und Dach der Haupttribüne
+  F.box(0, 0, -1.37, 2.9, .62, .06, wall2); F.box(-1.39, 0, 0, .06, .4, 1.2, wall2);
+  F.box(0, .62, -1.22, 2.95, .03, .38, '#f4f6f8'); F.box(0, .6, -1.03, 2.95, .02, .02, red);
+  for (let i = 0; i < 5; i++) F.box(-1.2 + i * .6, .4, -1.33, .03, .22, .03, '#9aa3ab');
+  // Anzeigetafel auf der linken Tribüne
+  F.box(-1.3, .4, -.2, .04, .1, .04, '#7a828c'); F.box(-1.28, .5, -.2, .03, .18, .42, '#2a2f3a');
+  GLOW = .05; F.box(-1.262, .52, -.2, .005, .14, .38, '#59c3ff'); GLOW = 0;
+  // Flutlichtmasten in den Ecken
+  for (const [x, z] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.25], [1.3, 1.25]]) {
+    F.cyl(x, 0, z, .025, 1.15, '#9aa3ab', 6, '#9aa3ab', .018); F.box(x, 1.1, z, .22, .14, .04, '#7a828c');
+    GLOW = .03; F.box(x, 1.12, z + (z < 0 ? .025 : -.025), .18, .1, .01, '#fff6c8'); GLOW = 0;
+  }
+  // Eingang mit Schild und Vereinsfahnen
+  F.box(0, 0, 1.33, .6, .22, .12, wall, red); sign(F, 0, .24, 1.39, .5, red);
+  for (const x of [-.5, .5]) { F.cyl(x, 0, 1.4, .008, .4, '#9aa3ab', 4); F.box(x + .05, .3, 1.4, .1, .07, .008, x < 0 ? red : '#ffffff'); }
+  for (let i = 0; i < 6; i++) car(F, .75 + (i % 3) * .14, 1.33 + Math.floor(i / 3) * .2 - .1, pick(P.car, r(80 + i)));
 }
 
 function corp(M, c, r) {
@@ -1372,7 +1423,7 @@ function buildRings() {
   for (const r of rings) dispose(r); rings = [];
   const col = youColor();
   for (const c of view.customers) if (c.selected) {
-    const big = c.kind === 'corp', g = new THREE.RingGeometry(big ? 1.55 : .56, big ? 1.72 : .66, 40); g.rotateX(-Math.PI / 2);
+    const big = c.kind === 'corp' || c.kind === 'stadium', g = new THREE.RingGeometry(big ? 1.55 : .56, big ? 1.72 : .66, 40); g.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .95, depthWrite: false }));
     m.position.set(c.x, .03, c.y); m.renderOrder = 3; scene.add(m); rings.push(m);
   }
@@ -1930,7 +1981,7 @@ function update(v) {
     W = v.map.w; H = v.map.h; districts = v.map.districts || [];
     roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
     water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y));
-    busyTiles = new Set([...v.customers.map((c) => c.x + ',' + c.y), ...v.firms.map((f) => f.x + ',' + f.y)]);
+    busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y)]);
     fray();
     const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
     styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';

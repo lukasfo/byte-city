@@ -1,7 +1,7 @@
 // Die Spielwelt: Zustand, Simulation (läuft serverseitig weiter) und Spieleraktionen.
 // Der Zustand ist ein reines JSON-Objekt, damit er sich einfach in PostgreSQL sichern lässt.
 import {
-  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS,
+  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM,
 } from './data.js';
 import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
@@ -37,6 +37,9 @@ const CARE_GRACE = 168, CARE_DROP = 3, CARE_MIN = 42, CARE_COOL = 72; // Kundenp
 const PROTECT_HOURS = 48; // Schutz für neue Firmen vor Abwerben
 const MAX_CATCHUP_HOURS = 72;
 // Wahrscheinlichkeit pro Spielstunde, dass ein freier Kunde etwas ausschreibt
+const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion
+// Besondere Kunden (Konzerne, Stadion): ziehen nicht um, gehen nicht pleite, keine Großaufträge
+const special = (cu) => cu.corp != null || cu.kind === 'stadium';
 const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04 };
 // Balancing: Arbeitsaufwand je Projekt (vielfaches von SERVICES.work), Abzug bei Verspätung
 const WORK_FACTOR = 3.4;
@@ -453,6 +456,7 @@ function newTender(W, cu, s) {
   const mult = (ev?.budget || 1) * (1 + (sz(cu) - 1) * 0.25);
   const T = { id: nextId(W), c: cu.id, s, bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : ri(4, 10)), bids: {} };
   if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`); }
+  if (cu.kind === 'stadium') worldLog(W, `${STADIUM.icon} ${fill(variant(W, 'stadium', STADIUM.lines), { s: sv.name })}`);
   // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
   const ct = W.contracts[cu.id], H = ct && W.companies[ct.co];
   if (H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000) {
@@ -713,7 +717,7 @@ function checkLevel(C, W) {
   if (nl > C.lvl) {
     C.lvl = nl;
     const unlocked = Object.values(DISTRICTS).filter((d) => d.lvl === nl).map((d) => d.name);
-    const sv = Object.values(SERVICES).filter((s) => s.lvl === nl).map((s) => s.name);
+    const sv = Object.values(SERVICES).filter((s) => s.lvl === nl && !s.venue && !s.corp).map((s) => s.name);
     const nb = BUILDINGS.find((b) => b && b.lvl === nl);
     const parts = [];
     if (unlocked.length) parts.push(`Neuer Stadtteil: ${unlocked.join(', ')}.`);
@@ -1093,7 +1097,7 @@ function newBusiness(W, d, x, y) {
 }
 function freeLot(W, d) {
   const road = new Set((W.map.roads || []).map(([x, y]) => `${x},${y}`)), water = new Set((W.map.water || []).map(([x, y]) => `${x},${y}`));
-  const busy = [...W.customers.map((c) => [c.x, c.y, c.kind === 'corp' ? 3 : 2]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3])])];
+  const busy = [...W.customers.map((c) => [c.x, c.y, c.kind === 'corp' || c.kind === 'stadium' ? 3 : 2]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3])])];
   const out = [];
   for (let y = 1; y < (W.map.h || MAP_H) - 1; y++) for (let x = 1; x < (W.map.w || MAP_W) - 1; x++) {
     const k = `${x},${y}`;
@@ -1107,7 +1111,7 @@ function freeLot(W, d) {
 // Erweiterung 2026-12: neue Projektarten in den Bedarf der Kunden mischen (Branche aus Gebäudeart und Name)
 const NEW_SVC = ['nas', 'headsets', 'hwtausch', 'passwort', 'gastwlan', 'mfa', 'mdm', 'os', 'kasse', 'praxis', 'server', 'dsgvo', 'video', 'archiv', 'notfall', 'kamera', 'glasfaser', 'standorte'];
 function addNeeds(cu) {
-  if (cu.corp != null) return;
+  if (special(cu)) return;
   const n = cu.name.toLowerCase(), want = [];
   if (cu.kind === 'shop' || /café|cafe|bäckerei|metzgerei|restaurant|gasthof|laden|markt|kiosk/.test(n)) want.push('kasse');
   if (/praxis|zahnarzt|apotheke|klinik|physio/.test(n)) want.push('praxis');
@@ -1176,7 +1180,7 @@ function cuBankrupt(W, cu) {
 }
 function stepCustomerLife(W, h) {
   if (rnd() > h / 48) return; // im Schnitt alle zwei Spieltage eine Veränderung
-  const pool = W.customers.filter((c) => c.corp == null && (c.since == null || W.t - c.since > 72) && DISTRICTS[c.d].lvl <= 4);
+  const pool = W.customers.filter((c) => !special(c) && (c.since == null || W.t - c.since > 72) && DISTRICTS[c.d].lvl <= 4);
   if (!pool.length) return;
   const cu = pick(pool), r = rnd();
   if (r < 0.45) cuGrow(W, cu);
@@ -1186,7 +1190,7 @@ function stepCustomerLife(W, h) {
 }
 
 // ---------- Großaufträge ----------
-const bigHits = (B, cu) => cu.corp == null && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
+const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
 function newBigJob(W) {
   const opts = [];
   for (const B of BIG_JOBS) for (const s of B.services) {
@@ -1354,7 +1358,7 @@ function stepManaged(W, h, load, cap) {
 }
 
 function placeCorps(W, n = 4) {
-  const taken = [...W.customers, ...W.plots].flatMap((p) => (p.kind === 'corp' ? [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [p.x + dx, p.y + dy])) : [[p.x, p.y]]));
+  const taken = [...W.customers, ...W.plots].flatMap((p) => (p.kind === 'corp' || p.kind === 'stadium' ? [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [p.x + dx, p.y + dy])) : [[p.x, p.y]]));
   let areas = freeAreas(W.map, taken);
   const order = CORPS.map((_, i) => i).sort(() => rnd() - 0.5).slice(0, n);
   let id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
@@ -1369,6 +1373,18 @@ function placeCorps(W, n = 4) {
     if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - a.x), Math.abs(ty - a.y)) > 1);
     worldLog(W, `${K.icon} ${K.name} eröffnet einen Standort im Stadtteil ${DISTRICTS[d].name}. Konzerne arbeiten nur mit großen Systemhäusern (ab Stufe 4).`);
   }
+}
+
+// Fußballstadion: einmal pro Welt, braucht Platz für 3×3 Kacheln
+function placeStadium(W) {
+  const taken = [...W.customers, ...W.plots].flatMap((p) => (p.kind === 'corp' || p.kind === 'stadium' ? [-2, -1, 0, 1, 2].flatMap((dy) => [-2, -1, 0, 1, 2].map((dx) => [p.x + dx, p.y + dy])) : [[p.x, p.y]]));
+  const areas = freeAreas(W.map, taken), d = STADIUM.d.find((x) => DISTRICTS[x] && areas.some((a) => a.d === x));
+  if (!d) return false;
+  const a = pick(areas.filter((b) => b.d === d)), id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
+  W.customers.push({ id, name: STADIUM.name, d, x: a.x, y: a.y, kind: 'stadium', services: [...STADIUM.services], size: 3, scale: STADIUM.scale, seats: seatsFor(STADIUM.scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t });
+  if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - a.x), Math.abs(ty - a.y)) > 1);
+  worldLog(W, `${STADIUM.icon} Im Stadtteil ${DISTRICTS[d].name} steht jetzt die ${STADIUM.name}, Heimat des ${STADIUM.club}. Die Flutlichter sieht man bis ins Dorf.`);
+  return true;
 }
 
 function stepWorld(W, h) {
@@ -1420,6 +1436,7 @@ function stepWorld(W, h) {
   }
   // Konzerne: 4 Stück pro Welt, als großer Bau über 3×3 Kacheln
   if (!W.corps) { W.corps = true; placeCorps(W); }
+  if (!W.stadium) { W.stadium = true; placeStadium(W); }
   // Stadtgeflüster: ab und zu eine harmlose Meldung über eine Firma
   if (W.nextGossip == null) W.nextGossip = W.t + ri(4, 8);
   if (W.t >= W.nextGossip) {
@@ -1454,11 +1471,11 @@ function stepWorld(W, h) {
   const ev = currentEvent(W);
   // Mehr Firmen in der Stadt = etwas mehr Nachfrage, damit am Anfang alle eine Chance haben
   // Große Karte 2026-12: Die Nachfrage verteilt sich auf mehr Kunden. Gesamtmenge hängt an der Zahl der Firmen, nicht an der Kartengröße.
-  const spread = 27 / Math.max(27, W.customers.filter((c) => c.corp == null).length);
+  const spread = 27 / Math.max(27, W.customers.filter((c) => !special(c)).length);
   const demand = clamp(0.6 + Object.keys(W.companies).length * 0.1, 1, 3) * spread * 0.8; // Balancing 2026-12: mehr Projektarten und Großaufträge, dafür etwas weniger Einzelanfragen
   for (const cu of W.customers) {
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
-    let rate = cu.corp != null ? CORP_RATE : (TENDER_RATE[cu.d] ?? 0.05) * demand;
+    let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
     let s;
     if (ev?.rate && applies(ev, null, cu.d)) {
       const hit = ev.services ? cu.services.filter((x) => ev.services.includes(x)) : cu.services;
@@ -1886,6 +1903,7 @@ export function view(W, companyId, names = {}) {
       return {
         id: cu.id, name: cu.name, d: cu.d, x: cu.x, y: cu.y, kind: cu.kind, services: cu.services, size: cu.size, seats: cu.seats ?? null,
         corp: cu.corp != null ? { icon: CORPS[cu.corp].icon, hint: CORPS[cu.corp].hint, cert: CORPS[cu.corp].cert } : null, look: cu.look || null,
+        stadium: cu.kind === 'stadium' ? { icon: STADIUM.icon, hint: STADIUM.hint } : null,
         holder: ct ? ct.co : null, lastWinner: W.lastWinner[cu.id] || null,
         // Nur Eindrücke: eigene Kunden mit Stimmung und Preisgefühl, fremde nur, wenn sie sichtbar unzufrieden sind
         fee: ct && mine ? ct.fee : null, mood: ct && mine ? moodOf(ct.sat) : null,
