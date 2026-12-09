@@ -196,7 +196,7 @@
       const f = firms[firmIdx++ % firms.length], rank = S.firms.indexOf(f) + 1;
       window.BCMap.glide(f.x, f.y + 0.5, 3, 6000, drift(0.25), off());
       const who = f.bot ? 'Computer-Firma' : `Chef: ${f.owner}`;
-      caption(`<div class="lg">${logo(f)}</div><div><div class="k">Platz ${rank} · ${esc(S.stages[f.stage] || '')}</div><b>${esc(f.name)}</b><span>${f.slogan ? `„${esc(f.slogan)}“ · ` : ''}${esc(who)} · ${f.contracts} Kunden · ${f.staff} Mitarbeiter</span></div>`);
+      caption(`<div class="lg firm">${logo(f)}</div><div><div class="k">Platz ${rank} · ${esc(S.stages[f.stage] || '')}</div><b>${esc(f.name)}</b><span>${f.slogan ? `„${esc(f.slogan)}“ · ` : ''}${esc(who)} · ${f.contracts} Kunden · ${f.staff} Mitarbeiter</span></div>`);
     } else {
       const ds = (S.map.districts || []).filter((d) => d.unlocked !== false), d = pick(ds.length ? ds : S.map.districts || []);
       if (!d) { timer = setTimeout(nextShot, 3000); return; }

@@ -50,7 +50,7 @@ canvas{display:block;width:100%;height:100%}
 #rank li:first-child{border-top:0}
 #rank .no{font:600 1.2rem Fredoka,sans-serif;color:var(--mute);text-align:center}
 #rank li:nth-child(1) .no{color:#e0a100}#rank li:nth-child(2) .no{color:#8d99a6}#rank li:nth-child(3) .no{color:#b8743d}
-#rank .lg{width:2.4rem;height:2.4rem;border-radius:.7rem;display:grid;place-items:center;overflow:hidden}
+#rank .lg{width:2.4rem;height:2.4rem;display:grid;place-items:center;filter:drop-shadow(0 .12rem .25rem rgba(20,40,25,.2))}
 #rank .lg svg{width:100%;height:100%}
 #rank .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
 #rank .nm small{display:block;font-size:.78rem;color:var(--mute);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -74,6 +74,8 @@ canvas{display:block;width:100%;height:100%}
 #cap.hide{opacity:0;transform:translateY(.8rem)}
 #cap .lg{width:3.2rem;height:3.2rem;border-radius:.9rem;display:grid;place-items:center;font-size:1.8rem;flex:none;overflow:hidden;background:#fff}
 #cap .lg svg{width:100%;height:100%}
+/* Firmenlogo steht frei, ohne Kasten: die Logoform (Kreis, Wappen, Sechseck …) ist selbst die Kontur */
+#cap .lg.firm{background:none;border-radius:0;overflow:visible;width:3.6rem;height:3.6rem;filter:drop-shadow(0 .2rem .45rem rgba(20,40,25,.25))}
 #cap .k{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 #cap b{display:block;font:600 1.45rem Fredoka,sans-serif;line-height:1.15}
 #cap span{display:block;color:var(--mute);font-size:.95rem}

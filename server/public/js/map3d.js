@@ -1291,7 +1291,7 @@ function stepShuttles(dt) {
   for (const [k, sh] of shuttles) {
     const v = 1.7;
     if (sh.state === 'out' && sh.hold > 0) { sh.hold -= dt; placeOn(sh.mesh, sh.segs, sh.d, false); continue; }
-    if (sh.state === 'out') { sh.d += dt * v; if (sh.d >= sh.len) { sh.d = sh.len; sh.state = sh.once ? 'back' : 'park'; sh.wait = sh.once ? 1.5 : 0; } placeOn(sh.mesh, sh.segs, sh.d, false); }
+    if (sh.state === 'out') { sh.d += dt * v; if (sh.d >= sh.len && sh.stay) { dispose(sh.mesh); shuttles.delete(k); endFollow(); continue; } if (sh.d >= sh.len) { sh.d = sh.len; sh.state = sh.once ? 'back' : 'park'; sh.wait = sh.once ? 1.5 : 0; } placeOn(sh.mesh, sh.segs, sh.d, false); }
     else if (sh.state === 'park') placeOn(sh.mesh, sh.segs, sh.len, false);
     else { if (sh.wait > 0) { sh.wait -= dt; continue; } sh.d -= dt * v; if (sh.d <= 0) { dispose(sh.mesh); shuttles.delete(k); continue; } placeOn(sh.mesh, sh.segs, sh.d, true); }
   }
@@ -1543,7 +1543,7 @@ let TV = false, cine = null;
 // offX/offY: Bildpunkte, um die das Ziel aus der Mitte rückt (z. B. wegen einer Seitenleiste)
 function glide(x, z, zoom, ms = 6000, drift = null, offX = 0, offY = 0) {
   if (!cv || !renderer) return;
-  follow = null; resize();
+  endFollow(); resize();
   const from = { ...state };
   if (zoom === 'fit') { state.tx = (W - 1) / 2; state.tz = (H - 1) / 2 + 2; state.zoom = fitZoom; } else { state.tx = x; state.tz = z; state.zoom = clampZoom(Math.max(fitZoom, .7) * zoom); }
   place(); panPx(-offX, -offY);
@@ -1574,17 +1574,28 @@ function followTrip(t, o = {}) {
   const f = view.firms.find((x) => x.id === t.firmId && !x.branch), R = routeOf(t.from, t.to, 0);
   if (R.len < 2) return 0;
   const d0 = Math.max(0, R.len - (o.dist || 20)), key = 'tv' + performance.now(), lead = (o.lead || 4500) / 1000;
-  const sh = { ...R, state: 'out', d: d0, once: true, hold: lead, mesh: makeVan(t.color || (f && f.color) || '#2f6fd6', f) };
+  // Der Wagen dieser Fahrt steht schon beim Kunden: solange verstecken, bis der begleitete Wagen dort ankommt
+  endFollow();
+  const parked = shuttles.get(t.firmId + '|' + t.from.join(',') + '|' + t.to.join(',') + '|' + (t.kind || 'project'));
+  if (parked) parked.mesh.visible = false;
+  const sh = { ...R, state: 'out', d: d0, once: true, stay: true, hold: lead, mesh: makeVan(t.color || (f && f.color) || '#2f6fd6', f) };
   shuttles.set(key, sh); placeOn(sh.mesh, sh.segs, d0, false);
   const zoom = clampZoom(Math.max(fitZoom, .7) * (o.zoom || 7));
-  follow = { key, zoom, offX: o.offX || 0, label: o.label || '', color: t.color || (f && f.color) || '#2f6fd6', start: performance.now() + lead * 1000 };
+  follow = { key, parked, zoom, offX: o.offX || 0, label: o.label || '', color: t.color || (f && f.color) || '#2f6fd6', start: performance.now() + lead * 1000 };
   const p = sh.mesh.position, T = camTarget(p.x, p.z, zoom, follow.offX);
   cine = { a: { ...state }, b: T, t0: performance.now(), ms: lead * 1000, drift: null, dip: Math.min(.5, Math.hypot(T.tx - state.tx, T.tz - state.tz) / Math.max(W, H) * 1.1) };
   return lead * 1000 + (R.len - d0) / 1.7 * 1000;
 }
+// Verfolgung beenden: begleiteten Wagen entfernen, versteckten Wagen beim Kunden wieder zeigen
+function endFollow() {
+  if (!follow) return;
+  const sh = shuttles.get(follow.key); if (sh) { dispose(sh.mesh); shuttles.delete(follow.key); }
+  if (follow.parked) follow.parked.mesh.visible = true;
+  follow = null; overlayDirty = true;
+}
 function stepFollow(now, dt) {
   const sh = shuttles.get(follow.key);
-  if (!sh) { follow = null; overlayDirty = true; return; }
+  if (!sh) { endFollow(); return; }
   overlayDirty = true;
   if (now < follow.start) return;
   cine = null;
