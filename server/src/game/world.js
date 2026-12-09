@@ -206,6 +206,15 @@ const trip = (W, C, cu, icon, priv = false) => fx(W, { type: 'trip', firm: C.id,
 export const AUTO_BID_CAP = [0, 2000, 4000, 7000, 10000, 12000];
 export const autoBidCap = (C) => Math.min(C.pol.maxBudget || AUTO_BID_CAP[C.lvl], AUTO_BID_CAP[C.lvl]);
 const freeStaff = (C, W, roles) => C.staff.filter((e) => avail(e, W) && (!roles || roles.includes(e.role)));
+// Für die Richtlinie „Nur, wenn ein passender Mitarbeiter frei ist“: Wer frei ist, zählt nur, wenn nicht schon
+// Projekte ohne Team oder offene Angebote auf ihn warten. Sonst bietet die Automatik bei jeder kurzen Lücke
+// (z. B. zwischen zwei Tickets) weiter und sammelt mehr Projekte, als das Team je schaffen kann.
+function spareStaff(C, W, roles) {
+  const fitsRole = (s) => !roles || SERVICES[s].roles.some((r) => roles.includes(r));
+  const waiting = C.projects.filter((P) => P.done < P.work && fitsRole(P.s) && !C.staff.some((e) => e.pid === P.id)).length
+    + W.tenders.filter((T) => T.bids[C.id] && !T.bids[C.id].keep && !SERVICES[T.s].contract && fitsRole(T.s)).length;
+  return freeStaff(C, W, roles).length - waiting;
+}
 const customer = (W, id) => W.customers.find((c) => c.id === id);
 const sz = (cu) => cu.scale ?? cu.size; // wirtschaftliche Größe des Kunden
 const ctLoad = (cu) => 0.6 + 0.4 * sz(cu); // große Kunden machen mehr Support-Arbeit
@@ -1427,7 +1436,7 @@ function stepWorld(W, h) {
     for (const C of Object.values(W.companies)) {
       if (!C.pol.autoBid || T.bids[C.id] || lockReason(C, W, T) || C.cash < -2000) continue;
       if (C.pol.services?.length && !C.pol.services.includes(T.s)) continue;
-      if (C.pol.onlyFree && !freeStaff(C, W, SERVICES[T.s].roles).length) continue;
+      if (C.pol.onlyFree && !SERVICES[T.s].contract && (C.bot ? !freeStaff(C, W, SERVICES[T.s].roles).length : spareStaff(C, W, SERVICES[T.s].roles) <= 0)) continue; // Computer-Firmen wie bisher, damit die Balance bleibt
       if (C.bot) { if (rnd() > 0.5 * h) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; }
       else {
         if (T.bud > autoBidCap(C)) continue; // große Aufträge bleiben Chefsache
