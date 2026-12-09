@@ -1290,6 +1290,7 @@ function placeOn(mesh, segs, d, rev) {
 function stepShuttles(dt) {
   for (const [k, sh] of shuttles) {
     const v = 1.7;
+    if (sh.state === 'out' && sh.hold > 0) { sh.hold -= dt; placeOn(sh.mesh, sh.segs, sh.d, false); continue; }
     if (sh.state === 'out') { sh.d += dt * v; if (sh.d >= sh.len) { sh.d = sh.len; sh.state = sh.once ? 'back' : 'park'; sh.wait = sh.once ? 1.5 : 0; } placeOn(sh.mesh, sh.segs, sh.d, false); }
     else if (sh.state === 'park') placeOn(sh.mesh, sh.segs, sh.len, false);
     else { if (sh.wait > 0) { sh.wait -= dt; continue; } sh.d -= dt * v; if (sh.d <= 0) { dispose(sh.mesh); shuttles.delete(k); continue; } placeOn(sh.mesh, sh.segs, sh.d, true); }
@@ -1421,6 +1422,17 @@ function drawOverlay(now) {
     if (p.text && (p.mine || TV) && !small) { octx.font = `800 ${12 * K}px Nunito, system-ui, sans-serif`; octx.lineWidth = 3 * K; octx.strokeStyle = '#fff'; octx.fillStyle = p.color || '#1c2a21'; octx.strokeText(p.text, x, y + 24 * K); octx.fillText(p.text, x, y + 24 * K); }
     octx.globalAlpha = 1;
   }
+  // Infoscreen: Namensschild über dem verfolgten Firmenwagen
+  const fsh = follow && shuttles.get(follow.key);
+  if (fsh && follow.label) {
+    const p = fsh.mesh.position, [x, y0] = toScreen(p.x, .35, p.z), y = y0 - 26 * K;
+    octx.font = `800 ${13 * K}px Nunito, system-ui, sans-serif`;
+    const tw = octx.measureText(follow.label).width, bw = tw + 22 * K, bh = 24 * K;
+    octx.fillStyle = 'rgba(255,255,255,.95)'; rr(octx, x - bw / 2, y - bh / 2, bw, bh, bh / 2); octx.fill();
+    octx.lineWidth = 2.5; octx.strokeStyle = follow.color; octx.stroke();
+    octx.beginPath(); octx.moveTo(x - 6 * K, y + bh / 2 - 1); octx.lineTo(x + 6 * K, y + bh / 2 - 1); octx.lineTo(x, y + bh / 2 + 7 * K); octx.closePath(); octx.fillStyle = follow.color; octx.fill();
+    octx.fillStyle = '#1c2a21'; octx.fillText(follow.label, x, y + .5);
+  }
   // Auswahlring pulsiert leicht
 }
 
@@ -1495,6 +1507,7 @@ function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (cine) stepCine(now, dt);
   stepMovers(dt); stepClouds(dt); stepShuttles(dt);
+  if (follow) stepFollow(now, dt);
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
   const t0 = performance.now();
   if (dirty || renderer.shadowMap.needsUpdate) { dirty = false; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sceneS, cam); renderer.setRenderTarget(null); }
@@ -1512,7 +1525,7 @@ let TV = false, cine = null;
 // offX/offY: Bildpunkte, um die das Ziel aus der Mitte rückt (z. B. wegen einer Seitenleiste)
 function glide(x, z, zoom, ms = 6000, drift = null, offX = 0, offY = 0) {
   if (!cv || !renderer) return;
-  resize();
+  follow = null; resize();
   const from = { ...state };
   if (zoom === 'fit') { state.tx = (W - 1) / 2; state.tz = (H - 1) / 2 + 2; state.zoom = fitZoom; } else { state.tx = x; state.tz = z; state.zoom = clampZoom(Math.max(fitZoom, .7) * zoom); }
   place(); panPx(-offX, -offY);
@@ -1529,6 +1542,36 @@ function stepCine(now, dt) {
   } else if (c.drift) {
     state.tx += c.drift[0] * dt; state.tz += c.drift[1] * dt; state.zoom *= 1 + (c.drift[2] || 0) * dt;
   } else { cine = null; }
+  place();
+}
+
+// Einen Firmenwagen ein Stück begleiten: Wagen startet kurz vor dem Ziel, Kamera fährt erst hin und folgt ihm dann
+let follow = null;
+function camTarget(x, z, zoom, offX) {
+  const from = { ...state }; state.tx = x; state.tz = z; state.zoom = zoom; place(); panPx(-offX, 0);
+  const to = { ...state }; Object.assign(state, from); place(); return to;
+}
+function followTrip(t, o = {}) {
+  if (!cv || !renderer || !view || !t || !t.from || !t.to) return 0;
+  const f = view.firms.find((x) => x.id === t.firmId && !x.branch), R = routeOf(t.from, t.to, 0);
+  if (R.len < 2) return 0;
+  const d0 = Math.max(0, R.len - (o.dist || 20)), key = 'tv' + performance.now(), lead = (o.lead || 4500) / 1000;
+  const sh = { ...R, state: 'out', d: d0, once: true, hold: lead, mesh: makeVan(t.color || (f && f.color) || '#2f6fd6', f) };
+  shuttles.set(key, sh); placeOn(sh.mesh, sh.segs, d0, false);
+  const zoom = clampZoom(Math.max(fitZoom, .7) * (o.zoom || 7));
+  follow = { key, zoom, offX: o.offX || 0, label: o.label || '', color: t.color || (f && f.color) || '#2f6fd6', start: performance.now() + lead * 1000 };
+  const p = sh.mesh.position, T = camTarget(p.x, p.z, zoom, follow.offX);
+  cine = { a: { ...state }, b: T, t0: performance.now(), ms: lead * 1000, drift: null, dip: Math.min(.5, Math.hypot(T.tx - state.tx, T.tz - state.tz) / Math.max(W, H) * 1.1) };
+  return lead * 1000 + (R.len - d0) / 1.7 * 1000;
+}
+function stepFollow(now, dt) {
+  const sh = shuttles.get(follow.key);
+  if (!sh) { follow = null; overlayDirty = true; return; }
+  overlayDirty = true;
+  if (now < follow.start) return;
+  cine = null;
+  const p = sh.mesh.position, T = camTarget(p.x, p.z, follow.zoom, follow.offX), k = Math.min(1, dt * 2.5);
+  state.tx += (T.tx - state.tx) * k; state.tz += (T.tz - state.tz) * k; state.zoom += (T.zoom - state.zoom) * k;
   place();
 }
 
@@ -1603,6 +1646,8 @@ window.BCMap = {
   focus(x, y, zoom, offX = 0, offY = 0) { if (!cv) return; resize(); state.tx = x; state.tz = y; state.zoom = clampZoom(Math.max(fitZoom, .7) * 1.8 * Math.max(1.2, zoom || 3)); place(); panPx(-offX, -offY); place(); },
   // Infoscreen: Kamerafahrt zu x/y mit Zoom (Zahl wie bei focus oder 'fit'), drift = [x, y, zoom] pro Sekunde, offX/offY wie bei focus
   glide,
+  // Infoscreen: Firmenwagen zu einer Fahrt (firmId, from, to, color) verfolgen; gibt die Dauer in ms zurück (0 = geht nicht)
+  follow: followTrip,
   get quality() { return LOW ? 'niedrig' : 'hoch'; },
   setQuality(q) { LOW = q === 'niedrig'; try { localStorage.setItem('bc.gfx', LOW ? 'niedrig' : 'hoch'); } catch (e) { /* egal */ } applyQuality(); if (view) spawn(); },
   stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, drawn: renderer ? renderer.info.render.triangles : 0, geos: renderer ? renderer.info.memory.geometries : 0, texs: renderer ? renderer.info.memory.textures : 0, buildMs: stats.buildMs, shuttles: shuttles.size }; },

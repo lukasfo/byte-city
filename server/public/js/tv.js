@@ -160,6 +160,7 @@
   /* ---------- Kamera-Regie ---------- */
   // Wechselt alle paar Sekunden die Einstellung: Überblick, Firmen der Reihe nach, frische Ereignisse, Stadtteile
   let shot = 0, firmIdx = 0, timer = null;
+  const followed = new Set(), tripKey = (t) => `${t.firmId}|${t.to.join(',')}`;
   const drift = (s = 0.35) => { const a = Math.random() * Math.PI * 2; return [Math.cos(a) * s, Math.sin(a) * s, (Math.random() - 0.3) * 0.012]; };
   function caption(html) {
     const c = $('cap'); c.classList.add('hide');
@@ -176,6 +177,17 @@
       const held = S.customers.filter((c) => c.holder != null).length;
       caption(`<div class="lg">🗺️</div><div><div class="k">Überblick</div><b>Die ganze Stadt</b><span>${S.firms.length} Firmen kämpfen um ${S.customers.length} Kunden, ${held} sind schon vergeben.</span></div>`);
       ms = 14000;
+    } else if (n % 4 === 2 && (S.activity.trips || []).some((t) => t.who?.length)) {
+      // Verfolgerszene: ein Firmenwagen auf dem Weg zum Kunden, Kamera fährt nah mit
+      const trips = S.activity.trips.filter((t) => t.who?.length), fresh = trips.filter((t) => !followed.has(tripKey(t)));
+      const t = pick(fresh.length ? fresh : trips), f = S.firms.find((x) => x.id === t.firmId);
+      followed.add(tripKey(t)); if (followed.size > 40) followed.clear();
+      const names = t.who.length > 2 ? `${t.who[0]}, ${t.who[1]} und ${t.who.length - 2} weitere` : t.who.join(' und ');
+      const dur = window.BCMap.follow ? window.BCMap.follow(t, { offX: off(), zoom: 11, dist: 17, label: t.who.length > 1 ? `${t.who[0]} +${t.who.length - 1}` : t.who[0] }) : 0;
+      if (dur) {
+        caption(`<div class="lg">🚐</div><div><div class="k">Unterwegs${f ? ` · ${esc(f.name)}` : ''}</div><b>${esc(names)}</b><span>auf dem Weg zu ${esc(t.cust)}${t.job ? ` · ${esc(t.job)}` : ''}</span></div>`);
+        ms = Math.min(24000, dur + 2500);
+      } else { timer = setTimeout(nextShot, 100); return; }
     } else if (ev && Date.now() - ev.at < 120000) {
       window.BCMap.glide(ev.x, ev.y, 3.4, 5000, drift(0.2), off());
       caption(`<div class="lg">${ev.icon}</div><div><div class="k">Gerade eben</div><b>${esc(ev.title)}</b><span>${esc(ev.sub)}</span></div>`);
