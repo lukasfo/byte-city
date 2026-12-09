@@ -862,6 +862,11 @@
         <p class="mute small">Schick deinen Kollegen die Adresse dieser Seite und den Einladungscode. Ohne Code kann sich jeder registrieren, der die Seite erreicht.</p>
         <div class="row"><span style="font-size:22px;font-weight:700;letter-spacing:2px">${A.invite ? esc(A.invite) : '<span class="mute">kein Code</span>'}</span>
         <span><button class="btn sec small" data-act="admin-invite" data-v="neu">Neuer Code</button> <button class="btn sec small" data-act="admin-invite" data-v="">Ohne Code</button></span></div></div>
+      <div class="card"><b>📺 Infoscreen</b>
+        <p class="mute small">Eine Seite für einen Bildschirm im Büro: Karte mit Kamerafahrt, Rangliste und alles, was gerade passiert. Nur zum Zuschauen, ohne Anmeldung. Wer den Link hat, sieht die Stadt, kann aber nichts tun.</p>
+        ${A.tvKey ? `<input class="tvlink" readonly value="${esc(`${location.origin}/tv#${A.tvKey}`)}" style="width:100%;font:600 13px ui-monospace,monospace;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink)">
+        <div class="row" style="margin-top:8px"><span><a class="btn sec small" href="/tv#${esc(A.tvKey)}" target="_blank" rel="noopener">Öffnen</a> <button class="btn sec small" data-act="admin-tv" data-v="1">Neuer Link</button></span> <button class="linkbtn" data-act="admin-tv" data-v="">Ausschalten</button></div>`
+        : '<button class="btn sec small" data-act="admin-tv" data-v="1">Infoscreen-Link erstellen</button>'}</div>
       <div class="card"><label class="field">Tempo der Welt<select data-admin="speed">${Object.entries(A.speeds).map(([k, n]) => `<option value="${k}" ${A.speed === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         <label class="field">Computer-Firmen als Lückenfüller<select data-admin="bots">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${A.bots === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <div class="card"><b>Spieler</b><table class="users">${A.users.map((u) => `<tr><td><b>${esc(u.displayName)}</b>${u.isAdmin ? ' <span class="tag">Admin</span>' : ''}<div class="mute small">${esc(u.username)} · ${esc(u.firm || 'keine Firma')} · zuletzt ${u.lastLogin ? new Date(u.lastLogin).toLocaleString('de-DE') : 'nie'}</div></td>
@@ -1043,6 +1048,7 @@
       case 'close': $('modal').hidden = true; return;
       case 'bfilter-reset': ui.boerse = null; break;
       case 'close-report': $('modal').hidden = true; await act({ type: 'seen' }, true); return;
+      case 'admin-tv': await admin({ type: 'tv', on: !!b.dataset.v }); return;
       case 'admin-invite': await admin({ type: 'invite', code: b.dataset.v }); return;
       case 'admin-admin': await admin({ type: 'setAdmin', userId: Number(b.dataset.u), admin: !!b.dataset.v }); return;
       case 'admin-pw': await admin({ type: 'resetPassword', userId: Number(b.dataset.u) }); return;

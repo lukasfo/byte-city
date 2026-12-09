@@ -49,6 +49,7 @@ function cspFor(html) {
 async function serveStatic(req, res) {
   const url = new URL(`http://localhost${req.url}`); // so führt auch „//“ nicht zu einem Fehler 500
   let rel;
+  if (url.pathname === '/tv') url.pathname = '/tv.html'; // Infoscreen
   try { rel = decodeURIComponent(url.pathname); } catch { return json(res, 400, { error: 'Ungültiger Pfad' }); }
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(config.publicDir, rel));

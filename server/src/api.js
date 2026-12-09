@@ -7,7 +7,7 @@ import {
   tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
-import { act, view, catalog, GameError, cleanName } from './game/world.js';
+import { act, view, tvView, catalog, GameError, cleanName } from './game/world.js';
 import { SPEEDS } from './game/data.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -64,6 +64,13 @@ async function requireAdmin(req) {
 }
 
 // 64 Bit Zufall, in Vierergruppen gut abzutippen (z. B. 3F9A-07C2-B1E4-5D80)
+// Infoscreen: geheimer Schlüssel (128 Bit), damit ein Bürobildschirm ohne Konto zuschauen kann. Nur lesen, keine Aktionen.
+const newTvKey = () => crypto.randomBytes(16).toString('base64url');
+const sameKey = (a, b) => {
+  const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
+};
+
 const newInvite = () => crypto.randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g).join('-');
 const sameInvite = (a, b) => String(a).replace(/[\s-]/g, '').toUpperCase() === String(b).replace(/[\s-]/g, '').toUpperCase();
 
@@ -201,6 +208,20 @@ const routes = {
     return { ok: true, msg, ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
   },
 
+  // Der Schlüssel kommt im Header statt in der Adresse, damit er nicht in Protokollen von Proxys landet
+  'GET /api/tv': async (req) => {
+    const addr = ip(req);
+    if (over(`tvfail:${addr}`, 20)) throw new HttpError(429, 'Zu viele falsche Schlüssel. Bitte warte ein paar Minuten.');
+    if (hit(`tv:${addr}`, 60, 10000)) throw new HttpError(429, SLOW);
+    const want = await store.getSetting('tv_key');
+    const got = String(req.headers['x-tv-key'] || '').slice(0, 100);
+    if (!want || !got || !sameKey(got, want)) {
+      hit(`tvfail:${addr}`, 20, 10 * 60000);
+      throw new HttpError(403, want ? 'Dieser Infoscreen-Link gilt nicht mehr.' : 'Der Infoscreen ist ausgeschaltet.');
+    }
+    return withMapKey(req, tvView(store.world(), store.userNames()));
+  },
+
   'GET /api/history': async (req) => {
     await requireUser(req);
     return { history: await store.history() };
@@ -213,6 +234,7 @@ const routes = {
     return {
       users: rows.map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login, firm: store.companyOf(r.id)?.name || null })),
       invite: await store.getSetting('invite_code'),
+      tvKey: await store.getSetting('tv_key'),
       speed: W.speed,
       bots: Object.values(W.companies).filter((c) => c.bot).length,
       generation: W.generation,
@@ -239,6 +261,11 @@ const routes = {
         if (code && code.length < 8) throw new HttpError(400, 'Ein eigener Einladungscode braucht mindestens 8 Zeichen.');
         await store.setSetting('invite_code', code);
         return { ok: true, msg: code ? `Einladungscode: ${code}` : 'Registrierung ist jetzt ohne Code offen' };
+      }
+      case 'tv': {
+        const key = b.on ? newTvKey() : '';
+        await store.setSetting('tv_key', key);
+        return { ok: true, msg: key ? 'Neuer Infoscreen-Link erstellt. Der alte gilt nicht mehr.' : 'Infoscreen ausgeschaltet' };
       }
       case 'reset':
         if (b.confirm !== true) throw new HttpError(400, 'Bitte bestätigen');

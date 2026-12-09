@@ -11,6 +11,7 @@ Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-System
 - **Steuern statt klicken:** Richtlinien erledigen Routine, wichtige Entscheidungen bleiben Chefsache, ein Bericht fasst die Abwesenheit zusammen
 - **Eindrücke statt Zahlen:** Fähigkeiten von Bewerbern und Stimmung der Kunden sind nur grob erkennbar
 - **Self-Hosting:** eine Welt pro Server, Registrierung per Einladungscode, Admin-Bereich für Tempo, Computer-Gegner und Reset
+- **Infoscreen:** schreibgeschützte Live-Ansicht unter `/tv` für einen Bildschirm, mit Kamerafahrt, Rangliste und Ereignissen
 
 <details>
 <summary>Übersicht der Karte</summary>
@@ -65,6 +66,10 @@ docker compose stop app
 gunzip -c backups/bytecity-<datum>.sql.gz | docker compose exec -T db psql -U bytecity -d bytecity
 docker compose start app
 ```
+
+### Infoscreen
+
+Im Admin-Bereich unter „Infoscreen“ einen Link erzeugen (`/tv#<schlüssel>`) und im Browser des Bildschirms öffnen. Die Seite läuft ohne Bedienung und ohne Konto, kann nur zuschauen und lädt sich alle sechs Stunden neu. Ein neuer Link macht den alten ungültig. Für schwache Rechner: `/tv?gfx=niedrig#<schlüssel>`.
 
 ## Entwicklung
 

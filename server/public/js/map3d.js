@@ -1392,7 +1392,7 @@ function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arc
 function drawOverlay(now) {
   const w = cv.clientWidth, h = cv.clientHeight; octx.clearRect(0, 0, w, h);
   octx.textAlign = 'center'; octx.textBaseline = 'middle';
-  const tilePx = h / (70 / state.zoom), small = tilePx < 14;
+  const tilePx = h / (70 / state.zoom), small = tilePx < 14, K = TV ? Math.max(1.2, h / 800) : 1; // Infoscreen: größere Schrift für den Abstand
   // gesperrte Stadtteile
   for (const d of districts) if (d.unlocked === false) {
     const [x, y] = toScreen((d.x0 + d.x1) / 2, 1, (d.y0 + d.y1) / 2); if (x < -80 || x > w + 80 || y < -40 || y > h + 40) continue;
@@ -1402,23 +1402,23 @@ function drawOverlay(now) {
   // Firmennamen mit Logo
   const ls = labels.map((l) => [l, toScreen(l.x, l.h, l.y)]).sort((a, b) => (a[0].mine ? 1 : 0) - (b[0].mine ? 1 : 0));
   for (const [l, [x, y0]] of ls) {
-    if (small && !l.mine) continue;
-    const y = y0 - 18; if (x < -100 || x > w + 100 || y < -30 || y > h + 30) continue;
-    octx.font = `${l.mine ? 800 : 700} ${l.mine ? 13 : 12}px Nunito, system-ui, sans-serif`;
-    const t = l.name + (l.titles.length ? ' ' + l.titles.join('') : ''), tw = octx.measureText(t).width, bw = tw + 30, bh = 22;
-    octx.fillStyle = 'rgba(255,255,255,.93)'; rr(octx, x - bw / 2, y - bh / 2, bw, bh, 11); octx.fill();
-    octx.lineWidth = l.mine ? 2.5 : 1.5; octx.strokeStyle = l.color; octx.stroke();
-    if (window.BCLogos) window.BCLogos.draw(octx, l.logo, l.color, x - bw / 2 + 12, y, 15);
-    octx.fillStyle = '#1c2a21'; octx.fillText(t, x + 8, y + .5);
+    if (small && !l.mine && !TV) continue;
+    const y = y0 - 18 * K; if (x < -100 || x > w + 100 || y < -30 || y > h + 30) continue;
+    octx.font = `${l.mine ? 800 : 700} ${(l.mine ? 13 : 12) * K}px Nunito, system-ui, sans-serif`;
+    const t = l.name + (l.titles.length ? ' ' + l.titles.join('') : ''), tw = octx.measureText(t).width, bw = tw + 30 * K, bh = 22 * K;
+    octx.fillStyle = 'rgba(255,255,255,.93)'; rr(octx, x - bw / 2, y - bh / 2, bw, bh, bh / 2); octx.fill();
+    octx.lineWidth = (l.mine ? 2.5 : 1.5) * (TV ? 1.6 : 1); octx.strokeStyle = l.color; octx.stroke();
+    if (window.BCLogos) window.BCLogos.draw(octx, l.logo, l.color, x - bw / 2 + 12 * K, y, 15 * K);
+    octx.fillStyle = '#1c2a21'; octx.fillText(t, x + 8 * K, y + .5);
   }
   // aufsteigende Symbole
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i], age = (now - p.t0) / 2600; if (age < 0) continue; if (age > 1) { pops.splice(i, 1); overlayDirty = true; continue; }
-    const [x, y0] = toScreen(p.x, .6, p.y), y = y0 - 20 - age * 46, a = age < .15 ? age / .15 : 1 - Math.max(0, age - .6) / .4;
-    const ic = ICON[p.icon] || [p.icon || '✦', p.color || '#2f6fd6'], R = p.mine ? 14 : 11, emoji = /\p{Extended_Pictographic}/u.test(ic[0]);
+    const [x, y0] = toScreen(p.x, .6, p.y), y = y0 - (20 + age * 46) * K, a = age < .15 ? age / .15 : 1 - Math.max(0, age - .6) / .4;
+    const ic = ICON[p.icon] || [p.icon || '✦', p.color || '#2f6fd6'], R = (p.mine || TV ? 14 : 11) * K, emoji = /\p{Extended_Pictographic}/u.test(ic[0]);
     octx.globalAlpha = a; octx.beginPath(); octx.arc(x, y, R, 0, 6.2832); octx.fillStyle = emoji ? '#ffffff' : ic[1]; octx.fill(); octx.lineWidth = 2.5; octx.strokeStyle = emoji ? ic[1] : '#ffffff'; octx.stroke();
     octx.fillStyle = '#ffffff'; octx.font = `800 ${R * 1.25}px Nunito, system-ui, sans-serif`; octx.fillText(ic[0], x, y + 1);
-    if (p.text && p.mine && !small) { octx.font = '700 12px Nunito, system-ui, sans-serif'; octx.lineWidth = 3; octx.strokeStyle = '#fff'; octx.fillStyle = p.color || '#1c2a21'; octx.strokeText(p.text, x, y + 24); octx.fillText(p.text, x, y + 24); }
+    if (p.text && (p.mine || TV) && !small) { octx.font = `800 ${12 * K}px Nunito, system-ui, sans-serif`; octx.lineWidth = 3 * K; octx.strokeStyle = '#fff'; octx.fillStyle = p.color || '#1c2a21'; octx.strokeText(p.text, x, y + 24 * K); octx.fillText(p.text, x, y + 24 * K); }
     octx.globalAlpha = 1;
   }
   // Auswahlring pulsiert leicht
@@ -1467,9 +1467,11 @@ function ui() {
     + '.bcmap-zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:2}.bcmap-zoom button{width:44px;height:44px;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#1c2a21;font:700 20px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12)}.bcmap-zoom button[data-z=fit]{font-size:12px}.bcmap-zoom button:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}'
     + '.bcmap3d-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}'
     + '.bcmap3d-tip{position:absolute;display:none;transform:translateX(-50%);pointer-events:none;background:rgba(255,255,255,.95);border-radius:10px;padding:4px 10px;font:700 13px Nunito,system-ui,sans-serif;color:#1c2a21;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;z-index:2}';
-  document.head.appendChild(st); parent.appendChild(box);
+  document.head.appendChild(st);
   // Hintergrund wie Himmel, damit die Insel schwebt
   cv.style.background = 'linear-gradient(180deg,#9fd3f2 0%,#cbe8f7 55%,#f7ead6 100%)';
+  if (TV) return; // Infoscreen: keine Knöpfe, kein Ton
+  parent.appendChild(box);
   const mountSound = () => window.BCSound && window.BCSound.mount(box);
   if (window.BCSound) mountSound();
   else { const sc = document.createElement('script'); sc.src = SRC.replace(/map3d\.js(\?.*)?$/, 'sound.js$1'); sc.onload = mountSound; document.head.appendChild(sc); }
@@ -1482,6 +1484,7 @@ let last = performance.now(), frames = 0, fpsT = last, slow = 0, fps = 0, cpu = 
 let lastInput = 0;
 const markInput = () => { lastInput = performance.now(); };
 function frameGap(now) {
+  if (TV) return 1000 / (LOW ? 20 : 30) - 2; // Infoscreen: Kamera fährt ständig, gleichmäßig 30 Bilder
   const active = now - lastInput < 1500, idle = now - lastInput > 60000 || !document.hasFocus();
   return 1000 / (active ? (LOW ? 30 : 60) : idle ? (LOW ? 10 : 15) : (LOW ? 20 : 30)) - 2;
 }
@@ -1490,6 +1493,7 @@ function loop(now) {
   if (document.hidden || !view) return;
   if (now - last < frameGap(now)) return;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (cine) stepCine(now, dt);
   stepMovers(dt); stepClouds(dt); stepShuttles(dt);
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
   const t0 = performance.now();
@@ -1502,9 +1506,35 @@ function loop(now) {
 }
 
 /* ---------- Schnittstelle ---------- */
+/* ---------- Kamerafahrt (Infoscreen) ---------- */
+// Sanft zu einem Punkt gleiten, bei weiten Wegen unterwegs etwas herauszoomen, danach langsam weitertreiben
+let TV = false, cine = null;
+// offX/offY: Bildpunkte, um die das Ziel aus der Mitte rückt (z. B. wegen einer Seitenleiste)
+function glide(x, z, zoom, ms = 6000, drift = null, offX = 0, offY = 0) {
+  if (!cv || !renderer) return;
+  resize();
+  const from = { ...state };
+  if (zoom === 'fit') { state.tx = (W - 1) / 2; state.tz = (H - 1) / 2 + 2; state.zoom = fitZoom; } else { state.tx = x; state.tz = z; state.zoom = clampZoom(Math.max(fitZoom, .7) * zoom); }
+  place(); panPx(-offX, -offY);
+  const to = { ...state };
+  Object.assign(state, from); place();
+  const dist = Math.hypot(to.tx - state.tx, to.tz - state.tz);
+  cine = { a: { ...state }, b: to, t0: performance.now(), ms, drift, dip: Math.min(.5, dist / Math.max(W, H) * 1.1) };
+}
+function stepCine(now, dt) {
+  const c = cine, k = Math.min(1, (now - c.t0) / c.ms), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  if (k < 1) {
+    state.tx = c.a.tx + (c.b.tx - c.a.tx) * e; state.tz = c.a.tz + (c.b.tz - c.a.tz) * e;
+    state.zoom = Math.exp(Math.log(c.a.zoom) + (Math.log(c.b.zoom) - Math.log(c.a.zoom)) * e) * (1 - c.dip * Math.sin(Math.PI * e));
+  } else if (c.drift) {
+    state.tx += c.drift[0] * dt; state.tz += c.drift[1] * dt; state.zoom *= 1 + (c.drift[2] || 0) * dt;
+  } else { cine = null; }
+  place();
+}
+
 let onPick = () => {}, sigStatic = '', sigDyn = '', sigLock = '', sigSel = '', prevStage = null, pendingFocus = true;
-function init(canvas, pickHandler) {
-  cv = canvas; onPick = pickHandler || (() => {});
+function init(canvas, pickHandler, opts = {}) {
+  cv = canvas; onPick = pickHandler || (() => {}); TV = !!opts.tv;
   try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
   catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -1523,7 +1553,9 @@ function init(canvas, pickHandler) {
   }));
   comp.frustumCulled = false; compScene.add(comp);
   cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 400);
-  ui(); bind(); applyQuality();
+  ui();
+  if (TV) { if (window.ResizeObserver) new ResizeObserver(() => place()).observe(cv); else window.addEventListener('resize', place); } else bind();
+  applyQuality();
   requestAnimationFrame(loop);
 }
 function update(v) {
@@ -1569,6 +1601,8 @@ window.BCMap = {
   fit() { if (!cv) return; fit(); pendingFocus = true; if (view) focusMine(); },
   // Kamera auf eine Kachel richten; offX/offY: Mitte verschieben, wenn ein Panel einen Teil der Karte verdeckt
   focus(x, y, zoom, offX = 0, offY = 0) { if (!cv) return; resize(); state.tx = x; state.tz = y; state.zoom = clampZoom(Math.max(fitZoom, .7) * 1.8 * Math.max(1.2, zoom || 3)); place(); panPx(-offX, -offY); place(); },
+  // Infoscreen: Kamerafahrt zu x/y mit Zoom (Zahl wie bei focus oder 'fit'), drift = [x, y, zoom] pro Sekunde, offX/offY wie bei focus
+  glide,
   get quality() { return LOW ? 'niedrig' : 'hoch'; },
   setQuality(q) { LOW = q === 'niedrig'; try { localStorage.setItem('bc.gfx', LOW ? 'niedrig' : 'hoch'); } catch (e) { /* egal */ } applyQuality(); if (view) spawn(); },
   stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, drawn: renderer ? renderer.info.render.triangles : 0, geos: renderer ? renderer.info.memory.geometries : 0, texs: renderer ? renderer.info.memory.textures : 0, buildMs: stats.buildMs, shuttles: shuttles.size }; },
