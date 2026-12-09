@@ -5,9 +5,10 @@
  */
 (function () {
   'use strict';
-  // Schlüssel aus dem Teil hinter „#“ (wird vom Browser nie an den Server geschickt), sonst aus ?key=
+  // Schlüssel nur aus dem Teil hinter „#“: Den schickt der Browser nie an den Server, er landet also in keinem
+  // Protokoll (anders als ?key=…). Zum Server geht er nur als Header x-tv-key.
   const params = new URLSearchParams(location.search);
-  const KEY = decodeURIComponent(location.hash.slice(1)) || params.get('key') || '';
+  const KEY = (() => { try { return decodeURIComponent(location.hash.slice(1)).trim(); } catch (e) { return ''; } })();
   // ?gfx=niedrig für schwache Rechner am Bildschirm (vor dem Laden der Karte setzen)
   if (params.get('gfx')) try { localStorage.setItem('bc.gfx', params.get('gfx') === 'niedrig' ? 'niedrig' : 'hoch'); } catch (e) { /* egal */ }
 

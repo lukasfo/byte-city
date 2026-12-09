@@ -941,7 +941,23 @@
     const a = document.activeElement;
     morph(box, html);
     box.hidden = false;
+    fitInspector();
   }
+  // Die Infokarte wächst von unten nach oben. Sie soll nicht unter Firmenkarte oder Ziele-Box rutschen:
+  // Platz bis knapp unter das unterste Element oben links, sonst scrollt die Karte selbst.
+  function fitInspector() {
+    const box = $('inspector');
+    if (box.hidden || innerWidth <= 760) { box.style.maxHeight = ''; box.classList.remove('over'); return; }
+    let top = 0;
+    for (const id of ['hud', 'tutorial']) { const el = $(id); if (el && !el.hidden) { const r = el.getBoundingClientRect(); if (r.left < box.getBoundingClientRect().right) top = Math.max(top, id === 'hud' ? (el.firstElementChild?.getBoundingClientRect().bottom || r.bottom) : r.bottom); } }
+    const room = innerHeight - 22 - top - 12;
+    // Reicht der Platz unter der Ziele-Box nicht, darf die Karte darüber liegen (aber nie über die Firmenkarte)
+    const hudBottom = $('hud').firstElementChild?.getBoundingClientRect().bottom || 70;
+    const over = room < 280;
+    box.classList.toggle('over', over);
+    box.style.maxHeight = `${Math.round(over ? innerHeight - 22 - hudBottom - 12 : room)}px`;
+  }
+  addEventListener('resize', () => { if (!$('inspector').hidden) fitInspector(); });
   function openTab(k) {
     ui.tab = k; ui.drawer = true; ui.fresh?.delete(k); if (ui.hint === k) ui.hint = null;
     ui.open = {}; ui.secs = {}; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; delete $('pane').dataset.tab; // beim Öffnen ist alles zugeklappt
