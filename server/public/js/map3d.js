@@ -1389,24 +1389,19 @@ function pickAt(sx, sy) {
 /* ---------- Beschriftungen und Symbole (2D-Ebene über der Karte) ---------- */
 const ICON = { trophy: ['🏆', '#f2a531'], badge: ['✦', '#8d4bd1'], bid: ['€', '#ff7a1a'], win: ['✓', '#2b9a43'], lose: ['✗', '#d64545'], project: ['⚙', '#2f6fd6'], done: ['✓', '#2b9a43'], money: ['€', '#2b9a43'],
   hire: ['+', '#2f6fd6'], won: ['€', '#2b9a43'], switch: ['⇄', '#8d4bd1'], alert: ['!', '#d64545'], levelup: ['★', '#f2c230'], quit: ['−', '#d64545'], sick: ['✚', '#d64545'], warn: ['!', '#f2a531'], build: ['▲', '#8d4bd1'], star: ['★', '#f2c230'], ticket: ['🎫', '#2f6fd6'], visit: ['☕', '#8a5a33'], party: ['🎉', '#f2a531'], crane: ['🏗️', '#f2a531'] };
-// Niederlassung: kleineres Schild in Firmenfarbe mit Stecknadel nach unten, damit es zum Firmensitz passt, aber dezenter wirkt
-function branchLabel(l, x, y, K, w, h, compact) { // compact: weit herausgezoomt nur Logo und Name, sonst wird es zu voll
-  if (x < -100 || x > w + 100 || y < -30 || y > h + 30) return;
-  const tag = compact ? '' : l.building ? 'im Bau' : 'Niederlassung';
-  octx.font = `700 ${10.5 * K}px Nunito, system-ui, sans-serif`; const nw = octx.measureText(l.name).width;
-  octx.font = `800 ${8 * K}px Nunito, system-ui, sans-serif`; const tw = octx.measureText(tag.toUpperCase()).width;
-  const bh = 18 * K, lg = 12 * K, bw = lg + 6 * K + nw + 8 * K + (tag ? tw + 10 * K + 8 * K : 0), x0 = x - bw / 2;
-  octx.globalAlpha = l.building ? .7 : .9;
-  octx.beginPath(); octx.moveTo(x - 4 * K, y + bh / 2 - 1); octx.lineTo(x + 4 * K, y + bh / 2 - 1); octx.lineTo(x, y + bh / 2 + 5 * K); octx.closePath(); octx.fillStyle = l.color; octx.fill();
-  octx.fillStyle = 'rgba(255,255,255,.88)'; rr(octx, x0, y - bh / 2, bw, bh, 5 * K); octx.fill();
-  octx.lineWidth = (l.mine ? 1.8 : 1.2) * (TV ? 1.4 : 1); octx.setLineDash([4 * K, 2.5 * K]); octx.strokeStyle = l.color; octx.stroke(); octx.setLineDash([]);
-  if (window.BCLogos) window.BCLogos.draw(octx, l.logo, l.color, x0 + 6 * K + lg / 2, y, lg);
-  octx.textAlign = 'left'; octx.font = `700 ${10.5 * K}px Nunito, system-ui, sans-serif`; octx.fillStyle = '#33453a';
-  const nx = x0 + 6 * K + lg + 5 * K; octx.fillText(l.name, nx, y + .5);
-  if (!tag) { octx.textAlign = 'center'; octx.globalAlpha = 1; return; }
-  const tx = nx + nw + 7 * K, th = 12 * K; octx.fillStyle = l.color; rr(octx, tx, y - th / 2, tw + 10 * K, th, th / 2); octx.fill();
-  octx.font = `800 ${8 * K}px Nunito, system-ui, sans-serif`; octx.fillStyle = '#ffffff'; octx.fillText(tag.toUpperCase(), tx + 5 * K, y + .5);
-  octx.textAlign = 'center'; octx.globalAlpha = 1;
+// Niederlassung: nur ein kleiner Stecker mit Firmenlogo, der Name klein daneben, damit der Hauptsitz klar wichtiger wirkt
+function branchLabel(l, x, y, K, w, h, compact) { // compact: weit herausgezoomt nur das Logo
+  if (x < -60 || x > w + 60 || y < -30 || y > h + 30) return;
+  const R = 7 * K;
+  octx.globalAlpha = l.building ? .55 : .9;
+  octx.beginPath(); octx.moveTo(x - 3.5 * K, y + R - 1); octx.lineTo(x + 3.5 * K, y + R - 1); octx.lineTo(x, y + R + 4 * K); octx.closePath(); octx.fillStyle = l.color; octx.fill();
+  octx.beginPath(); octx.arc(x, y, R, 0, 6.2832); octx.fillStyle = '#ffffff'; octx.fill(); octx.lineWidth = 1.5 * K; octx.strokeStyle = l.color; octx.stroke();
+  if (window.BCLogos) window.BCLogos.draw(octx, l.logo, l.color, x, y, R * 1.5);
+  if (!compact) {
+    octx.textAlign = 'left'; octx.font = `700 ${9 * K}px Nunito, system-ui, sans-serif`; octx.lineWidth = 2.5 * K; octx.strokeStyle = 'rgba(255,255,255,.85)'; octx.fillStyle = '#33453a';
+    octx.strokeText(l.name, x + R + 3 * K, y + .5); octx.fillText(l.name, x + R + 3 * K, y + .5); octx.textAlign = 'center';
+  }
+  octx.globalAlpha = 1;
 }
 
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -1426,7 +1421,7 @@ function drawOverlay(now) {
   const ls = labels.map((l) => [l, toScreen(l.x, l.h, l.y)]).sort((a, b) => rank(a[0]) - rank(b[0]));
   for (const [l, [x, y0]] of ls) {
     if (small && !l.mine && !TV) continue;
-    if (l.branch) { branchLabel(l, x, y0 - 14 * K, K, w, h, small); continue; }
+    if (l.branch) { branchLabel(l, x, y0 - 8 * K, K, w, h, small); continue; }
     const y = y0 - 18 * K; if (x < -100 || x > w + 100 || y < -30 || y > h + 30) continue;
     octx.font = `${l.mine ? 800 : 700} ${(l.mine ? 13 : 12) * K}px Nunito, system-ui, sans-serif`;
     const t = l.name + (l.titles.length ? ' ' + l.titles.join('') : ''), tw = octx.measureText(t).width, bw = tw + 30 * K, bh = 22 * K;
