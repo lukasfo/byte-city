@@ -1227,8 +1227,19 @@ function stepTickets(W, h) {
     const busy = new Set(list.map((t) => t.who).filter(Boolean));
     // Dringendes zuerst: verärgerte Kunden, dann SLA-Kunden, dann wessen Geduld zuerst endet
     list.sort(ticketOrder);
+    const role = (id) => C.staff.find((x) => x.id === id)?.role;
     for (const t of list) {
-      if (!t.who) { const e = workers.filter((x) => !busy.has(x.id)).sort((a, b) => ticketFit(b, t) - ticketFit(a, t))[0]; if (e) { t.who = e.id; busy.add(e.id); } }
+      // Der Servicedesk ist zuerst dran. Andere freie Leute springen nur ein, wenn am Servicedesk niemand Zeit hat.
+      const pickFor = () => {
+        const idle = workers.filter((x) => !busy.has(x.id)), desk = idle.filter((x) => x.role === 'desk');
+        return (desk.length ? desk : idle).sort((a, b) => ticketFit(b, t) - ticketFit(a, t))[0];
+      };
+      if (!t.who) { const e = pickFor(); if (e) { t.who = e.id; busy.add(e.id); } }
+      // Wird jemand am Servicedesk frei, übernimmt er das Ticket von einer Aushilfe (nicht von manuell geschickten)
+      else if (!t.boost && role(t.who) !== 'desk') {
+        const d = workers.find((x) => x.role === 'desk' && !busy.has(x.id));
+        if (d) { busy.delete(t.who); t.who = d.id; busy.add(d.id); }
+      }
       // Verärgerter Kunde und niemand frei: jemanden von einem ruhigen Ticket abziehen (nicht von manuell geschickten)
       if (!t.who && t.late) {
         const calm = list.filter((x) => x.who && !x.late && !x.boost && !x.done).sort((a, b) => b.due - a.due)[0];
