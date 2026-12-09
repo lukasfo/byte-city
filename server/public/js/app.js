@@ -916,7 +916,7 @@
   }
   function openTab(k) {
     ui.tab = k; ui.drawer = true; ui.fresh?.delete(k); if (ui.hint === k) ui.hint = null;
-    ui.open = {}; ui.secs = {}; ui.mapHl = null; delete $('pane').dataset.tab; // beim Öffnen ist alles zugeklappt
+    ui.open = {}; ui.secs = {}; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; delete $('pane').dataset.tab; // beim Öffnen ist alles zugeklappt
     if (k === 'admin') ui.admin = null;
     if (k === 'rank') ui.history = null;
     $('pane').scrollTop = 0;
@@ -978,7 +978,7 @@
     switch (a) {
       case 'tab': if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'goals-toggle': ui.goalsOpen = !ui.goalsOpen; tutorial(); return;
-      case 'close-drawer': ui.drawer = false; ui.mapHl = null; break;
+      case 'close-drawer': ui.drawer = false; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; break;
       case 'showmap': { // am Handy verdeckt das Panel die Karte: dann zuklappen
         const cid = b.dataset.c ? Number(b.dataset.c) : null; ui.mapHl = cid;
         if (!matchMedia('(min-width: 761px)').matches) ui.drawer = false;
@@ -989,6 +989,7 @@
         const k = b.dataset.x, was = !!ui.open[k];
         for (const x of Object.keys(ui.open)) if (x[0] === k[0]) delete ui.open[x]; // immer nur ein Eintrag je Liste offen
         ui.open[k] = !was;
+        if (k[0] === 'c') { ui.feeDraft = {}; ui.msDraft = {}; } // nicht bestätigte Preise verwerfen
         // Anfrage oder eigener Kunde aufgeklappt: Kunde auf der Karte zeigen
         const T = k[0] === 't' && S.tenders.find((x) => `t${x.id}` === k), cid = T ? T.c : k[0] === 'c' ? Number(k.slice(1)) : null;
         if (cid != null) { ui.mapHl = ui.open[k] ? cid : null; if (ui.open[k]) showOnMap(cid); else pushMap(); }
