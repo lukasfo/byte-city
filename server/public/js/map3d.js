@@ -45,6 +45,8 @@ function gameTime() {
 }
 const hourNow = () => (clockFix && clockFix.hour != null ? clockFix.hour : ((gameTime() % 24) + 24) % 24);
 const monthNow = () => (clockFix && clockFix.month != null ? clockFix.month : Math.floor(gameTime() / 168) % 12);
+// Tag im Monat (0 bis 6, ein Monat ist eine Spielwoche)
+const dayNow = () => (clockFix && clockFix.day != null ? clockFix.day : Math.floor(gameTime() / 24) % 7);
 // Jahreszeit mit Stärke: im Hochwinter liegt mehr Schnee als im Dezember, der Oktober ist am buntesten
 const SEASON_OF = [['winter', 1], ['winter', .75], ['spring', .6], ['spring', 1], ['spring', .7], ['summer', 1], ['summer', 1], ['summer', 1], ['autumn', .5], ['autumn', 1], ['autumn', .8], ['winter', .7]];
 let SEASON = 'summer', SEASON_K = 1;
@@ -57,20 +59,28 @@ function seasonCol(col, mode, rnd = null) {
   out = col;
   if (mode === 'leaf' && (isGreen(hsl) || (hsl.h > .1 && hsl.h <= .15 && hsl.s > .4))) {
     if (SEASON === 'autumn') out = h < .25 * (2 - k) ? col : pick(['#e0a03a', '#d9702e', '#c9452f', '#e8c14a', '#b8562a', '#f0b23e'], h * 7 % 1);
-    else if (SEASON === 'winter') out = h < .3 ? '#4f7f52' : pick(['#9c8a74', '#8b7b68', '#a39484'], h * 5 % 1);
+    else if (SEASON === 'winter' || SEASON === 'bare') out = h < .3 ? '#4f7f52' : pick(['#9c8a74', '#8b7b68', '#a39484'], h * 5 % 1);
     else if (SEASON === 'spring') out = h < .3 * k ? pick(['#f7c6d9', '#fbe9ef', '#f4b0c8'], h * 5 % 1) : '#' + c2.set(col).lerp(new THREE.Color('#9fdc5c'), .35).getHexString();
     if (out !== col && SEASON !== 'spring') out = '#' + c2.set(col).lerp(new THREE.Color(out), Math.min(1, .35 + .65 * k)).getHexString();
-  } else if (mode === 'pine' && SEASON === 'winter') out = shade(col, .88);
+  } else if (mode === 'pine' && (SEASON === 'winter' || SEASON === 'bare')) out = shade(col, .88);
   else if (mode === 'ground' && SEASON === 'winter' && !isGreen(hsl) && hsl.h < .17 && hsl.s > .2) out = '#' + c2.set(col).lerp(new THREE.Color('#e8eef2'), .5 * k).getHexString(); // Felder und Erde: angezuckert
   else if (mode === 'ground' && isGreen(hsl)) {
     // Gras: im Winter verschneit (leicht fleckig), im Herbst etwas gelblicher, im Frühling frischer
     if (SEASON === 'winter') out = '#' + c2.set(col).lerp(new THREE.Color(h < .5 ? '#eef3f7' : '#e4ecf1'), .55 + .38 * k).getHexString();
+    else if (SEASON === 'bare') out = '#' + c2.set(col).lerp(new THREE.Color('#a4a98a'), .68).getHexString();
     else if (SEASON === 'autumn') out = '#' + c2.set(col).lerp(new THREE.Color('#b4bd55'), .35 * k).getHexString();
     else if (SEASON === 'spring') out = '#' + c2.set(col).lerp(new THREE.Color('#97da5a'), .25 * k).getHexString();
   }
   seasonCache.set(key, out); return out;
 }
-function setSeason(m) { const [s, k] = SEASON_OF[((m % 12) + 12) % 12]; if (s === SEASON && k === SEASON_K) return false; SEASON = s; SEASON_K = k; seasonCache.clear(); return true; }
+// Winter: Nur der Januar ist ganz verschneit. Im Dezember fällt erst ab der Wochenmitte Schnee, im Februar taut er
+// zur Wochenmitte weg. Dazwischen „kahl“: graues Wintergras, kahle Bäume, kein Schnee.
+const DEC_SNOW = [0, 0, 0, .45, .6, .75, .8], FEB_SNOW = [.85, .7, .55, 0, 0, 0, 0];
+function setSeason(m, d = 0) {
+  m = ((m % 12) + 12) % 12;
+  let [s, k] = SEASON_OF[m];
+  if (m === 11 || m === 1) { k = (m === 11 ? DEC_SNOW : FEB_SNOW)[d] || 0; if (!k) { s = 'bare'; k = 1; } }
+  if (s === SEASON && k === SEASON_K) return false; SEASON = s; SEASON_K = k; seasonCache.clear(); return true; }
 
 /* ---------- Netz-Baukasten: Dreiecke mit Farbe sammeln, am Ende ein Netz ---------- */
 // Die Kamera dreht sich nie: Flächen, die von der Kamera weg und zugleich zur Sonne zeigen, sieht man nie und
@@ -1750,7 +1760,7 @@ function skyAtHour(h) {
 }
 function applySky(force) {
   if (!renderer) return;
-  const h = hourNow(), S = skyAtHour(h), wk = SEASON === 'winter' ? SEASON_K : 0;
+  const h = hourNow(), S = skyAtHour(h), wk = SEASON === 'winter' ? SEASON_K : SEASON === 'bare' ? .35 : 0;
   // Im Winter ist das Licht kühler, sonst wirkt der Schnee sandig
   const dayK = Math.min(1, Math.max(0, (S.si - .5) / 1.25)) * wk;
   if (wk) { S.sun.lerp(cB.set('#f4f6ff'), .6 * dayK); S.sky.lerp(cB.set('#eef3ff'), .6 * dayK); S.gnd.lerp(cB.set('#9aa6b8'), .5 * dayK); S.hi += .15 * dayK; }
@@ -1970,7 +1980,7 @@ function init(canvas, pickHandler, opts = {}) {
 function update(v) {
   if (!renderer || !v || !v.map) return;
   if (v.clock && (!clock || v.clock.t !== clock.t)) clock = { t: v.clock.t, speed: v.clock.speed, at: performance.now() };
-  setSeason(monthNow());
+  setSeason(monthNow(), dayNow());
   const sStatic = SEASON + SEASON_K + JSON.stringify([v.map.w, v.map.h, v.map.roads || '', v.map.water || '', (v.map.districts || []).map((d) => [d.x0, d.y0, d.x1, d.y1, d.style]), v.map.trees ? v.map.trees.length : 0, v.customers.map((c) => c.x + ',' + c.y), v.firms.map((f) => f.x + ',' + f.y)]);
   const sDyn = SEASON + SEASON_K + JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, !!f.construction, f.mine, f.logo, f.titles])]);
   const sLock = (v.map.districts || []).map((d) => (d.unlocked === false ? 0 : 1)).join('');
