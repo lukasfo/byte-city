@@ -715,14 +715,14 @@
   function hqSection(m) {
     const B = K.BUILDINGS, cur = B[m.stage], next = B[m.stage + 1], t = now();
     let h = `<div class="card"><div class="row"><b>${esc(cur.name)}</b><span class="tag">Gebäude ${m.stage} von 5</span></div>
-      <div class="mute small">${esc(cur.text)} Platz für ${cur.max} Leute, Kosten ${eur(cur.rent)} pro Tag${cur.bonus ? `, +${Math.round(cur.bonus * 100)} Punkte bei Anfragen` : ''}.</div>`;
+      <div class="mute small">${esc(cur.text)} Platz für ${cur.max} Mitarbeiter, Kosten ${eur(cur.rent)} pro Tag${cur.bonus ? `, +${Math.round(cur.bonus * 100)} Punkte bei Anfragen` : ''}.</div>`;
     if (m.build) {
       const p = Math.min(1, (t - m.build.start) / (m.build.end - m.build.start));
       h += `<div class="small" style="margin-top:8px"><b>Im Bau: ${esc(B[m.build.stage].name)}</b> · fertig in ${dur(m.build.end - t)} (≈ ${real(m.build.end - t)} echt)</div><div class="bar"><i style="width:${p * 100}%"></i></div>`;
     } else if (next) {
       const ok = next.lvl <= m.lvl, money = m.cash >= next.price;
       h += `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="row"><b>Nächster Ausbau: ${esc(next.name)}</b><span>${eur(next.price)}</span></div>
-        <div class="mute small">${esc(next.text)} Platz für ${next.max} Leute, Kosten ${eur(next.rent)} pro Tag, +${Math.round(next.bonus * 100)} Punkte bei Anfragen, Bauzeit ${next.hours} Spielstunden.</div>
+        <div class="mute small">${esc(next.text)} Platz für ${next.max} Mitarbeiter, Kosten ${eur(next.rent)} pro Tag, +${Math.round(next.bonus * 100)} Punkte bei Anfragen, Bauzeit ${next.hours} Spielstunden.</div>
         ${ok ? '' : `<div class="small ko">Ab Firmenstufe ${next.lvl} (${esc(K.LEVELS[next.lvl].name)}).</div>`}
         <button class="btn" style="margin-top:8px" data-act="upgrade" ${ok && money ? '' : 'disabled'}>${ok && !money ? `Noch ${eur(next.price - m.cash)} sparen` : 'Ausbauen'}</button></div>`;
     } else h += '<div class="ok small" style="margin-top:6px">Ganz ausgebaut. Mehr geht nicht.</div>';
@@ -830,7 +830,7 @@
       ${(sf.titles || []).length ? `<div class="small" style="margin-top:4px">${sf.titles.map((id) => `${titleIcon(id) || ''} ${esc(titleOf(id)?.name || '')}`).join(' · ')}</div>` : ''}
       <div class="mute small">🏅 ${sf.badgeCount || 0} Abzeichen${sf.titleTotal ? ` · ${sf.titleTotal} Wochentitel insgesamt` : ''}</div>
       <div class="small" style="margin-top:4px">Stufe ${sf.lvl} · ${esc(K.LEVELS[sf.lvl].name)} · ${esc(K.BUILDINGS[sf.stage].name)}${sf.construction ? ` (baut gerade ${esc(K.BUILDINGS[sf.construction.stage].name)})` : ''}</div>
-      <div class="mute small">${sf.staff} Leute · ${sf.contracts} Wartungsverträge · Firmenwert ${eur(sf.value)}</div>
+      <div class="mute small">${sf.staff} Mitarbeiter · ${sf.contracts} Wartungsverträge · Firmenwert ${eur(sf.value)}</div>
       ${sf.rooms.length ? `<div class="mute small">Ausstattung: ${sf.rooms.map((r) => esc(K.ROOMS[r].name)).join(', ')}</div>` : ''}
       ${held.length ? `<div class="mute small" style="margin-top:4px">Betreut: ${held.map((c) => esc(c.name)).join(', ')}</div>` : ''}
       ${sf.mine ? '<button class="btn small sec" style="margin-top:10px" data-act="tab" data-k="firm">Zur Firma</button>' : ''}</div>`;

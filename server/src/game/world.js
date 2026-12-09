@@ -256,7 +256,7 @@ export function lockReason(C, W, T) {
   if (T.big) {
     if (C.lvl < 3) return 'Großaufträge gehen nur an etablierte Firmen (ab Stufe 3).';
     const fit = C.staff.filter((e) => SERVICES[T.s].roles.includes(e.role)).length, need = Math.min(5, 1 + T.big.n);
-    if (fit < need) return `Für so viele Kunden auf einmal brauchst du mindestens ${need} Leute als ${SERVICES[T.s].roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
+    if (fit < need) return `Für so viele Kunden auf einmal brauchst du mindestens ${need} Mitarbeiter als ${SERVICES[T.s].roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
   }
   if (cu.corp != null) {
     const K = CORPS[cu.corp];
@@ -274,7 +274,7 @@ export function lockReason(C, W, T) {
   const cert = certFor(T.s);
   if (cert && !hasCert(C, cert)) return `Dafür will der Kunde einen ${CERTS[cert].name}. Das Zertifikat macht jemand aus deinem Team über eine Schulung (Bereich Team).`;
   const need = minTeam(cu), fit = C.staff.filter((e) => sv.roles.includes(e.role)).length;
-  if (need > fit) return `Für einen Kunden dieser Größe brauchst du mindestens ${need} Leute als ${sv.roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
+  if (need > fit) return `Für einen Kunden dieser Größe brauchst du mindestens ${need} Mitarbeiter als ${sv.roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
   return '';
 }
 
@@ -966,7 +966,7 @@ function stepCompany(C, W, h) {
   if (C.build && W.t >= C.build.end) {
     C.stage = C.build.stage; C.build = null;
     const b = BUILDINGS[C.stage];
-    clog(C, W, `Fertig gebaut: Dein neuer Firmensitz ist ${b.ein} ${b.name}! Platz für ${maxStaff(C)} Leute.${spice(FLAVOR.buildDone, 0.5)}`, 'ok');
+    clog(C, W, `Fertig gebaut: Dein neuer Firmensitz ist ${b.ein} ${b.name}! Platz für ${maxStaff(C)} Mitarbeiter.${spice(FLAVOR.buildDone, 0.5)}`, 'ok');
     worldLog(W, `${C.name} hat den Firmensitz ${b.zu} ${b.name} ausgebaut.`);
     pop(W, C.x, C.y, 'build', b.name, C);
   }

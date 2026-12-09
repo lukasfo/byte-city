@@ -58,7 +58,7 @@
     const stat = (v, l) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`;
     $('stats').innerHTML = stat(S.firms.length, humans === S.firms.length ? 'Firmen' : `Firmen (${humans} Spieler)`)
       + stat(`${held}/${S.customers.length}`, 'Kunden betreut') + stat(S.tenders, 'offene Anfragen')
-      + stat(nf.format(S.firms.reduce((a, f) => a + f.staff, 0)), 'Leute in der Branche');
+      + stat(nf.format(S.firms.reduce((a, f) => a + f.staff, 0)), 'Mitarbeiter in der Stadt');
     const ev = S.event || (S.calendar.seasons[0] && { ...S.calendar.seasons[0], season: true });
     const box = $('event');
     if (!ev) { box.hidden = true; return; }
@@ -77,7 +77,7 @@
       const m = moved.get(f.id), mv = m && m.until > now ? `<span class="mv ${m.dir}">${m.dir === 'up' ? '▲' : '▼'}</span>` : '';
       const stage = S.stages[f.stage] || '', who = f.bot ? 'Computer' : f.owner;
       return `<li class="${m && m.until > now && m.dir === 'up' ? 'hot' : ''}"><span class="no">${i + 1}</span><span class="lg">${logo(f)}</span>
-        <span class="nm">${esc(f.name)} ${(f.titles || []).map(icon).join('')}${mv}<small>${esc(who)} · ${esc(stage)} · ${f.contracts} Kunden · ${f.staff} Leute</small></span>
+        <span class="nm">${esc(f.name)} ${(f.titles || []).map(icon).join('')}${mv}<small>${esc(who)} · ${esc(stage)} · ${f.contracts} Kunden · ${f.staff} Mitarbeiter</small></span>
         <span class="val">${eur(f.value)}<small>Firmenwert</small></span>
         <span class="bar"><i style="width:${Math.max(3, (f.value / top) * 100).toFixed(1)}%;background:${esc(f.color)}"></i></span></li>`;
     }).join('');
@@ -184,7 +184,7 @@
       const f = firms[firmIdx++ % firms.length], rank = S.firms.indexOf(f) + 1;
       window.BCMap.glide(f.x, f.y + 0.5, 3, 6000, drift(0.25), off());
       const who = f.bot ? 'Computer-Firma' : `Chef: ${f.owner}`;
-      caption(`<div class="lg">${logo(f)}</div><div><div class="k">Platz ${rank} · ${esc(S.stages[f.stage] || '')}</div><b>${esc(f.name)}</b><span>${f.slogan ? `„${esc(f.slogan)}“ · ` : ''}${esc(who)} · ${f.contracts} Kunden · ${f.staff} Leute</span></div>`);
+      caption(`<div class="lg">${logo(f)}</div><div><div class="k">Platz ${rank} · ${esc(S.stages[f.stage] || '')}</div><b>${esc(f.name)}</b><span>${f.slogan ? `„${esc(f.slogan)}“ · ` : ''}${esc(who)} · ${f.contracts} Kunden · ${f.staff} Mitarbeiter</span></div>`);
     } else {
       const ds = (S.map.districts || []).filter((d) => d.unlocked !== false), d = pick(ds.length ? ds : S.map.districts || []);
       if (!d) { timer = setTimeout(nextShot, 3000); return; }
