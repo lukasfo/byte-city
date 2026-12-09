@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Byte City · Live</title>
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/logo-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -25,7 +27,7 @@ canvas{display:block;width:100%;height:100%}
 /* Kopf links oben */
 #head{position:fixed;left:1.2rem;top:1.2rem;display:flex;gap:.8rem;align-items:stretch;z-index:3}
 .brand{display:flex;align-items:center;gap:.8rem;padding:.6rem 1.2rem .6rem .6rem}
-.brand .logo{width:3rem;height:3rem;border-radius:.9rem;display:grid;place-items:center;font-size:1.7rem;background:linear-gradient(135deg,#ff9a3d,#d95f00);box-shadow:inset 0 -.2rem 0 rgba(0,0,0,.15)}
+.brand .logo{width:3.2rem;height:3.2rem;display:block;flex:none}
 .brand b{font:600 1.5rem Fredoka,sans-serif;display:block;line-height:1.05}
 .live{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;letter-spacing:.08em;color:var(--bad)}
 .live i{width:.6rem;height:.6rem;border-radius:50%;background:var(--bad);animation:blink 1.6s infinite}
@@ -99,7 +101,7 @@ canvas{display:block;width:100%;height:100%}
 <body>
 <div id="mapwrap"><canvas id="map" aria-label="Stadtkarte, Kamera fährt automatisch"></canvas></div>
 <header id="head">
-  <div class="brand glass"><div class="logo">🏙️</div><div><b>Byte City</b><span class="live" id="live"><i></i> LIVE</span> <span class="mute" id="date" style="font-size:.85rem"></span></div></div>
+  <div class="brand glass"><img class="logo" src="img/logo.svg" alt=""><div><b>Byte City</b><span class="live" id="live"><i></i> LIVE</span> <span class="mute" id="date" style="font-size:.85rem"></span></div></div>
   <div class="stats glass" id="stats"></div>
 </header>
 <div id="event" class="glass" hidden></div>
@@ -110,6 +112,6 @@ canvas{display:block;width:100%;height:100%}
 <div id="cap" class="glass hide"></div>
 <footer id="ticker" class="glass"><div class="lbl">📰 Stadtgeflüster</div><div class="run"><div class="track"></div></div></footer>
 <div id="offline" class="glass" hidden>Verbindung zum Server weg, versuche es weiter …</div>
-<div id="lock" hidden><div class="glass"><div style="font-size:3rem">📺</div><b>Infoscreen</b><p id="lockmsg"></p></div></div>
+<div id="lock" hidden><div class="glass"><img src="img/logo.svg" alt="" style="width:6rem;height:6rem;display:block;margin:0 auto .5rem"><b>Byte City · Infoscreen</b><p id="lockmsg"></p></div></div>
 </body>
 </html>
