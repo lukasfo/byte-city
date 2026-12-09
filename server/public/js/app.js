@@ -538,7 +538,7 @@
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
       <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? '<span class="tag">🔒 gesperrt</span>' : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
-    let body = personaLine(c) + `<button class="linkbtn small mobonly" data-act="showmap" data-c="${c.id}">📍 Auf der Karte zeigen</button>`;
+    let body = personaLine(c);
     if (T.big) body += `<div class="small" style="margin-top:6px">Für ${T.big.names.map(esc).join(', ')}. Alle Firmen bieten verdeckt bis zur Frist, viel Arbeit, aber auch viele Referenzen.</div>`;
     if (sv.ms?.length) body += `<div class="small" style="margin-top:6px">🔁 Danach betreut ihr das weiter: ${sv.ms.map((k) => K.MANAGED?.[k] ? `${K.MANAGED[k].icon} ${esc(K.MANAGED[k].name)}` : '').filter(Boolean).join(', ')}. Läuft als Managed Service im Wartungsvertrag.</div>`;
     if (T.direct) body += `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
@@ -627,14 +627,13 @@
       if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
       return '😎 frei, im Büro';
     };
-    const whereC = staffWhere;
     const staff = m.staff.map((e) => {
       const o = ui.open[`e${e.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="e${e.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${e.founder ? '🧑‍💼' : e.trait && e.trait.good === false ? '😬' : '🧑‍🔧'}</span>
         <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]} · ${status(e)}</span></span>
         <span class="price" style="font-size:14px">${esc(e.motText.split(',')[0])}</span></button>
-        ${o ? `<div class="tbody">${whereC(e) !== undefined ? `<button class="linkbtn small mobonly" data-act="showmap" data-c="${whereC(e) ?? ''}">📍 ${whereC(e) != null ? `Bei ${esc(cust(whereC(e)).name)} zeigen` : 'Im Büro zeigen'}</button>` : ''}<div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
+        ${o ? `<div class="tbody"><div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
         ${e.certs.length ? `<div class="chips">${e.certs.map((k) => `<span class="tag ok">${K.CERTS[k].icon} ${esc(K.CERTS[k].name)}</span>`).join('')}</div>` : ''}
         <div class="mute small">Gehalt ${eur(e.sal)} pro Tag · <span class="${e.motLow ? 'ko' : ''}">${esc(e.motText)}</span>${e.probation ? ` · Probezeit bis ${gt(e.probation)}` : ''}</div>
         <div class="row" style="margin-top:8px">
