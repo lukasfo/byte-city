@@ -3,7 +3,7 @@
 import {
   SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS,
 } from './data.js';
-import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
+import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
 import * as AW from './awards.js';
 import * as GL from './goals.js';
@@ -151,7 +151,7 @@ export function addCompany(W, { userId = null, bot = false, name, color }) {
     clog(C, W, `Willkommen bei ${C.name}! Deine Garage steht in der ${DISTRICTS[C.d].name}. Biete auf deine ersten Aufträge. Jeder fertige Auftrag bringt einen Wartungsvertrag mit laufenden Einnahmen.`, 'ok');
     if (cash > START_CASH) clog(C, W, `Aufholbonus für Späteinsteiger: ${eur(cash - START_CASH)} extra Startkapital.`, 'ok');
   }
-  worldLog(W, `${C.name} hat sich in der ${DISTRICTS[C.d].name} niedergelassen.`);
+  news(W, 'settle', { f: C.name, d: DISTRICTS[C.d].name });
   return C;
 }
 
@@ -185,6 +185,16 @@ function worldLog(W, text) {
   W.log.unshift({ t: W.t, text });
   if (W.log.length > 80) W.log.length = 80;
 }
+// Öffentliche Meldung aus vielen Varianten; die zuletzt benutzten kommen eine Weile nicht wieder
+function variant(W, key, list) {
+  W.recentNews = W.recentNews || {};
+  const used = W.recentNews[key] || [], free = list.map((_, i) => i).filter((i) => !used.includes(i));
+  const i = pick(free.length ? free : list.map((_, j) => j));
+  used.push(i); while (used.length > Math.max(1, Math.floor(list.length * 0.6))) used.shift();
+  W.recentNews[key] = used;
+  return list[i];
+}
+const news = (W, key, v) => worldLog(W, fill(variant(W, key, NEWS[key]), v));
 const avail = (e, W) => !e.pid && !(e.sickUntil > W.t) && !(e.trainUntil > W.t) && !(e.busyUntil > W.t);
 
 // Ereignisse für die Karte (kurze Animationen). co = nur für diese Firma sichtbar, sonst für alle.
@@ -386,7 +396,7 @@ function cyberAttack(W, cu) {
     if (ct) ct.sat = Math.max(0, ct.sat - 28);
     if (H) { H.rep = Math.max(0, H.rep - 6); clog(H, W, `Ransomware bei ${cu.name}: Alles verschlüsselt, kein Backup. Der Kunde ist am Boden und fragt, warum ihn niemand gewarnt hat. Für Sicherheit hat er jetzt ein offenes Ohr.`, 'ko'); pop(W, cu.x, cu.y, 'warn', 'Cyberangriff!', H); }
   }
-  worldLog(W, `Cyberangriff in der Stadt: ${cu.name} hat es erwischt${backup ? ', das Backup hat geholfen' : ''}.`);
+  news(W, backup ? 'cyberSaved' : 'cyber', { c: cu.name });
 }
 
 // Stimmung statt Zahlen: Spieler bekommen nur einen Eindruck
@@ -431,7 +441,7 @@ function retender(W, cu, ct) {
   ct.reviewAfter = W.t + 72;
   clog(H, W, `${cu.name} holt Vergleichsangebote für die Wartung ein. Du bist mit deinem aktuellen Preis dabei. Unter Anfragen kannst du nachbessern.`, 'ask');
   pop(W, cu.x, cu.y, 'warn', 'Sucht Angebote', H);
-  worldLog(W, `${cu.name} sucht Angebote für die IT-Wartung.`);
+  news(W, 'seek', { c: cu.name });
 }
 
 function newTender(W, cu, s) {
@@ -512,7 +522,7 @@ function resolveDirect(W, T) {
   T.direct = null; T.wasDirect = H?.id ?? null; T.end = W.t + ri(4, 8);
   if (H && !H.bot) clog(H, W, b ? `${cu.name} findet dein Angebot zu teuer und fragt jetzt auch bei der Konkurrenz an. Dein Angebot bleibt im Rennen.` : `${cu.name} hat von dir kein Angebot bekommen und fragt jetzt überall an.`, 'ko');
   if (ct) ct.sat = Math.max(0, ct.sat - (b ? 3 : 6));
-  worldLog(W, `${cu.name} sucht jemanden für: ${SERVICES[T.s].name}.`);
+  news(W, 'job', { c: cu.name, s: SERVICES[T.s].name });
 }
 
 function resolveTender(W, T) {
@@ -538,7 +548,7 @@ function resolveTender(W, T) {
   WC.projects.push(P);
   W.lastWinner[T.c] = WC.id;
   W.busyUntil[T.c] = P.due + 2;
-  if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; worldLog(W, `${T.big.icon} ${WC.name} gewinnt den Großauftrag von ${T.big.title} (${sv.name}).`); }
+  if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; news(W, 'bigWon', { i: T.big.icon, f: WC.name, t: T.big.title, s: sv.name }); }
   const mat = materialCost(WC, T, W);
   P.mat = mat;
   WC.cash += price * 0.3 - mat; WC.earned += price * 0.3; WC.matSpent = (WC.matSpent || 0) + mat;
@@ -570,7 +580,7 @@ function resolveContractTender(W, T, sc) {
     W.lastWinner[T.c] = WC.id;
     clog(WC, W, `Neuer Wartungskunde: ${cu.name} wechselt zu dir (${eur(fee)} pro Tag).${spice(FLAVOR.contractNew, 0.4)}`, 'ok');
     pop(W, cu.x, cu.y, 'switch', `Wechselt zu ${WC.name}`, WC);
-    if (H) { clog(H, W, `${cu.name} hat sich für ${WC.name} entschieden. Der Wartungsvertrag ist weg.${spice(FLAVOR.contractLost, 0.4)}`, 'ko'); worldLog(W, `${cu.name} wechselt für die Wartung von ${H.name} zu ${WC.name}.`); }
+    if (H) { clog(H, W, `${cu.name} hat sich für ${WC.name} entschieden. Der Wartungsvertrag ist weg.${spice(FLAVOR.contractLost, 0.4)}`, 'ko'); news(W, 'switch', { c: cu.name, f: H.name, g: WC.name }); }
   }
   for (const s of sc.slice(1)) if (W.companies[s.id] !== H) clog(W.companies[s.id], W, `${cu.name} hat sich bei der Wartung für ${WC.name} entschieden.`, 'ko');
 }
@@ -666,7 +676,7 @@ function finishProject(C, W, P) {
     if (prev) {
       clog(prev, W, `${cu.name} hat den Wartungsvertrag gekündigt und ist zu ${C.name} gewechselt.${spice(FLAVOR.contractLost, 0.4)}`, 'ko');
       pop(W, cu.x, cu.y, 'warn', `Wechselt zu ${C.name}`, prev);
-      worldLog(W, `${C.name} hat ${cu.name} von ${prev.name} übernommen.`);
+      news(W, 'takeover', { g: C.name, c: cu.name, f: prev.name });
     }
   } else {
     old.fee = Math.max(old.fee, fee); old.sat = Math.min(100, old.sat + (P.late ? 0 : 15)); old.care = W.t; // ein Projekt vor Ort zählt als Kontakt
@@ -711,7 +721,7 @@ function checkLevel(C, W) {
     if (nb) parts.push(`Du kannst deinen Firmensitz jetzt ${nb.zu} ${nb.name} ausbauen (Tab Firma).`);
     if (nl === BRANCH.lvl) parts.push('Außerdem kannst du Niederlassungen in anderen Stadtteilen eröffnen.');
     clog(C, W, `Aufgestiegen: ${LEVELS[nl].name}! ${parts.join(' ')}${spice(FLAVOR.levelUp, 0.6)}`, 'ok');
-    worldLog(W, `${C.name} ist aufgestiegen: ${LEVELS[nl].name}.`);
+    news(W, 'level', { f: C.name, l: LEVELS[nl].name });
     pop(W, C.x, C.y, 'star', LEVELS[nl].name, C);
   }
 }
@@ -746,7 +756,7 @@ function incident(C, W, e, P) {
   const first = !e.traitKnown;
   e.traitKnown = true;
   clog(C, W, `${fill(I.text, { n: e.name, c: cu.name })} Der Ruf leidet${cost ? `, Schaden ${eur(cost)}` : ''}.${first ? ` Mit ${e.name} stimmt etwas nicht. Überleg dir, ob du ${e.name} behalten willst.` : ''}`, 'ko');
-  if (I.rep >= 20) worldLog(W, `Gerüchte in der Stadt: Bei ${cu.name} gab es Ärger mit einem Techniker von ${C.name}.`);
+  if (I.rep >= 20) news(W, 'trouble', { c: cu.name, f: C.name });
 }
 
 function certLoss(C, W, e) {
@@ -992,11 +1002,11 @@ function stepCompany(C, W, h) {
     C.stage = C.build.stage; C.build = null;
     const b = BUILDINGS[C.stage];
     clog(C, W, `Fertig gebaut: Dein neuer Firmensitz ist ${b.ein} ${b.name}! Platz für ${maxStaff(C)} Mitarbeiter.${spice(FLAVOR.buildDone, 0.5)}`, 'ok');
-    worldLog(W, `${C.name} hat den Firmensitz ${b.zu} ${b.name} ausgebaut.`);
+    news(W, 'build', { f: C.name, b: `${b.zu} ${b.name}` });
     pop(W, C.x, C.y, 'build', b.name, C);
   }
   for (const br of C.branches || []) {
-    if (br.until && W.t >= br.until) { br.until = 0; clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); worldLog(W, `${C.name} hat eine Niederlassung im Stadtteil ${DISTRICTS[br.d].name} eröffnet.`); }
+    if (br.until && W.t >= br.until) { br.until = 0; clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); news(W, 'branch', { f: C.name, d: DISTRICTS[br.d].name }); }
   }
 
   if (C.pol.autoHire && C.staff.length < maxStaff(C)) {
@@ -1119,7 +1129,7 @@ function cuGrow(W, cu) {
   const ct = W.contracts[cu.id];
   if (ct) ct.fee = Math.round(ct.fee * (1 + 0.25 * (cu.seats - old) / Math.max(1, old)));
   pop(W, cu.x, cu.y, 'star', 'Wächst', H || undefined);
-  worldLog(W, `📈 ${cu.name} wächst und hat jetzt rund ${cu.seats} Arbeitsplätze.`);
+  news(W, 'grow', { c: cu.name, n: cu.seats });
   if (H && !H.bot) clog(H, W, `📈 ${cu.name} wächst: jetzt rund ${cu.seats} Arbeitsplätze. Wartungsvertrag und Managed Services wachsen mit, es gibt aber auch mehr Tickets.${add ? ` Neu im Gespräch: ${SERVICES[add].name}.` : ''}`, 'ok');
   return true;
 }
@@ -1131,7 +1141,7 @@ function cuMove(W, cu, d) {
   cu.x = lot[0]; cu.y = lot[1]; cu.d = d; cu.size = CU_SIZE[d] || cu.size; cu.scale = Math.max(cu.scale, SCALE[d][0]); cu.seats = Math.max(cu.seats, seatsFor(cu.scale, rnd()));
   const N = newBusiness(W, oldD, oldX, oldY); W.customers.push(N);
   pop(W, cu.x, cu.y, 'star', 'Neu hier', H || undefined);
-  worldLog(W, `🚚 ${cu.name} zieht von ${from} in den Stadtteil ${DISTRICTS[d].name}. In die alten Räume zieht ${N.name} ein.`);
+  news(W, 'move', { c: cu.name, o: from, d: DISTRICTS[d].name, x: N.name });
   if (H && !H.bot) clog(H, W, `🚚 ${cu.name} zieht um, von ${from} in den Stadtteil ${DISTRICTS[d].name}. Neue Räume, neues Netz: Da kommt bestimmt bald eine Anfrage.`, 'ok');
   if (!W.tenders.some((T) => T.c === cu.id)) { const s = ['netz', 'arbeitsplatz', 'telefon'].find((x) => cu.services.includes(x)) || cu.services[0]; newTender(W, cu, s); }
   return true;
@@ -1146,7 +1156,7 @@ function cuMerge(W, a, b) {
   if (W.contracts[a.id] && ctB && Ha !== Hb) W.contracts[a.id].fee += Math.round(ctB.fee * 0.4);
   const oldName = b.name; forgetCustomer(W, b);
   const N = newBusiness(W, b.d, b.x, b.y); Object.assign(b, N);
-  worldLog(W, `🤝 ${a.name} übernimmt ${oldName}. In die frei gewordenen Räume zieht ${b.name} ein.`);
+  news(W, 'merge', { c: a.name, o: oldName, x: b.name });
   pop(W, a.x, a.y, 'star', 'Übernahme', Ha || undefined);
   return true;
 }
@@ -1161,7 +1171,7 @@ function cuBankrupt(W, cu) {
   }
   forgetCustomer(W, cu);
   const N = newBusiness(W, cu.d, cu.x, cu.y); Object.assign(cu, N);
-  worldLog(W, `📉 ${oldName} hat aufgegeben. Im Gebäude eröffnet bald ${cu.name}.`);
+  news(W, 'quit', { o: oldName, x: cu.name });
   return true;
 }
 function stepCustomerLife(W, h) {
@@ -1411,11 +1421,11 @@ function stepWorld(W, h) {
   // Konzerne: 4 Stück pro Welt, als großer Bau über 3×3 Kacheln
   if (!W.corps) { W.corps = true; placeCorps(W); }
   // Stadtgeflüster: ab und zu eine harmlose Meldung über eine Firma
-  if (W.nextGossip == null) W.nextGossip = W.t + ri(8, 16);
+  if (W.nextGossip == null) W.nextGossip = W.t + ri(4, 8);
   if (W.t >= W.nextGossip) {
-    W.nextGossip = W.t + ri(10, 20);
+    W.nextGossip = W.t + ri(5, 10);
     const firms = Object.values(W.companies);
-    if (firms.length) worldLog(W, `Stadtgeflüster: ${fill(pick(FLAVOR.gossip), { f: pick(firms).name })}`);
+    if (firms.length) worldLog(W, `Stadtgeflüster: ${fill(variant(W, 'gossip', FLAVOR.gossip), { f: pick(firms).name })}`);
   }
   for (const C of Object.values(W.companies)) stepCompany(C, W, h);
   stepContracts(W, h);
@@ -1687,7 +1697,7 @@ export function act(W, companyId, a) {
         pop(W, cu.x, cu.y, 'switch', `Wechselt zu ${C.name}`, C);
         clog(C, W, `Abgeworben: ${cu.name} ist jetzt dein Wartungskunde (+${eur(ct.fee * 0.9)} pro Tag).`, 'ok');
         clog(H, W, `${C.name} hat dir ${cu.name} abgeworben. Halte deine Kunden mit genug Servicedesk zufrieden.`, 'ko');
-        worldLog(W, `${C.name} hat ${cu.name} von ${H.name} abgeworben.`);
+        news(W, 'poach', { g: C.name, c: cu.name, f: H.name });
         return `${cu.name} abgeworben`;
       }
       clog(C, W, `${cu.name} bleibt vorerst bei ${H.name}. Das Abwerbe-Angebot (${eur(cost)}) hat nicht gereicht.`, 'ko');
@@ -1758,7 +1768,7 @@ export function act(W, companyId, a) {
         clog(C, W, `${e.name} wechselt von ${F.name} zu dir (${eur(offer)} pro Tag). Was ${e.name} wirklich kann, zeigt sich in den nächsten Tagen.${spice(FLAVOR.poachYes, 0.5)}`, 'ok');
         clog(F, W, `${e.name} hat gekündigt und ist zu ${C.name} gewechselt. Da war wohl jemand nicht mehr glücklich.`, 'ko');
         pop(W, F.x, F.y, 'quit', e.name, F); pop(W, C.x, C.y, 'hire', e.name, C);
-        worldLog(W, `${e.name} wechselt von ${F.name} zu ${C.name}.`);
+        news(W, 'staff', { e: e.name, f: F.name, g: C.name });
         return `${e.name} hat zugesagt!`;
       }
       clog(C, W, `${e.name} hat dein Angebot abgelehnt. ${pick(FLAVOR.poachNo)}`, 'ko');

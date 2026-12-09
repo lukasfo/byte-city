@@ -128,11 +128,80 @@
     if (seen.size > 3000) { const a = [...seen].slice(-1500); seen.clear(); a.forEach((x) => seen.add(x)); }
   }
 
+  /* ---------- Sprüche nur für den Infoscreen (reine Unterhaltung, verraten nichts Privates) ---------- */
+  // {f}/{g} zufällige Firmen, {top} Spitzenreiter, {last} Letzter der Rangliste, {c} Kunde, {d} Stadtteil, {n} Zufallszahl
+  const TV_LINES = [
+    '📺 Live aus Byte City: Die Server laufen, die Kaffeemaschinen auch.',
+    '☕ Kaffeeverbrauch der IT-Branche heute: {n} Tassen. Tendenz steigend.',
+    '🖨️ Wetterbericht: Im ganzen Stadtgebiet leichte Druckerstaus, gegen Abend auflockernd.',
+    '📡 Verkehrsfunk: Auf der Datenautobahn bei {d} stockender Verkehr. Grund ist ein Update.',
+    '🏆 {top} führt die Rangliste an. Die Konkurrenz behauptet, das liege nur am Firmennamen.',
+    '🐢 {last} sagt: „Wir sind nicht Letzter, wir sind nur besonders gründlich.“',
+    '🔌 Tipp des Tages: Kabel, die man nicht kennt, nicht ziehen. Bitte.',
+    '🔐 Erinnerung an alle: „Passwort123“ ist kein Passwort. Auch nicht mit Ausrufezeichen.',
+    '📞 Die Hotline von {f} meldet: 40 % aller Anrufe lösen sich durch Neustart.',
+    '🦆 Bei {f} gibt es jetzt eine Quietscheente zum Fehlererklären. Sie hört gut zu.',
+    '🎧 Radio Byte City spielt: „Highway to Shell“.',
+    '💾 Heute vor vielen Jahren: Die erste Diskette der Stadt war voll. Mit 1,44 MB.',
+    '🧯 Brandschutzübung bei {f}: Alle draußen, nur der Server durfte drinbleiben.',
+    '🤖 Die KI von {g} hat ein Gedicht geschrieben. Es reimt sich auf „Firewall“.',
+    '🍕 Bei {f} wurde Pizza bestellt. Das bedeutet entweder ein Fest oder ein Serverausfall.',
+    '📦 {c} hat ein Paket bekommen. Darin: ein Kabel. Für was, weiß keiner.',
+    '🔋 Akku-Lage im Stadtgebiet: 3 % und kein Ladekabel in Sicht.',
+    '🪟 Bei {c} wurde ein Update auf Freitag 16:55 Uhr gelegt. Mutig.',
+    '👀 Gerücht: {f} und {g} grüßen sich beim Bäcker nicht mehr.',
+    '🧩 Bei {c} heißt das WLAN jetzt „Virus-Gefahr“. Die Nachbarn sind beunruhigt.',
+    '📈 Byte-City-Index: IT-Aktien steigen, Druckerpatronen sind wieder teurer als Gold.',
+    '🧹 Frühjahrsputz bei {f}: 14 kaputte Mäuse gefunden, 2 davon lebendig.',
+    '🌧️ Achtung: In der Cloud ist heute mit Schauern zu rechnen.',
+    '🚀 {top} soll ein Raketen-Emoji im Firmenchat haben. Sehr ambitioniert.',
+    '🏃 Auf dem Weg zum Kunden: Die Firmenwagen in {d} fahren heute besonders vorbildlich.',
+    '🎂 Bei {f} hat heute jemand Geburtstag. Den Kuchen gibt es im Serverraum, da ist es kühler.',
+    '🧠 Fun Fact: Der häufigste Satz bei {g} ist „Bei mir geht es aber“.',
+    '📮 Leserbrief eines Bürgers aus {d}: „Warum heißt es Cloud, wenn es doch auf einem Server liegt?“',
+    '🛠️ Werkstattbericht: {f} hat einen Schraubenzieher verloren. Die Suche läuft.',
+    '🎮 Nach Feierabend zocken die Leute von {f} und {g} gegeneinander. Natürlich nur zum Teambuilding.',
+    '📻 Durchsage: Der silberne Kombi mit dem Firmenlogo von {f} steht im Halteverbot.',
+    '🧾 Bei {c} wurde ein Faxgerät gesichtet. Das Ordnungsamt ist informiert.',
+    '🦖 In {d} läuft angeblich noch ein Rechner mit Windows XP. Er hat einen Namen und Gefühle.',
+    '🎯 Motivation des Tages: Jeder Ausfall ist nur ein Ticket, das noch nichts von seinem Glück weiß.',
+    '🌭 Der Würstchenstand vor {c} meldet Rekordumsatz durch Techniker im Außendienst.',
+    '🔭 Teleskop-Beobachtung: Über {d} ein Schwarm Drohnen. Es waren dann doch Tauben.',
+    '🧑‍💻 Bei {f} gilt ab heute: Wer „kurze Frage“ sagt, bringt Kekse mit.',
+    '🔄 {g} hat das Intranet neu gestartet. Alle haben es gemerkt, keiner hat es vermisst.',
+  ];
+  const FIRM_LINES = [
+    'Kaffeeverbrauch: bedenklich', 'Lieblingssatz: „Haben Sie es schon neu gestartet?“', 'Bürohund: in Planung',
+    'Geheimwaffe: ein Schrank voller Adapter', 'Kabelmanagement: kreativ', 'Motto intern: Backup ist Liebe',
+    'Teamsport: Drucker zähmen', 'Pausenraum: direkt neben dem Server', 'Meistgenutzte Taste: F5',
+    'Aktueller Ohrwurm im Büro: das Modem-Geräusch', 'Inoffizielles Maskottchen: eine Quietscheente',
+    'Lieblingsfarbe der Kabel: alle gleichzeitig', 'Firmenwagen: frisch gewaschen, angeblich',
+    'Bekannt für: sehr lange Signaturen in E-Mails', 'Geheimrezept: Gummibärchen und Geduld',
+    'Laufende Wette: Wer zuerst „Es ist immer DNS“ sagt', 'Notfallplan: Pizza bestellen',
+    'Größter Feind: der Drucker im zweiten Stock', 'Teambuilding: gemeinsames Kabel-Entwirren',
+    'Status Kaffeemaschine: läuft stabiler als manches Netzwerk', 'Stolz auf: 0 Tickets seit gestern Abend',
+  ];
+  // Ziehen ohne baldige Wiederholung: gemischter Stapel, erst wenn er leer ist, wird neu gemischt
+  const decks = new Map();
+  function draw(list) {
+    let d = decks.get(list);
+    if (!d || !d.length) { d = list.map((_, i) => i).sort(() => Math.random() - 0.5); decks.set(list, d); }
+    return list[d.pop()];
+  }
+  function funny(list) {
+    const firms = S.firms, cs = S.customers, ds = (S.map.districts || []).filter((d) => d.unlocked !== false);
+    const f = pick(firms), g = pick(firms.filter((x) => x !== f)) || f;
+    const v = { f: f?.name, g: g?.name, top: firms[0]?.name, last: firms[firms.length - 1]?.name, c: pick(cs)?.name, d: pick(ds)?.name, n: nf.format(200 + Math.floor(Math.random() * 1800)) };
+    return draw(list).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+  }
+
   /* ---------- Laufband mit Stadtgeflüster ---------- */
-  let tickKey = '';
+  // Meldungen der Stadt, dazwischen immer wieder ein Infoscreen-Spruch. Alle paar Minuten neu gemischt.
+  let tickKey = '', tickAt = 0;
   function renderTicker() {
-    const lines = (S.worldLog || []).slice(0, 10).map((l) => l.text);
-    const k = lines.join('|'); if (k === tickKey || !lines.length) return; tickKey = k;
+    const log = (S.worldLog || []).slice(0, 10).map((l) => l.text);
+    const k = log.join('|'); if ((k === tickKey && Date.now() - tickAt < 240000) || !log.length) return; tickKey = k; tickAt = Date.now();
+    const lines = []; log.forEach((t, i) => { lines.push(t); if (i % 2 === 1) lines.push(funny(TV_LINES)); });
     const tr = document.querySelector('#ticker .track'), html = lines.map((t) => `<span>${esc(t)}</span>`).join('');
     tr.innerHTML = html + html; // doppelt für eine nahtlose Schleife
     const chars = lines.join('').length;
@@ -199,7 +268,7 @@
       const f = firms[firmIdx++ % firms.length], rank = S.firms.indexOf(f) + 1;
       window.BCMap.glide(f.x, f.y + 0.5, 3, 6000, drift(0.25), off());
       const who = f.bot ? 'Computer-Firma' : `Chef: ${f.owner}`;
-      caption(`<div class="lg firm">${logo(f)}</div><div><div class="k">Platz ${rank} · ${esc(S.stages[f.stage] || '')}</div><b>${esc(f.name)}</b><span>${f.slogan ? `„${esc(f.slogan)}“ · ` : ''}${esc(who)} · ${f.contracts} Kunden · ${f.staff} Mitarbeiter</span></div>`);
+      caption(`<div class="lg firm">${logo(f)}</div><div><div class="k">Platz ${rank} · ${esc(S.stages[f.stage] || '')}</div><b>${esc(f.name)}</b><span>${f.slogan ? `„${esc(f.slogan)}“ · ` : ''}${esc(who)} · ${f.contracts} Kunden · ${f.staff} Mitarbeiter</span><em>${esc(draw(FIRM_LINES))}</em></div>`);
     } else {
       const ds = (S.map.districts || []).filter((d) => d.unlocked !== false), d = pick(ds.length ? ds : S.map.districts || []);
       if (!d) { timer = setTimeout(nextShot, 3000); return; }
