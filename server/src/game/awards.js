@@ -162,7 +162,10 @@ export function viewFor(W, C, H) {
   const race = C ? leaders(W, H).map(({ T, rows }) => {
     const lead = rows[0], second = rows[1], mineIdx = rows.findIndex((r) => r.C === C);
     let me = null;
-    if (mineIdx === 0) me = second ? (lead.v >= second.v * 1.25 ? 'Du führst deutlich.' : 'Du führst, aber es ist eng.') : 'Du führst, keiner ist in Sicht.';
+    if (T.id === 'pech') { // Den Titel will keiner gewinnen, also anders formulieren
+      if (mineIdx === 0) me = 'Bei dir lief diese Woche am meisten schief. Kopf hoch!';
+      else if (mineIdx > 0) me = rows[mineIdx].v >= lead.v * 0.8 ? 'Bei dir lief es auch nicht ganz rund.' : 'Bei dir läuft es vergleichsweise rund.';
+    } else if (mineIdx === 0) me = second ? (lead.v >= second.v * 1.25 ? 'Du führst deutlich.' : 'Du führst, aber es ist eng.') : 'Du führst, keiner ist in Sicht.';
     else if (mineIdx > 0) me = rows[mineIdx].v >= lead.v * 0.8 ? 'Du bist dicht dran.' : 'Da ist noch Luft nach oben.';
     return { id: T.id, leader: lead ? { id: lead.C.id, name: lead.C.name, color: lead.C.color, how: vague(lead.v, second?.v ?? 0) } : null, me };
   }) : [];

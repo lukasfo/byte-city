@@ -43,7 +43,7 @@ const WORK_FACTOR = 3.4;
 const LATE_CUT = 0.15;
 // Gehälter: Grundgehalt + je Stufe. Arbeit soll der größte Kostenblock sein, sonst lohnt sich jeder Dumpingpreis.
 const XP_PER_LEVEL = 16; // Arbeitsstunden je Stufe × Stufe: Erfahrung kommt, aber nicht über Nacht
-const SAL_BASE = 220, SAL_STEP = 80, SAL_UP = 60;
+const SAL_BASE = 210, SAL_STEP = 72, SAL_UP = 50;
 export const WORLD_VERSION = 2;
 
 // ---------- Welt anlegen ----------
@@ -541,7 +541,7 @@ function resolveTender(W, T) {
   if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; worldLog(W, `${T.big.icon} ${WC.name} gewinnt den Großauftrag von ${T.big.title} (${sv.name}).`); }
   const mat = materialCost(WC, T, W);
   P.mat = mat;
-  WC.cash += price * 0.3 - mat; WC.earned += price * 0.3;
+  WC.cash += price * 0.3 - mat; WC.earned += price * 0.3; WC.matSpent = (WC.matSpent || 0) + mat;
   clog(WC, W, `Gewonnen: ${sv.name} für ${cu.name} (${eur(price)}). 30 % Anzahlung erhalten${mat ? `, Hardware und Lizenzen für ${eur(mat)} eingekauft` : ''}.${spice(FLAVOR.won, 0.45)}`, 'ok');
   pop(W, cu.x, cu.y, 'win', `${WC.name}: ${eur(price)}`, WC);
   trip(W, WC, cu, 'project');
@@ -913,7 +913,23 @@ function stepBank(C, W, h) {
 
 // ---------- Simulation ----------
 
+// Für die Kopfzeile: stündlich festhalten, was bisher eingenommen und für Material ausgegeben wurde (3 Tage)
+const FLOW_HOURS = 72;
+function noteFlow(C, W) {
+  const f = (C.flow ||= []);
+  if (f.length && W.t - f[f.length - 1][0] < 1) return;
+  f.push([W.t, C.earned, C.matSpent || 0]);
+  while (f.length > 1 && W.t - f[1][0] >= FLOW_HOURS) f.shift();
+}
+// Ergebnis pro Tag im Schnitt der letzten Tage: Einnahmen (Projekte, Wartung, Ziele) minus Material minus laufende Kosten
+function avgNet(C, W) {
+  const f = C.flow || [], o = f[0], hrs = o ? W.t - o[0] : 0;
+  if (hrs < 6) return null; // zu wenig Daten, z. B. kurz nach der Gründung
+  return Math.round(((C.earned - o[1]) - ((C.matSpent || 0) - o[2])) / hrs * 24 - dailyCost(C));
+}
+
 function stepCompany(C, W, h) {
+  noteFlow(C, W);
   C.cash -= (dailyCost(C) / 24) * h;
   if (C.cash < 0) C.cash -= (-C.cash * 0.01 / 24) * h; // Überziehungszinsen: 1 % pro Spieltag im Minus
   stepBank(C, W, h);
@@ -1853,6 +1869,8 @@ export function view(W, companyId, names = {}) {
         // Nur Eindrücke: eigene Kunden mit Stimmung und Preisgefühl, fremde nur, wenn sie sichtbar unzufrieden sind
         fee: ct && mine ? ct.fee : null, mood: ct && mine ? moodOf(ct.sat) : null,
         priceFeel: ct && mine ? priceFeel(ct.fee / marketFee(cu)) : null, pricePct: ct && mine ? Math.round((ct.fee / marketFee(cu)) * 20) * 5 : null,
+        // Grober Hinweis, ob der Kunde wegen des Preises bald Vergleichsangebote einholt (keine Zahl)
+        shop: ct && mine ? (ct.fee / marketFee(cu) >= 1.3 ? 'soon' : ct.fee / marketFee(cu) >= 1.15 ? 'maybe' : null) : null,
         market: ct && mine ? marketFee(cu) : null,
         poachable, poachCost: poachable ? ct.fee * 3 : null, contractSince: ct && mine ? ct.since : null,
         persona: PERSONAS[cu.persona] ? { name: PERSONAS[cu.persona].name, hint: PERSONAS[cu.persona].hint } : null,
@@ -1909,7 +1927,7 @@ export function view(W, companyId, names = {}) {
     out.me = {
       id: C.id, name: C.name, color: C.color, d: C.d, x: C.x, y: C.y, cash: C.cash, rep: C.rep, lvl: C.lvl, done: C.done, earned: C.earned,
       rooms: C.rooms, pol: C.pol, created: C.created, protectedUntil: C.created + PROTECT_HOURS,
-      dailyCost: dailyCost(C), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
+      dailyCost: dailyCost(C), avgNet: avgNet(C, W), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
       tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
         const cu = customer(W, t.c), e = t.who && C.staff.find((x) => x.id === t.who), left = t.due - W.t;
         return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, wid: e ? e.id : null, sla: t.sla, prog: t.work ? clamp(1 - t.left / t.work, 0, 1) : null,

@@ -19,13 +19,6 @@
     const total = Math.round(h * 60), H = Math.floor(total / 60), M = total % 60;
     return `${H} Std.${M ? ` ${M} Min.` : ''}`;
   }
-  function real(h) {
-    const s = h * (K ? K.SPEEDS[S.speed].secPerHour : 3600);
-    if (s < 90) return `${Math.ceil(s)} Sek.`;
-    if (s < 5400) return `${Math.round(s / 60)} Min.`;
-    if (s < 172800) return `${Math.round(s / 3600)} Std.`;
-    return `${Math.round(s / 86400)} Tage`;
-  }
 
   async function api(path, body) {
     const opt = body === undefined ? { credentials: 'same-origin' }
@@ -385,14 +378,14 @@
 
   let lastCash = null, lastHud = '', lastBanner = '', lastDock = '';
   function stats() {
-    const m = me(), net = m.contractIncome - m.dailyCost;
+    const m = me(), fixNet = m.contractIncome - m.dailyCost, net = m.avgNet ?? fixNet;
     $('worldname').textContent = `Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name} · Welt ${S.generation}`;
     $('firmname-hud').textContent = m.name;
     $('userbtn').textContent = (session.user.displayName || '?').slice(0, 1).toUpperCase();
     $('userbtn').title = `Konto: ${session.user.displayName}`;
     const pill = (ic, v, l, cls = '', id = '') => `<div class="pill ${cls}"${id ? ` id="${id}"` : ''}><span class="ic" aria-hidden="true">${ic}</span><span><b>${v}</b><small>${l}</small></span></div>`;
     const html = [
-      pill('💶', `<span class="${m.cash < 0 ? 'neg' : ''}">${eur(m.cash)}</span>`, `${net >= 0 ? '+' : '−'}${eur(Math.abs(net))} am Tag`, '', 'cashpill'),
+      pill('💶', `<span class="${m.cash < 0 ? 'neg' : ''}">${eur(m.cash)}</span>`, `${m.avgNet != null ? '≈ ' : ''}${net >= 0 ? '+' : '−'}${eur(Math.abs(net))} am Tag`, '', 'cashpill'),
       pill('⭐', Math.round(m.rep), 'Ruf', 'opt'),
       pill('👥', `${m.staff.length}/${m.maxStaff}`, 'Team', 'opt'),
       pill('🤝', m.contracts, 'Verträge', 'opt'),
@@ -434,7 +427,7 @@
   function pBoss() {
     const ds = me().decisions, t = now();
     let h = ds.length ? ds.map((D) => `<div class="card hl"><div>${esc(D.text)}</div>
-      <div class="mute small" style="margin-top:4px">⏳ noch ${dur(D.until - t)} (≈ ${real(D.until - t)} echt)</div>
+      <div class="mute small" style="margin-top:4px">⏳ noch ${dur(D.until - t)}</div>
       <div class="row" style="margin-top:10px;justify-content:flex-start">${D.options.map(([k, label]) => `<button class="btn${k === 'no' ? ' sec' : ''} small" data-act="decide" data-id="${D.id}" data-c="${k}">${esc(label)}</button>`).join('')}</div></div>`).join('')
       : empty('☕', 'Gerade ist nichts zu entscheiden. Ab und zu wollen Mitarbeiter mehr Gehalt, Kunden haben Zusatzwünsche oder es brennt irgendwo.');
     h += bankBox(me());
@@ -466,7 +459,7 @@
       ${personaLine(c)}${c.seats ? `<div class="small mute">👥 ${seatsText(c.seats)}</div>` : ''}`;
     if (holder) {
       h += `<div class="small" style="margin-top:8px">🔧 Wartung bei <b style="color:${holder.color}">${esc(holder.name)}</b>${mine ? ` · +${eur(c.fee)} pro Tag` : ''}</div>`;
-      if (c.mood) h += `<div class="small">${c.mood.icon} Ist ${esc(c.mood.text)} und ${esc(c.priceFeel)}.</div>`;
+      if (c.mood) h += `<div class="small">${c.mood.icon} Ist ${esc(c.mood.text)} ${c.shop && c.mood.icon !== '😟' && c.mood.icon !== '😠' ? 'aber' : 'und'} ${esc(c.priceFeel)}.</div>${shopNote(c)}`;
       if (c.quote) h += `<div class="small quote">${esc(c.quote)}</div>`;
       else if (c.poachable) h += '<div class="small">😟 Wirkt mit seinem Dienstleister nicht glücklich.</div>';
       if (c.poachable) h += poachButton(c);
@@ -537,7 +530,7 @@
         <span class="sicon" aria-hidden="true">${sicon(T.s)}</span>
         <span><b>${T.big ? `${T.big.icon} ${esc(T.big.title)}` : esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : T.big ? `${esc(sv.name)} für ${T.big.n} Kunden` : esc(sv.name)}</span></span>
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
-      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? '<span class="tag">🔒 gesperrt</span>' : ''}</div>`;
+      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
     let body = personaLine(c);
     if (T.big) body += `<div class="small" style="margin-top:6px">Für ${T.big.names.map(esc).join(', ')}. Alle Firmen bieten verdeckt bis zur Frist, viel Arbeit, aber auch viele Referenzen.</div>`;
@@ -555,8 +548,8 @@
       const q = fit.length ? Math.max(...fit.map((e) => e.level)) : 0;
       const free = freeStaff(sv.roles).length;
       const price = Math.round((T.bud * pct) / 1000) * 10;
-      body += `<div class="small" style="margin-top:8px">Braucht ${sv.roles.map((r) => K.ROLES[r]).join(' oder ')}. ${q ? `Dein Bester dafür: etwa Stufe ${q}, ${free ? `${free} frei` : 'gerade alle beschäftigt'}.` : '<span class="ko">Du hast niemanden, der das kann.</span>'}</div>
-        <div class="mute small">Kunden hier achten ${K.DISTRICTS[c.d].focus}.${T.mat ? ` Hardware und Lizenzen kosten dich etwa ${eur(T.mat)}.` : ''} Bieterfrist ≈ ${real(Math.max(0, left))} echt.</div>
+      body += `<div class="small" style="margin-top:8px">Braucht ${sv.roles.map((r) => K.ROLES[r]).join(' oder ')}. ${q ? `Dein Bester dafür: ${q >= 9 ? 'ein echter Profi' : q >= 7 ? 'sehr erfahren' : q >= 5 ? 'solide erfahren' : q >= 3 ? 'ganz ordentlich' : 'noch Anfänger'}, ${free ? `${free} frei` : 'gerade alle beschäftigt'}.` : '<span class="ko">Du hast niemanden, der das kann.</span>'}</div>
+        <div class="mute small">Kunden hier achten ${K.DISTRICTS[c.d].focus}.${T.mat ? ` Hardware und Lizenzen kosten dich etwa ${eur(T.mat)}.` : ''}</div>
         <div class="bidrow"><input type="range" min="60" max="120" step="5" value="${pct}" data-t="${T.id}" aria-label="Preis in Prozent des Budgets">
           <output>${pct} % = ${eur(price)}${T.mat ? ` (Marge ${eur(price - T.mat)})` : ''}</output></div>
         <button class="btn wide${T.myBid ? ' sec' : ''}" data-act="bid" data-t="${T.id}">${T.myBid ? 'Angebot ändern' : 'Angebot abgeben'}</button>
@@ -583,15 +576,45 @@
   }
 
   /* ---------- Projekte ---------- */
+  // Kurzform des Sperrgrunds für die Karte der Anfrage (der ganze Satz steht beim Aufklappen)
+  function shopNote(c) {
+    if (!c.shop) return '';
+    return c.shop === 'soon' ? '<div class="small ko">⚠️ Dem Kunden ist das zu teuer. Er holt wohl bald Vergleichsangebote ein.</div>'
+      : '<div class="small warn">⚠️ Der Preis ist dem Kunden etwas zu hoch. Er könnte sich nach Alternativen umschauen.</div>';
+  }
+  function lockShort(why) {
+    const lvl = why.match(/Stufe (\d)/);
+    if (/Stammdienstleister/.test(why)) return 'nur für den Stammdienstleister';
+    if (/kleineren Firmen/.test(why)) return 'nur für kleinere Firmen';
+    if (/Zertifikat|zertifiziert/.test(why)) return 'Zertifikat fehlt';
+    if (/Referenzen/.test(why)) return 'Referenzen fehlen';
+    if (/Mitarbeiter als/.test(why)) return 'Team zu klein';
+    if (/brauchst du einen/.test(why)) return 'Raum fehlt';
+    if (lvl) return `ab Stufe ${lvl[1]}`;
+    return 'gesperrt';
+  }
   function pProjects() {
     const m = me();
     if (!m.projects.length) return empty('🧰', 'Gerade keine laufenden Projekte. Gewinne einen Auftrag unter Anfragen.');
-    return `<p class="intro">${TAB.projects[3]}</p>` + m.projects.map((P) => {
-      const sv = svc(P.s), team = m.staff.filter((e) => e.pid === P.id), free = freeStaff(), t = now();
-      const pc = Math.min(100, (P.done / P.work) * 100);
-      return `<div class="card"><div class="row"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}</span></span></span><b>${eur(P.price)}</b></div>
+    // Grobe Ampel: reicht die Zeit bei der jetzigen Besetzung? (etwa eine Arbeitseinheit pro Person und Stunde)
+    const t0 = now();
+    const risk = (P) => {
+      const team = m.staff.filter((e) => e.pid === P.id && !e.sick).length, left = P.work - P.done, hours = P.due - t0;
+      if (P.late || hours <= 0) return 2;
+      if (!team) return left / 2 > hours * 0.8 ? 2 : 1;
+      const need = left / team;
+      return need > hours ? 2 : need > hours * 0.7 ? 1 : 0;
+    };
+    const AMPEL = [['ok', '🟢', 'liegt gut in der Zeit'], ['warn', '🟡', 'wird knapp'], ['ko', '🔴', 'schafft ihr so nicht rechtzeitig']];
+    const list = m.projects.map((P) => [P, risk(P)]).sort((a, b) => b[1] - a[1] || a[0].due - b[0].due);
+    return `<p class="intro">${TAB.projects[3]}</p>` + list.map(([P, r]) => {
+      const sv = svc(P.s), team = m.staff.filter((e) => e.pid === P.id), t = now();
+      // Servicedesk nur vorschlagen, wenn er zum Auftrag passt; Passende zuerst
+      const free = freeStaff().filter((e) => e.role !== 'desk' || sv.roles.includes('desk')).sort((x, y) => sv.roles.includes(y.role) - sv.roles.includes(x.role));
+      const pc = Math.min(100, (P.done / P.work) * 100), [cls, dot, txt] = AMPEL[r];
+      return `<div class="card${r === 2 ? ' risk' : ''}"><div class="row"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}</span></span></span><b>${eur(P.price)}</b></div>
         <div class="bar"><i style="width:${pc}%"></i></div>
-        <div class="mute small">${Math.floor(pc)} % · ${P.late ? '<span class="ko">⏰ überfällig</span>' : `Abgabe in ${dur(P.due - t)}`}</div>
+        <div class="mute small"><span title="${txt}" aria-label="${txt}">${dot}</span> ${Math.floor(pc)} % · ${P.late ? '<span class="ko">⏰ überfällig</span>' : `Abgabe in ${dur(P.due - t)}`}${r && !P.late ? ` · <span class="${cls}">${txt}</span>` : ''}</div>
         <div class="chips">${team.map((e) => `<button class="chip" data-act="unassign" data-e="${e.id}" title="Vom Projekt abziehen">${esc(e.name)}${e.sick ? ' 🤒' : ''} ✕</button>`).join('') || '<span class="ko small">Niemand arbeitet daran.</span>'}</div>
         ${free.length ? `<div class="chips">${free.map((e) => `<button class="chip" data-act="assign" data-p="${P.id}" data-e="${e.id}" style="background:transparent;border:1px dashed var(--line)">+ ${esc(e.name)} · ${K.ROLES[e.role]}${sv.roles.includes(e.role) ? '' : ' (fachfremd)'}</button>`).join('')}</div>` : ''}
       </div>`;
@@ -685,9 +708,9 @@
       const pct = ui.feeDraft?.[c.id] ?? c.pricePct, o = ui.open[`c${c.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="c${c.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${c.mood.icon}</span>
-        <span><b>${esc(c.name)}</b><span class="sub">${esc(c.mood.text)}, ${esc(c.priceFeel)}${c.care?.text && !c.care.text.startsWith('Ihr') ? ' · 💤' : ''}</span></span>
+        <span><b>${esc(c.name)}</b><span class="sub">${esc(c.mood.text)}${c.shop && c.mood.icon !== '😟' && c.mood.icon !== '😠' ? ', aber' : ','} ${esc(c.priceFeel)}${c.shop ? ` <span class="${c.shop === 'soon' ? 'ko' : 'warn'}" title="${c.shop === 'soon' ? 'Holt wohl bald Vergleichsangebote ein' : 'Könnte sich nach günstigeren Angeboten umschauen'}">⚠️</span>` : ''}${c.care?.text && !c.care.text.startsWith('Ihr') ? ' · 💤' : ''}</span></span>
         <span class="price">+${eur(c.fee + c.ms.filter((x) => x.mine).reduce((a, x) => a + x.fee, 0))}<small>pro Tag${c.ms.some((x) => x.mine) ? ` · ${c.ms.filter((x) => x.mine).map((x) => K.MANAGED[x.s]?.icon).join('')}` : ''}</small></span></button>
-        ${o ? `<div class="tbody">${personaLine(c)}${c.quote ? `<div class="small quote">${esc(c.quote)}</div>` : ''}
+        ${o ? `<div class="tbody">${shopNote(c)}${personaLine(c)}${c.quote ? `<div class="small quote">${esc(c.quote)}</div>` : ''}
         <div class="bidrow"><input type="range" min="70" max="150" step="5" value="${pct}" data-fee-c="${c.id}" data-fee="${c.market}" aria-label="Wartungspreis pro Tag">
           <output>${eur((c.market * pct) / 100)} pro Tag</output></div>
         <button class="btn sec small" data-act="setfee" data-c="${c.id}">Preis ändern</button>
@@ -718,7 +741,7 @@
       <div class="mute small">${esc(cur.text)} Platz für ${cur.max} Mitarbeiter, Kosten ${eur(cur.rent)} pro Tag${cur.bonus ? `, +${Math.round(cur.bonus * 100)} Punkte bei Anfragen` : ''}.</div>`;
     if (m.build) {
       const p = Math.min(1, (t - m.build.start) / (m.build.end - m.build.start));
-      h += `<div class="small" style="margin-top:8px"><b>Im Bau: ${esc(B[m.build.stage].name)}</b> · fertig in ${dur(m.build.end - t)} (≈ ${real(m.build.end - t)} echt)</div><div class="bar"><i style="width:${p * 100}%"></i></div>`;
+      h += `<div class="small" style="margin-top:8px"><b>Im Bau: ${esc(B[m.build.stage].name)}</b> · fertig in ${dur(m.build.end - t)}</div><div class="bar"><i style="width:${p * 100}%"></i></div>`;
     } else if (next) {
       const ok = next.lvl <= m.lvl, money = m.cash >= next.price;
       h += `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="row"><b>Nächster Ausbau: ${esc(next.name)}</b><span>${eur(next.price)}</span></div>
