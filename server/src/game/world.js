@@ -3,7 +3,7 @@
 import {
   SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS,
 } from './data.js';
-import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from './texts.js';
+import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
 import * as AW from './awards.js';
 import * as GL from './goals.js';
@@ -470,13 +470,17 @@ export function materialCost(C, T, W) {
 const FACTOR = { p: 'Preis', q: 'Team', r: 'Ruf', z: 'Zeit (alle passenden Leute beschäftigt)' };
 
 const CARE = {
-  visit: { name: 'Kundentermin', sat: 8, trip: true, cost: (cu) => 20 + sz(cu) * 10, likes: 'misstrauisch', dislikes: 'ungeduldig',
-    lines: ['Kaffee getrunken, Drucker gestreichelt, alle glücklich.', 'Der Chef hat dir stolz den neuen Serverschrank gezeigt. Es war ein Regal.', 'Kurz vorbeigeschaut. Kommt gut an.', 'Man hat über alles geredet, nur nicht über IT. Genau richtig.'] },
-  talk: { name: 'Jahresgespräch', sat: 5, trip: true, cost: () => 0, likes: 'perfektionist', dislikes: 'chaotisch',
-    lines: ['Ein ruhiges Gespräch über das letzte Jahr.', 'Ihr habt gemeinsam auf das letzte Jahr geschaut. Es gab Kekse.', 'Der Kunde hatte eine Liste vorbereitet. Eine lange Liste.'] },
-  gift: { name: 'Kleine Aufmerksamkeit', sat: 6, trip: false, cost: (cu) => 15 + sz(cu) * 10, likes: 'sparfuchs', dislikes: 'perfektionist',
-    lines: ['Ein Präsentkorb ist unterwegs.', 'Kaffeetassen mit eurem Logo. Werden tatsächlich benutzt.', 'Eine Kiste Mate fürs Büro. Kommt erstaunlich gut an.', 'Weihnachtskarte, handgeschrieben. Na gut, fast.'] },
+  visit: { name: 'Kundentermin', sat: 8, trip: true, cost: (cu) => 20 + sz(cu) * 10, likes: 'misstrauisch', dislikes: 'ungeduldig' },
+  talk: { name: 'Jahresgespräch', sat: 5, trip: true, cost: () => 0, likes: 'perfektionist', dislikes: 'chaotisch' },
+  gift: { name: 'Kleine Aufmerksamkeit', sat: 6, trip: false, cost: (cu) => 15 + sz(cu) * 10, likes: 'sparfuchs', dislikes: 'perfektionist' },
 };
+// Zufälliger Satz, ohne die zuletzt gelesenen zu wiederholen
+function careLine(C, kind) {
+  const all = CARE_LINES[kind], seen = ((C.careSeen ||= {})[kind] ||= []);
+  const i = pick(all.map((_, j) => j).filter((j) => !seen.includes(j)));
+  seen.push(i); if (seen.length > Math.floor(all.length * 0.6)) seen.shift();
+  return all[i];
+}
 // Kundenpflege: wer lange nichts von sich hören lässt, kann den Kunden nicht mehr ganz glücklich halten
 const careCap = (W, ct) => clamp(100 - (Math.max(0, W.t - (ct.care ?? ct.since) - CARE_GRACE) / 24) * CARE_DROP, CARE_MIN, 100);
 export const careText = (W, ct) => { const d = W.t - (ct.care ?? ct.since); return d < 96 ? null : d < CARE_GRACE ? 'Ihr habt euch eine Weile nicht gesehen.' : careCap(W, ct) > 70 ? 'Der Kunde hat lange nichts von dir gehört.' : 'Der Kunde fühlt sich vernachlässigt.'; };
@@ -1701,7 +1705,7 @@ export function act(W, companyId, a) {
         const s = Object.keys(MANAGED).filter((x) => MANAGED[x].lvl <= C.lvl && !W.managed?.[cu.id]?.[x]).sort((x, y) => msInterest(W, cu, y) - msInterest(W, cu, x))[0];
         if (s && msInterest(W, cu, s) >= 0.38) { extra = ` Nebenbei fällt das Thema ${MANAGED[s].name}. Da scheint Interesse zu sein.`; ct.hint = s; }
       }
-      return `${k.name} bei ${cu.name}${cost ? ` (${eur(cost)})` : ''}. ${pick(k.lines)}${extra}`;
+      return `${k.name} bei ${cu.name}${cost ? ` (${eur(cost)})` : ''}. ${careLine(C, a.kind)}${extra}`;
     }
     case 'endService': {
       const cu = customer(W, Number(a.customerId)), x = cu && W.managed?.[cu.id] && own(W.managed[cu.id], a.service);
