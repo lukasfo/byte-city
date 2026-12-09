@@ -65,6 +65,8 @@ async function requireAdmin(req) {
 
 // 64 Bit Zufall, in Vierergruppen gut abzutippen (z. B. 3F9A-07C2-B1E4-5D80)
 // Infoscreen: geheimer Schlüssel (128 Bit), damit ein Bürobildschirm ohne Konto zuschauen kann. Nur lesen, keine Aktionen.
+// Startzeit des Servers: ändert sich bei jedem Update, dann lädt sich der Infoscreen selbst neu
+const BOOT = Date.now().toString(36);
 const newTvKey = () => crypto.randomBytes(16).toString('base64url');
 const sameKey = (a, b) => {
   const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest();
@@ -219,7 +221,7 @@ const routes = {
       hit(`tvfail:${addr}`, 20, 10 * 60000);
       throw new HttpError(403, want ? 'Dieser Infoscreen-Link gilt nicht mehr.' : 'Der Infoscreen ist ausgeschaltet.');
     }
-    return withMapKey(req, tvView(store.world(), store.userNames()));
+    return withMapKey(req, { ...tvView(store.world(), store.userNames()), boot: BOOT });
   },
 
   'GET /api/history': async (req) => {

@@ -32,6 +32,8 @@
       const data = await r.json().catch(() => ({}));
       if (r.status === 403) { lock(data.error); wait = 60000; return; }
       if (!r.ok) throw new Error(data.error || r.status);
+      // Server wurde aktualisiert: Seite neu laden, damit der Bildschirm die neue Version zeigt
+      if (S && data.boot && S.boot && data.boot !== S.boot) { location.reload(); return; }
       if (!data.map && S) { data.map = S.map; data.mapKey = S.mapKey; }
       $('lock').hidden = true; $('offline').hidden = true; $('live').classList.remove('off');
       apply(data);
