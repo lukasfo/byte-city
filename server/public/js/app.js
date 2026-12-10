@@ -489,7 +489,7 @@
       ${personaLine(c)}${c.seats ? `<div class="small mute">👥 ${seatsText(c.seats)}</div>` : ''}`;
     if (holder) {
       h += `<div class="small" style="margin-top:8px">🔧 Wartung bei <b style="color:${holder.color}">${esc(holder.name)}</b>${mine ? ` · +${eur(c.fee)} pro Tag` : ''}</div>`;
-      if (c.mood) h += `<div class="small">${c.mood.icon} Ist ${esc(c.mood.text)} ${c.shop && c.mood.icon !== '😟' && c.mood.icon !== '😠' ? 'aber' : 'und'} ${esc(c.priceFeel)}.</div>${shopNote(c)}`;
+      if (c.mood) h += `<div class="small">${c.mood.icon} Ist ${esc(c.mood.text)}${c.shop && c.mood.icon !== '😟' && c.mood.icon !== '😠' ? ', aber' : ' und'} ${esc(c.priceFeel)}.</div>${shopNote(c)}`;
       if (c.quote) h += `<div class="small quote">${esc(c.quote)}</div>`;
       else if (c.poachable) h += '<div class="small">😟 Wirkt mit seinem Dienstleister nicht glücklich.</div>';
       if (c.poachable) h += poachButton(c);

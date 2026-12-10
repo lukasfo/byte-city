@@ -440,11 +440,16 @@ export const FLAVOR = {
 
 // Kundenstimmen je nach Stimmung (für die Kundenkarte)
 export const MOOD_QUOTES = {
-  great: ['„Mit euch sind wir rundum glücklich.“', '„Ich empfehle euch jedem, der nicht schnell genug wegrennt.“', '„Wenn es was gibt, ruf ich an. Gibt es aber nie.“', '„Ihr seid die Besten. Sagt es nicht weiter.“'],
-  good: ['„Läuft. Meistens.“', '„Wir können nicht klagen. Würden wir aber gern mal.“', '„Alles gut, danke der Nachfrage.“', '„Ja, passt schon.“'],
-  meh: ['„Naja. Man gewöhnt sich an alles.“', '„Der Drucker hat wieder Zicken gemacht. Nur so als Info.“', '„Früher war mehr Service.“', '„Wir überlegen gerade so ein bisschen.“'],
+  great: ['„Wir sind sehr zufrieden mit euch.“', '„Läuft alles rund, danke.“', '„Wenn es was gibt, ruf ich an. Kommt aber selten vor.“', '„Wir empfehlen euch gern weiter.“'],
+  good: ['„Läuft. Meistens.“', '„Wir können nicht klagen.“', '„Alles gut, danke der Nachfrage.“', '„Ja, passt schon.“'],
+  meh: ['„Naja. Man gewöhnt sich an alles.“', '„Der Drucker hat wieder Zicken gemacht. Nur so als Info.“', '„Früher lief das irgendwie runder.“', '„Wir überlegen gerade so ein bisschen.“'],
   bad: ['„Wir haben ein Ticket aufgemacht. Vor zwei Wochen.“', '„Ehrlich, das ist gerade nicht so prickelnd.“', '„Der Nachbar hat da so eine Firma ...“', '„Ruft ihr eigentlich auch mal zurück?“'],
-  angry: ['„Noch ein Ausfall und wir suchen uns jemand anderen.“', '„WIR SIND SEHR ENTTÄUSCHT.“', '„Ich hab die Nummer der Konkurrenz schon rausgesucht.“', '„Das ist jetzt wirklich die letzte Chance.“'],
+  angry: ['„Noch ein Ausfall und wir suchen uns jemand anderen.“', '„Wir sind wirklich enttäuscht.“', '„Ich hab die Nummer der Konkurrenz schon rausgesucht.“', '„Das ist jetzt die letzte Chance.“'],
+};
+// Sprüche, wenn dem Kunden der Wartungspreis zu hoch ist: zufrieden mit der Arbeit, aber nicht mit der Rechnung
+export const PRICE_QUOTES = {
+  happy: ['„Die Arbeit ist gut. Die Rechnung weniger.“', '„Wir sind zufrieden, aber billig seid ihr nicht.“', '„Gute Leute, keine Frage. Nur der Preis ...“', '„Unser Buchhalter hat bei eurer Rechnung kurz geschluckt.“'],
+  unhappy: ['„Für das Geld erwarte ich ehrlich gesagt mehr.“', '„So viel zahlen und dann das?“', '„Wir schauen uns mal an, was andere verlangen.“', '„Teuer und dann noch Ärger, das passt nicht zusammen.“'],
 };
 
 // Kundencharaktere: kleine Wirkung beim Angebotsvergleich und eigene Sprüche

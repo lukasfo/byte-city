@@ -3,7 +3,7 @@
 import {
   SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM,
 } from './data.js';
-import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
+import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
 import * as AW from './awards.js';
 import * as GL from './goals.js';
@@ -424,7 +424,9 @@ const MOOD_KEY = (sat) => (sat >= 80 ? 'great' : sat >= 62 ? 'good' : sat >= 48 
 function customerQuote(W, cu, ct) {
   const slot = Math.floor(W.t / 8), seed = (cu.id * 7919 + slot * 104729) >>> 0;
   const own = PERSONAS[cu.persona]?.quotes || [];
-  const list = seed % 3 === 0 && own.length ? own : MOOD_QUOTES[MOOD_KEY(ct.sat)];
+  // Ist der Preis zu hoch, passt der Spruch zur Gesamtstimmung (Arbeit und Rechnung), nicht nur zur Zufriedenheit
+  const pricey = ct.fee / marketFee(cu) >= 1.15;
+  const list = pricey ? PRICE_QUOTES[ct.sat >= 62 ? 'happy' : 'unhappy'] : seed % 3 === 0 && own.length ? own : MOOD_QUOTES[MOOD_KEY(ct.sat)];
   return list[(seed >>> 2) % list.length];
 }
 
