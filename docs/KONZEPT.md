@@ -537,7 +537,7 @@ Neben Gehaltswünschen und Abwerbeversuchen gibt es als Chefsache: Kündigungswu
 
 ### Kundenschulungen
 
-Kunden buchen Kurse für ihre Leute, und zwar als ganz normale Anfrage in der Auftragsbörse oder als Direktanfrage von Stammkunden. Gehalten werden sie von Beratern (Phishing und Datenschutz auch von Security-Leuten, Tafeln auch von Technikern) im eigenen Schulungsraum, ohne ihn kann man nicht bieten. Themen ab Stufe 2: Microsoft 365 für Einsteiger, Phishing erkennen, Datenschutz im Büro, DATEV im Kanzleialltag, IT-Grundlagen für Azubis, ab Stufe 3 Lehrerschulung für Tafeln. Kurse sind kurz, brauchen keine Hardware und führen wie Projekte oft zum passenden Managed Service (Phishing-Kurs zu Security-Awareness). Etwa jeder zweite Kunde hat einen Kurs im Bedarf, Kanzleien DATEV, Schulen Tafeln.
+Kunden buchen Kurse für ihre Leute, und zwar als ganz normale Anfrage in der Auftragsbörse oder als Direktanfrage von Stammkunden. Gehalten werden sie von Beratern (Phishing und Datenschutz auch von Security-Leuten, Tafeln auch von Technikern) im eigenen Schulungsraum, ohne ihn kann man nicht bieten. Themen ab Stufe 2: Microsoft 365 für Einsteiger, Phishing erkennen, Datenschutz im Büro, DATEV im Kanzleialltag, IT-Grundlagen für Azubis, ab Stufe 3 Lehrerschulung für Tafeln. Pro rund 12 Arbeitsplätze gibt es eine Kursgruppe (höchstens 10), Preis und Aufwand wachsen mit der Zahl der Gruppen, die Börse zeigt sie an. Kurse brauchen keine Hardware und führen wie Projekte oft zum passenden Managed Service (Phishing-Kurs zu Security-Awareness). Etwa jeder zweite Kunde hat einen Kurs im Bedarf, Kanzleien DATEV, Schulen Tafeln.
 
 ### Zertifikate
 
