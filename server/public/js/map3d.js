@@ -83,7 +83,7 @@ function setSeason(m, d = 0) {
   if (s === SEASON && k === SEASON_K) return false; SEASON = s; SEASON_K = k; seasonCache.clear(); return true; }
 
 /* ---------- Netz-Baukasten: Dreiecke mit Farbe sammeln, am Ende ein Netz ---------- */
-// Die Kamera dreht sich nie: Flächen, die von der Kamera weg und zugleich zur Sonne zeigen, sieht man nie und
+// Im Spiel dreht sich die Kamera nie (nur der Infoscreen kreist, dort bleibt alles drin): Flächen, die von der Kamera weg und zugleich zur Sonne zeigen, sieht man nie und
 // sie werfen auch keinen Schatten (der Schatten nutzt die sonnenabgewandten Flächen). Die lassen wir weg.
 const VIEW = [1, 1.02, 1], SUNV = [-30, 60, 42];
 // GLOW: Leuchtwert der nächsten Flächen (0 = leuchtet nie, sonst geht das Licht an, sobald die Nacht diesen Wert erreicht)
@@ -92,7 +92,7 @@ let GLOW = 0, PAINT = '';
 class Mesher {
   constructor(cull, ground) { this.p = []; this.c = []; this.g = []; this.cull = !!cull; this.ground = !!ground; }
   tri(a, b, c, col) {
-    if (this.cull) {
+    if (this.cull && !TV) { // Infoscreen: Kamera kreist, da braucht es alle Seiten
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       if (nx * VIEW[0] + ny * VIEW[1] + nz * VIEW[2] <= 0 && nx * SUNV[0] + ny * SUNV[1] + nz * SUNV[2] >= 0) return;
@@ -1890,7 +1890,9 @@ let renderer = null, scene = null, sceneS = null, hemi = null, sun = null, cam =
 // und als fertiges Bild samt Tiefe wiederverwendet. Pro Bild kommen nur Autos, Leute, Firmenwagen, Wolken und Ringe dazu.
 let rt = null, comp = null, compScene = null, compCam = null, dirty = true, overlayDirty = true, sizeKey = '';
 const DIR = new THREE.Vector3(1, 1.02, 1).normalize();
-const state = { tx: 32, tz: 32, zoom: 1 };
+// yaw/pitch: Blickrichtung (Standard ist die feste Schrägansicht des Spiels, nur der Infoscreen ändert sie)
+const YAW0 = Math.atan2(DIR.x, DIR.z), PITCH0 = Math.atan2(DIR.y, Math.hypot(DIR.x, DIR.z));
+const state = { tx: 32, tz: 32, zoom: 1, yaw: YAW0, pitch: PITCH0 };
 const stats = { tris: 0, dynTris: 0 };
 let fitZoom = 1;
 
@@ -1926,14 +1928,17 @@ function resize() {
   const span = Math.max(W, H);
   fitZoom = Math.min(70 * a / (span * 1.8), 70 / (span * 1.3));
 }
-function place() { const t = new THREE.Vector3(state.tx, 0, state.tz); cam.position.copy(t).addScaledVector(DIR, 120); cam.lookAt(t); resize(); }
+function place() {
+  if (TV) DIR.set(Math.sin(state.yaw) * Math.cos(state.pitch), Math.sin(state.pitch), Math.cos(state.yaw) * Math.cos(state.pitch));
+  const t = new THREE.Vector3(state.tx, 0, state.tz); cam.position.copy(t).addScaledVector(DIR, 120); cam.lookAt(t); resize();
+}
 function clampZoom(z) { return Math.max(fitZoom * .8, Math.min(14, z)); }
 function goTo(x, z, zoom) { state.tx = Math.max(-2, Math.min(W + 2, x)); state.tz = Math.max(-2, Math.min(H + 2, z)); if (zoom) state.zoom = clampZoom(zoom); place(); }
 // Bildschirm-Verschiebung in Welt-Verschiebung umrechnen (Ziehen, Panel-Versatz)
 function panPx(dx, dy) {
   const u = (cam.top - cam.bottom) / (cv.clientHeight || 1);
-  const right = new THREE.Vector3(1, 0, -1).normalize(), fwd = new THREE.Vector3(-1, 0, -1).normalize();
-  const kk = 1 / Math.sin(Math.atan2(DIR.y, Math.hypot(DIR.x, DIR.z)));
+  const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw)), fwd = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+  const kk = 1 / Math.sin(state.pitch);
   state.tx += -dx * u * right.x + dy * u * kk * fwd.x; state.tz += -dx * u * right.z + dy * u * kk * fwd.z;
   state.tx = Math.max(-4, Math.min(W + 4, state.tx)); state.tz = Math.max(-4, Math.min(H + 4, state.tz));
 }
@@ -2279,10 +2284,12 @@ function loop(now) {
 // Sanft zu einem Punkt gleiten, bei weiten Wegen unterwegs etwas herauszoomen, danach langsam weitertreiben
 let TV = false, cine = null;
 // offX/offY: Bildpunkte, um die das Ziel aus der Mitte rückt (z. B. wegen einer Seitenleiste)
-function glide(x, z, zoom, ms = 6000, drift = null, offX = 0, offY = 0) {
+// look = { yaw, pitch } in Bogenmaß: aus welcher Richtung und wie steil die Kamera schaut; drift[3] = Kreisen pro Sekunde
+function glide(x, z, zoom, ms = 6000, drift = null, offX = 0, offY = 0, look = null) {
   if (!cv || !renderer) return;
   endFollow(); resize();
   const from = { ...state };
+  if (look) { state.yaw = from.yaw + wrapAngle((look.yaw ?? from.yaw) - from.yaw); state.pitch = look.pitch ?? from.pitch; }
   if (zoom === 'fit') { state.tx = (W - 1) / 2; state.tz = (H - 1) / 2 + 2; state.zoom = fitZoom; } else { state.tx = x; state.tz = z; state.zoom = clampZoom(Math.max(fitZoom, .7) * zoom); }
   place(); panPx(-offX, -offY);
   const to = { ...state };
@@ -2303,10 +2310,15 @@ function startCine(to, ms = 6000, drift = null) {
   const path = zoomPath({ ...state }, to), dur = Math.max(ms, Math.min(10000, 2200 + path.S * 1500));
   // Restschwung der vorherigen Drift läuft sanft aus, statt abrupt zu stoppen
   const v0 = cine && cine.drift && cine.k >= 1 ? cine.drift.map((x) => x * (cine.ramp ?? 1)) : [0, 0, 0];
-  cine = { path, t0: performance.now(), ms: dur, drift, v0, k: 0, ramp: 0, off: [0, 0] };
+  // Drehen braucht auch Zeit: eine halbe Runde mindestens etwa 6 Sekunden
+  const turn = Math.abs((to.yaw ?? state.yaw) - state.yaw), dur2 = Math.max(dur, Math.min(11000, turn * 2000));
+  if (cine && cine.drift && cine.k >= 1) v0[3] = (cine.drift[3] || 0) * (cine.ramp ?? 1);
+  cine = { path, t0: performance.now(), ms: dur2, drift, v0, k: 0, ramp: 0, off: [0, 0], a: { yaw: state.yaw, pitch: state.pitch }, b: { yaw: to.yaw ?? state.yaw, pitch: to.pitch ?? state.pitch } };
+  return dur2;
   return dur;
 }
 const ease = (k) => 0.5 - 0.5 * Math.cos(Math.PI * k);
+const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a)); // kürzester Weg um den Kreis
 function stepCine(now, dt) {
   const c = cine, k = Math.min(1, (now - c.t0) / c.ms); c.k = k;
   if (k < 1) {
@@ -2315,18 +2327,20 @@ function stepCine(now, dt) {
     const p = c.path.at(ease(k));
     c.off = [c.v0[0] * carry, c.v0[1] * carry];
     state.tx = p.tx + c.off[0]; state.tz = p.tz + c.off[1]; state.zoom = p.zoom;
+    const e = ease(k);
+    state.yaw = c.a.yaw + (c.b.yaw - c.a.yaw) * e + (c.v0[3] || 0) * carry; state.pitch = c.a.pitch + (c.b.pitch - c.a.pitch) * e;
   } else if (c.drift) {
     // Nach der Ankunft langsam in die Drift übergehen
     c.ramp = Math.min(1, c.ramp + dt / 2.5); const r = c.ramp * c.ramp * (3 - 2 * c.ramp);
-    state.tx += c.drift[0] * r * dt; state.tz += c.drift[1] * r * dt; state.zoom *= 1 + (c.drift[2] || 0) * r * dt;
+    state.tx += c.drift[0] * r * dt; state.tz += c.drift[1] * r * dt; state.zoom *= 1 + (c.drift[2] || 0) * r * dt; state.yaw += (c.drift[3] || 0) * r * dt;
   } else { cine = null; }
   place();
 }
 
 // Einen Firmenwagen ein Stück begleiten: Wagen startet kurz vor dem Ziel, Kamera fährt erst hin und folgt ihm dann
 let follow = null;
-function camTarget(x, z, zoom, offX) {
-  const from = { ...state }; state.tx = x; state.tz = z; state.zoom = zoom; place(); panPx(-offX, 0);
+function camTarget(x, z, zoom, offX, look = null) {
+  const from = { ...state }; state.tx = x; state.tz = z; state.zoom = zoom; if (look) { state.yaw = look.yaw; state.pitch = look.pitch; } place(); panPx(-offX, 0);
   const to = { ...state }; Object.assign(state, from); place(); return to;
 }
 function followTrip(t, o = {}) {
@@ -2341,9 +2355,12 @@ function followTrip(t, o = {}) {
   const sh = newVan(R, t.color || (f && f.color) || '#2f6fd6', f, { state: 'out', once: true, stay: true, hold: 0 });
   seekTo(sh, d0); pose(sh); shuttles.set(key, sh);
   const zoom = clampZoom(Math.max(fitZoom, .7) * (o.zoom || 7)), offX = o.offX || 0;
-  const p = sh.mesh.position, T = camTarget(p.x, p.z, zoom, offX);
+  // Verfolgerkamera: schräg hinter dem Wagen, etwas flacher als sonst
+  const chase = (r) => state.yaw + wrapAngle(r + Math.PI + (o.side ?? 0.7) - state.yaw);
+  const look = TV ? { yaw: chase(sh.mesh.rotation.y), pitch: o.pitch ?? 0.5 } : null;
+  const p = sh.mesh.position, T = camTarget(p.x, p.z, zoom, offX, look);
   const lead = startCine(T, o.lead || 4500, null); sh.hold = lead / 1000;
-  follow = { key, parked, zoom, offX, label: o.label || '', color: t.color || (f && f.color) || '#2f6fd6', start: performance.now() + lead };
+  follow = { key, parked, zoom, offX, chase, pitch: look?.pitch, label: o.label || '', color: t.color || (f && f.color) || '#2f6fd6', start: performance.now() + lead };
   return lead + (R.len - d0) / 1.7 * 1000;
 }
 // Verfolgung beenden: begleiteten Wagen entfernen, versteckten Wagen beim Kunden wieder zeigen
@@ -2359,6 +2376,8 @@ function stepFollow(now, dt) {
   overlayDirty = true;
   if (now < follow.start) return;
   cine = null;
+  // Richtung dreht nur langsam mit, damit Kurven nicht ruckeln
+  if (TV) { const want = follow.chase(sh.mesh.rotation.y); state.yaw += wrapAngle(want - state.yaw) * Math.min(1, dt * 0.7); }
   const p = sh.mesh.position, T = camTarget(p.x, p.z, follow.zoom, follow.offX), k = Math.min(1, dt * 2.5 * Math.min(1, (now - follow.start) / 1500 + 0.15));
   state.tx += (T.tx - state.tx) * k; state.tz += (T.tz - state.tz) * k; state.zoom += (T.zoom - state.zoom) * k;
   place();

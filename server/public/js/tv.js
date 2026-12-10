@@ -235,7 +235,12 @@
   // Wechselt alle paar Sekunden die Einstellung: Überblick, Firmen der Reihe nach, frische Ereignisse, Stadtteile
   let shot = 0, firmIdx = 0, timer = null;
   const followed = new Set(), tripKey = (t) => `${t.firmId}|${t.to.join(',')}`;
-  const drift = (s = 0.35) => { const a = Math.random() * Math.PI * 2; return [Math.cos(a) * s, Math.sin(a) * s, (Math.random() - 0.3) * 0.012]; };
+  // drift = [x, y, Zoom, Kreisen] pro Sekunde: langsam treiben und dabei um den Punkt herumdrehen
+  const drift = (s = 0.35) => { const a = Math.random() * Math.PI * 2; return [Math.cos(a) * s, Math.sin(a) * s, (Math.random() - 0.3) * 0.012, (Math.random() < 0.5 ? -1 : 1) * (0.03 + Math.random() * 0.04)]; };
+  // Jede Einstellung aus einer anderen Richtung und mit eigenem Blickwinkel (Neigung in Bogenmaß, 0,5 ≈ 29°, 0,9 ≈ 52°)
+  let yaw = Math.PI / 4;
+  const look = (pitch) => { yaw += (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 1.3); return { yaw, pitch }; };
+  const between = (a, b) => a + Math.random() * (b - a);
   function caption(html) {
     const c = $('cap'); c.classList.add('hide');
     setTimeout(() => { if (!html) return; c.innerHTML = html; c.classList.remove('hide'); }, 700);
@@ -248,7 +253,7 @@
     let ms = 15000;
     const ev = hot.pop();
     if (n % 6 === 0) {
-      go(0, 0, 'fit', 7000, [0, 0, 0.01], off() * 0.6);
+      go(0, 0, 'fit', 7000, [0, 0, 0.008, 0.045], off() * 0.6, 0, look(between(0.7, 0.9)));
       const held = S.customers.filter((c) => c.holder != null).length;
       caption(`<div class="lg">🗺️</div><div><div class="k">Überblick</div><b>Die ganze Stadt</b><span>${S.firms.length} Firmen kämpfen um ${S.customers.length} Kunden, ${held} sind schon vergeben.</span></div>`);
       ms = 14000;
@@ -258,18 +263,18 @@
       const t = pick(fresh.length ? fresh : trips), f = S.firms.find((x) => x.id === t.firmId);
       followed.add(tripKey(t)); if (followed.size > 40) followed.clear();
       const names = t.who.length > 2 ? `${t.who[0]}, ${t.who[1]} und ${t.who.length - 2} weitere` : t.who.join(' und ');
-      const dur = window.BCMap.follow ? window.BCMap.follow(t, { offX: off(), zoom: 11, dist: 17, label: t.who.length > 1 ? `${t.who[0]} +${t.who.length - 1}` : t.who[0] }) : 0;
+      const dur = window.BCMap.follow ? window.BCMap.follow(t, { offX: off(), zoom: 11, dist: 17, pitch: between(0.42, 0.58), side: (Math.random() < 0.5 ? -1 : 1) * between(0.4, 0.9), label: t.who.length > 1 ? `${t.who[0]} +${t.who.length - 1}` : t.who[0] }) : 0;
       if (dur) {
         caption(`<div class="lg">🚐</div><div><div class="k">Unterwegs${f ? ` · ${esc(f.name)}` : ''}</div><b>${esc(names)}</b><span>auf dem Weg zu ${esc(t.cust)}${t.job ? ` · ${esc(t.job)}` : ''}</span></div>`);
         ms = Math.min(24000, dur + 2500);
       } else { timer = setTimeout(nextShot, 100); return; }
     } else if (ev && Date.now() - ev.at < 120000) {
-      go(ev.x, ev.y, 3.4, 5000, drift(0.2), off());
+      go(ev.x, ev.y, 3.4, 5000, drift(0.2), off(), 0, look(between(0.5, 0.75)));
       caption(`<div class="lg">${ev.icon}</div><div><div class="k">Gerade eben</div><b>${esc(ev.title)}</b><span>${esc(ev.sub)}</span></div>`);
       ms = 11000;
     } else if (n % 2 === 1 && firms.length) {
       const f = firms[firmIdx++ % firms.length], rank = S.firms.indexOf(f) + 1;
-      go(f.x, f.y + 0.5, 3, 6000, drift(0.25), off());
+      go(f.x, f.y, 3, 6000, drift(0.15), off(), 0, look(between(0.45, 0.7)));
       const who = f.bot ? 'Computer-Firma' : `Chef: ${f.owner}`;
       caption(`<div class="lg firm">${logo(f)}</div><div><div class="k">Platz ${rank} · ${esc(S.stages[f.stage] || '')}</div><b>${esc(f.name)}</b><span>${f.slogan ? `„${esc(f.slogan)}“ · ` : ''}${esc(who)} · ${f.contracts} Kunden · ${f.staff} Mitarbeiter</span><em>${esc(draw(FIRM_LINES))}</em></div>`);
     } else {
@@ -278,7 +283,7 @@
       const cs = S.customers.filter((c) => c.d === d.id), held = cs.filter((c) => c.holder != null);
       const lead = Object.entries(held.reduce((a, c) => ((a[c.holder] = (a[c.holder] || 0) + 1), a), {})).sort((a, b) => b[1] - a[1])[0];
       const lf = lead && S.firms.find((f) => f.id === Number(lead[0]));
-      go((d.x0 + d.x1) / 2, (d.y0 + d.y1) / 2, 2.2, 7000, drift(0.4), off());
+      go((d.x0 + d.x1) / 2, (d.y0 + d.y1) / 2, 2.2, 7000, drift(0.3), off(), 0, look(between(0.55, 0.85)));
       caption(`<div class="lg">📍</div><div><div class="k">Stadtteil</div><b>${esc(d.name)}</b><span>${cs.length} Kunden${lf ? ` · hier vorn: ${esc(lf.name)} (${lead[1]})` : held.length ? '' : ' · noch alles offen'}</span></div>`);
     }
     timer = setTimeout(nextShot, Math.max(ms, gd + 5000));

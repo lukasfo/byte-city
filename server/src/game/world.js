@@ -2160,7 +2160,8 @@ export function tvView(W, names = {}) {
     // Fahrten zu laufenden Projekten, mit den Namen der Leute im Wagen (für die Verfolgerszene)
     activity: {
       trips: Object.values(W.companies).flatMap((F) => F.projects.map((P) => {
-        const who = F.staff.filter((e) => e.pid === P.id).map((e) => e.name), cu = customer(W, P.c);
+        // Gründer heißt im Spiel „Du (Gründer)“; hier steht für alle der Anzeigename des Spielers
+        const who = F.staff.filter((e) => e.pid === P.id).map((e) => (e.founder ? `${(F.userId != null && names[F.userId]) || 'Die Chefetage'} (Chef)` : e.name)), cu = customer(W, P.c);
         return who.length && cu ? { firmId: F.id, color: F.color, from: baseFor(F, cu), to: [cu.x, cu.y], kind: 'project', who, cust: cu.name, job: P.big?.title || SERVICES[P.s]?.name || '' } : null;
       }).filter(Boolean)),
     },
