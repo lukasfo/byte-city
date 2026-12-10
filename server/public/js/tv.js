@@ -61,7 +61,7 @@
     const humans = S.firms.filter((f) => !f.bot).length, held = S.customers.filter((c) => c.holder != null).length;
     const stat = (v, l) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`;
     $('stats').innerHTML = stat(S.firms.length, humans === S.firms.length ? 'Firmen' : `Firmen (${humans} Spieler)`)
-      + stat(`${held}/${S.customers.length}`, 'Kunden betreut') + stat(S.tenders, 'offene Anfragen')
+      + stat(`${held}/${S.customers.length}`, 'Kunden mit Wartungsvertrag') + stat(S.tenders, 'offene Anfragen')
       + stat(nf.format(S.firms.reduce((a, f) => a + f.staff, 0)), 'Mitarbeiter in der Stadt');
     const ev = S.event || (S.calendar.seasons[0] && { ...S.calendar.seasons[0], season: true });
     const box = $('event');
