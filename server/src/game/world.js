@@ -1,7 +1,7 @@
 // Die Spielwelt: Zustand, Simulation (läuft serverseitig weiter) und Spieleraktionen.
 // Der Zustand ist ein reines JSON-Objekt, damit er sich einfach in PostgreSQL sichern lässt.
 import {
-  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS, AIRPORT,
+  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT,
 } from './data.js';
 import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
@@ -264,6 +264,10 @@ export const kritisOf = (cu) => {
 };
 // Firmenzertifikat ISO 27001: gilt nur, solange jemand im Team das Security-Zertifikat hat
 export const hasIso = (C) => !!C.iso && hasCert(C, KRITIS.cert.staff);
+const AUDIT_FINDINGS = ['Das Passwort stand auf einem Post-it am Serverschrank.', 'Der Notfallplan lag im Ordner „Später“.', 'Im Serverraum stand ein Wäscheständer.',
+  'Die Prozessbeschreibung bestand aus einem Satz: „Machen wir halt.“', 'Die letzte Schulung war laut Liste im Jahr der Faxgeräte.'];
+// ISO 9001: Kunden sind bei Patzern etwas nachsichtiger (weniger Stimmungsverlust)
+const q9 = (C) => (C?.iso9 ? 0.75 : 1);
 const kritisLock = (C, cu) => {
   const k = kritisOf(cu);
   if (!k || hasIso(C)) return '';
@@ -439,7 +443,7 @@ function cyberAttack(W, cu) {
     if (ct) ct.sat = Math.max(0, ct.sat - 6);
     if (P) { P.rep += 2; clog(P, W, `Ransomware bei ${cu.name}! Dank deines Managed Backup sind die Daten nach ein paar Stunden wieder da.`, 'ok'); pop(W, cu.x, cu.y, 'warn', 'Angriff, Backup rettet', P); }
   } else {
-    if (ct) ct.sat = Math.max(0, ct.sat - 28);
+    if (ct) ct.sat = Math.max(0, ct.sat - 28 * q9(H));
     if (H) { H.rep = Math.max(0, H.rep - 6); clog(H, W, `Ransomware bei ${cu.name}: Alles verschlüsselt, kein Backup. Der Kunde ist am Boden und fragt, warum ihn niemand gewarnt hat. Für Sicherheit hat er jetzt ein offenes Ohr.`, 'ko'); pop(W, cu.x, cu.y, 'warn', 'Cyberangriff!', H); }
   }
   news(W, backup ? 'cyberSaved' : 'cyber', { c: cu.name });
@@ -802,7 +806,7 @@ function incident(C, W, e, P) {
   book(C, 'schad', -cost);
   C.rep = Math.max(0, C.rep - I.rep);
   const ct = W.contracts[P.c];
-  if (ct && ct.co === C.id) ct.sat = Math.max(0, ct.sat - I.sat);
+  if (ct && ct.co === C.id) ct.sat = Math.max(0, ct.sat - I.sat * q9(C));
   if (I.reset) P.done = 0;
   P.trouble = (P.trouble || 0) + 1;
   pop(W, cu.x, cu.y, 'warn', 'Ärger beim Kunden!', C);
@@ -938,7 +942,7 @@ function decide(C, W, D, choice, auto) {
         ct.sat = Math.min(100, ct.sat + 12); C.rep += 2;
         fx(W, { type: 'trip', firm: C.id, color: C.color, from: baseFor(C, cu), to: [cu.x, cu.y], icon: 'warn', kind: 'support' });
         clog(C, W, `${helper.name} ist zum Notfall bei ${cu.name} gefahren. Der Kunde ist begeistert und erzählt es überall herum.`, 'ok');
-      } else { ct.sat = Math.max(0, ct.sat - 20); pop(W, cu.x, cu.y, 'warn', 'Server down', C); clog(C, W, `${pre}Beim Notfall von ${cu.name} kam niemand. Der Kunde ist stinksauer.`, 'ko'); }
+      } else { ct.sat = Math.max(0, ct.sat - 20 * q9(C)); pop(W, cu.x, cu.y, 'warn', 'Server down', C); clog(C, W, `${pre}Beim Notfall von ${cu.name} kam niemand. Der Kunde ist stinksauer.`, 'ko'); }
     }
   }
 }
@@ -1086,18 +1090,19 @@ function stepCompany(C, W, h) {
     news(W, 'build', { f: C.name, b: `${b.zu} ${b.name}` });
     pop(W, C.x, C.y, 'build', b.name, C);
   }
-  // Audit für das Firmenzertifikat ISO 27001: manchmal gibt es eine Nachprüfung
-  if (C.audit && W.t >= C.audit.end) {
-    const A = KRITIS.cert;
-    if (!hasCert(C, A.staff)) {
-      book(C, 'schul', Math.round(A.price / 2)); C.audit = null;
+  // Audits für Firmenzertifikate: manchmal gibt es eine Nachprüfung
+  for (const A of Object.values(FIRM_CERTS)) {
+    const au = C[A.run];
+    if (!au || W.t < au.end) continue;
+    if (A.staff && !hasCert(C, A.staff)) {
+      book(C, 'schul', Math.round(A.price / 2)); C[A.run] = null;
       if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das ${CERTS[A.staff].name}. Die Hälfte der Kosten kommt zurück.`, 'ko');
-    } else if (!C.audit.redo && rnd() < 0.25) {
-      C.audit.redo = true; C.audit.end = W.t + 12;
-      if (!C.bot) clog(C, W, `Die Auditoren haben ein paar Mängel gefunden.${spice(['Das Passwort stand auf einem Post-it am Serverschrank.', 'Der Notfallplan lag im Ordner „Später“.', 'Im Serverraum stand ein Wäscheständer.'], 0.7)} Nachprüfung in 12 Spielstunden, ohne Zusatzkosten.`, 'ask');
+    } else if (!au.redo && rnd() < 0.25) {
+      au.redo = true; au.end = W.t + 12;
+      if (!C.bot) clog(C, W, `Die Auditoren für ${A.name} haben ein paar Mängel gefunden.${spice(AUDIT_FINDINGS, 0.7)} Nachprüfung in 12 Spielstunden, ohne Zusatzkosten.`, 'ask');
     } else {
-      C.audit = null; C.iso = true;
-      if (!C.bot) clog(C, W, `Bestanden: ${C.name} ist jetzt ${A.name} zertifiziert. Kraftwerke, Kliniken, Banken und andere Kunden aus der kritischen Infrastruktur nehmen jetzt deine Angebote an und zahlen gut.`, 'ok');
+      C[A.run] = null; C[A.has] = true;
+      if (!C.bot) clog(C, W, `Bestanden: ${C.name} ist jetzt ${A.name} zertifiziert. ${A === KRITIS.cert ? 'Kraftwerke, Kliniken, Banken und andere Kunden aus der kritischen Infrastruktur nehmen jetzt deine Angebote an und zahlen gut.' : 'Kunden verzeihen dir jetzt eher mal einen Patzer.'}`, 'ok');
       worldLog(W, `${A.icon} ${C.name} ist jetzt ${A.name} zertifiziert.`);
       pop(W, C.x, C.y, 'build', A.name, C);
     }
@@ -1381,7 +1386,7 @@ function stepTickets(W, h) {
       // Geduld vorbei: Der Kunde wird ungeduldig, und jedes weitere Mal etwas mehr
       if (W.t > t.due) {
         t.late++; t.due = W.t + patience(W, cu) * 0.5;
-        ct.sat = Math.max(0, ct.sat - (4 + 2 * sz(cu)) * (t.sla ? 1.5 : 1));
+        ct.sat = Math.max(0, ct.sat - (4 + 2 * sz(cu)) * (t.sla ? 1.5 : 1) * q9(C));
         if (!C.bot && t.late <= 2) {
           clog(C, W, t.late === 1 ? `${cu.name} wartet auf das Ticket „${t.txt}“ und wird ungeduldig.${t.who ? '' : ' Gerade kümmert sich niemand darum.'}` : `${cu.name} beschwert sich: Das Ticket „${t.txt}“ liegt immer noch.`, 'ko');
           pop(W, cu.x, cu.y, 'warn', 'Wartet auf Ticket', C, true);
@@ -1575,8 +1580,7 @@ function stepWorld(W, h) {
     const k = Object.keys(CERTS).find((x) => !hasCert(C, x) && CERTS[x].gate?.some((s) => SERVICES[s].lvl <= C.lvl) && C.cash > CERTS[x].cost * 3);
     const e = k && C.staff.find((x) => CERTS[k].roles.includes(x.role) && avail(x, W) && (!CERTS[k].need || x.certs?.includes(CERTS[k].need)) && !x.certs?.includes(k));
     if (e) { book(C, 'schul', -CERTS[k].cost); e.trainUntil = W.t + CERTS[k].hours; e.trainCert = k; }
-    const A = KRITIS.cert;
-    if (!C.iso && !C.audit && C.lvl >= A.lvl && hasCert(C, A.staff) && C.cash > A.price * 3) { book(C, 'schul', -A.price); C.audit = { end: W.t + A.hours }; }
+    for (const A of Object.values(FIRM_CERTS)) if (!C[A.has] && !C[A.run] && C.lvl >= A.lvl && (!A.staff || hasCert(C, A.staff)) && C.cash > A.price * 3) { book(C, 'schul', -A.price); C[A.run] = { end: W.t + A.hours }; break; }
   }
   // Computer-Firmen verkaufen gelegentlich Dienste an ihre Kunden
   for (const C of Object.values(W.companies)) {
@@ -1820,13 +1824,14 @@ export function act(W, companyId, a) {
       return `${r.name} gebaut`;
     }
     case 'audit': {
-      const A = KRITIS.cert;
-      if (C.iso) throw new GameError(`Deine Firma ist schon ${A.name} zertifiziert.`);
-      if (C.audit) throw new GameError('Das Audit läuft schon.');
+      const A = own(FIRM_CERTS, a.cert ?? 'iso27001');
+      if (!A) throw new GameError('Unbekanntes Zertifikat');
+      if (C[A.has]) throw new GameError(`Deine Firma ist schon ${A.name} zertifiziert.`);
+      if (C[A.run]) throw new GameError('Das Audit läuft schon.');
       if (C.lvl < A.lvl) throw new GameError(`Das Audit für ${A.name} gibt es ab Stufe ${A.lvl}.`);
-      if (!hasCert(C, A.staff)) throw new GameError(`Für das Audit braucht jemand im Team das ${CERTS[A.staff].name}.`);
+      if (A.staff && !hasCert(C, A.staff)) throw new GameError(`Für das Audit braucht jemand im Team das ${CERTS[A.staff].name}.`);
       if (C.cash < A.price) throw new GameError(`Das Audit kostet ${eur(A.price)}.`);
-      book(C, 'schul', -A.price); C.audit = { end: W.t + A.hours };
+      book(C, 'schul', -A.price); C[A.run] = { end: W.t + A.hours };
       clog(C, W, `Die Auditoren für ${A.name} sind im Haus (${eur(A.price)}, etwa ${A.hours} Spielstunden). Sie schauen in jeden Schrank.`, 'ok');
       return `Audit für ${A.name} gestartet`;
     }
@@ -2186,7 +2191,7 @@ export function view(W, companyId, names = {}) {
       projects: C.projects, log: C.log.slice(0, 80), certs: Object.keys(CERTS).filter((k) => hasCert(C, k)), refs: C.refs || {},
       decisions: (C.decisions || []).map(({ id, kind, text, options, until, def }) => ({ id, kind, text, options, until, def })),
       autoBidCap: autoBidCap(C), autoBidMax: AUTO_BID_CAP[C.lvl],
-      iso: { has: !!C.iso, active: hasIso(C), audit: C.audit ? { end: C.audit.end, redo: !!C.audit.redo } : null },
+      fcerts: Object.fromEntries(Object.entries(FIRM_CERTS).map(([k, A]) => [k, { has: !!C[A.has], active: !!C[A.has] && (!A.staff || hasCert(C, A.staff)), audit: C[A.run] ? { end: C[A.run].end, redo: !!C[A.run].redo } : null }])),
     };
     if (W.t - C.seen.t >= 0.5) {
       const since = C.log.filter((l) => l.t > C.seen.t), n = (re) => since.filter((l) => re.test(l.text)).length;
@@ -2240,4 +2245,4 @@ export function tvView(W, names = {}) {
 }
 
 export const CARE_KINDS = Object.fromEntries(Object.entries(CARE).map(([k, v]) => [k, { name: v.name, trip: v.trip }]));
-export const catalog = { KRITIS: { cert: KRITIS.cert, sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
+export const catalog = { FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };

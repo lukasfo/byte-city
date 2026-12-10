@@ -328,14 +328,22 @@ export const CERTS = {
   datev: { name: 'DATEV-Partner', icon: '🧾', roles: ['admin', 'berater'], cost: 800, hours: 16, topics: ['datev'], ms: ['backup'], gate: ['datev'] },
   datev2: { name: 'DATEV-Experte', icon: '🧾', roles: ['admin', 'berater'], cost: 1300, hours: 18, need: 'datev', topics: ['datev', 'archiv', 'dsgvo', 'kursdatev'], ms: ['docu'] },
   praxis: { name: 'Praxis-IT-Spezialist', icon: '💳', roles: ['admin', 'tech'], cost: 800, hours: 14, topics: ['praxis', 'kasse'], ms: ['backup', 'helpdesk'] },
+  tel1: { name: 'Telefonie-Spezialist', icon: '☎️', roles: ['tech', 'admin'], cost: 500, hours: 10, topics: ['telefon', 'headsets', 'video'], ms: [] },
   schule: { name: 'Schul-IT-Spezialist', icon: '🏫', roles: ['tech', 'admin'], cost: 800, hours: 14, topics: ['tafeln', 'schulnetz', 'mdm', 'kurstafel'], ms: ['network'] },
+};
+// Firmenzertifikate: bekommt die ganze Firma über ein Audit (Bereich Firma). has/run = Felder im Firmenzustand.
+// staff = Mitarbeiterzertifikat, ohne das die Firma das Zertifikat nicht bekommt und es ruht.
+export const FIRM_CERTS = {
+  iso9001: { name: 'ISO 9001', icon: '✅', price: 5000, hours: 16, lvl: 2, has: 'iso9', run: 'audit9',
+    text: 'Firmenzertifikat für Qualitätsmanagement. Läuft mal etwas schief, sind deine Kunden etwas nachsichtiger.' },
+  iso27001: { name: 'ISO 27001', icon: '🏅', price: 12000, hours: 24, lvl: 3, staff: 'security', has: 'iso', run: 'audit',
+    text: 'Firmenzertifikat für Informationssicherheit. Ohne das sprechen Kraftwerke, Kliniken und Co. gar nicht erst mit dir.' },
 };
 // KRITIS: Betreiber kritischer Infrastruktur (Energie, Wasser, Gesundheit, Finanzen, Verkehr). Sie vergeben Aufträge
 // nur an Firmen mit Firmenzertifikat (ISO 27001) und zahlen dafür spürbar mehr. Erkannt wird der Kunde am Namen.
 // Das Zertifikat bekommt die Firma über ein Audit; es ruht, solange niemand im Team das Security-Zertifikat hat.
 export const KRITIS = {
-  cert: { name: 'ISO 27001', icon: '🏅', price: 12000, hours: 24, lvl: 3, staff: 'security',
-    text: 'Firmenzertifikat für Informationssicherheit. Ohne das sprechen Kraftwerke, Kliniken und Co. gar nicht erst mit dir.' },
+  cert: null, // wird unten auf FIRM_CERTS.iso27001 gesetzt
   sectors: {
     energie: { name: 'Energie', icon: '⚡', re: /kraftwerk|stadtwerke|umspannwerk|energieversorg/ },
     wasser: { name: 'Wasser', icon: '💧', re: /wasserwerk|klärwerk|wasserversorg/ },
@@ -346,6 +354,7 @@ export const KRITIS = {
   budget: 1.35, // Aufschlag auf das Budget von Anfragen
   fee: 1.25, // Aufschlag auf den marktüblichen Wartungspreis
 };
+KRITIS.cert = FIRM_CERTS.iso27001;
 // Kundengröße je Stadtteil (Wirtschaft: Budget, Aufwand, Wartung, Supportlast). Die Karte nutzt weiter cu.size.
 export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [2, 2.5, 3, 3.5], industrie: [3, 3.5, 4, 5],
   weiler: [1, 1, 1, 1.5], vorstadt: [1, 1.5, 2, 2], technologiepark: [2, 2.5, 3, 3.5], seeufer: [2, 2.5, 3, 3.5], innenstadt: [3, 3.5, 4, 5] };
