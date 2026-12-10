@@ -873,11 +873,6 @@ function buildAnims() {
   U0.birds = { im: inst(birdGeo(), new THREE.MeshLambertMaterial({ color: '#3d4350', side: THREE.DoubleSide, flatShading: true }), 7), next: performance.now() / 1000 + 20 + Math.random() * 30, fly: null };
   U0.birds.im.count = 0;
   if (AP) { const pm = planeMesh('#2f6fd6'); pm.position.set(AP.gx - 1.2, 0, AP.zA); animGroup.add(pm); U0.plane = { m: pm, path: null, wait: 5 + Math.random() * 10, phase: 'parked' }; }
-  if (RL) {
-    // Der Zug wird an den Tunnelportalen abgeschnitten, damit er im Berg verschwindet
-    TRAIN_MAT.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -(RL.z0 - .3)), new THREE.Plane(new THREE.Vector3(0, 0, -1), RL.z1 + .3)];
-    const tm = trainMesh(); animGroup.add(tm); U0.train = { m: tm, z: RL.z0 - 2.5, dir: 1, wait: 4, stop: false };
-  }
   scene.add(animGroup);
 }
 function makeBoat(i) {
@@ -889,24 +884,12 @@ function makeBoat(i) {
   return M.mesh(mat);
 }
 function planeMesh(col) { const M = new Mesher(); plane(frame(M, 0, 0, 0, 1.4), col); return M.mesh(mat); }
-function trainMesh() {
-  // Wendezug: Lok vorn und hinten, drei Wagen dazwischen, entlang z
-  const M = new Mesher(), F = frame(M, 0, 0), n = 5, L = .78;
-  for (let i = 0; i < n; i++) {
-    const z = (i - (n - 1) / 2) * (L + .04), loco = i === 0 || i === n - 1, c = loco ? '#e8473f' : '#f4f6f8';
-    F.box(0, .06, z, .3, .22, L, c, loco ? '#c9363a' : '#dfe4e8'); F.box(0, .1, z, .305, .02, L, '#3d6788');
-    GLOW = .45; for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) F.box(sx * .152, .17, z - .27 + k * .18, .004, .05, .1, '#3d6788'); GLOW = 0;
-    if (loco) { const e = Math.sign(z); F.box(0, .14, z + e * (L / 2 - .02), .26, .08, .03, '#3d6788'); GLOW = 1 / 255; for (const sx of [-.09, .09]) F.box(sx, .09, z + e * (L / 2 + .002), .04, .025, .008, '#fff3b0'); GLOW = 0; }
-    for (const dz of [-.26, .26]) F.box(0, .03, z + dz, .24, .04, .12, '#353b45');
-  }
-  return M.mesh(TRAIN_MAT);
-}
 // Flugzeug: Wegpunkte [x, y, z, Tempo] abfahren; zwischen zwei Punkten wird das Tempo weich übergeblendet
 function planePath(kind) {
   const A = AP, len = A.x1 - A.x0, G = [A.gx - 1.2, 0, A.zA, .9];
-  const taxiOut = [G, [A.gx, 0, A.zA, .9], [A.gx, 0, A.zT, .9], [A.x0 + .5, 0, A.zT, .9], [A.x0 + .5, 0, A.zR, .7], [A.x0 + 1.2, 0, A.zR, .5]];
+  const taxiOut = [G, [A.gx - 1.2, 0, A.zT, .7], [A.x0 + .5, 0, A.zT, .9], [A.x0 + .5, 0, A.zR, .7], [A.x0 + 1.2, 0, A.zR, .5]];
   if (kind === 'out') return [...taxiOut, [A.x0 + len * .55, 0, A.zR, 3], [A.x1 + 6, 2.2, A.zR, 3.4], [A.x1 + 45, 8, A.zR, 3.6]];
-  return [[A.x0 - 45, 8, A.zR, 3.4], [A.x0 - 6, 1.4, A.zR, 3], [A.x0 + 2, 0, A.zR, 2.6], [A.x1 - .5, 0, A.zR, .9], [A.x1 - .5, 0, A.zT, .9], [A.gx, 0, A.zT, .9], [A.gx, 0, A.zA, .9], G];
+  return [[A.x0 - 45, 8, A.zR, 3.4], [A.x0 - 6, 1.4, A.zR, 3], [A.x0 + 2, 0, A.zR, 2.6], [A.x1 - .5, 0, A.zR, .9], [A.x1 - .5, 0, A.zT, .9], [A.gx - 1.2, 0, A.zT, .7], G];
 }
 function stepPlane(Pl, dt) {
   if (!Pl) return;
@@ -926,17 +909,6 @@ function stepPlane(Pl, dt) {
   Pl.m.position.set(P0[0] + dx * Pl.u, P0[1] + dy * Pl.u, P0[2] + dz * Pl.u);
   const want = Math.atan2(dx, dz); let d = want - Pl.m.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
   Pl.m.rotation.order = 'YXZ'; Pl.m.rotation.y += d * Math.min(1, dt * 4); Pl.m.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz)) * .8;
-}
-function stepTrain(Tr, dt) {
-  if (!Tr) return;
-  if (Tr.wait > 0) { Tr.wait -= dt; }
-  else {
-    const R = RL, half = 2.1, end = Tr.dir > 0 ? R.z1 + .3 + half + .1 : R.z0 - .3 - half - .1, target = !Tr.stop && (Tr.dir > 0 ? Tr.z < R.zs - .1 : Tr.z > R.zs + .1) ? R.zs : end;
-    const rest = Math.abs(target - Tr.z), v = Math.min(1.3, .15 + rest * .5);
-    Tr.z += Math.sign(target - Tr.z) * Math.min(rest, v * dt);
-    if (rest < .01) { if (target === R.zs) { Tr.stop = true; Tr.wait = 8; } else { Tr.dir *= -1; Tr.stop = false; Tr.wait = 20 + Math.random() * 20; } }
-  }
-  Tr.m.position.set(RL.x, .03, Tr.z);
 }
 function birdGeo() {
   const g = new THREE.BufferGeometry();
@@ -980,7 +952,7 @@ const aO = new THREE.Object3D();
 function stepAnims(now) {
   if (!animGroup) return;
   const t = now / 1000, U = animGroup.userData, dt = Math.min(.1, t - (U.last || t)); U.last = t;
-  stepBoats(U, t, dt); stepBirds(U.birds, t); stepPlane(U.plane, dt); stepTrain(U.train, dt);
+  stepBoats(U, t, dt); stepBirds(U.birds, t); stepPlane(U.plane, dt);
   for (const kind of ['turbine', 'mill']) {
     const A = U[kind]; if (!A) continue;
     A.list.forEach((a, i) => { aO.position.set(a.p[0], a.p[1], a.p[2]); aO.rotation.set(0, a.rot, a.a - t * (kind === 'turbine' ? .9 : .35), 'YXZ'); aO.scale.setScalar(a.s); aO.updateMatrix(); A.im.setMatrixAt(i, aO.matrix); });
@@ -1029,30 +1001,25 @@ function shoreCut(M, x, y, sx, sz) {
   M.quad(p, q, qb, pb, w); M.quad(pb, qb, q, p, w);
 }
 
-/* ---------- Am Inselrand: Flughafen (hinten) und Bahnhof (links) ----------
-   Liegen außerhalb des Spielfelds auf dem Grasrand der Insel. Flugzeuge und Zug bewegen sich in der bewegten Ebene. */
-let AP = null, RL = null, rimExit = new Set(), rimSkip = new Set();
+/* ---------- Am hinteren Inselrand: Flughafen ----------
+   Liegt außerhalb des Spielfelds auf dem Grasrand der Insel. Die Flugzeuge bewegen sich in der bewegten Ebene. */
+let AP = null, rimExit = new Set(), rimSkip = new Set();
 function rimLayout() {
-  const cx = Math.round((W - 1) / 2), cz = Math.round((H - 1) / 2);
+  const cx = Math.round((W - 1) / 2);
   // Startbahn so lang, wie der Rand es hergibt. Das Terminal steht dort, wo der Server den Flughafen-Kunden hinsetzt.
   let half = 12; while (half > 6 && !(onIsland(cx - half - 1, -6) && onIsland(cx + half + 1, -6))) half--;
   const ac = (view?.customers || []).find((c) => c.kind === 'airport'), tx = ac ? ac.x : cx - 3, zA = ac ? ac.y + .4 : -2.6;
-  AP = { x0: cx - half, x1: cx + half, zR: -5.2, zT: -3.6, gx: tx - 3.1, zA, tx, route: null };
-  // Gleise mit Platz für die Tunnelhügel an beiden Enden
-  let rh = 11; while (rh > 5 && !(onIsland(-4, cz - rh - 2.5) && onIsland(-4, cz + rh + 2.5))) rh--;
-  RL = { z0: cz - rh, z1: cz + rh, x: -3.4, zs: cz - Math.round(rh * .3), ry: null };
+  AP = { x0: cx - half, x1: cx + half, zR: -5.2, zT: -3.85, gx: tx - 3.1, zA, tx, route: null };
   rimExit = new Set(); rimSkip = new Set();
-  // Zufahrten: eine Straße, die geradeaus aus der Karte läuft, möglichst nah an Terminal bzw. Bahnhof
+  // Zufahrt: eine Straße, die geradeaus aus der Karte läuft, möglichst nah am Terminal
   let rx = null; for (let x = 1; x < W - 1; x++) if (isRoad(x, 0) && isRoad(x, 1) && !isRoad(x - 1, 0) && !isRoad(x + 1, 0) && x >= AP.x0 && x <= AP.x1 && (rx == null || Math.abs(x - tx) < Math.abs(rx - tx))) rx = x;
   if (rx != null && Math.abs(rx - tx) <= 6) {
     const px = Math.abs(rx - tx - .2) <= 1.2 ? rx : tx + .2, pz = zA + 1.1, pts = Math.abs(rx - px) <= .7 ? [[rx, -.5], [rx, pz + .3]] : [[rx, -.5], [rx, -1], [px + Math.sign(rx - px) * .5, -1]];
     AP.px = px; AP.road = pts; AP.route = [...pts.slice(1), [px, pz]]; AP.rx = rx; rimExit.add(rx + ',0');
     for (let z = -1; z >= Math.round(pz); z--) rimSkip.add(rx + ',' + z);
   }
-  let ry = null; for (let y = RL.z0 + 2; y <= RL.z1 - 2; y++) if (isRoad(0, y) && isRoad(1, y) && !isRoad(0, y - 1) && !isRoad(0, y + 1) && (ry == null || Math.abs(y - RL.zs) < Math.abs(ry - RL.zs))) ry = y;
-  if (ry != null) { RL.zs = ry; RL.ry = ry; RL.road = [[-.5, ry], [-1.25, ry]]; RL.route = [[-1.25, ry]]; rimExit.add('0,' + ry); }
 }
-const inRim = (x, y) => rimSkip.has(x + ',' + y) || (AP && y <= -1 && y >= -6 && x >= AP.x0 - 1 && x <= AP.x1 + 1) || (RL && x <= -1 && x >= -5 && y >= RL.z0 - 3 && y <= RL.z1 + 3);
+const inRim = (x, y) => rimSkip.has(x + ',' + y) || (AP && y <= -1 && y >= -6 && x >= AP.x0 - 1 && x <= AP.x1 + 1);
 // Zufahrtsstraße außerhalb der Karte: Asphalt wie in der Stadt, gestrichelte Mittellinie, Punkte achsenparallel
 function lane(g, pts) {
   for (let i = 0; i < pts.length - 1; i++) {
@@ -1062,16 +1029,6 @@ function lane(g, pts) {
     for (let d = .3; d < L - .2; d += .5) { const p = (hor ? ax : az) + s0 * d; if (hor) g.box(p, .01, az, .22, .003, .035, P.line); else g.box(ax, .01, p, .035, .003, .22, P.line); }
   }
 }
-// Hügel über einem Tunnelportal: halbes Ellipsoid hinter dem Portal (lokal z < 0), vorne eine Stützmauer mit Einfahrt
-function tunnelHill(F, seed, grass) {
-  const rx = .8, ry = .55, rz = 1.7, nu = 10, nv = 5, rr = (i, j) => 1 + (hxy(seed + i, j, 611) - .5) * .16 * (j > 0 ? 1 : 0);
-  const pt = (i, j) => { const u = i / nu * Math.PI, v = j / nv * Math.PI / 2, k = rr(i % nu === 0 ? 0 : i, j); return F.T(rx * Math.cos(u) * Math.cos(v) * k, ry * Math.sin(u) * Math.cos(v) * k, -rz * Math.sin(v) * k); };
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1), col = shade(grass, .9 + hxy(seed + i, j, 612) * .15); F.M.quad(a, b, c, d, col); F.M.quad(d, c, b, a, col); }
-  const o = F.T(0, 0, .001); for (let i = 0; i < nu; i++) { const a = pt(i, 0), b = pt(i + 1, 0); F.M.tri(o, a, b, '#9a948a'); F.M.tri(o, b, a, '#9a948a'); }
-  F.box(0, 0, .01, .54, .4, .03, '#b3aca0'); F.box(0, 0, .03, .37, .33, .012, '#23262c'); // Portal mit dunkler Einfahrt
-  F.box(0, .4, .01, .62, .04, .05, '#8a847a');
-  F.blob(.3, ry * .8, -.7, .13, '#4f8f3e', seed, .8); F.blob(-.25, ry * .85, -1.1, .11, '#5a9e48', seed + 1, .8);
-}
 function airport(G, S) {
   const A = AP, g = frame(G, 0, 0), f = frame(S, 0, 0), len = A.x1 - A.x0 + 1, mx = (A.x0 + A.x1) / 2;
   g.box(mx, 0, A.zR, len, .012, .9, '#4a4d55'); // Startbahn
@@ -1080,22 +1037,22 @@ function airport(G, S) {
   GLOW = 1 / 255; for (let x = A.x0; x <= A.x1; x += 1) for (const dz of [-.47, .47]) g.box(x, .012, A.zR + dz, .035, .02, .035, '#fff3b0'); GLOW = 0;
   g.box(mx, 0, A.zT, len - 1, .01, .42, '#55585f'); g.box(mx, .01, A.zT, len - 1, .003, .025, '#f2c14e'); // Rollweg mit gelber Linie
   for (const x of [A.x0 + .5, A.x1 - .5]) g.box(x, 0, (A.zR + A.zT) / 2, .42, .01, A.zT - A.zR, '#55585f');
-  g.box(A.gx, 0, (A.zT + A.zA) / 2 + .1, .42, .01, A.zA - A.zT + .6, '#55585f');
+  g.box(A.gx - 1.2, 0, (A.zT + A.zA) / 2 - .2, .42, .01, A.zA - A.zT, '#55585f'); // Rollweg vom Gate gerade nach hinten
   g.box(A.gx, 0, A.zA, 4.2, .011, 1.5, '#8a8d93'); // Vorfeld
-  for (const d of [-1, 1]) g.box(A.gx + d * 1, .011, A.zA, .025, .003, 1.2, '#f2c14e');
+  for (const d of [-1.2, 1.1]) g.box(A.gx + d, .011, A.zA, .025, .003, 1.2, '#f2c14e');
   // Terminal mit Glasfront, Tower, Hangar
-  const tx = A.gx + 3.1, T = frame(S, tx, A.zA - .1);
+  const tx = A.gx + 3.1, T = frame(S, tx, A.zA + .25);
   T.box(0, 0, 0, 1.6, .3, .8, '#e9ecef', '#cfd4da'); T.box(0, .3, 0, 1.64, .03, .84, '#9aa3ab');
   GLOW = .5; T.box(0, .06, .4 + .004, 1.5, .18, .008, P.glass2); T.box(-.8 - .004, .06, 0, .008, .18, .7, P.glass2); GLOW = 0;
   T.box(0, .22, .41, .6, .06, .01, '#2f6fd6');
   for (let i = 0; i < 2; i++) { T.box(-.85 - .25, .12, -.2 + i * .4, .5, .08, .1, '#cfd4da'); }
-  const TW = frame(S, A.gx - 2.8, A.zA - .3);
+  const TW = frame(S, A.gx - 2.9, A.zA + .1);
   TW.cyl(0, 0, 0, .09, .9, '#e9ecef', 8, null, .07); TW.cyl(0, .9, 0, .16, .03, '#9aa3ab', 8); GLOW = .6; TW.cyl(0, .93, 0, .15, .1, P.glass2, 8); GLOW = 0; TW.cyl(0, 1.03, 0, .17, .03, '#9aa3ab', 8); TW.cyl(0, 1.06, 0, .005, .12, '#9aa3ab', 4);
-  const HG = frame(S, A.x1 - 3, A.zA - .2);
+  const HG = frame(S, A.x1 - 3, A.zA + .15);
   HG.box(0, 0, 0, 1.6, .28, .9, '#cfd4da'); for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI, a1 = (i + 1) / 6 * Math.PI; HG.M.quad(HG.T(-.8, .28 + Math.sin(a0) * .16, Math.cos(a0) * .45), HG.T(.8, .28 + Math.sin(a0) * .16, Math.cos(a0) * .45), HG.T(.8, .28 + Math.sin(a1) * .16, Math.cos(a1) * .45), HG.T(-.8, .28 + Math.sin(a1) * .16, Math.cos(a1) * .45), i % 2 ? '#b8bec6' : '#c4c9cf'); }
   HG.box(0, 0, .45 + .004, 1.2, .24, .008, '#7d848c');
   // Ein Flugzeug steht immer am Gate
-  plane(frame(S, A.gx + 1, A.zA, Math.PI, 1.4), '#e8473f');
+  plane(frame(S, A.gx + 1.1, A.zA, Math.PI, 1.4), '#e8473f');
   // Parkplatz und Zufahrt
   const px = A.px ?? tx + .2; g.box(px, 0, A.zA + 1.1, 1.8, .01, .7, '#6b6e75'); for (let i = 0; i < 5; i++) car(frame(S, px - .7 + i * .35, A.zA + 1.1), 0, 0, pick(P.car, hxy(i, 3, 91)), true);
   if (A.road) lane(g, A.road);
@@ -1112,27 +1069,6 @@ function plane(F, col) {
   F.box(0, .045, 0, .135, .02, .9, col);
   for (const z of [.35, -.05]) F.box(0, 0, z, .03, .04, .03, '#353b45');
   GLOW = .012; F.box(-.53, .07, .02, .02, .02, .02, '#e8473f'); GLOW = .03; F.box(.53, .07, .02, .02, .02, .02, '#3aa365'); GLOW = 0;
-}
-function railway(G, S) {
-  const R = RL, g = frame(G, 0, 0), len = R.z1 - R.z0 + 1, mz = (R.z0 + R.z1) / 2;
-  g.box(R.x, 0, mz, .5, .02, len, '#a8a196'); // Schotterbett
-  for (let z = R.z0 - .45; z <= R.z1 + .45; z += .18) g.box(R.x, .02, z, .4, .012, .05, '#7a5a40');
-  for (const dx of [-.12, .12]) g.box(R.x + dx, .032, mz, .025, .02, len, '#8e949b');
-  // Beide Enden laufen in einen Tunnel
-  for (const [z, rot] of [[R.z0 - .3, 0], [R.z1 + .3, Math.PI]]) tunnelHill(frame(S, R.x, z, rot), Math.round(z), shade(grassAt(-3, Math.round(z)), .96));
-  if (R.road) { lane(g, R.road); g.box(R.x + 1.92, 0, R.zs, .3, .012, 1.6, P.walk); }
-  // Bahnsteig und Bahnhofsgebäude
-  g.box(R.x + .55, 0, R.zs, .45, .07, 3, '#d9d2c0'); g.box(R.x + .34, .07, R.zs, .02, .002, 3, '#f2c14e');
-  const B2 = frame(S, R.x + 1.45, R.zs, Math.PI / 2);
-  B2.box(0, 0, 0, 1.3, .3, .55, '#f3d3bd'); B2.gable(0, .3, 0, 1.36, .62, .18, '#8e3331', '#f3d3bd');
-  B2.box(0, .3, .1, .3, .14, .3, '#f3d3bd'); B2.gable(0, .44, .1, .34, .34, .1, '#8e3331', '#f3d3bd');
-  B2.cyl(.12, .5, .28, .045, .01, '#ffffff', 10); B2.box(.12, .5, .29, .01, .03, .004, '#353b45');
-  windows(B2, 1.3, .55, .17, 4, 'f'); windows(B2, 1.3, .55, .17, 4, 'b'); door(B2, 0, .27, '#6b4a33', .1, .17);
-  // Bahnsteigdach
-  for (const dz of [-1, 0, 1]) g.box(R.x + .55, .07, R.zs + dz, .03, .22, .03, '#6b7280');
-  g.box(R.x + .55, .29, R.zs, .5, .02, 2.8, '#8e3331');
-  // Signale an den Enden
-  for (const z of [R.z0 + .5, R.z1 - .5]) { g.box(R.x - .35, 0, z, .025, .35, .025, '#4a4f58'); GLOW = .012; g.box(R.x - .35, .33, z, .04, .05, .03, '#e8473f'); GLOW = 0; }
 }
 
 /* ---------- Wiesen: Farbflecken, Blumen, Trampelpfade ---------- */
@@ -1204,7 +1140,6 @@ mat.onBeforeCompile = (sh) => {
     .replace('#include <opaque_fragment>', `if (vGlow > 0.0 && vGlow <= uLights) outgoingLight = vGlow < 0.008 ? vec3(1.0, 0.93, 0.7) : vGlow < 0.02 ? vec3(1.0, 0.12, 0.08) : vGlow < 0.04 ? vec3(0.35, 0.65, 1.0) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
       #include <opaque_fragment>`);
 };
-const TRAIN_MAT = mat.clone(); TRAIN_MAT.onBeforeCompile = mat.onBeforeCompile;
 let staticGroup = null, dynGroup = null, labels = [], picks = [];
 
 function build() {
@@ -1255,7 +1190,7 @@ function build() {
     lot(T, M, x, y, type, style, rr);
   }
 
-  airport(G, S); railway(G, S);
+  airport(G, S);
   const sm = S.chunks(mat), gm = G.chunks(mat);
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(staticGroup);
@@ -1351,7 +1286,7 @@ function stepClouds(dt) { const cx = (W - 1) / 2, cz = (H - 1) / 2; for (const c
 
 function road(T, x, y) {
   T.box(0, -.02, 0, 1, .02, 1, P.road);
-  const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y), w: isRoad(x - 1, y) || (ex && x === 0), s: isRoad(x, y + 1), nn: isRoad(x, y - 1) || (ex && y === 0) }, cnt = n.e + n.w + n.s + n.nn;
+  const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y), w: isRoad(x - 1, y), s: isRoad(x, y + 1), nn: isRoad(x, y - 1) || (ex && y === 0) }, cnt = n.e + n.w + n.s + n.nn;
   // Gehweg an den Seiten ohne Straße, Bordstein
   const side = (dx, dz, along) => { T.box(dx * .43, -.02, dz * .43, along ? 1 : .14, .045, along ? .14 : 1, P.walk); T.box(dx * .355, -.02, dz * .355, along ? 1 : .012, .05, along ? .012 : 1, P.curb); };
   if (!n.e) side(1, 0, false); if (!n.w) side(-1, 0, false); if (!n.s) side(0, 1, true); if (!n.nn) side(0, -1, true);
@@ -1460,7 +1395,7 @@ function lot(T, M, x, y, type, style, rr) {
 function customer(M, G, c) {
   // Flughafen: Terminal und Startbahn zeichnet airport(); hier nur die Fahne des Vertragspartners auf dem Terminaldach
   if (c.kind === 'airport') {
-    const z = AP ? AP.zA - .1 : c.y + .3, x = AP ? AP.tx : c.x;
+    const z = AP ? AP.zA + .25 : c.y + .65, x = AP ? AP.tx : c.x;
     if (c.holderColor) { const F = M(x + .62, z - .2, 0, 1); F.cyl(0, .33, 0, .008, .42, '#9aa3ab', 4); F.box(.05, .67, 0, .1, .07, .008, c.holderColor); }
     picks.push({ kind: 'customer', id: c.id, x, y: z, h: .45, big: true, name: c.name });
     return;
@@ -2700,7 +2635,7 @@ function init(canvas, pickHandler, opts = {}) {
   cv = canvas; onPick = pickHandler || (() => {}); TV = !!opts.tv;
   try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
   catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
-  renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   sceneS = new THREE.Scene(); scene = new THREE.Scene();
   hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); sceneS.add(hemi);
   sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; sceneS.add(sun); sceneS.add(sun.target);
