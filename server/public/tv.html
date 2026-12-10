@@ -42,7 +42,6 @@ canvas{display:block;width:100%;height:100%}
 .clock .ic{font-size:1.6rem}
 .clock b{font:600 1.7rem Fredoka,sans-serif;line-height:1;font-variant-numeric:tabular-nums}
 .clock small{font-size:.8rem;color:var(--mute);white-space:nowrap}
-.clock #rtime{margin-left:auto;font-variant-numeric:tabular-nums}
 #event{position:fixed;left:1.2rem;top:6.4rem;max-width:34rem;padding:.7rem 1rem;z-index:3;display:flex;gap:.7rem;align-items:center;transition:opacity .6s}
 #event .ic{font-size:1.8rem}
 #event b{display:block}
@@ -115,7 +114,7 @@ canvas{display:block;width:100%;height:100%}
 </header>
 <div id="event" class="glass" hidden></div>
 <aside id="side">
-  <div class="clock glass" id="clock"><span class="ic" id="clockic">🕗</span><b id="gtime">--:--</b><small id="gdate"></small><small id="rtime"></small></div>
+  <div class="clock glass" id="clock"><span class="ic" id="clockic">🕗</span><b id="gtime">--:--</b><small id="gdate"></small></div>
   <section id="rank" class="glass"><h2>🏆 Rangliste</h2><ol></ol></section>
   <section id="feed" class="glass"><h2>⚡ Gerade passiert</h2><ul><li class="empty" style="all:unset;color:var(--mute);font-size:.9rem">Noch ist es ruhig in der Stadt …</li></ul></section>
 </aside>

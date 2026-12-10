@@ -70,7 +70,7 @@
     box.innerHTML = `<div class="ic">${esc(ev.icon || (ev.good === false ? '⚠️' : '📣'))}</div><div><b>${esc(ev.name)}${ev.districtName ? ` · ${esc(ev.districtName)}` : ''}</b><span>${esc(ev.text)}</span></div>`;
   }
 
-  /* ---------- Uhr: Spielzeit (läuft zwischen den Abfragen weiter) und echte Uhrzeit ---------- */
+  /* ---------- Uhr: Spielzeit (läuft zwischen den Abfragen weiter) ---------- */
   const SEC_PER_HOUR = { normal: 3600, taeglich: 86400 / 168, schnell: 60, test: 10 };
   let gotAt = 0;
   function tickClock() {
@@ -79,7 +79,6 @@
     $('gtime').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     $('clockic').textContent = h < 5 || h >= 21 ? '🌙' : h < 8 ? '🌅' : h < 18 ? '☀️' : '🌇';
     $('gdate').textContent = `Tag ${Math.floor(t / 24) + 1} · ${S.calendar.month}`;
-    $('rtime').textContent = `🏢 echt ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
   }
   setInterval(tickClock, 1000);
 
