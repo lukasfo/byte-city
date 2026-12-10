@@ -2347,7 +2347,8 @@ function followTrip(t, o = {}) {
   if (!cv || !renderer || !view || !t || !t.from || !t.to) return 0;
   const f = view.firms.find((x) => x.id === t.firmId && !x.branch), R = routeOf(t.from, t.to, 0);
   if (R.len < 2) return 0;
-  const d0 = Math.max(0, R.len - (o.dist || 20)), key = 'tv' + performance.now();
+  // Infoscreen: Wagen startet im Hof des Firmensitzes und parkt sichtbar aus, sobald die Kamera da ist
+  const d0 = TV ? 0 : Math.max(0, R.len - (o.dist || 20)), key = 'tv' + performance.now();
   // Der Wagen dieser Fahrt steht schon beim Kunden: solange verstecken, bis der begleitete Wagen dort ankommt
   endFollow();
   const parked = shuttles.get(t.firmId + '|' + t.from.join(',') + '|' + t.to.join(',') + '|' + (t.kind || 'project'));
@@ -2355,13 +2356,15 @@ function followTrip(t, o = {}) {
   const sh = newVan(R, t.color || (f && f.color) || '#2f6fd6', f, { state: 'out', once: true, stay: true, hold: 0 });
   seekTo(sh, d0); pose(sh); shuttles.set(key, sh);
   const zoom = clampZoom(Math.max(fitZoom, .7) * (o.zoom || 7)), offX = o.offX || 0;
-  // Verfolgerkamera: schräg hinter dem Wagen, etwas flacher als sonst
-  const chase = (r) => state.yaw + wrapAngle(r + Math.PI + (o.side ?? 0.7) - state.yaw);
-  const look = TV ? { yaw: chase(sh.mesh.rotation.y), pitch: o.pitch ?? 0.5 } : null;
+  // Blickrichtung kommt vom Infoscreen (nur leicht anders als die gewohnte Ansicht), die Kamera dreht nicht mit dem Wagen
+  const chase = null;
+  const look = TV && o.yaw != null ? { yaw: state.yaw + wrapAngle(o.yaw - state.yaw), pitch: o.pitch ?? state.pitch } : null;
   const p = sh.mesh.position, T = camTarget(p.x, p.z, zoom, offX, look);
-  const lead = startCine(T, o.lead || 4500, null); sh.hold = lead / 1000;
-  follow = { key, parked, zoom, offX, chase, pitch: look?.pitch, label: o.label || '', color: t.color || (f && f.color) || '#2f6fd6', start: performance.now() + lead };
-  return lead + (R.len - d0) / 1.7 * 1000;
+  // Der Wagen fährt los, während die Kamera die letzten Meter heranschwebt, damit niemand lange auf ein stehendes Auto schaut
+  const lead = startCine(T, o.lead || 4500, null); sh.hold = lead * 0.75 / 1000;
+  follow = { key, parked, zoom, offX, chase, pitch: look?.pitch, label: o.label || '', color: t.color || (f && f.color) || '#2f6fd6', start: performance.now() + lead * 0.75 };
+  // Lange Fahrten nur ein Stück begleiten, danach übernimmt die nächste Einstellung
+  return lead + Math.min((R.len - d0) / 1.7 * 1000, o.maxMs || 16000);
 }
 // Verfolgung beenden: begleiteten Wagen entfernen, versteckten Wagen beim Kunden wieder zeigen
 function endFollow() {
@@ -2377,7 +2380,7 @@ function stepFollow(now, dt) {
   if (now < follow.start) return;
   cine = null;
   // Richtung dreht nur langsam mit, damit Kurven nicht ruckeln
-  if (TV) { const want = follow.chase(sh.mesh.rotation.y); state.yaw += wrapAngle(want - state.yaw) * Math.min(1, dt * 0.7); }
+  if (TV && follow.chase) { const want = follow.chase(sh.mesh.rotation.y); state.yaw += wrapAngle(want - state.yaw) * Math.min(1, dt * 0.7); }
   const p = sh.mesh.position, T = camTarget(p.x, p.z, follow.zoom, follow.offX), k = Math.min(1, dt * 2.5 * Math.min(1, (now - follow.start) / 1500 + 0.15));
   state.tx += (T.tx - state.tx) * k; state.tz += (T.tz - state.tz) * k; state.zoom += (T.zoom - state.zoom) * k;
   place();
