@@ -907,7 +907,7 @@
     const short = range > 1 && from > F.day - range + 1;
     h += `<div class="card"><div class="row"><b>💶 Einnahmen und Ausgaben</b><div class="chips" style="margin:0">
       ${[[1, 'Heute'], [7, '7 Tage'], [30, '30 Tage']].map(([v, n]) => `<button class="chip" data-act="finper" data-v="${v}" aria-pressed="${range === v}">${n}</button>`).join('')}</div></div>
-      <div class="mute small">${range === 1 ? 'Seit Mitternacht.' : short ? `Seit Tag ${from + 1}, früher wurde noch nicht mitgeschrieben.` : `Die letzten ${range} Spieltage inklusive heute.`}</div>
+      <div class="mute small">${range === 1 ? 'Seit Mitternacht.' : short ? `Seit Tag ${from + 1}.` : `Die letzten ${range} Spieltage inklusive heute.`}</div>
       ${fin2.length ? `<div class="finh mute small">Einnahmen · ${eur(tin)}</div>${finRows(ins, max) || '<div class="mute small">Noch nichts.</div>'}
       <div class="finh mute small">Ausgaben · ${eur(-tout)}</div>${finRows(outs, max) || '<div class="mute small">Noch nichts.</div>'}
       <div class="finfix sum"><span>Ergebnis</span><b class="${tin + tout < 0 ? 'ko' : 'ok'}">${sgn(tin + tout)}</b></div>` : '<p class="mute small">In diesem Zeitraum ist noch nichts gebucht.</p>'}
