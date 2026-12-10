@@ -400,3 +400,16 @@ export const CORPS = [
   { name: 'Volksflitzer Werke', icon: '🚗', d: ['industrie', 'seeufer'], look: 'plant', cert: 'security', services: ['rz', 'soc', 'secaudit', 'rollout'], hint: 'baut Autos, die angeblich sehr sauber sind' },
   { name: 'Bohnenstern Kaffeehäuser', icon: '☕', d: ['innenstadt', 'stadt'], look: 'tower', cert: 'microsoft', services: ['rollout', 'workplace', 'm365', 'netz'], hint: 'schreibt deinen Namen falsch auf jeden Becher' },
 ];
+
+// Leistungsbereiche für die Automatik: statt jeder einzelnen Leistung wählt man nur grob, worauf automatisch geboten wird
+export const AREAS = {
+  support: { name: 'Support und Wartung', icon: '🛟', services: ['stoerung', 'wartung'] },
+  arbeitsplatz: { name: 'Arbeitsplatz, Telefonie und Modern Work', icon: '💻', services: ['arbeitsplatz', 'hwtausch', 'm365', 'os', 'mdm', 'video', 'workplace', 'rollout', 'telefon', 'headsets', 'kasse', 'stadionkasse', 'ticketscan', 'checkin', 'fids'] },
+  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'glasfaser', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung'] },
+  security: { name: 'Security', icon: '🛡️', services: ['security', 'mfa', 'passwort', 'soc', 'secaudit', 'notfall', 'kamera'] },
+  cloud: { name: 'Cloud und Datensicherung', icon: '☁️', services: ['iaas', 'cloudmig', 'backup', 'archiv'] },
+  druck: { name: 'Drucken', icon: '🖨️', services: ['drucker', 'proddruck'] },
+  beratung: { name: 'Schulungen und Beratung', icon: '🎓', services: ['digital', 'dsgvo', 'kurs365', 'kursphish', 'kursdsgvo', 'kursazubi', 'kursdatev', 'kurstafel'] },
+  branche: { name: 'Branchen-IT (Kanzlei, Schule, Praxis)', icon: '🏫', services: ['datev', 'praxis', 'tafeln', 'schulnetz'] },
+};
+export const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, x]) => x.services.map((s) => [s, a])));

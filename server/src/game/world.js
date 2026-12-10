@@ -1,7 +1,7 @@
 // Die Spielwelt: Zustand, Simulation (läuft serverseitig weiter) und Spieleraktionen.
 // Der Zustand ist ein reines JSON-Objekt, damit er sich einfach in PostgreSQL sichern lässt.
 import {
-  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT,
+  AREAS, AREA_OF, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT,
 } from './data.js';
 import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
@@ -147,8 +147,8 @@ export function addCompany(W, { userId = null, bot = false, name, color }) {
     staff: [{ id: nextId(W), name: bot ? `${pick(FIRST_NAMES)} ${pick(SURNAMES)}` : 'Du (Gründer)', role: 'tech', skill: 3, sal: 0, mot: 95, xp: 0, pid: 0, founder: true }],
     projects: [], log: [], seen: { t: W.t, cash, rep: 10 }, negSince: null,
     pol: bot
-      ? { autoAssign: true, autoBid: true, pct: ri(17, 19) * 5, onlyFree: true, services: [], autoHire: true, hireRoles: [], maxPayroll: 99999 }
-      : { autoAssign: true, autoBid: false, pct: 90, onlyFree: true, services: [], autoHire: false, hireRoles: [], maxPayroll: 1500 },
+      ? { autoAssign: true, autoBid: true, pct: ri(17, 19) * 5, onlyFree: true, areas: [], autoHire: true, hireRoles: [], maxPayroll: 99999 }
+      : { autoAssign: true, autoBid: false, pct: 90, onlyFree: true, areas: [], autoHire: false, hireRoles: [], maxPayroll: 1500 },
   };
   W.companies[id] = C;
   if (!bot) {
@@ -205,6 +205,11 @@ const autoFree = (e, W) => avail(e, W) && !e.plan;
 // Von Hand aus einem Projekt genommen, um Tickets zu machen: Die Automatik lässt die Person in Ruhe,
 // solange noch Tickets offen sind, höchstens 24 Spielstunden, oder bis man sie selbst wieder einteilt
 const TICKET_HOLD = 24;
+// Automatik bietet nur in diesen Bereichen (leer = alle). Alte Auswahl einzelner Leistungen wird einmal auf Bereiche umgestellt.
+function polAreas(C) {
+  if (!C.pol.areas) { C.pol.areas = [...new Set((C.pol.services || []).map((x) => AREA_OF[x]).filter(Boolean))]; delete C.pol.services; }
+  return C.pol.areas;
+}
 const onTicketHold = (e, C, W) => e.ticketHold > W.t && (W.tickets || []).some((t) => t.co === C.id && !t.done);
 const holdsTicket = (e, W) => (W.tickets || []).some((t) => t.who === e.id && !t.done);
 // Vorgemerkte Schulung oder Zertifizierung starten, sobald die Person Luft hat (bezahlt wurde beim Vormerken)
@@ -1622,7 +1627,8 @@ function stepWorld(W, h) {
   for (const T of [...W.tenders]) {
     for (const C of Object.values(W.companies)) {
       if (!C.pol.autoBid || T.bids[C.id] || lockReason(C, W, T) || C.cash < -2000) continue;
-      if (C.pol.services?.length && !C.pol.services.includes(T.s)) continue;
+      const areas = polAreas(C);
+      if (areas.length && !areas.includes(AREA_OF[T.s])) continue;
       if (C.pol.onlyFree && !SERVICES[T.s].contract && (C.bot ? !freeStaff(C, W, SERVICES[T.s].roles).length : spareStaff(C, W, SERVICES[T.s].roles) <= 0)) continue; // Computer-Firmen wie bisher, damit die Balance bleibt
       if (C.bot) { if (rnd() > 0.5 * h * pushOf(C)) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; }
       else {
@@ -1910,7 +1916,7 @@ export function act(W, companyId, a) {
       if ('pct' in p) C.pol.pct = clamp(Math.round(Number(p.pct) / 5) * 5 || 90, 60, 120);
       if ('maxBudget' in p) C.pol.maxBudget = clamp(Math.round(Number(p.maxBudget)) || 0, 0, 1e6);
       if ('maxPayroll' in p) C.pol.maxPayroll = clamp(Math.round(Number(p.maxPayroll)) || 0, 0, 1e6);
-      if (Array.isArray(p.services)) C.pol.services = [...new Set(p.services.filter((s) => own(SERVICES, s)))];
+      if (Array.isArray(p.areas)) { C.pol.areas = [...new Set(p.areas.filter((x) => own(AREAS, x)))]; delete C.pol.services; }
       if (Array.isArray(p.hireRoles)) C.pol.hireRoles = [...new Set(p.hireRoles.filter((r) => own(ROLES, r)))];
       return null;
     }
@@ -2168,7 +2174,7 @@ export function view(W, companyId, names = {}) {
     const mc = contractsOf(W, C.id);
     out.me = {
       id: C.id, name: C.name, color: C.color, d: C.d, x: C.x, y: C.y, cash: C.cash, rep: C.rep, lvl: C.lvl, done: C.done, earned: C.earned,
-      rooms: C.rooms, pol: C.pol, created: C.created, protectedUntil: C.created + PROTECT_HOURS,
+      rooms: C.rooms, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
       dailyCost: dailyCost(C), avgNet: avgNet(C, W), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
       tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
         const cu = customer(W, t.c), e = t.who && C.staff.find((x) => x.id === t.who), left = t.due - W.t;
@@ -2253,4 +2259,4 @@ export function tvView(W, names = {}) {
 }
 
 export const CARE_KINDS = Object.fromEntries(Object.entries(CARE).map(([k, v]) => [k, { name: v.name, trip: v.trip }]));
-export const catalog = { FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
+export const catalog = { AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };

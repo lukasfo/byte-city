@@ -927,7 +927,8 @@
 
   function pFirm() {
     const m = me(), p = m.pol, taken = S.firms.filter((f) => !f.mine).map((f) => f.color);
-    const services = Object.keys(K.SERVICES).filter((s) => K.SERVICES[s].lvl <= m.lvl && !K.SERVICES[s].contract);
+    // Bereiche, in denen es auf der aktuellen Stufe schon etwas gibt
+    const areas = Object.keys(K.AREAS).filter((a) => K.AREAS[a].services.some((s) => K.SERVICES[s] && K.SERVICES[s].lvl <= m.lvl));
     let h = `<div class="card"><div class="row"><h3>${esc(m.name)}</h3><span class="tag hot">Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}</span></div>
       <div class="mute small">Firmenwert ${eur(m.value)} · ${m.done} Projekte fertig · Umsatz ${eur(m.earned)}</div>
       ${m.lvl < 5 ? `<div class="small" style="margin-top:8px">🎯 Nächste Stufe (${K.LEVELS[m.lvl + 1].name}): ${levelProgress(m)}</div>` : ''}
@@ -943,8 +944,8 @@
         ${p.autoBid ? `<div class="bidrow"><input type="range" min="60" max="120" step="5" value="${p.pct}" data-pol="pct" aria-label="Preis für automatische Angebote"><output id="polpct">${p.pct} % vom Budget</output></div>
         <label class="sw"><input type="checkbox" data-pol="onlyFree" ${p.onlyFree ? 'checked' : ''}> Nur, wenn ein passender Mitarbeiter frei ist</label>
         <label class="field">Nur bis zu diesem Budget (€). Mit Stufe ${m.lvl} höchstens ${eur(m.autoBidMax)}, größere Aufträge sind Chefsache.<input type="number" min="0" step="500" value="${m.autoBidCap}" data-pol="maxBudget"></label>
-        <div class="mute small">Nur diese Leistungen (nichts gewählt = alle):</div>
-        ${chipsFor('services', services, (s) => K.SERVICES[s].name, p.services || [])}` : ''}
+        <div class="mute small">Nur in diesen Bereichen (nichts gewählt = alle):</div>
+        ${chipsFor('areas', areas, (a) => `${K.AREAS[a].icon} ${K.AREAS[a].name}`, p.areas || [])}` : ''}
       </div>
       <div class="card"><label class="sw"><input type="checkbox" data-pol="autoHire" ${p.autoHire ? 'checked' : ''}> Automatisch Bewerber einstellen</label>
         ${p.autoHire ? `<label class="field">Höchstens so viel Gehalt pro Tag insgesamt (€)<input type="number" min="0" step="50" value="${p.maxPayroll}" data-pol="maxPayroll"></label>
