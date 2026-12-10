@@ -2000,6 +2000,13 @@ function drawOverlay(now) {
     if (window.BCLogos) window.BCLogos.draw(octx, l.logo, l.color, x - bw / 2 + 12 * K, y, 15 * K);
     octx.fillStyle = '#1c2a21'; octx.fillText(t, x + 8 * K, y + .5);
   }
+  // Hinweise über eigenen Kunden
+  for (const f of cflags) {
+    const [x, y0] = toScreen(f.x, f.h, f.y), y = y0 - 14 * K; if (x < -30 || x > w + 30 || y < -30 || y > h + 30) continue;
+    const ic = FLAG[f.flag] || FLAG.ticket, R = (small ? 8 : 10) * K;
+    octx.beginPath(); octx.arc(x, y, R, 0, 6.2832); octx.fillStyle = '#ffffff'; octx.fill(); octx.lineWidth = 2; octx.strokeStyle = ic[1]; octx.stroke();
+    octx.font = `${R * 1.15}px system-ui, sans-serif`; octx.fillText(ic[0], x, y + 1);
+  }
   // aufsteigende Symbole
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i], age = (now - p.t0) / 2600; if (age < 0) continue; if (age > 1) { pops.splice(i, 1); overlayDirty = true; continue; }
@@ -2180,7 +2187,70 @@ let last = performance.now(), frames = 0, fpsT = last, slow = 0, fps = 0, cpu = 
 // Bildrate: beim Ziehen/Zoomen bis 60, sonst 30, nach einer Minute ohne Eingabe oder ohne Fokus 15 (niedrig: 30/20/10)
 let lastInput = 0;
 const markInput = () => { lastInput = performance.now(); };
+/* ---------- Silvester-Feuerwerk ----------
+   Zum Jahreswechsel (ab Jahr 2) ein paar Stunden Spielzeit rund um Mitternacht, Raketen über dem sichtbaren Teil der Karte.
+   Nur Punkte mit additiver Mischung, eine Geometrie, keine Schatten. BCMap.fireworks(Sekunden) zum Ausprobieren. */
+const FW_N = 1600, YEAR_H = 12 * 168;
+const fw = { pts: null, p: [], nextAt: 0, until: 0 };
+function fireworksOn(now) {
+  if (now < fw.until) return true;
+  if (TV && !clock) return false;
+  const t = gameTime(), y = Math.round(t / YEAR_H);
+  return y >= 1 && Math.abs(t - y * YEAR_H) < 3;
+}
+function fwInit() {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(FW_N * 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(FW_N * 4), 4)); // mit Alpha zum Ausblenden
+  // Runder, weicher Funke statt eckiger Punkte
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.PointsMaterial({ size: (LOW ? 8 : 11) * renderer.getPixelRatio(), sizeAttenuation: false, map: tex, vertexColors: true, transparent: true, depthWrite: false });
+  fw.pts = new THREE.Points(g, m); fw.pts.frustumCulled = false; fw.pts.renderOrder = 10; scene.add(fw.pts);
+}
+const FW_COLS = ['#ff4d4d', '#ffd23f', '#4dd2ff', '#7cff6b', '#ff7ad9', '#ffffff', '#ffa53f'];
+function stepFireworks(now, dt) {
+  const on = fireworksOn(now);
+  if (!on && !fw.p.length) { if (fw.pts) fw.pts.visible = false; return; }
+  if (!fw.pts) fwInit();
+  fw.pts.visible = true;
+  if (on && now >= fw.nextAt && fw.p.length < FW_N - 120) {
+    fw.nextAt = now + 200 + Math.random() * 500;
+    const span = 70 / state.zoom * .3, x = state.tx + (Math.random() - .5) * span * 1.6, z = state.tz + (Math.random() - .5) * span;
+    fw.p.push({ x, y: 0, z, vx: 0, vy: 5 + Math.random() * 1.2, vz: 0, life: .75 + Math.random() * .25, age: 0, rocket: true, col: new THREE.Color(FW_COLS[Math.floor(Math.random() * FW_COLS.length)]) });
+  }
+  const born = [];
+  for (const q of fw.p) {
+    q.age += dt;
+    if (q.rocket && q.age >= q.life) {
+      q.dead = true;
+      const n = LOW ? 60 : 110, sp = 2.8 + Math.random() * 1.2;
+      for (let i = 0; i < n; i++) {
+        const u = Math.random() * 2 - 1, a = Math.random() * 6.2832, r = Math.sqrt(1 - u * u), v = sp * (.85 + Math.random() * .3);
+        born.push({ x: q.x, y: q.y, z: q.z, vx: r * Math.cos(a) * v, vy: u * v, vz: r * Math.sin(a) * v, life: 1.4 + Math.random() * .6, age: 0, col: Math.random() < .2 ? new THREE.Color('#ffffff') : q.col });
+      }
+      continue;
+    }
+    if (q.age >= q.life) { q.dead = true; continue; }
+    const drag = q.rocket ? 1 : Math.exp(-1.6 * dt);
+    q.vx *= drag; q.vz *= drag; q.vy = q.vy * drag - (q.rocket ? 2 : 1.6) * dt;
+    q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+  }
+  fw.p = fw.p.filter((q) => !q.dead).concat(born).slice(0, FW_N);
+  const P = fw.pts.geometry.attributes.position, C = fw.pts.geometry.attributes.color;
+  fw.p.forEach((q, i) => {
+    P.array[i * 3] = q.x; P.array[i * 3 + 1] = q.y; P.array[i * 3 + 2] = q.z;
+    const k = q.rocket ? .9 : Math.pow(1 - q.age / q.life, 1.4) * (.75 + .25 * Math.sin(q.age * 40 + i));
+    C.array[i * 4] = q.col.r; C.array[i * 4 + 1] = q.col.g; C.array[i * 4 + 2] = q.col.b; C.array[i * 4 + 3] = k;
+  });
+  fw.pts.geometry.setDrawRange(0, fw.p.length);
+  P.needsUpdate = true; C.needsUpdate = true;
+}
 function frameGap(now) {
+  if (fw.p.length) return 1000 / (LOW ? 30 : 45) - 2; // Feuerwerk braucht flüssige Bilder
   if (TV) return 1000 / ((cine && cine.k < 1) || follow ? (LOW ? 30 : 60) : (LOW ? 20 : 30)) - 2; // Infoscreen: Flüge flüssig, sonst 30 Bilder
   const active = now - lastInput < 1500, idle = now - lastInput > 60000 || !document.hasFocus();
   return 1000 / (active ? (LOW ? 30 : 60) : idle ? (LOW ? 10 : 15) : (LOW ? 20 : 30)) - 2;
@@ -2192,7 +2262,7 @@ function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (now - skyAt > 400) { skyAt = now; applySky(); }
   if (cine) stepCine(now, dt);
-  stepMovers(dt); stepClouds(dt); stepShuttles(dt); stepAnims(now);
+  stepMovers(dt); stepClouds(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt);
   if (follow) stepFollow(now, dt);
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
   const t0 = performance.now();
@@ -2322,6 +2392,8 @@ function init(canvas, pickHandler, opts = {}) {
   applyQuality();
   requestAnimationFrame(loop);
 }
+let cflags = [], sigFlag = '';
+const FLAG = { ticket: ['🎫', '#2f6fd6'], angry: ['😠', '#d64545'] };
 function update(v) {
   if (!renderer || !v || !v.map) return;
   if (v.clock && (!clock || v.clock.t !== clock.t)) clock = { t: v.clock.t, speed: v.clock.speed, at: performance.now() };
@@ -2330,6 +2402,9 @@ function update(v) {
   const sDyn = SEASON + SEASON_K + JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, !!f.construction, f.mine, f.logo, f.titles])]);
   const sLock = (v.map.districts || []).map((d) => (d.unlocked === false ? 0 : 1)).join('');
   const sSel = v.customers.filter((c) => c.selected).map((c) => c.id).join(',');
+  // Kleine Hinweise über eigenen Kunden (offenes Ticket, verärgert), bleiben stehen bis das Problem weg ist
+  const fl = v.customers.filter((c) => c.flag), sFlag = fl.map((c) => c.id + c.flag).join(',');
+  if (sFlag !== sigFlag) { sigFlag = sFlag; cflags = fl.map((c) => ({ x: c.x, y: c.y, flag: c.flag, h: c.kind === 'corp' || c.kind === 'stadium' ? 1.5 : .75 })); overlayDirty = true; }
   view = v;
   if (sStatic !== sigStatic) {
     sigStatic = sStatic;
@@ -2376,6 +2451,7 @@ window.BCMap = {
   setQuality(q) { LOW = q === 'niedrig'; try { localStorage.setItem('bc.gfx', LOW ? 'niedrig' : 'hoch'); } catch (e) { /* egal */ } applyQuality(); if (view) { sigStatic = ''; sigDyn = ''; update(view); spawn(); } },
   setAO(on) { AO_ON = !!on; dirty = true; },
   // Zum Ausprobieren: Uhrzeit und Monat festhalten, z. B. BCMap.setClock({ hour: 21, month: 0 }); setClock(null) = wieder Spielzeit
+  fireworks(sec = 20) { fw.until = performance.now() + sec * 1000; },
   setClock(o) { clockFix = o || null; if (view) { sigStatic = ''; sigDyn = ''; update(view); } applySky(true); },
   stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, drawn: renderer ? renderer.info.render.triangles : 0, geos: renderer ? renderer.info.memory.geometries : 0, texs: renderer ? renderer.info.memory.textures : 0, buildMs: stats.buildMs, shuttles: shuttles.size, anims: anims.length }; },
 };

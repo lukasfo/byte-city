@@ -190,7 +190,7 @@
     renderAll(firstLoad);
     pushMap();
     if (firstLoad && !localStorage.getItem('bc_intro')) showIntro();
-    else if (S.report && !ui.reportShown) showReport();
+    else if (S.report && !ui.reportShown) { ui.reportShown = true; ui.away = S.report; banners(); }
   }
 
   async function act(action, quiet) {
@@ -247,6 +247,7 @@
           id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, scale: c.scale,
           holderColor: colorOf(c.holder) || null,
           tender: null, // Aufträge stehen unter Anfragen, nicht auf der Karte
+          flag: c.holder === me().id ? (c.mood && /unzufrieden|kündigen/.test(c.mood.text) ? 'angry' : me().tickets.some((x) => x.c === c.id) ? 'ticket' : null) : null,
           selected: ui.sel === c.id || ui.mapHl === c.id,
         };
       }),
@@ -380,7 +381,9 @@
   function tutorial() {
     const box = $('tutorial');
     if (!tutState || tutState.hidden || tutState.done.length === TUT.length) { ui.hint = null; return goalsCard(box); }
-    const cur = TUT.find((st) => !tutState.done.includes(st.k));
+    // Weiter vorne anknüpfen: der erste offene Schritt nach dem letzten erledigten, sonst der erste offene
+    const last = Math.max(-1, ...TUT.map((st, i) => (tutState.done.includes(st.k) ? i : -1)));
+    const cur = TUT.find((st, i) => i > last && !tutState.done.includes(st.k)) || TUT.find((st) => !tutState.done.includes(st.k));
     const n = tutState.done.length;
     const html = `<div class="row"><b>🎓 Erste Schritte</b><span class="small mute">${n} von ${TUT.length}</span></div>
       <div class="tutbar">${TUT.map((st) => `<i class="${tutState.done.includes(st.k) ? 'on' : st === cur ? 'cur' : ''}" title="${esc(st.t)}"></i>`).join('')}</div>
@@ -418,7 +421,8 @@
     const ev = S.event, nd = me().decisions.length;
     const html = (nd && !(ui.drawer && ui.tab === 'boss') ? `<button class="banner boss" data-act="tab" data-k="boss">🔔 ${nd} Chefsache${nd > 1 ? 'n warten' : ' wartet'} auf dich</button>` : '')
       + (ev ? `<button class="banner glass${ui.evOpen ? ' open' : ''}" data-act="evtoggle" aria-expanded="${!!ui.evOpen}"><span aria-hidden="true">${ev.good ? '🎉' : '🌩️'}</span><span class="t"><b>${esc(ev.name)}</b> · ${esc(ev.text)} Noch ${dur(ev.until - now())}.</span></button>` : '');
-    if (html !== lastBanner) { morph($('banners'), html); lastBanner = html; }
+    const html2 = awayCard() + html;
+    if (html2 !== lastBanner) { morph($('banners'), html2); lastBanner = html2; }
   }
   function tabs() {
     const m = me();
@@ -426,8 +430,18 @@
     const idleProjects = m.projects.filter((P) => !m.staff.some((e) => e.pid === P.id)).length;
     const unhappy = S.customers.filter((c) => c.holder === m.id && c.mood && /unzufrieden|kündigen/.test(c.mood.text)).length;
     const badge = { tenders: open, projects: idleProjects, boss: m.decisions.length, customers: unhappy };
-    const html = visibleTabs().map(([k, n, ic]) => `<button class="dk${ui.fresh?.has(k) ? ' new' : ''}${ui.hint === k ? ' hint' : ''}" data-act="tab" data-k="${k}" aria-pressed="${ui.drawer && ui.tab === k}" title="${n}"><span class="ic" aria-hidden="true">${ic}</span>${n}${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</button>`).join('');
+    const btn = ([k, n, ic]) => `<button class="dk${ui.fresh?.has(k) ? ' new' : ''}${ui.hint === k ? ' hint' : ''}" data-act="tab" data-k="${k}" aria-pressed="${ui.drawer && ui.tab === k}" title="${n}"><span class="ic" aria-hidden="true">${ic}</span>${n}${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</button>`;
+    // Handy: höchstens fünf Knöpfe in der Leiste, der Rest steckt hinter „Mehr“
+    const all = visibleTabs(), narrow = matchMedia('(max-width:760px)').matches, cut = narrow && all.length > 5;
+    const main = cut ? all.slice(0, 4) : all, rest = cut ? all.slice(4) : [];
+    if (!cut) ui.moreOpen = false;
+    const restOn = rest.some(([k]) => ui.drawer && ui.tab === k), restNew = rest.some(([k]) => ui.fresh?.has(k) || ui.hint === k);
+    const restBadge = rest.reduce((a, [k]) => a + (badge[k] || 0), 0);
+    const html = main.map(btn).join('') + (cut ? `<button class="dk${restNew ? ' new' : ''}" data-act="more" aria-expanded="${!!ui.moreOpen}" aria-pressed="${restOn || !!ui.moreOpen}" title="Mehr"><span class="ic" aria-hidden="true">☰</span>Mehr${restBadge ? `<span class="badge">${restBadge}</span>` : ''}</button>` : '');
     if (html !== lastDock) { morph($('dock'), html); lastDock = html; }
+    const menu = $('moremenu'), mh = ui.moreOpen ? rest.map(btn).join('') : '';
+    if (menu.dataset.h !== mh) { menu.innerHTML = mh; menu.dataset.h = mh; }
+    menu.hidden = !ui.moreOpen;
     const t = TAB[ui.tab] || TAB.tenders;
     $('dicon').textContent = t[2]; $('dtitle').textContent = t[1];
     document.body.classList.toggle('drawer-open', !!ui.drawer);
@@ -887,12 +901,19 @@
 
   /* ---------- Bericht ---------- */
   const logLine = (l) => `<p class="${l.kind}"><time>${gt(l.t)}</time>${l.kind === 'auto' ? '🤖 ' : l.kind === 'ask' ? '🔔 ' : l.kind === 'fun' ? '😄 ' : ''}${esc(l.text)}</p>`;
+  // Stadtmeldung mit Emoji-Reaktionen der Firmen
+  function cityLine(l) {
+    const rs = l.r || [], open = ui.reactOpen === l.id;
+    const chips = rs.map((r) => `<button class="rx${r.me ? ' me' : ''}" data-act="react" data-id="${l.id}" data-v="${esc(r.e)}" aria-pressed="${r.me}" title="${esc(r.who.join(', '))}">${esc(r.e)} ${r.n}</button>`).join('');
+    const pick = open ? (K.REACTIONS || []).map((e) => `<button class="rx" data-act="react" data-id="${l.id}" data-v="${esc(e)}">${esc(e)}</button>`).join('') : '';
+    return `<p><time>${gt(l.t)}</time>${esc(l.text)}${l.id != null ? `<span class="rxs">${chips}${pick}<button class="rx add" data-act="react-pick" data-id="${l.id}" aria-expanded="${open}" aria-label="Reagieren">${open ? '✕' : '☺+'}</button></span>` : ''}</p>`;
+  }
   function pLog() {
     const m = me();
     const f = ui.logFilter || 'all';
     const list = m.log.filter((l) => f === 'all' || (f === 'auto' ? l.kind === 'auto' : l.kind !== 'auto'));
     return `<div class="chips" style="margin-bottom:12px">${[['all', 'Alles'], ['manual', 'Ohne Automatik'], ['auto', '🤖 Automatik'], ['city', '🏙️ Stadt']].map(([k, n]) => `<button class="chip" data-act="logfilter" data-k="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}</div>
-      <div class="log">${f === 'city' ? S.worldLog.map((l) => `<p><time>${gt(l.t)}</time>${esc(l.text)}</p>`).join('') : list.map(logLine).join('')}</div>`;
+      <div class="log">${f === 'city' ? S.worldLog.map(cityLine).join('') : list.map(logLine).join('')}</div>`;
   }
 
   /* ---------- Admin ---------- */
@@ -933,14 +954,20 @@
 
   /* ---------- Fenster ---------- */
   function showModal(html) { $('modalc').innerHTML = html; $('modal').hidden = false; }
-  function showReport() {
-    ui.reportShown = true;
-    const r = S.report;
-    showModal(`<h2>Tagesbericht</h2>
-      <p class="mute">Du warst ${dur(r.hours)} Spielzeit weg. Kontostand ${r.cash >= 0 ? '+' : ''}${eur(r.cash)}, Ruf ${r.rep >= 0 ? '+' : ''}${Math.round(r.rep)}.</p>
-      <div class="log">${r.events.map(logLine).join('') || '<p class="mute">Nichts Besonderes passiert.</p>'}</div>
-      ${me().decisions.length ? `<p class="ok"><b>${me().decisions.length} Chefsache${me().decisions.length > 1 ? 'n warten' : ' wartet'} auf dich.</b></p>` : ''}
-      <button class="btn" data-act="close-report">Weiter</button>`);
+  // Kurzfassung nach längerer Abwesenheit: kleine Karte statt großem Fenster, Details stehen unter „Neues“
+  function awayCard() {
+    const r = ui.away;
+    if (!r) return '';
+    const u = r.sum || {}, pl = (k, one, many) => `${k} ${k === 1 ? one : many}`, lines = [];
+    lines.push(`💶 Kontostand ${r.cash >= 0 ? '+' : '−'}${eur(Math.abs(r.cash))}${Math.round(r.rep) ? `, Ruf ${r.rep > 0 ? '+' : '−'}${Math.abs(Math.round(r.rep))}` : ''}`);
+    if (u.won || u.lost) lines.push(`📋 ${u.won ? [pl(u.won, 'Anfrage gewonnen', 'Anfragen gewonnen'), u.lost && `${u.lost} verloren`].filter(Boolean).join(', ') : pl(u.lost, 'Anfrage verloren', 'Anfragen verloren')}`);
+    if (u.done) lines.push(`✅ ${pl(u.done, 'Projekt fertig', 'Projekte fertig')}`);
+    if (u.newC || u.lostC) lines.push(`🤝 ${[u.newC && pl(u.newC, 'neuer Wartungskunde', 'neue Wartungskunden'), u.lostC && pl(u.lostC, 'Kunde gekündigt', 'Kunden gekündigt')].filter(Boolean).join(', ')}`);
+    if (u.badges) lines.push(`🏅 ${pl(u.badges, 'neues Abzeichen', 'neue Abzeichen')}`);
+    if (lines.length === 1 && !u.lostC) lines.push('☕ Sonst eine ruhige Zeit.');
+    return `<div class="banner glass away" role="status"><div class="t"><b>Während du weg warst</b> <span class="mute small">${dur(r.hours)}</span>
+      ${lines.map((l) => `<div class="small">${l}</div>`).join('')}</div>
+      <span class="awb"><button class="btn sec small" data-act="away-log">Alles lesen</button><button class="x" data-act="away-close" aria-label="Schließen">✕</button></span></div>`;
   }
   function showIntro() {
     const m = me();
@@ -979,7 +1006,7 @@
     box.classList.toggle('over', over);
     box.style.maxHeight = `${Math.round(over ? innerHeight - 22 - hudBottom - 12 : room)}px`;
   }
-  addEventListener('resize', () => { if (!$('inspector').hidden) fitInspector(); });
+  addEventListener('resize', () => { if (!$('inspector').hidden) fitInspector(); if (S) tabs(); });
   function openTab(k) {
     ui.tab = k; ui.drawer = true; ui.fresh?.delete(k); if (ui.hint === k) ui.hint = null;
     ui.open = {}; ui.secs = {}; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; delete $('pane').dataset.tab; // beim Öffnen ist alles zugeklappt
@@ -1038,11 +1065,13 @@
   /* ---------- Eingaben ---------- */
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]');
+    if (ui.moreOpen && b?.dataset.act !== 'more' && !e.target.closest('#moremenu')) { ui.moreOpen = false; if (S) tabs(); }
     if (!b || !S && !['close', 'logout'].includes(b.dataset.act)) return;
     const a = b.dataset.act, id = Number(b.dataset.e);
     if (!['fire', 'admin-reset', 'admin-remove', 'admin-resetfirm', 'endservice'].includes(a)) ui.confirm = '';
     switch (a) {
-      case 'tab': if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
+      case 'tab': ui.moreOpen = false; if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
+      case 'more': ui.moreOpen = !ui.moreOpen; tabs(); return;
       case 'goals-toggle': { const G = S.goals, o = !goalsPref().open; localStorage.setItem('bc.goals', JSON.stringify({ open: o, w: G?.weekEnd, seen: G ? G.list.filter((g) => g.done).length : 0 })); tutorial(); return; }
       case 'close-drawer': ui.drawer = false; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; break;
       case 'showmap': { // am Handy verdeckt das Panel die Karte: dann zuklappen
@@ -1108,10 +1137,13 @@
       case 'account': showAccount(); return;
       case 'bfilter': { const k = b.dataset.k, v = b.dataset.v; ui.boerse[k] = k === 'open' ? !!v : v; if (k === 'sort') localStorage.setItem('bc.tsort', v); break; }
       case 'logfilter': ui.logFilter = b.dataset.k; break;
+      case 'react-pick': ui.reactOpen = ui.reactOpen === Number(b.dataset.id) ? null : Number(b.dataset.id); break;
+      case 'react': ui.reactOpen = null; await act({ type: 'react', logId: Number(b.dataset.id), emoji: b.dataset.v }, true); return;
       case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
       case 'close': $('modal').hidden = true; return;
       case 'bfilter-reset': ui.boerse = null; break;
-      case 'close-report': $('modal').hidden = true; await act({ type: 'seen' }, true); return;
+      case 'away-close': ui.away = null; banners(); await act({ type: 'seen' }, true); return;
+      case 'away-log': ui.away = null; ui.logFilter = 'all'; openTab('log'); banners(); await act({ type: 'seen' }, true); return;
       case 'admin-tv': await admin({ type: 'tv', on: !!b.dataset.v }); return;
       case 'admin-invite': await admin({ type: 'invite', code: b.dataset.v }); return;
       case 'admin-admin': await admin({ type: 'setAdmin', userId: Number(b.dataset.u), admin: !!b.dataset.v }); return;

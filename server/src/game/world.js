@@ -185,7 +185,7 @@ function clog(C, W, text, kind = '') {
   if (C.log.length > 150) C.log.length = 150;
 }
 function worldLog(W, text) {
-  W.log.unshift({ t: W.t, text });
+  W.log.unshift({ id: nextId(W), t: W.t, text });
   if (W.log.length > 80) W.log.length = 80;
 }
 // Öffentliche Meldung aus vielen Varianten; die zuletzt benutzten kommen eine Weile nicht wieder
@@ -490,7 +490,7 @@ function score(W, C, T) {
   const w = { ...DISTRICTS[cu.d].w };
   for (const [k, v] of Object.entries(PERSONAS[cu.persona]?.w || {})) w[k] = Math.max(0.02, (w[k] || 0) + v);
   // Preis: Große Unterschiede zählen, kleine merken Kunden kaum (abnehmender Ertrag, keine Strafe für billige Angebote)
-  const p = Math.pow(clamp(1 - (b.pct - 60) / 60, 0, 1), 0.6);
+  const p = Math.pow(clamp(1 - (b.pct - 60) / 60, 0, 1), 0.4);
   const fit = C.staff.filter((e) => sv.roles.includes(e.role) && !(e.sickUntil > W.t));
   const q = (fit.length ? Math.max(...fit.map((e) => e.skill)) / 10 : 0.1) + Math.min(0.15, 0.05 * Math.max(0, ...C.staff.map((e) => certPower(e, T.s))));
   const z = freeStaff(C, W, sv.roles).length ? 1 : 0.2;
@@ -797,7 +797,14 @@ function leave(C, W, e, why) {
 // ---------- Chefsachen: Entscheidungen mit Frist ----------
 // Diese Dinge erledigt keine Richtlinie. Wer nicht rechtzeitig entscheidet, bekommt die Standard-Antwort.
 
+export const REACTIONS = ['🎉', '👏', '😂', '😏', '😬'];
 const DECISION_HOURS = 16;
+// Frist mindestens etwa 12 echte Stunden (höchstens 3 Spieltage), damit eine Nacht offline nicht automatisch zur Standard-Antwort führt
+const MIN_REAL_SEC = 12 * 3600;
+function deadline(W, hours) {
+  const sph = SPEEDS[W.speed]?.secPerHour || 3600;
+  return W.t + Math.max(hours, Math.min(72, MIN_REAL_SEC / sph));
+}
 
 function makeDecision(C, W) {
   const kinds = [];
@@ -818,7 +825,7 @@ function makeDecision(C, W) {
   if (all.length) kinds.push('crisis');
   if (!kinds.length) return null;
   const kind = pick(kinds);
-  const D = { id: nextId(W), kind, until: W.t + DECISION_HOURS };
+  const D = { id: nextId(W), kind, until: deadline(W, DECISION_HOURS) };
   if (kind === 'raise') {
     const e = pick(calm), amount = Math.max(20, Math.round((e.sal * 0.12) / 10) * 10);
     e.askedAt = W.t;
@@ -847,13 +854,13 @@ function makeDecision(C, W) {
   } else if (kind === 'crisis') {
     const e = pick(all);
     e.askedAt = W.t;
-    Object.assign(D, { e: e.id, until: W.t + 8, text: fill(pick(FLAVOR.crisis), { n: e.name }),
+    Object.assign(D, { e: e.id, until: deadline(W, 8), text: fill(pick(FLAVOR.crisis), { n: e.name }),
       options: [['yes', 'Frei geben'], ['no', 'Geht gerade nicht']], def: 'no' });
   } else {
     const [cid] = pick(contractsOf(W, C.id)), cu = customer(W, Number(cid));
     if (W.managed?.[cid]?.sla?.co === C.id) { const ct = W.contracts[cid]; ct.sat = Math.min(100, ct.sat + 5); clog(C, W, `Notfall bei ${cu.name}, mitten in der Nacht. Dein SLA-Team hat es erledigt, bevor der Kunde richtig wach war.`, 'auto'); return null; }
     if (msHas(W, cid, 'patch') && rnd() < 0.5) return null; // Monitoring hat das Problem früh erkannt
-    Object.assign(D, { c: Number(cid), until: W.t + 6, text: `${fill(pick(FLAVOR.emergency), { c: cu.name })} Schickst du sofort jemanden hin (3 Stunden)?`,
+    Object.assign(D, { c: Number(cid), until: deadline(W, 6), text: `${fill(pick(FLAVOR.emergency), { c: cu.name })} Schickst du sofort jemanden hin (3 Stunden)?`,
       options: [['yes', 'Sofort jemanden schicken'], ['no', 'Später kümmern (Kunde wird sauer)']], def: 'no' });
   }
   return D;
@@ -1421,7 +1428,9 @@ function placeStadium(W) {
 }
 
 function stepWorld(W, h) {
+  const year = Math.floor(W.t / 2016); // 12 Spielwochen = 1 Jahr
   W.t += h;
+  if (Math.floor(W.t / 2016) > year) worldLog(W, `🎆 Frohes neues Jahr! Byte City startet ins Jahr ${year + 2}. Über der Stadt knallt das Feuerwerk.`);
   // Balancing 2026-12: Gehälter wurden etwa verdoppelt. Bestehende Welten einmal nachziehen.
   if (!W.bal2) {
     W.bal2 = true;
@@ -1569,7 +1578,7 @@ function stepWorld(W, h) {
   // Weltereignisse
   if (W.event && W.event.until <= W.t) { worldLog(W, `Vorbei: ${currentEvent(W)?.name}.`); W.event = null; }
   if (!W.event && W.t >= W.nextEvent) {
-    const e = pick(WORLD_EVENTS.filter((x) => x.id !== W.lastEventId));
+    const e = pick(WORLD_EVENTS.filter((x) => x.id !== W.lastEventId && (!x.months || x.months.includes(monthOf(W.t)))));
     const hours = e.hours || 48;
     W.event = { id: e.id, until: W.t + hours };
     W.lastEventId = e.id;
@@ -1931,6 +1940,26 @@ export function act(W, companyId, a) {
       decide(C, W, D, a.choice, false);
       return 'Entschieden';
     }
+    case 'react': {
+      // Emoji-Reaktion auf eine Stadtmeldung, nochmal tippen nimmt sie zurück
+      const emo = String(a.emoji || '');
+      if (!REACTIONS.includes(emo)) throw new GameError('Diese Reaktion gibt es nicht.');
+      const l = W.log.slice(0, 30).find((x) => x.id != null && x.id === Number(a.logId));
+      if (!l) throw new GameError('Diese Meldung ist schon zu alt.');
+      l.r = l.r || {};
+      const ids = l.r[emo] = (Object.hasOwn(l.r, emo) ? l.r[emo] : []).filter((i) => W.companies[i]);
+      if (ids.includes(C.id)) { ids.splice(ids.indexOf(C.id), 1); return null; }
+      if (Object.values(l.r).filter((x) => x.includes(C.id)).length >= 2) throw new GameError('Zwei Reaktionen pro Meldung reichen.');
+      ids.push(C.id);
+      // Wer in der Meldung vorkommt, erfährt davon (einmal pro Firma und Meldung)
+      l.told = l.told || [];
+      for (const F of Object.values(W.companies)) {
+        if (F === C || F.bot || !l.text.includes(F.name) || l.told.includes(`${C.id}:${F.id}`)) continue;
+        l.told.push(`${C.id}:${F.id}`);
+        clog(F, W, `${C.name} reagiert mit ${emo} auf: „${l.text}“`, 'fun');
+      }
+      return null;
+    }
     case 'seen':
       C.seen = { t: W.t, cash: C.cash, rep: C.rep };
       return null;
@@ -2009,7 +2038,8 @@ export function view(W, companyId, names = {}) {
         salHint: Math.round(e.sal / 50) * 50 }))).slice(0, 8) : [],
     // Bewerber: nur, was im Lebenslauf steht. Wahre Stufe und Eigenschaft bleiben verdeckt.
     apps: W.apps.map((a) => { const c = a.claimed ?? a.skill; return { id: a.id, name: a.name, role: a.role, sal: a.sal, until: a.until, note: a.note, cvMin: Math.max(1, c - 1), cvMax: Math.min(10, c + 1) }; }),
-    worldLog: W.log.slice(0, 30),
+    worldLog: W.log.slice(0, 30).map((l) => ({ id: l.id ?? null, t: l.t, text: l.text,
+      r: l.r ? Object.entries(l.r).filter(([, ids]) => ids.length).map(([e, ids]) => ({ e, n: ids.length, me: !!C && ids.includes(C.id), who: ids.map((i) => W.companies[i]?.name).filter(Boolean) })) : [] })),
     awards: AW.viewFor(W, C, awardHelpers),
     goals: GL.viewFor(W, C, goalHelpers(W)),
     me: null,
@@ -2059,7 +2089,9 @@ export function view(W, companyId, names = {}) {
       autoBidCap: autoBidCap(C), autoBidMax: AUTO_BID_CAP[C.lvl],
     };
     if (W.t - C.seen.t >= 0.5) {
-      out.report = { hours: W.t - C.seen.t, cash: C.cash - C.seen.cash, rep: C.rep - C.seen.rep, events: C.log.filter((l) => l.t > C.seen.t).slice(0, 20) };
+      const since = C.log.filter((l) => l.t > C.seen.t), n = (re) => since.filter((l) => re.test(l.text)).length;
+      out.report = { hours: W.t - C.seen.t, cash: C.cash - C.seen.cash, rep: C.rep - C.seen.rep,
+        sum: { won: n(/^Gewonnen/), lost: n(/^Verloren/), done: n(/^Fertig:/), newC: n(/schließt einen Wartungsvertrag ab|^Neuer Wartungskunde/), lostC: n(/Wartungsvertrag gekündigt/), badges: n(/^Neues Abzeichen/) } };
     }
   }
   return out;
@@ -2077,7 +2109,7 @@ export function tvView(W, names = {}) {
     titles: v.awards.titles.map((t) => ({ id: t.id, icon: t.icon, name: t.name })),
     week: v.awards.week, weekEnd: v.awards.weekEnd,
     levels: LEVELS.map((l) => l?.name || null), stages: BUILDINGS.map((b) => b?.name || null),
-    worldLog: v.worldLog.slice(0, 15),
+    worldLog: v.worldLog.slice(0, 15).map(({ t, text }) => ({ t, text })),
     events: v.events.map(({ mine, ...e }) => e),
     // Fahrten zu laufenden Projekten, mit den Namen der Leute im Wagen (für die Verfolgerszene)
     activity: {
@@ -2090,4 +2122,4 @@ export function tvView(W, names = {}) {
 }
 
 export const CARE_KINDS = Object.fromEntries(Object.entries(CARE).map(([k, v]) => [k, { name: v.name, trip: v.trip }]));
-export const catalog = { CARE: CARE_KINDS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
+export const catalog = { CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };

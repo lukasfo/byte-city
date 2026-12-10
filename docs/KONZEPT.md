@@ -547,3 +547,12 @@ Nach Saisonzeiten, Großaufträgen, wachsenden Kunden, Wochenzielen und neuen Pr
 ### Einteilung und Managed Services
 
 Die automatische Einteilung plant alle Projekte gemeinsam (passende Leute zuerst, dringende Projekte zuerst, Fachfremde nur im Notfall). Managed Services kosten jetzt je nach Arbeitsplätzen: pro Arbeitsplatz gedämpft (6 Plätze = Grundpreis, 40 Plätze etwa das 3,8-Fache), Firewall, Netzwerk, Dokumentation und Notfall-SLA eher pro Standort. Aufwand wächst mit. Stammkunden buchen nur, was ihnen etwas bringt: Interesse zählt stärker, viele Störungen machen Betreuungsdienste attraktiver, jeder weitere Dienst muss sich mehr lohnen. Ausgleich: WORK_FACTOR 2.8 → 3.4, damit der Firmenwert nach 60 Tagen etwa auf dem vorherigen Niveau liegt.
+
+### Durchsicht Dezember
+
+- **Preis zählt weniger stark:** Die Preiskurve flacht stärker ab (Exponent 0,6 → 0,4). Vorher lag Bieten bei 80 % des Budgets klar vorne (etwa 206k gegen 135k bei 88 %). Simulation danach (60 Tage, 10 Läufe): Billig (70 %) etwa 69k, 80 % etwa 114k, Ausgewogen (88 %) etwa 183k, Passiv 62k, Computer-Firmen 150k. Die Werte schwanken von Lauf zu Lauf stark.
+- **Chefsachen-Fristen:** mindestens etwa 12 echte Stunden (höchstens 3 Spieltage), damit eine Nacht offline nicht automatisch zur Standard-Antwort führt.
+- **Kurzfassung statt Tagesbericht-Fenster:** Nach einer Pause zeigt eine kleine Karte oben Geld, Ruf, gewonnene und verlorene Anfragen, fertige Projekte und Kundenwechsel. Details stehen unter „Neues“.
+- **Reaktionen:** Auf Stadtmeldungen kann jede Firma mit bis zu zwei Emojis reagieren. Wer in der Meldung vorkommt, bekommt einen Hinweis.
+- **Karte:** Eigene Kunden mit offenem Ticket oder schlechter Laune tragen ein kleines Symbol. Zum Jahreswechsel (ab Jahr 2) gibt es ein paar Spielstunden lang Feuerwerk.
+- Das Sommerloch kommt nur noch im Juli und August.

@@ -232,7 +232,7 @@ export const WORLD_EVENTS = [
   { id: 'ernte', name: 'Erntezeit im Dorf', good: false, text: 'Die Betriebe im Dorf haben keine Zeit für IT: deutlich weniger Anfragen dort.', district: 'dorf', rate: 0.4 },
   { id: 'glasfaser', name: 'Glasfaserausbau im Dorf', good: true, text: 'Endlich schnelles Internet: Telefonie, Microsoft 365 und Backup im Dorf sind gefragt.', district: 'dorf', services: ['telefon', 'm365', 'backup'], budget: 1.3, rate: 1.8 },
   { id: 'grippe', name: 'Grippewelle', good: false, text: 'Mitarbeiter werden dreimal so oft krank.', sick: 3 },
-  { id: 'sommerloch', name: 'Sommerloch', good: false, text: 'Viele Kunden sind im Urlaub: weniger Anfragen, aber das Team erholt sich.', rate: 0.6, mot: 0.2, hours: 72 },
+  { id: 'sommerloch', name: 'Sommerloch', good: false, text: 'Viele Kunden sind im Urlaub: weniger Anfragen, aber das Team erholt sich.', rate: 0.6, mot: 0.2, hours: 72, months: [6, 7] },
   { id: 'handwerk', name: 'Digitalbonus der Handwerkskammer', good: true, text: 'Handwerksbetriebe im Dorf bekommen Zuschüsse: 40 % mehr Budget und mehr Aufträge.', district: 'dorf', budget: 1.4, rate: 1.5 },
   { id: 'industrie', name: 'Auftragsboom in der Industrie', good: true, text: 'Die Fabriken investieren: Industrie-Aufträge bringen 30 % mehr.', district: 'industrie', budget: 1.3, rate: 1.5 },
   { id: 'ki', name: 'KI-Hype', good: true, text: 'Jeder will plötzlich etwas mit KI: Digitalisierungsberatung und Cloud-Server sind gefragt.', services: ['digital', 'iaas'], budget: 1.4, rate: 2 },
