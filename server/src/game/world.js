@@ -1170,6 +1170,19 @@ function addNeeds(cu) {
   const pool = DISTRICTS[cu.d].services.filter((x) => NEW_SVC.includes(x) && !cu.services.includes(x));
   for (let i = 0; i < 2 && pool.length; i++) want.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
   for (const x of want) if (SERVICES[x] && !cu.services.includes(x)) cu.services.push(x);
+  addCourse(cu);
+}
+// Kundenschulungen: Viele Kunden wollen ab und zu einen Kurs für ihre Leute, passend zur Branche
+function addCourse(cu) {
+  if (cu.kursCheck || special(cu)) return;
+  cu.kursCheck = true;
+  if (rnd() > 0.55) return;
+  const n = cu.name.toLowerCase();
+  const k = cu.kind === 'school' ? 'kurstafel'
+    : cu.services.includes('datev') || /kanzlei|steuer/.test(n) ? 'kursdatev'
+    : (cu.kind === 'workshop' || cu.kind === 'factory') && rnd() < 0.5 ? 'kursazubi'
+    : pick(['kurs365', 'kursphish', 'kursdsgvo']);
+  cu.services.push(k);
 }
 function cuGrow(W, cu) {
   const top = SCALE[cu.d][SCALE[cu.d].length - 1], H = holderOf(W, cu);
@@ -1579,6 +1592,7 @@ function stepWorld(W, h) {
   }
   if (!W.cert2) { W.cert2 = true; for (const C of Object.values(W.companies)) for (const e of C.staff) { if (e.certs?.includes('security') && !e.certs.includes('secbase')) e.certs.push('secbase'); if (e.certs?.includes('microsoft') && !e.certs.includes('m365s')) e.certs.push('m365s'); } }
   if (!W.svc3) { W.svc3 = true; for (const cu of W.customers) addNeeds(cu); }
+  if (!W.svc4) { W.svc4 = true; for (const cu of W.customers) addCourse(cu); }
   stepCustomerLife(W, h);
   W.nextBig ??= W.t + ri(48, 96);
   if (W.t >= W.nextBig) { if (!W.tenders.some((T) => T.big)) newBigJob(W); W.nextBig = W.t + ri(72, 120); }

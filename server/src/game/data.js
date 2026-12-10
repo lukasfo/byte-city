@@ -65,6 +65,13 @@ export const SERVICES = {
   stadionkasse: { name: 'Kassen und Bezahlkarten für die Imbissbuden', lvl: 3, work: 14, bud: [4500, 8000], roles: ['tech'], rep: 14, mat: 0.5, venue: true, ms: ['helpdesk'] },
   videowand: { name: 'Netz für Anzeigetafel und Videowand', lvl: 3, work: 18, bud: [6000, 11000], roles: ['tech', 'admin'], rep: 18, mat: 0.45, venue: true, ms: ['network'] },
   presse: { name: 'Pressetribüne mit schnellem Internet', lvl: 3, work: 10, bud: [3000, 5500], roles: ['admin', 'tech'], rep: 10, mat: 0.3, venue: true, ms: ['firewall'] },
+  // Kundenschulungen: Der Kunde bucht einen Kurs für seine Leute, gehalten im eigenen Schulungsraum (kurs = Schulung)
+  kurs365: { name: 'Schulung: Microsoft 365 für Einsteiger', lvl: 2, work: 6, bud: [900, 1700], roles: ['berater'], rep: 6, mat: 0, room: 'schulung', kurs: true, ms: ['m365'] },
+  kursphish: { name: 'Schulung: Phishing erkennen', lvl: 2, work: 5, bud: [800, 1500], roles: ['berater', 'sec'], rep: 6, mat: 0, room: 'schulung', kurs: true, ms: ['awareness'] },
+  kursdsgvo: { name: 'Schulung: Datenschutz im Büro', lvl: 2, work: 5, bud: [800, 1500], roles: ['berater', 'sec'], rep: 5, mat: 0, room: 'schulung', kurs: true, ms: ['docu'] },
+  kursdatev: { name: 'Schulung: DATEV im Kanzleialltag', lvl: 2, work: 7, bud: [1100, 2000], roles: ['berater'], rep: 7, mat: 0, room: 'schulung', kurs: true, ms: ['backup'] },
+  kursazubi: { name: 'Schulung: IT-Grundlagen für Azubis', lvl: 2, work: 8, bud: [1200, 2200], roles: ['berater'], rep: 7, mat: 0, room: 'schulung', kurs: true, ms: ['helpdesk'] },
+  kurstafel: { name: 'Lehrerschulung: Interaktive Tafeln', lvl: 3, work: 6, bud: [1000, 1900], roles: ['berater', 'tech'], rep: 7, mat: 0, room: 'schulung', kurs: true },
   // Neuvergabe eines Wartungsvertrags (kein Projekt, nur der laufende Vertrag)
   wartung: { name: 'Wartungsvertrag', lvl: 1, work: 0, bud: [0, 0], roles: ['desk', 'tech', 'admin'], rep: 0, mat: 0, contract: true },
 };
@@ -196,7 +203,7 @@ export const TRAITS = {
 // Räume im Firmengebäude: einmal kaufen, wirken dauerhaft
 export const ROOMS = {
   kueche: { name: 'Kaffeeküche', price: 3000, lvl: 1, text: 'Motivation erholt sich doppelt so schnell.' },
-  schulung: { name: 'Schulungsraum', price: 6000, lvl: 2, text: 'Mitarbeiter sammeln 50 % mehr Erfahrung, Schulungen sind günstiger.' },
+  schulung: { name: 'Schulungsraum', price: 6000, lvl: 2, text: 'Mitarbeiter sammeln 50 % mehr Erfahrung, Schulungen sind günstiger. Kunden können hier Kurse für ihre Leute buchen.' },
   vertrieb: { name: 'Vertriebsbüro', price: 8000, lvl: 2, text: 'Bessere Chancen bei Anfragen (+4 Punkte).' },
   serverraum: { name: 'Serverraum', price: 12000, lvl: 3, text: 'Voraussetzung für Cloud-Server, Security-Monitoring und Rechenzentrum.' },
   lounge: { name: 'Lounge', price: 15000, lvl: 3, text: 'Mitarbeiter verlieren bei Projekten weniger Motivation.' },
@@ -306,16 +313,16 @@ export const CERTS = {
   fw1: { name: 'Firewall Stufe 1', icon: '🧱', roles: ['sec', 'admin'], cost: 700, hours: 12, topics: ['netz', 'glasfaser'], ms: ['firewall'] },
   fw2: { name: 'Firewall Stufe 2', icon: '🧱', roles: ['sec', 'admin'], cost: 1300, hours: 18, need: 'fw1', topics: ['netz', 'glasfaser', 'standorte', 'security'], ms: ['firewall'] },
   fw3: { name: 'Firewall Stufe 3', icon: '🧱', roles: ['sec'], cost: 2000, hours: 24, need: 'fw2', topics: ['netz', 'standorte', 'soc', 'rz', 'security'], ms: ['firewall', 'sla'] },
-  secbase: { name: 'Security-Grundlagen', icon: '🔐', roles: ['sec', 'admin', 'berater'], cost: 700, hours: 12, topics: ['security', 'passwort', 'mfa', 'dsgvo'], ms: ['av', 'awareness'] },
+  secbase: { name: 'Security-Grundlagen', icon: '🔐', roles: ['sec', 'admin', 'berater'], cost: 700, hours: 12, topics: ['security', 'passwort', 'mfa', 'dsgvo', 'kursphish', 'kursdsgvo'], ms: ['av', 'awareness'] },
   security: { name: 'Security-Zertifikat', icon: '🛡️', roles: ['sec', 'admin'], cost: 1800, hours: 24, need: 'secbase', topics: ['security', 'soc', 'rz', 'secaudit', 'mfa', 'notfall'], ms: ['av', 'awareness', 'firewall'], gate: ['soc', 'rz'] },
-  m365s: { name: 'Modern-Work-Spezialist', icon: '☁️', roles: ['berater', 'admin', 'tech'], cost: 700, hours: 12, topics: ['m365', 'mfa', 'mdm', 'video', 'os'], ms: ['m365'] },
+  m365s: { name: 'Modern-Work-Spezialist', icon: '☁️', roles: ['berater', 'admin', 'tech'], cost: 700, hours: 12, topics: ['m365', 'mfa', 'mdm', 'video', 'os', 'kurs365'], ms: ['m365'] },
   microsoft: { name: 'Microsoft-Partner', icon: '🪟', roles: ['berater', 'admin', 'tech'], cost: 1400, hours: 20, need: 'm365s', topics: ['m365', 'workplace', 'rollout', 'os', 'mdm'], ms: ['m365', 'workplace'], gate: ['workplace'] },
   cloud: { name: 'Cloud-Zertifikat', icon: '⛅', roles: ['admin'], cost: 1200, hours: 20, topics: ['iaas', 'server'], ms: ['patch'], gate: ['iaas'] },
   cloud2: { name: 'Cloud-Architekt', icon: '⛅', roles: ['admin'], cost: 2000, hours: 24, need: 'cloud', topics: ['iaas', 'cloudmig', 'server', 'standorte'], ms: ['patch', 'backup'] },
   datev: { name: 'DATEV-Partner', icon: '🧾', roles: ['admin', 'berater'], cost: 800, hours: 16, topics: ['datev'], ms: ['backup'], gate: ['datev'] },
-  datev2: { name: 'DATEV-Experte', icon: '🧾', roles: ['admin', 'berater'], cost: 1300, hours: 18, need: 'datev', topics: ['datev', 'archiv', 'dsgvo'], ms: ['docu'] },
+  datev2: { name: 'DATEV-Experte', icon: '🧾', roles: ['admin', 'berater'], cost: 1300, hours: 18, need: 'datev', topics: ['datev', 'archiv', 'dsgvo', 'kursdatev'], ms: ['docu'] },
   praxis: { name: 'Praxis-IT-Spezialist', icon: '💳', roles: ['admin', 'tech'], cost: 800, hours: 14, topics: ['praxis', 'kasse'], ms: ['backup', 'helpdesk'] },
-  schule: { name: 'Schul-IT-Spezialist', icon: '🏫', roles: ['tech', 'admin'], cost: 800, hours: 14, topics: ['tafeln', 'schulnetz', 'mdm'], ms: ['network'] },
+  schule: { name: 'Schul-IT-Spezialist', icon: '🏫', roles: ['tech', 'admin'], cost: 800, hours: 14, topics: ['tafeln', 'schulnetz', 'mdm', 'kurstafel'], ms: ['network'] },
 };
 // Kundengröße je Stadtteil (Wirtschaft: Budget, Aufwand, Wartung, Supportlast). Die Karte nutzt weiter cu.size.
 export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [2, 2.5, 3, 3.5], industrie: [3, 3.5, 4, 5],

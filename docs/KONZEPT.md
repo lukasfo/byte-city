@@ -535,6 +535,10 @@ Neben Gehaltswünschen und Abwerbeversuchen gibt es als Chefsache: Kündigungswu
 
 18 zusätzliche Projekte, verteilt nach Stufe und Stadtteil: NAS, Telefone und Headsets, PC-Tausch, Gäste-WLAN (Stufe 1); Passwortmanager, Zwei-Faktor-Anmeldung, MDM, Betriebssystem-Umstieg, Kassensystem, Praxissoftware, Server-Erneuerung, Datenschutz-Check (Stufe 2); Videokonferenzraum, Archivierung, Notfallplan, Kameras und Zutritt, Glasfaser (Stufe 3); Standortvernetzung (Stufe 4). Die meisten führen nach Abschluss zum passenden Managed Service. Läden fragen Kassensysteme an, Praxen Praxissoftware, Hotels und Cafés Gäste-WLAN, Schulen MDM.
 
+### Kundenschulungen
+
+Kunden buchen Kurse für ihre Leute, und zwar als ganz normale Anfrage in der Auftragsbörse oder als Direktanfrage von Stammkunden. Gehalten werden sie von Beratern (Phishing und Datenschutz auch von Security-Leuten, Tafeln auch von Technikern) im eigenen Schulungsraum, ohne ihn kann man nicht bieten. Themen ab Stufe 2: Microsoft 365 für Einsteiger, Phishing erkennen, Datenschutz im Büro, DATEV im Kanzleialltag, IT-Grundlagen für Azubis, ab Stufe 3 Lehrerschulung für Tafeln. Kurse sind kurz, brauchen keine Hardware und führen wie Projekte oft zum passenden Managed Service (Phishing-Kurs zu Security-Awareness). Etwa jeder zweite Kunde hat einen Kurs im Bedarf, Kanzleien DATEV, Schulen Tafeln.
+
 ### Zertifikate
 
 19 Zertifikate in Reihen, teils mit Stufen (Netzwerk Basis/Profi/Experte, Firewall Stufe 1 bis 3, Datensicherung, Security, Modern Work, Cloud, DATEV, Praxis-IT, Schul-IT, Servicedesk, Drucksysteme). Jede Stufe setzt die vorherige voraus. Wirkung: Wer zertifiziert ist, arbeitet bei passenden Projekten schneller (höhere Stufe mehr), Kunden schätzen es bei der Auswahl und beim Buchen passender Managed Services, und die Leute sind stolz (Motivation steigt, sinkt langsamer). Einige bleiben Voraussetzung für bestimmte Projekte und Konzerne. Angezeigt wird nur, wobei ein Zertifikat hilft, keine Zahlen.
