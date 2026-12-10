@@ -231,7 +231,7 @@
     window.BCMap.update({
       map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water },
       clock: { t: S.t, speed: S.speed }, // Tageszeit und Jahreszeit auf der Karte
-      customers: S.customers.map((c) => ({ id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, holderColor: colorOf(c.holder), tender: null, selected: false })),
+      customers: S.customers.map((c) => ({ id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, holderColor: colorOf(c.holder), it: c.holder ? 1 + (c.ms || 0) : 0, tender: null, selected: false })),
       events: S.events.map((e) => ({ ...e, mine: false })),
       activity: { trips: S.activity.trips.map((t) => ({ ...t, mine: false })) },
       firms: S.firms.flatMap((f) => [
