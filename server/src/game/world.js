@@ -201,6 +201,10 @@ const news = (W, key, v) => worldLog(W, fill(variant(W, key, NEWS[key]), v));
 const avail = (e, W) => !e.pid && !(e.sickUntil > W.t) && !(e.trainUntil > W.t) && !(e.busyUntil > W.t);
 // Wer eine Schulung oder ein Zertifikat vorgemerkt hat, wird von der Automatik nicht mehr eingeplant
 const autoFree = (e, W) => avail(e, W) && !e.plan;
+// Von Hand aus einem Projekt genommen, um Tickets zu machen: Die Automatik lässt die Person in Ruhe,
+// solange noch Tickets offen sind, höchstens 24 Spielstunden, oder bis man sie selbst wieder einteilt
+const TICKET_HOLD = 24;
+const onTicketHold = (e, C, W) => e.ticketHold > W.t && (W.tickets || []).some((t) => t.co === C.id && !t.done);
 const holdsTicket = (e, W) => (W.tickets || []).some((t) => t.who === e.id && !t.done);
 // Vorgemerkte Schulung oder Zertifizierung starten, sobald die Person Luft hat (bezahlt wurde beim Vormerken)
 function startPlan(C, W, e) {
@@ -633,7 +637,7 @@ function planStaff(C, W, quiet) {
   if (!projs.length) return;
   const team = (P) => C.staff.filter((e) => e.pid === P.id && !(e.sickUntil > W.t));
   const rate = (P) => team(P).reduce((a, e) => a + pace(e, P), 0);
-  const free = () => C.staff.filter((e) => autoFree(e, W) && e.role !== 'desk');
+  const free = () => C.staff.filter((e) => autoFree(e, W) && e.role !== 'desk' && !onTicketHold(e, C, W));
   const best = (list, P) => list.sort((a, b) => pace(b, P) - pace(a, P))[0];
   const notes = [];
   const put = (e, P, out) => { e.pid = P.id; e.auto = true; notes.push(out ? `${e.name} löst ${out.name} bei ${customer(W, P.c).name} ab` : `${e.name} arbeitet jetzt an ${customer(W, P.c).name}`); };
@@ -1630,10 +1634,14 @@ export function act(W, companyId, a) {
       if (e.sickUntil > W.t) throw new GameError(`${e.name} ist krank.`);
       if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in einer Schulung.`);
       if (e.busyUntil > W.t) throw new GameError(`${e.name} ist gerade nicht im Büro.`);
-      e.pid = P.id; e.auto = false;
+      e.pid = P.id; e.auto = false; delete e.ticketHold;
       return null;
     }
-    case 'unassign': { const e = emp(a.employeeId); e.pid = 0; e.auto = false; return null; }
+    case 'unassign': {
+      const e = emp(a.employeeId); e.pid = 0; e.auto = false;
+      if (C.pol.ticketHelp !== false && (W.tickets || []).some((t) => t.co === C.id && !t.done)) e.ticketHold = W.t + TICKET_HOLD;
+      return null;
+    }
     case 'hire': {
       const ap = W.apps.find((x) => x.id === Number(a.appId));
       if (!ap) throw new GameError('Zu spät: Diese Person ist nicht mehr auf dem Arbeitsmarkt.');
@@ -2083,6 +2091,7 @@ export function view(W, companyId, names = {}) {
           probation: e.hiredAt != null && W.t - e.hiredAt < 48 ? e.hiredAt + 48 : null,
           sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, away: e.busyUntil > W.t,
           plan: e.plan ? { cert: e.plan.cert || null, cost: e.plan.cost } : null,
+          ticketHold: onTicketHold(e, C, W),
           trainCost: (C.rooms.schulung ? 150 : 250) * shownLevel(e),
         };
       }),

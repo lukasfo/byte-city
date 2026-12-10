@@ -684,6 +684,7 @@
       const T = (m.tickets || []).find((x) => x.wid === e.id);
       if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
       if (e.away) return '🏖️ hat gerade frei';
+      if (e.ticketHold) return '🎫 bleibt bei den Tickets, bis sie erledigt sind';
       return '😎 frei, im Büro';
     };
     const staff = m.staff.map((e) => {
