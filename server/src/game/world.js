@@ -901,6 +901,21 @@ function decide(C, W, D, choice, auto) {
   }
 }
 
+// Computer-Firmen, die weit hinter der besten Spieler-Firma liegen, strengen sich etwas mehr an.
+// Nur ein leichter Schub (Faktor 1 bis 1.5), damit sie Füllung bleiben und Spieler-Firmen vorne liegen.
+const botPush = new Map();
+function updateBotPush(W) {
+  botPush.clear();
+  const firms = Object.values(W.companies);
+  const best = Math.max(0, ...firms.filter((c) => !c.bot).map((c) => value(c, W)));
+  for (const C of firms) {
+    if (!C.bot) continue;
+    const share = best > 20000 ? value(C, W) / best : 1;
+    botPush.set(C.id, share >= 0.6 ? 1 : share <= 0.3 ? 1.5 : 1 + (0.6 - share) / 0.6);
+  }
+}
+const pushOf = (C) => botPush.get(C.id) || 1;
+
 function stepQuirks(C, W, h) {
   if (C.bot || C.staff.length < 2 || rnd() > h / 60) return; // etwa alle zweieinhalb Spieltage
   const e = pick(C.staff), Q = pick(FLAVOR.quirks);
@@ -1036,9 +1051,9 @@ function stepCompany(C, W, h) {
       const roles = C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES);
       const a = W.apps.filter((x) => roles.includes(x.role) && payroll(C) + x.sal <= C.pol.maxPayroll).sort((x, y) => (y.claimed ?? y.skill) - (x.claimed ?? x.skill) || x.sal - y.sal)[0];
       if (a) { const e = hire(C, W, a); clog(C, W, `Richtlinie: ${e.name} automatisch eingestellt (${ROLES[e.role]}, ${eur(e.sal)} pro Tag).`, 'auto'); }
-    } else if (C.bot && !C.bridge && C.cash > 4000 + payroll(C) * 5 && C.projects.length >= freeStaff(C, W).length + C.staff.length / 2 && rnd() < 0.01 * h) {
+    } else if (C.bot && !C.bridge && C.cash > 4000 + payroll(C) * 5 && C.projects.length >= freeStaff(C, W).length + C.staff.length / 2 && rnd() < 0.01 * h * pushOf(C)) {
       // Computer-Firmen stellen langsam ein und lassen Spitzenkräfte den Spielern
-      const a = W.apps.filter((x) => (x.claimed ?? x.skill) <= 4).sort((x, y) => x.sal - y.sal)[0];
+      const a = W.apps.filter((x) => (x.claimed ?? x.skill) <= (pushOf(C) > 1.2 ? 5 : 4)).sort((x, y) => x.sal - y.sal)[0];
       if (a) hire(C, W, a);
     }
   }
@@ -1316,7 +1331,7 @@ function stepContracts(W, h) {
     const C = W.companies[ct.co];
     if (!C) { delete W.contracts[cid]; continue; }
     C.cash += (ct.fee / 24) * h; C.earned += (ct.fee / 24) * h;
-    if (C.bot && W.t - (ct.care ?? ct.since) > 100 && rnd() < 0.015 * h) ct.care = W.t; // Computer-Firmen pflegen ihre Kunden nebenbei
+    if (C.bot && W.t - (ct.care ?? ct.since) > 100 && rnd() < 0.015 * h * pushOf(C)) ct.care = W.t; // Computer-Firmen pflegen ihre Kunden nebenbei
     const top = careCap(W, ct);
     // Stimmung: steigt langsam, solange kein Ticket zu lange liegt. Liegengebliebene Tickets drücken sie.
     const waiting = W.tickets?.some((t) => t.c === Number(cid) && t.late);
@@ -1462,6 +1477,7 @@ function stepWorld(W, h) {
     const firms = Object.values(W.companies);
     if (firms.length) worldLog(W, `Stadtgeflüster: ${fill(variant(W, 'gossip', FLAVOR.gossip), { f: pick(firms).name })}`);
   }
+  updateBotPush(W);
   for (const C of Object.values(W.companies)) stepCompany(C, W, h);
   stepContracts(W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
@@ -1470,14 +1486,14 @@ function stepWorld(W, h) {
   for (const cu of W.customers) if (W.contracts[cu.id] && rnd() < 0.0012 * h) cyberAttack(W, cu);
   // Computer-Firmen machen nebenbei Zertifikate
   for (const C of Object.values(W.companies)) {
-    if (!C.bot || rnd() > 0.01 * h) continue;
+    if (!C.bot || rnd() > 0.01 * h * pushOf(C)) continue;
     const k = Object.keys(CERTS).find((x) => !hasCert(C, x) && CERTS[x].gate?.some((s) => SERVICES[s].lvl <= C.lvl) && C.cash > CERTS[x].cost * 3);
     const e = k && C.staff.find((x) => CERTS[k].roles.includes(x.role) && avail(x, W) && (!CERTS[k].need || x.certs?.includes(CERTS[k].need)) && !x.certs?.includes(k));
     if (e) { C.cash -= CERTS[k].cost; e.trainUntil = W.t + CERTS[k].hours; e.trainCert = k; }
   }
   // Computer-Firmen verkaufen gelegentlich Dienste an ihre Kunden
   for (const C of Object.values(W.companies)) {
-    if (!C.bot || rnd() > 0.02 * h) continue;
+    if (!C.bot || rnd() > 0.02 * h * pushOf(C)) continue;
     const mine = contractsOf(W, C.id);
     if (!mine.length) continue;
     const cu = customer(W, Number(pick(mine)[0]));
@@ -1509,7 +1525,7 @@ function stepWorld(W, h) {
       if (!C.pol.autoBid || T.bids[C.id] || lockReason(C, W, T) || C.cash < -2000) continue;
       if (C.pol.services?.length && !C.pol.services.includes(T.s)) continue;
       if (C.pol.onlyFree && !SERVICES[T.s].contract && (C.bot ? !freeStaff(C, W, SERVICES[T.s].roles).length : spareStaff(C, W, SERVICES[T.s].roles) <= 0)) continue; // Computer-Firmen wie bisher, damit die Balance bleibt
-      if (C.bot) { if (rnd() > 0.5 * h) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; }
+      if (C.bot) { if (rnd() > 0.5 * h * pushOf(C)) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; }
       else {
         if (T.bud > autoBidCap(C)) continue; // große Aufträge bleiben Chefsache
         placeBid(W, C, T, C.pol.pct);
