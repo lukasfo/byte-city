@@ -7,6 +7,7 @@ import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CV_NOTES, I
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
 import * as AW from './awards.js';
 import * as GL from './goals.js';
+import { book, noteFin, finHistory } from './finance.js';
 
 export class GameError extends Error {}
 
@@ -211,7 +212,7 @@ function startPlan(C, W, e) {
   const p = e.plan, k = p.cert ? CERTS[p.cert] : null;
   delete e.plan;
   if (p.cert ? (!k || e.certs?.includes(p.cert) || (k.need && !e.certs?.includes(k.need))) : e.skill >= 10) {
-    C.cash += p.cost;
+    book(C, 'schul', p.cost);
     clog(C, W, `Die vorgemerkte ${k ? 'Zertifizierung' : 'Schulung'} für ${e.name} passt nicht mehr und fällt aus. Du bekommst ${eur(p.cost)} zurück.`);
     return;
   }
@@ -577,7 +578,7 @@ function resolveTender(W, T) {
   if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; news(W, 'bigWon', { i: T.big.icon, f: WC.name, t: T.big.title, s: sv.name }); }
   const mat = materialCost(WC, T, W);
   P.mat = mat;
-  WC.cash += price * 0.3 - mat; WC.earned += price * 0.3; WC.matSpent = (WC.matSpent || 0) + mat;
+  book(WC, 'proj', price * 0.3); book(WC, 'mat', -mat); WC.earned += price * 0.3; WC.matSpent = (WC.matSpent || 0) + mat;
   clog(WC, W, `Gewonnen: ${sv.name} für ${cu.name} (${eur(price)}). 30 % Anzahlung erhalten${mat ? `, Hardware und Lizenzen für ${eur(mat)} eingekauft` : ''}.${spice(FLAVOR.won, 0.45)}`, 'ok');
   pop(W, cu.x, cu.y, 'win', `${WC.name}: ${eur(price)}`, WC);
   trip(W, WC, cu, 'project');
@@ -687,7 +688,7 @@ function finishProject(C, W, P) {
   const qual = team.length ? team.reduce((a, e) => a + e.skill, 0) / team.length / 10 : 0.3;
   const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1));
   const rest = P.price * (P.late ? 0.7 - LATE_CUT : 0.7); // Verspätung: der Kunde behält einen Teil ein
-  C.cash += rest; C.earned += rest; C.rep += gain; C.done++;
+  book(C, 'proj', rest); C.earned += rest; C.rep += gain; C.done++;
   if (cu.kind === 'school' || P.big?.id === 'schule') AW.note(C, 'doneSchool');
   (C.refs ||= {})[cu.d] = (C.refs[cu.d] || 0) + (P.big ? Math.min(3, P.big.n) : 1); // Referenz für größere Kunden
   team.forEach((e) => { e.pid = 0; e.mot = Math.min(100, e.mot + 5); });
@@ -771,7 +772,7 @@ function hire(C, W, a) {
 function incident(C, W, e, P) {
   const cu = customer(W, P.c), I = pick(INCIDENTS);
   const cost = Math.round((I.cost || 0) + (I.costShare || 0) * P.price);
-  C.cash -= cost;
+  book(C, 'schad', -cost);
   C.rep = Math.max(0, C.rep - I.rep);
   const ct = W.contracts[P.c];
   if (ct && ct.co === C.id) ct.sat = Math.max(0, ct.sat - I.sat);
@@ -791,7 +792,7 @@ function certLoss(C, W, e) {
 }
 function leave(C, W, e, why) {
   C.staff = C.staff.filter((x) => x !== e);
-  if (e.plan) C.cash += e.plan.cost; // vorgemerkte Schulung wird erstattet
+  if (e.plan) book(C, 'schul', e.plan.cost); // vorgemerkte Schulung wird erstattet
   certLoss(C, W, e);
   const a = { ...e, pid: 0, mot: 70, until: W.t + 36, traitKnown: false, worked: 0, note: cvNote(W, e.trait, e.role) };
   delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
@@ -888,7 +889,7 @@ function decide(C, W, D, choice, auto) {
     else { e.pid = 0; leave(C, W, e, `${pre}${choice === 'talk' ? `Das Gespräch hat nichts mehr geändert. ` : ''}${e.name} hat gekündigt und räumt den Schreibtisch.`); }
   } else if (D.kind === 'course' && e) {
     if (choice === 'yes') {
-      C.cash -= D.amount; e.busyUntil = W.t + 24; e.mot = Math.min(100, e.mot + 15);
+      book(C, 'schul', -D.amount); e.busyUntil = W.t + 24; e.mot = Math.min(100, e.mot + 15);
       const up = e.skill < 10 && rnd() < 0.5; if (up) e.skill += 1;
       clog(C, W, `${e.name} ist für einen Tag bei der Weiterbildung. ${up ? 'Kommt mit neuen Ideen zurück, man merkt es bei der Arbeit.' : 'Hat jedenfalls viele Visitenkarten gesammelt.'}`, 'ok');
     } else { e.mot = Math.max(0, e.mot - 8); clog(C, W, `${pre}${e.name} geht nicht zur Weiterbildung und ist etwas enttäuscht.`); }
@@ -959,13 +960,13 @@ function stepBank(C, W, h) {
   if (C.cash < -1000) {
     const room = creditRoom(C, W), need = Math.ceil((-C.cash + 2000) / 500) * 500, amount = Math.min(room, need);
     if (amount >= 500) {
-      C.cash += amount; C.loan = (C.loan || 0) + Math.round(amount * (1 + BRIDGE_FEE)); C.bridge = true;
+      book(C, 'kred', amount); C.loan = (C.loan || 0) + Math.round(amount * (1 + BRIDGE_FEE)); C.bridge = true;
       if (!C.bot) clog(C, W, `Die Hausbank springt ein: Überbrückungskredit über ${eur(amount)}. Zurückgezahlt wird automatisch, sobald wieder Geld da ist (Gebühr ${Math.round(BRIDGE_FEE * 100)} %).`, 'ko');
     }
   }
   if (C.loan > 0 && C.cash > 1500) {
     const pay = Math.min(C.loan, C.cash - 1500, Math.max(40, C.loan * 0.1) / 24 * h);
-    C.cash -= pay; C.loan -= pay;
+    book(C, 'tilg', -pay); C.loan -= pay;
     if (C.loan < 1) { C.loan = 0; C.bridge = false; if (!C.bot) clog(C, W, 'Der Kredit bei der Hausbank ist abbezahlt.', 'ok'); }
   }
 }
@@ -989,8 +990,10 @@ function avgNet(C, W) {
 
 function stepCompany(C, W, h) {
   noteFlow(C, W);
-  C.cash -= (dailyCost(C) / 24) * h;
-  if (C.cash < 0) C.cash -= (-C.cash * 0.01 / 24) * h; // Überziehungszinsen: 1 % pro Spieltag im Minus
+  noteFin(C, W, value);
+  book(C, 'geh', -(payroll(C) / 24) * h);
+  book(C, 'miete', -((dailyCost(C) - payroll(C)) / 24) * h);
+  if (C.cash < 0) book(C, 'zins', -(-C.cash * 0.01 / 24) * h); // Überziehungszinsen: 1 % pro Spieltag im Minus
   stepBank(C, W, h);
   for (const P of [...C.projects]) {
     const sv = SERVICES[P.s];
@@ -1071,9 +1074,9 @@ function stepCompany(C, W, h) {
     }
   }
   if (C.bot) {
-    for (const [r, def] of Object.entries(ROOMS)) if (!C.rooms[r] && def.lvl <= C.lvl && C.cash > def.price * 2.5 && rnd() < 0.02 * h) { C.rooms[r] = true; C.cash -= def.price; }
+    for (const [r, def] of Object.entries(ROOMS)) if (!C.rooms[r] && def.lvl <= C.lvl && C.cash > def.price * 2.5 && rnd() < 0.02 * h) { C.rooms[r] = true; book(C, 'ausb', -def.price); }
     const nb = BUILDINGS[stageOf(C) + 1];
-    if (nb && !C.build && nb.lvl <= C.lvl && C.cash > nb.price * 2 && rnd() < 0.02 * h) { C.cash -= nb.price; C.build = { stage: stageOf(C) + 1, start: W.t, end: W.t + nb.hours }; }
+    if (nb && !C.build && nb.lvl <= C.lvl && C.cash > nb.price * 2 && rnd() < 0.02 * h) { book(C, 'ausb', -nb.price); C.build = { stage: stageOf(C) + 1, start: W.t, end: W.t + nb.hours }; }
   }
 }
 
@@ -1214,7 +1217,7 @@ function cuBankrupt(W, cu) {
   if (cuBusy(W, cu)) return false;
   const H = holderOf(W, cu), ct = W.contracts[cu.id], oldName = cu.name;
   if (H && ct) {
-    const lost = Math.round(ct.fee * 2); H.cash -= lost;
+    const lost = Math.round(ct.fee * 2); book(H, 'schad', -lost);
     AW.note(H, 'custBust');
     if (!H.bot) clog(H, W, `📉 ${oldName} ist pleite. Der Wartungsvertrag endet, und die letzte Rechnung (${eur(lost)}) siehst du wohl nie wieder.`, 'ko');
     pop(W, cu.x, cu.y, 'warn', 'Pleite', H);
@@ -1343,7 +1346,7 @@ function stepContracts(W, h) {
   for (const [cid, ct] of Object.entries(W.contracts)) {
     const C = W.companies[ct.co];
     if (!C) { delete W.contracts[cid]; continue; }
-    C.cash += (ct.fee / 24) * h; C.earned += (ct.fee / 24) * h;
+    book(C, 'wart', (ct.fee / 24) * h); C.earned += (ct.fee / 24) * h;
     if (C.bot && W.t - (ct.care ?? ct.since) > 100 && rnd() < 0.015 * h * pushOf(C)) ct.care = W.t; // Computer-Firmen pflegen ihre Kunden nebenbei
     const top = careCap(W, ct);
     // Stimmung: steigt langsam, solange kein Ticket zu lange liegt. Liegengebliebene Tickets drücken sie.
@@ -1384,7 +1387,7 @@ function stepManaged(W, h, load, cap) {
     for (const [s, x] of Object.entries(m)) {
       const P = W.companies[x.co], M = MANAGED[s];
       if (!P || !cu) { delete m[s]; continue; }
-      P.cash += (x.fee / 24) * h; P.earned += (x.fee / 24) * h;
+      book(P, 'ms', (x.fee / 24) * h); P.earned += (x.fee / 24) * h;
       // Überlastung schadet dem Dienst. Beim eigenen Wartungskunden zählt aber auch, wie zufrieden er insgesamt ist:
       // Ein rundum zufriedener Kunde kündigt nicht wegen eines Dienstes, solange keine Tickets liegen bleiben.
       const mine = ct?.co === x.co, late = W.tickets?.some((t) => t.c === cu.id && t.late);
@@ -1504,7 +1507,7 @@ function stepWorld(W, h) {
     if (!C.bot || rnd() > 0.01 * h * pushOf(C)) continue;
     const k = Object.keys(CERTS).find((x) => !hasCert(C, x) && CERTS[x].gate?.some((s) => SERVICES[s].lvl <= C.lvl) && C.cash > CERTS[x].cost * 3);
     const e = k && C.staff.find((x) => CERTS[k].roles.includes(x.role) && avail(x, W) && (!CERTS[k].need || x.certs?.includes(CERTS[k].need)) && !x.certs?.includes(k));
-    if (e) { C.cash -= CERTS[k].cost; e.trainUntil = W.t + CERTS[k].hours; e.trainCert = k; }
+    if (e) { book(C, 'schul', -CERTS[k].cost); e.trainUntil = W.t + CERTS[k].hours; e.trainCert = k; }
   }
   // Computer-Firmen verkaufen gelegentlich Dienste an ihre Kunden
   for (const C of Object.values(W.companies)) {
@@ -1596,7 +1599,7 @@ function stepWorld(W, h) {
 }
 
 const awardHelpers = { clog, worldLog, pop, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length };
-const goalHelpers = (W) => ({ clog, pop, eur, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
+const goalHelpers = (W) => ({ clog, pop, eur, book, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
 
 export function advance(W, hours) {
   let dh = Math.min(hours, MAX_CATCHUP_HOURS);
@@ -1656,7 +1659,7 @@ export function act(W, companyId, a) {
         return `${e.name} entlassen (Probezeit)`;
       }
       const sev = e.sal * 3;
-      C.cash -= sev;
+      book(C, 'abf', -sev);
       C.staff.forEach((x) => { if (x !== e) x.mot = Math.max(0, x.mot - 5); });
       leave(C, W, e, `${e.name} wurde entlassen. Abfindung ${eur(sev)}, das Team ist etwas demotiviert.`);
       return `${e.name} entlassen`;
@@ -1667,7 +1670,7 @@ export function act(W, companyId, a) {
       if (e.skill >= 10) throw new GameError(`${e.name} hat schon die höchste Stufe.`);
       const cost = (C.rooms.schulung ? 150 : 250) * shownLevel(e);
       if (C.cash < cost) throw new GameError(`Die Schulung kostet ${eur(cost)}. Dafür reicht dein Kontostand nicht.`);
-      C.cash -= cost; e.trainUntil = W.t + 8; delete e.trainCert;
+      book(C, 'schul', -cost); e.trainUntil = W.t + 8; delete e.trainCert;
       clog(C, W, `${e.name} ist für 8 Stunden in einer Schulung (${eur(cost)}).`);
       return `${e.name} ist in der Schulung`;
     }
@@ -1676,7 +1679,7 @@ export function act(W, companyId, a) {
       if (!Number.isFinite(amount) || amount < 500) throw new GameError('Ungültiger Betrag');
       const room = creditRoom(C, W);
       if (amount > room) throw new GameError(room >= 500 ? `Die Bank gibt dir gerade höchstens ${eur(room)}.` : 'Die Bank gibt dir gerade keinen weiteren Kredit.');
-      C.cash += amount; C.loan = (C.loan || 0) + Math.round(amount * (1 + LOAN_FEE));
+      book(C, 'kred', amount); C.loan = (C.loan || 0) + Math.round(amount * (1 + LOAN_FEE));
       clog(C, W, `Kredit über ${eur(amount)} aufgenommen. Die Bank holt sich ${eur(Math.round(amount * (1 + LOAN_FEE)))} nach und nach zurück.`, 'ok');
       return null; // Meldung kommt über das Firmenprotokoll
     }
@@ -1684,7 +1687,7 @@ export function act(W, companyId, a) {
       const amount = Math.min(C.loan || 0, Math.round(Number(a.amount)));
       if (!Number.isFinite(amount) || amount <= 0) throw new GameError('Da ist nichts zurückzuzahlen.');
       if (C.cash - amount < 0) throw new GameError('Dafür reicht dein Kontostand nicht.');
-      C.cash -= amount; C.loan -= amount; if (C.loan < 1) { C.loan = 0; C.bridge = false; }
+      book(C, 'tilg', -amount); C.loan -= amount; if (C.loan < 1) { C.loan = 0; C.bridge = false; }
       return C.loan ? `${eur(amount)} zurückgezahlt.` : 'Kredit komplett zurückgezahlt.';
     }
     case 'ticket': {
@@ -1705,7 +1708,7 @@ export function act(W, companyId, a) {
       if (!avail(e, W)) throw new GameError(`${e.name} ist gerade nicht frei.`);
       const cost = Math.round(k.cost * (C.rooms.schulung ? 0.7 : 1));
       if (C.cash < cost) throw new GameError(`Die Zertifizierung kostet ${eur(cost)}. Dafür reicht dein Kontostand nicht.`);
-      C.cash -= cost; e.trainUntil = W.t + k.hours; e.trainCert = a.cert;
+      book(C, 'schul', -cost); e.trainUntil = W.t + k.hours; e.trainCert = a.cert;
       clog(C, W, `${e.name} lernt für ${k.name} (${k.hours} Stunden, ${eur(cost)}).`);
       return `${e.name} lernt für ${k.name}`;
     }
@@ -1726,14 +1729,14 @@ export function act(W, companyId, a) {
         cost = (C.rooms.schulung ? 150 : 250) * shownLevel(e); what = 'Schulung';
       }
       if (!Number.isFinite(cost) || C.cash < cost) throw new GameError(`Das kostet ${eur(cost)}. Dafür reicht dein Kontostand nicht.`);
-      C.cash -= cost; e.plan = a.cert != null ? { cert: String(a.cert), cost } : { cost };
+      book(C, 'schul', -cost); e.plan = a.cert != null ? { cert: String(a.cert), cost } : { cost };
       clog(C, W, `${what} für ${e.name} vorgemerkt und bezahlt (${eur(cost)}). Geht los, sobald ${e.name} Luft hat. Bis dahin plant die Automatik ${e.name} nicht mehr ein.`);
       return `${what} für ${e.name} vorgemerkt`;
     }
     case 'unplan': {
       const e = emp(a.employeeId);
       if (!e.plan) throw new GameError('Da ist nichts vorgemerkt.');
-      C.cash += e.plan.cost; delete e.plan;
+      book(C, 'schul', e.plan.cost); delete e.plan;
       return `Vormerkung für ${e.name} gestrichen, das Geld ist zurück.`;
     }
     case 'room': {
@@ -1742,7 +1745,7 @@ export function act(W, companyId, a) {
       if (C.rooms[a.room]) throw new GameError('Den Raum hast du schon.');
       if (r.lvl > C.lvl) throw new GameError(`${r.name} gibt es ab Stufe ${r.lvl}.`);
       if (C.cash < r.price) throw new GameError(`${r.name} kostet ${eur(r.price)}.`);
-      C.cash -= r.price; C.rooms[a.room] = true;
+      book(C, 'ausb', -r.price); C.rooms[a.room] = true;
       clog(C, W, `${r.name} gebaut (${eur(r.price)}). ${r.text}`, 'ok');
       return `${r.name} gebaut`;
     }
@@ -1752,7 +1755,7 @@ export function act(W, companyId, a) {
       if (C.build) throw new GameError('Es wird schon gebaut.');
       if (nb.lvl > C.lvl) throw new GameError(`Den Ausbau ${nb.zu} ${nb.name} gibt es ab Firmenstufe ${nb.lvl}.`);
       if (C.cash < nb.price) throw new GameError(`Der Ausbau ${nb.zu} ${nb.name} kostet ${eur(nb.price)}.`);
-      C.cash -= nb.price;
+      book(C, 'ausb', -nb.price);
       C.build = { stage: stageOf(C) + 1, start: W.t, end: W.t + nb.hours };
       clog(C, W, `Die Bauarbeiten ${nb.zu} ${nb.name} haben begonnen (${eur(nb.price)}, ${nb.hours} Spielstunden). Bis dahin geht der Betrieb normal weiter.`, 'ok');
       return `Ausbau ${nb.zu} ${nb.name} gestartet`;
@@ -1767,7 +1770,7 @@ export function act(W, companyId, a) {
       if (C.cash < BRANCH.price) throw new GameError(`Eine Niederlassung kostet ${eur(BRANCH.price)}.`);
       const plot = freePlotList(W).find((p) => p.d === a.d);
       if (!plot) throw new GameError(`Im Stadtteil ${d.name} ist kein Grundstück mehr frei.`);
-      C.cash -= BRANCH.price;
+      book(C, 'ausb', -BRANCH.price);
       C.branches = [...(C.branches || []), { x: plot.x, y: plot.y, d: a.d, until: W.t + BRANCH.hours }];
       clog(C, W, `Niederlassung im Stadtteil ${d.name} wird eingerichtet (${eur(BRANCH.price)}, ${BRANCH.hours} Spielstunden).`, 'ok');
       return `Niederlassung im Stadtteil ${d.name} wird gebaut`;
@@ -1784,7 +1787,7 @@ export function act(W, companyId, a) {
       if ((W.poachCooldown[key] || 0) > W.t) throw new GameError('Du hast es dort gerade erst versucht. Warte etwas.');
       const cost = ct.fee * 3;
       if (C.cash < cost) throw new GameError(`Ein Abwerbe-Angebot kostet ${eur(cost)} (Rabatt für den Kunden).`);
-      C.cash -= cost;
+      book(C, 'vert', -cost);
       W.poachCooldown[key] = W.t + 12;
       const chance = 0.3 + 0.5 * (C.rep / (C.rep + H.rep + 1));
       if (rnd() < chance) {
@@ -1858,7 +1861,7 @@ export function act(W, companyId, a) {
       const chance = clamp(0.05 + Math.max(0, 1 - e.mot / 60) * 0.45 + (offer / Math.max(1, e.sal) - 1) * 1.2, 0.02, 0.9);
       if (rnd() < chance) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
-        if (e.plan) { F.cash += e.plan.cost; delete e.plan; }
+        if (e.plan) { book(F, 'schul', e.plan.cost); delete e.plan; }
         e.pid = 0; e.sal = offer; e.mot = 85; e.worked = 0; e.hiredAt = W.t; e.traitKnown = false; e.lowSince = null;
         delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.busyUntil;
         C.staff.push(e);
@@ -1896,7 +1899,7 @@ export function act(W, companyId, a) {
       if (ct.careAt != null && ct.careAt + CARE_COOL > W.t) throw new GameError('Du warst gerade erst da. Gib dem Kunden ein paar Tage Ruhe.');
       const cost = k.cost(cu);
       if (C.cash - cost < -2000) throw new GameError('Dafür ist gerade kein Geld da.');
-      C.cash -= cost; ct.careAt = W.t; ct.care = W.t; AW.note(C, 'care');
+      book(C, 'vert', -cost); ct.careAt = W.t; ct.care = W.t; AW.note(C, 'care');
       let gain = k.sat + (cu.persona === k.likes ? 4 : 0) - (cu.persona === k.dislikes ? 4 : 0);
       ct.sat = Math.min(100, ct.sat + gain);
       if (k.trip) trip(W, C, cu, 'visit');
@@ -2109,6 +2112,23 @@ export function view(W, companyId, names = {}) {
 }
 
 // Ansicht für den Infoscreen: nur, was ohnehin jeder Spieler über alle Firmen sehen kann
+// Finanzübersicht der eigenen Firma (nur Geldwerte, die der Spieler ohnehin kennt)
+export function financeView(W, companyId) {
+  const C = W.companies[companyId];
+  if (!C) throw new GameError('Keine Firma');
+  const mc = contractsOf(W, C.id), ms = msBy(W, C.id), br = C.branches?.length || 0;
+  return {
+    t: W.t, cash: Math.round(C.cash), value: value(C, W), loan: Math.round(C.loan || 0), avgNet: avgNet(C, W), created: C.created,
+    fix: {
+      wart: mc.reduce((a, [, ct]) => a + ct.fee, 0), wartN: mc.length,
+      ms: ms.reduce((a, [, , x]) => a + x.fee, 0), msN: ms.length,
+      geh: payroll(C), gehN: C.staff.length,
+      miete: BUILDINGS[stageOf(C)].rent, filiale: br * BRANCH.rent, filialeN: br,
+    },
+    ...finHistory(C),
+  };
+}
+
 export function tvView(W, names = {}) {
   const v = view(W, null, names);
   return {

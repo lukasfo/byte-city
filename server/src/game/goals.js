@@ -58,7 +58,7 @@ export function step(W, H) {
       const T = TASKS.find((k) => k.id === g.id);
       if (!T || METRIC[T.m](C) - g.base < g.n) continue;
       g.done = W.t;
-      C.cash += g.cash; C.earned += g.cash; C.rep += g.rep;
+      H.book(C, 'ziel', g.cash); C.earned += g.cash; C.rep += g.rep;
       H.clog(C, W, `Wochenziel geschafft: ${T.icon} ${T.t(g.n)}. Bonus ${H.eur(g.cash)} und etwas Ruf.`, 'ok');
       H.pop(W, C.x, C.y, 'star', 'Wochenziel', C, true);
     }

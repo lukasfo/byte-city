@@ -170,6 +170,24 @@ details.sec[open]>summary::after{transform:rotate(90deg)}
 details.sec>summary small{font:700 12px Nunito,sans-serif;color:var(--mute)}
 details.sec>.in{padding:0 10px 10px}
 details.sec .card{margin-bottom:8px}
+/* Finanzen */
+.fintiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-bottom:8px}
+.fintiles>div{background:var(--panel);border-radius:14px;padding:10px 12px;display:grid;gap:2px}.fintiles b{font:600 17px Fredoka,sans-serif;white-space:nowrap}
+#finsvg{width:100%;height:auto;display:block;touch-action:pan-y;margin-top:4px;--fc:light-dark(#3d7bff,#4f86ff);--fv:light-dark(#e8730c,#e07a1f)}
+#finsvg text{font:600 9px Nunito,sans-serif;fill:var(--mute)}
+#finsvg .fg{stroke:var(--line);stroke-width:1}#finsvg .fg.z{stroke:var(--mute);stroke-opacity:.5}
+#finsvg .fx{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+#finsvg .fl{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#finsvg .fl.c{stroke:var(--fc)}#finsvg .fl.v{stroke:var(--fv)}
+#finsvg .fd{stroke:var(--panel);stroke-width:2}#finsvg .fd.c{fill:var(--fc)}#finsvg .fd.v{fill:var(--fv)}
+.finlg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:8px;--fc:light-dark(#3d7bff,#4f86ff);--fv:light-dark(#e8730c,#e07a1f)}
+.finlg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}.finlg i.c{background:var(--fc)}.finlg i.v{background:var(--fv)}
+.finh{margin:10px 0 4px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+.finfix{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:14px}.finfix b{white-space:nowrap}
+.finfix.sum{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:700}
+.finrow{display:grid;grid-template-columns:22px 1fr auto;gap:2px 6px;align-items:center;font-size:14px;padding:3px 0}.finrow b{white-space:nowrap}
+.finbar{grid-column:2/4;height:5px;border-radius:3px;background:var(--soft);overflow:hidden}.finbar i{display:block;height:100%;border-radius:3px}
+.finbar.in i{background:var(--good)}.finbar.out i{background:var(--bad)}
+#cashpill{cursor:pointer}
 
 /* Auftragskarten: kompakt, Details auf Klick */
 .tender{padding:0;overflow:hidden}

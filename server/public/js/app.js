@@ -802,6 +802,110 @@
     return `${h}</div>`;
   }
 
+  /* ---------- Finanzen ---------- */
+  // Kategorien aus dem Finanzbuch des Servers. fix = fällt regelmäßig an.
+  const FIN_CAT = {
+    proj: ['🛠️', 'Projekte'], wart: ['🔧', 'Wartungsverträge', 1], ms: ['☁️', 'Managed Services', 1], ziel: ['🎯', 'Wochenziele'],
+    geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
+    ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], vert: ['🤝', 'Kundenpflege und Abwerben'],
+    zins: ['🏦', 'Überziehungszinsen'], kred: ['🏦', 'Kredit aufgenommen'], tilg: ['🏦', 'Kredit getilgt'],
+  };
+    const keur = (v) => (Math.abs(v) < 1000 ? `${nf.format(Math.round(v))} €` : Math.abs(v) < 1e6 ? `${nf.format(Math.round(v / 100) / 10)} Tsd.` : `${nf.format(Math.round(v / 1e5) / 10)} Mio.`);
+  const sgn = (v) => (v > 0 ? `+${eur(v)}` : v < 0 ? `−${eur(-v)}` : eur(0));
+  async function loadFin() {
+    if (ui.finBusy) return;
+    ui.finBusy = true;
+    try { ui.fin = await api('/api/finance'); ui.finAt = Date.now(); } catch { ui.finAt = Date.now(); } finally { ui.finBusy = false; }
+    if (ui.drawer && ui.tab === 'firm') renderAll(true);
+  }
+  // Summen je Kategorie für einen Zeitraum: Heute (bisher), 7 oder 30 Spieltage
+  function finSums(F, range) {
+    const sum = { ...F.cur }, today = F.day;
+    let from = today;
+    if (range > 1) for (const [d, b] of F.days) if (d > today - range) { from = Math.min(from, d); for (const [k, v] of Object.entries(b)) sum[k] = (sum[k] || 0) + v; }
+    return { sum, from };
+  }
+  function finChart(F, m) {
+    const long = ui.finRange === 'long';
+    const pts = (long ? F.long.map(([d, c, v]) => [d * 24 + 24, c, v]) : F.pts.slice()).filter((p) => p[0] < now() - 0.01);
+    pts.push([now(), m.cash, m.value]);
+    if (pts.length < 3) return '<p class="mute small">Der Verlauf füllt sich mit der Zeit. Schau in ein paar Spielstunden wieder rein.</p>';
+    const W = 320, H = 150, L = 46, R = 8, T = 8, B = 20;
+    const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+    let lo = Math.min(0, ...pts.map((p) => Math.min(p[1], p[2]))), hi = Math.max(...pts.map((p) => Math.max(p[1], p[2])));
+    if (hi - lo < 1000) hi = lo + 1000;
+    const step = 10 ** Math.floor(Math.log10((hi - lo) / 3)), nice = [1, 2, 2.5, 5, 10].map((k) => k * step).find((s) => (hi - lo) / s <= 4) || step * 10;
+    lo = Math.floor(lo / nice) * nice; hi = Math.ceil(hi / nice) * nice;
+    const x = (t) => L + ((t - t0) / Math.max(1e-6, t1 - t0)) * (W - L - R), y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const line = (i) => pts.map((p, j) => `${j ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[i]).toFixed(1)}`).join('');
+    let g = '';
+    for (let v = lo; v <= hi + 1e-6; v += nice) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="fg${v === 0 ? ' z' : ''}"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${keur(v)}</text>`;
+    const day = (t) => `Tag ${Math.floor(t / 24) + 1}`;
+    g += `<text x="${L}" y="${H - 5}">${day(t0)}</text><text x="${W - R}" y="${H - 5}" text-anchor="end">jetzt</text>`;
+    const hi_ = ui.finHover != null && ui.finHover < pts.length ? ui.finHover : pts.length - 1, P = pts[hi_];
+    const cross = ui.finHover != null && hi_ < pts.length - 1 ? `<line x1="${x(P[0])}" x2="${x(P[0])}" y1="${T}" y2="${H - B}" class="fx"/>` : '';
+    const svg = `<svg id="finsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf von Kontostand und Firmenwert" data-n="${pts.length}" data-l="${L}" data-r="${R}" data-w="${W}">${g}${cross}
+      <path d="${line(2)}" class="fl v"/><path d="${line(1)}" class="fl c"/>
+      <circle cx="${x(P[0])}" cy="${y(P[2])}" r="4" class="fd v"/><circle cx="${x(P[0])}" cy="${y(P[1])}" r="4" class="fd c"/></svg>`;
+    const when = hi_ === pts.length - 1 ? 'Jetzt' : long ? `Ende ${day(P[0] - 1)}` : gt(P[0]);
+    return `<div class="finlg"><span class="mute">${when}</span><span><i class="c"></i>Kontostand <b>${eur(P[1])}</b></span><span><i class="v"></i>Firmenwert <b>${eur(P[2])}</b></span></div>${svg}`;
+  }
+  function finRows(list, max) {
+    return list.map(([k, v]) => { const c = FIN_CAT[k] || ['•', k];
+      return `<div class="finrow"><span aria-hidden="true">${c[0]}</span><span>${esc(c[1])}${c[2] ? ' <span class="tag">fix</span>' : ''}</span><b class="${v < 0 ? 'ko' : 'ok'}">${sgn(v)}</b>
+        <div class="finbar ${v < 0 ? 'out' : 'in'}"><i style="width:${Math.max(2, (Math.abs(v) / max) * 100)}%"></i></div></div>`; }).join('');
+  }
+  function finSection(m) {
+    const F = ui.fin;
+    if (!F || Date.now() - (ui.finAt || 0) > 30000) loadFin();
+    if (!F) return '<p class="mute">Lädt …</p>';
+    const fx = F.fix, fixIn = fx.wart + fx.ms, fixOut = fx.geh + fx.miete + fx.filiale, cover = fixOut ? fixIn / fixOut : 1;
+    let h = `<div class="fintiles"><div><span class="mute small">Kontostand</span><b class="${m.cash < 0 ? 'ko' : ''}">${eur(m.cash)}</b></div>
+      <div><span class="mute small">Firmenwert</span><b>${eur(m.value)}</b></div>
+      <div><span class="mute small">Schnitt pro Tag</span><b class="${m.avgNet < 0 ? 'ko' : m.avgNet > 0 ? 'ok' : ''}">${m.avgNet == null ? '–' : sgn(m.avgNet)}</b></div>
+      ${m.loan ? `<div><span class="mute small">Kredit offen</span><b>${eur(m.loan)}</b></div>` : ''}</div>`;
+    h += `<div class="card"><div class="row"><b>📈 Verlauf</b><div class="chips" style="margin:0">
+      <button class="chip" data-act="finrange" data-v="week" aria-pressed="${ui.finRange !== 'long'}">7 Tage</button>
+      <button class="chip" data-act="finrange" data-v="long" aria-pressed="${ui.finRange === 'long'}">60 Tage</button></div></div>
+      <div id="finchart">${finChart(F, m)}</div></div>`;
+    // Laufende Posten: was jeden Tag sicher rein- und rausgeht
+    const fin = [['wart', fx.wart, `${fx.wartN} ${fx.wartN === 1 ? 'Vertrag' : 'Verträge'}`], ['ms', fx.ms, `${fx.msN} ${fx.msN === 1 ? 'Dienst' : 'Dienste'}`]];
+    const fout = [['geh', fx.geh, `${fx.gehN} ${fx.gehN === 1 ? 'Person' : 'Leute'}`], ['miete', fx.miete, 'Firmensitz']];
+    if (fx.filialeN) fout.push(['miete', fx.filiale, `${fx.filialeN} ${fx.filialeN === 1 ? 'Niederlassung' : 'Niederlassungen'}`]);
+    const li = (arr, s) => arr.map(([k, v, n]) => `<div class="finfix"><span>${FIN_CAT[k][0]} ${esc(FIN_CAT[k][1])}<span class="mute small"> · ${esc(n)}</span></span><b class="${s < 0 ? 'ko' : 'ok'}">${s < 0 ? '−' : '+'}${eur(v)}</b></div>`).join('');
+    h += `<div class="card"><b>🔁 Feste Posten pro Tag</b>
+      <div class="mute small finh">Fixe Einnahmen</div>${li(fin, 1)}<div class="mute small finh">Fixe Ausgaben</div>${li(fout, -1)}
+      <div class="finfix sum"><span>Saldo der festen Posten</span><b class="${fixIn - fixOut < 0 ? 'ko' : 'ok'}">${sgn(fixIn - fixOut)} / Tag</b></div>
+      <div class="bar" title="Anteil der Fixkosten, den feste Einnahmen decken"><i style="width:${Math.min(100, cover * 100)}%"></i></div>
+      <div class="mute small">${cover >= 1 ? '💪 Deine festen Einnahmen tragen die laufenden Kosten. Jedes Projekt ist Gewinn.' : `Feste Einnahmen decken ${Math.round(cover * 100)} % der laufenden Kosten. Den Rest müssen Projekte bringen.`}</div></div>`;
+    // Einnahmen und Ausgaben im Zeitraum
+    const range = ui.finPer || 7, { sum, from } = finSums(F, range);
+    const fin2 = Object.entries(sum).filter(([k, v]) => k !== 'kred' && k !== 'tilg' && Math.round(v));
+    const ins = fin2.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), outs = fin2.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]);
+    const tin = ins.reduce((a, [, v]) => a + v, 0), tout = outs.reduce((a, [, v]) => a + v, 0), max = Math.max(1, ...fin2.map(([, v]) => Math.abs(v)));
+    const short = range > 1 && from > F.day - range + 1;
+    h += `<div class="card"><div class="row"><b>💶 Einnahmen und Ausgaben</b><div class="chips" style="margin:0">
+      ${[[1, 'Heute'], [7, '7 Tage'], [30, '30 Tage']].map(([v, n]) => `<button class="chip" data-act="finper" data-v="${v}" aria-pressed="${range === v}">${n}</button>`).join('')}</div></div>
+      <div class="mute small">${range === 1 ? 'Seit Mitternacht.' : short ? `Seit Tag ${from + 1}, früher wurde noch nicht mitgeschrieben.` : `Die letzten ${range} Spieltage inklusive heute.`}</div>
+      ${fin2.length ? `<div class="finh mute small">Einnahmen · ${eur(tin)}</div>${finRows(ins, max) || '<div class="mute small">Noch nichts.</div>'}
+      <div class="finh mute small">Ausgaben · ${eur(-tout)}</div>${finRows(outs, max) || '<div class="mute small">Noch nichts.</div>'}
+      <div class="finfix sum"><span>Ergebnis</span><b class="${tin + tout < 0 ? 'ko' : 'ok'}">${sgn(tin + tout)}</b></div>` : '<p class="mute small">In diesem Zeitraum ist noch nichts gebucht.</p>'}
+      ${sum.kred || sum.tilg ? `<div class="mute small" style="margin-top:6px">🏦 Außerdem: ${sum.kred ? `Kredit aufgenommen ${eur(sum.kred)}` : ''}${sum.kred && sum.tilg ? ', ' : ''}${sum.tilg ? `getilgt ${eur(-sum.tilg)}` : ''}. Das zählt nicht als Einnahme oder Ausgabe.</div>` : ''}</div>`;
+    return h;
+  }
+  // Fahren über den Verlauf zeigt die Werte zu diesem Zeitpunkt
+  function finHover(e) {
+    const s = e.target.closest?.('#finsvg');
+    if (!s) { if (ui.finHover != null) { ui.finHover = null; const c = $('finchart'); if (c && ui.fin) c.innerHTML = finChart(ui.fin, me()); } return; }
+    const r = s.getBoundingClientRect(), W = +s.dataset.w, L = +s.dataset.l, R = +s.dataset.r, n = +s.dataset.n;
+    const fx = ((e.clientX - r.left) / r.width) * W, i = Math.round(((fx - L) / (W - L - R)) * (n - 1));
+    const idx = Math.max(0, Math.min(n - 1, i));
+    if (idx === ui.finHover) return;
+    ui.finHover = idx; $('finchart').innerHTML = finChart(ui.fin, me());
+  }
+  document.addEventListener('pointermove', finHover);
+  document.addEventListener('click', (e) => { if (S && e.target.closest?.('#cashpill')) { openTab('firm'); ui.secs.fin = true; renderAll(true); } });
+
   function pFirm() {
     const m = me(), p = m.pol, taken = S.firms.filter((f) => !f.mine).map((f) => f.color);
     const services = Object.keys(K.SERVICES).filter((s) => K.SERVICES[s].lvl <= m.lvl && !K.SERVICES[s].contract);
@@ -811,6 +915,7 @@
       ${now() < m.protectedUntil ? `<div class="ok small">🛡️ Neu in der Stadt: Bis ${gt(m.protectedUntil)} kann dir niemand Kunden abwerben.</div>` : ''}
       ${m.negSince != null ? '<div class="ko small"><b>Notverwaltung:</b> Dein Konto ist im Minus und die Bank gibt nichts mehr. Alle 24 Spielstunden geht ein Mitarbeiter, bis wieder Geld da ist.</div>' : ''}
     </div>`;
+    h += sec('fin', '📊 Finanzen', ui.secs.fin ? finSection(m) : '', false, m.avgNet == null ? '' : `${sgn(m.avgNet)} pro Tag`);
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), true, m.build ? 'im Bau' : '');
     const on = [p.autoAssign, p.autoBid, p.autoHire].filter(Boolean).length;
     h += sec('pol', '🤖 Richtlinien (Automatik)', `<p class="mute small" style="margin-top:0">Richtlinien erledigen Routine, auch wenn du nicht da bist. Alles, was sie tun, steht unter „Neues“ (🤖). Große Aufträge, Ausbau, Abwerben, Schulungen, Kündigungen und Chefsachen bleiben deine Sache.</p>
@@ -1121,6 +1226,8 @@
       case 'upgrade': await act({ type: 'upgrade' }); return;
       case 'branch': await act({ type: 'branch', d: b.dataset.d }); return;
       case 'certify': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'certify', employeeId: id, cert: b.dataset.k || sel?.value }); return; }
+      case 'finrange': ui.finRange = b.dataset.v; ui.finHover = null; renderAll(true); return;
+      case 'finper': ui.finPer = Number(b.dataset.v); renderAll(true); return;
       case 'loan': await act({ type: 'loan', amount: Number(b.dataset.v) }); return;
       case 'repay': await act({ type: 'repay', amount: Number(b.dataset.v) }); return;
       case 'ticket': await act({ type: 'ticket', ticketId: Number(b.dataset.id) }); return;
@@ -1162,7 +1269,7 @@
     renderAll(true);
   });
   // Aufklappzustand von Abschnitten merken (toggle blubbert nicht, daher capture)
-  document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset?.sec) { ui.secs[d.dataset.sec] = d.open; if (d.dataset.sec === 'pol' && d.open) tutMark('pol'); } }, true);
+  document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset?.sec) { ui.secs[d.dataset.sec] = d.open; if (d.dataset.sec === 'pol' && d.open) tutMark('pol'); if (d.dataset.sec === 'fin' && d.open) { ui.fin ? renderAll(true) : loadFin(); } } }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('modal').hidden && S) { if (!$('inspector').hidden) { ui.sel = null; ui.selFirm = null; inspector(); } else if (ui.drawer) { ui.drawer = false; renderAll(true); } } });
   document.addEventListener('input', (e) => {
     const t = e.target;

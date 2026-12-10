@@ -7,7 +7,7 @@ import {
   tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
-import { act, view, tvView, catalog, GameError, cleanName } from './game/world.js';
+import { act, view, tvView, financeView, catalog, GameError, cleanName } from './game/world.js';
 import { SPEEDS } from './game/data.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -222,6 +222,12 @@ const routes = {
       throw new HttpError(403, want ? 'Dieser Infoscreen-Link gilt nicht mehr.' : 'Der Infoscreen ist ausgeschaltet.');
     }
     return withMapKey(req, { ...tvView(store.world(), store.userNames()), boot: BOOT });
+  },
+
+  'GET /api/finance': async (req) => {
+    const u = await requireUser(req);
+    const C = store.ensureCompany(u.id);
+    return financeView(store.world(), C.id);
   },
 
   'GET /api/history': async (req) => {
