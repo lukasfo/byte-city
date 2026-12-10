@@ -696,6 +696,25 @@ const B = {
     F.box(.12, .26, -.18, .08, .26, .08, '#8e8a80'); smoke(F, .12, .53, -.18, .045, () => F.blob(.12, .58, -.18, .05, '#d9d9d9', 5, .8), '#d9d9d9');
     F.box(.3, 0, .26, .12, .08, .06, '#353b45'); F.box(.3, .08, .26, .16, .02, .05, '#353b45');
   },
+  datacenter(F, r) { // Rechenzentrum: flacher grauer Block, Kühlgeräte auf dem Dach, Notstrom, Zaun, nachts blaues Lichtband
+    const wall = pick(['#d9dde2', '#cfd4da', '#e2e4e6'], r(1)), acc = pick(['#2f6fd6', '#1f8a8a', '#7a4fd1'], r(2));
+    F.box(-.04, 0, -.04, .62, .26, .5, wall, '#b8bec6'); F.box(-.04, .26, -.04, .63, .015, .51, '#9aa3ab');
+    F.box(-.04, .19, .21 + .004, .62, .012, .006, acc);
+    GLOW = .03; for (let i = 0; i < 5; i++) F.box(-.3 + i * .13, .1, .21 + .006, .08, .05, .006, '#3d6788'); GLOW = 0;
+    door(F, .2, .21, '#6b7280', .08, .14);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = -.26 + i * .2, z = -.18 + j * .2; F.box(x, .275, z, .13, .05, .13, '#eef0f2'); F.cyl(x, .325, z, .045, .006, '#4a4f58', 10); }
+    F.box(.36, 0, -.2, .1, .12, .2, '#dfe4e8'); F.box(.36, .12, -.13, .025, .06, .025, '#4a4f58'); // Notstromaggregat
+    for (const x of [-.38, .38]) F.box(x, 0, .02, .006, .1, .74, '#9aa3ab'); F.box(0, 0, -.36, .76, .1, .006, '#9aa3ab'); // Zaun
+  },
+  radiomast(F, r) { // Funkmast: Gittermast mit Antennen und rotem Licht
+    F.box(0, 0, 0, .3, .008, .3, '#c9c2b4'); F.box(.1, 0, .1, .08, .08, .06, '#dfe4e8');
+    const H = 1.25, legs = [[-1, -1], [1, -1], [1, 1], [-1, 1]], w = (y) => .07 * (1 - y / H) + .015;
+    for (const [sx, sz] of legs) { const a = F.T(sx * w(0), 0, sz * w(0)), b = F.T(sx * w(H), H, sz * w(H)), a2 = F.T(sx * w(0) + .012, 0, sz * w(0)), b2 = F.T(sx * w(H) + .012, H, sz * w(H)); F.M.quad(a, a2, b2, b, '#c7ccd2'); F.M.quad(b, b2, a2, a, '#aab1b9'); }
+    for (let k = 1; k < 6; k++) { const y = k * H / 6; F.box(0, y, 0, w(y) * 2 + .012, .008, w(y) * 2 + .012, '#b8bec6'); }
+    for (const [sx, sz] of legs) F.box(sx * .03, H * .78, sz * .03, sx ? .015 : .015, .12, .015, '#f4f6f8');
+    F.cyl(0, H, 0, .006, .15, '#9aa3ab', 4); GLOW = .012; F.box(0, H + .15, 0, .03, .03, .03, '#e8473f'); GLOW = 0;
+    F.blob(.05, H * .6, .04, .04, '#f4f6f8', 3, .45);
+  },
   research(F, r) { // Labor, Forschungsinstitut
     const col = pick(['#f4f6f8', '#e3eef4', '#f4f0e8'], r(1)), accent = pick(['#2f6fd6', '#1f8a8a', '#8d4bd1'], r(2));
     F.box(-.08, 0, -.08, .62, .3, .4, col); for (let i = 0; i < 3; i++) F.box(-.08, .06 + i * .08, .12 + .004, .62, .04, .006, P.glass2);
@@ -831,7 +850,7 @@ function rotorGeo(kind) {
 function buildAnims() {
   dispose(animGroup); animGroup = null;
   if (!animOn()) return;
-  animGroup = new THREE.Group();
+  animGroup = new THREE.Group(); const U0 = animGroup.userData;
   const inst = (geo, m, n) => { const im = new THREE.InstancedMesh(geo, m, Math.max(1, n)); im.count = n; im.frustumCulled = false; animGroup.add(im); return im; };
   for (const kind of ['turbine', 'mill']) { const list = anims.filter((a) => a.kind === kind); if (list.length) animGroup.userData[kind] = { im: inst(rotorGeo(kind), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), list.length), list }; }
   const sm = anims.filter((a) => a.kind === 'smoke');
@@ -842,12 +861,122 @@ function buildAnims() {
     const g = new THREE.PlaneGeometry(.12, .025); g.rotateX(-Math.PI / 2);
     animGroup.userData.glint = { im: inst(g, new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), wt.length), list: wt.map(([x, y], i) => ({ x: x + (hxy(x, y, 62) - .5) * .7, z: y + (hxy(x, y, 63) - .5) * .7, ph: hxy(x, y, 64) * 30, f: .6 + hxy(x, y, 65) * .8, i })) };
   }
+  // Segelboote: ziehen langsam über den See, immer mit Abstand zum Ufer
+  const deep = [...wDist].filter(([, d]) => d >= 2).map(([k]) => k.split(',').map(Number));
+  const nb = Math.min(6, Math.floor(deep.length / 30));
+  U0.boats = [];
+  for (let i = 0; i < nb; i++) {
+    const [x, y] = deep[Math.floor(hxy(i, 7, 71) * deep.length)], m = makeBoat(i);
+    m.scale.setScalar(1.5); animGroup.add(m); U0.boats.push({ m, x, z: y, tx: x, tz: y, wait: hxy(i, 8, 71) * 8, deep });
+  }
+  // Vogelschwarm: ab und zu einer, quer über die Insel
+  U0.birds = { im: inst(birdGeo(), new THREE.MeshLambertMaterial({ color: '#3d4350', side: THREE.DoubleSide, flatShading: true }), 7), next: performance.now() / 1000 + 20 + Math.random() * 30, fly: null };
+  U0.birds.im.count = 0;
+  if (AP) { const pm = planeMesh('#2f6fd6'); pm.position.set(AP.gx - 1.2, 0, AP.zA); animGroup.add(pm); U0.plane = { m: pm, path: null, wait: 5 + Math.random() * 10, phase: 'parked' }; }
+  if (RL) { const tm = trainMesh(); animGroup.add(tm); U0.train = { m: tm, z: RL.z0 + 2, dir: 1, wait: 6, stop: false }; }
   scene.add(animGroup);
+}
+function makeBoat(i) {
+  const M = new Mesher(), F = frame(M, 0, 0), sail = pick(['#ffffff', '#ffffff', '#e8473f', '#2f6fd6', '#f2c14e'], hxy(i, 1, 72));
+  F.box(0, -.05, 0, .09, .04, .26, '#ffffff', '#e9e1cf'); F.box(0, -.05, .14, .05, .04, .04, '#ffffff');
+  F.cyl(0, -.01, -.01, .005, .32, '#8a8f98', 4);
+  const two = (p, q, r, c) => { M.tri(p, q, r, c); M.tri(p, r, q, c); };
+  two([0, .3, -.01], [0, .03, -.01], [0, .03, -.13], sail); two([0, .25, 0], [0, .03, .12], [0, .03, 0], shade(sail, .94));
+  return M.mesh(mat);
+}
+function planeMesh(col) { const M = new Mesher(); plane(frame(M, 0, 0, 0, 1.4), col); return M.mesh(mat); }
+function trainMesh() {
+  // Wendezug: Lok vorn und hinten, drei Wagen dazwischen, entlang z
+  const M = new Mesher(), F = frame(M, 0, 0), n = 5, L = .78;
+  for (let i = 0; i < n; i++) {
+    const z = (i - (n - 1) / 2) * (L + .04), loco = i === 0 || i === n - 1, c = loco ? '#e8473f' : '#f4f6f8';
+    F.box(0, .06, z, .3, .22, L, c, loco ? '#c9363a' : '#dfe4e8'); F.box(0, .1, z, .305, .02, L, '#3d6788');
+    GLOW = .45; for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) F.box(sx * .152, .17, z - .27 + k * .18, .004, .05, .1, '#3d6788'); GLOW = 0;
+    if (loco) { const e = Math.sign(z); F.box(0, .14, z + e * (L / 2 - .02), .26, .08, .03, '#3d6788'); GLOW = 1 / 255; for (const sx of [-.09, .09]) F.box(sx, .09, z + e * (L / 2 + .002), .04, .025, .008, '#fff3b0'); GLOW = 0; }
+    for (const dz of [-.26, .26]) F.box(0, .03, z + dz, .24, .04, .12, '#353b45');
+  }
+  return M.mesh(mat);
+}
+// Flugzeug: Wegpunkte [x, y, z, Tempo] abfahren; zwischen zwei Punkten wird das Tempo weich übergeblendet
+function planePath(kind) {
+  const A = AP, len = A.x1 - A.x0, G = [A.gx - 1.2, 0, A.zA, .9];
+  const taxiOut = [G, [A.gx, 0, A.zA, .9], [A.gx, 0, A.zT, .9], [A.x0 + .5, 0, A.zT, .9], [A.x0 + .5, 0, A.zR, .7], [A.x0 + 1.2, 0, A.zR, .5]];
+  if (kind === 'out') return [...taxiOut, [A.x0 + len * .55, 0, A.zR, 3], [A.x1 + 6, 2.2, A.zR, 3.4], [A.x1 + 45, 8, A.zR, 3.6]];
+  return [[A.x0 - 45, 8, A.zR, 3.4], [A.x0 - 6, 1.4, A.zR, 3], [A.x0 + 2, 0, A.zR, 2.6], [A.x1 - .5, 0, A.zR, .9], [A.x1 - .5, 0, A.zT, .9], [A.gx, 0, A.zT, .9], [A.gx, 0, A.zA, .9], G];
+}
+function stepPlane(Pl, dt) {
+  if (!Pl) return;
+  if (!Pl.path) {
+    Pl.wait -= dt; if (Pl.wait > 0) return;
+    Pl.path = planePath(Pl.phase === 'parked' ? 'out' : 'in'); Pl.i = 0; Pl.u = 0; Pl.m.visible = true;
+  }
+  const P0 = Pl.path[Pl.i], P1 = Pl.path[Pl.i + 1];
+  if (!P1) { // angekommen
+    if (Pl.phase === 'parked') { Pl.phase = 'away'; Pl.m.visible = false; Pl.wait = 25 + Math.random() * 35; }
+    else { Pl.phase = 'parked'; Pl.wait = 30 + Math.random() * 40; }
+    Pl.path = null; return;
+  }
+  const dx = P1[0] - P0[0], dy = P1[1] - P0[1], dz = P1[2] - P0[2], L = Math.hypot(dx, dy, dz) || 1;
+  Pl.u += dt * (P0[3] + (P1[3] - P0[3]) * Pl.u) / L;
+  if (Pl.u >= 1) { Pl.i++; Pl.u = 0; return; }
+  Pl.m.position.set(P0[0] + dx * Pl.u, P0[1] + dy * Pl.u, P0[2] + dz * Pl.u);
+  const want = Math.atan2(dx, dz); let d = want - Pl.m.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+  Pl.m.rotation.order = 'YXZ'; Pl.m.rotation.y += d * Math.min(1, dt * 4); Pl.m.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz)) * .8;
+}
+function stepTrain(Tr, dt) {
+  if (!Tr) return;
+  if (Tr.wait > 0) { Tr.wait -= dt; }
+  else {
+    const R = RL, half = 2.1, end = Tr.dir > 0 ? R.z1 + .3 - half : R.z0 - .3 + half, target = !Tr.stop && (Tr.dir > 0 ? Tr.z < R.zs - .1 : Tr.z > R.zs + .1) ? R.zs : end;
+    const rest = Math.abs(target - Tr.z), v = Math.min(1.3, .15 + rest * .5);
+    Tr.z += Math.sign(target - Tr.z) * Math.min(rest, v * dt);
+    if (rest < .01) { if (target === R.zs) { Tr.stop = true; Tr.wait = 8; } else { Tr.dir *= -1; Tr.stop = false; Tr.wait = 20 + Math.random() * 20; } }
+  }
+  Tr.m.position.set(RL.x, .03, Tr.z);
+}
+function birdGeo() {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .05, -.22, .12, -.03, 0, 0, -.06, 0, 0, .05, 0, 0, -.06, .22, .12, -.03], 3));
+  g.computeVertexNormals(); return g;
+}
+function stepBoats(U, t, dt) {
+  for (const b of U.boats || []) {
+    if (b.wait > 0) { b.wait -= dt; }
+    else {
+      const dx = b.tx - b.x, dz = b.tz - b.z, l = Math.hypot(dx, dz);
+      if (l < .05) {
+        // neues Ziel: ein tiefes Feld, das auf gerader Linie nur über Wasser erreichbar ist
+        for (let k = 0; k < 8; k++) { const [x, y] = b.deep[Math.floor(Math.random() * b.deep.length)], L = Math.hypot(x - b.x, y - b.z);
+          let ok = L > 3; for (let u = 0; ok && u <= 1; u += .5 / L) ok = (wDist.get(Math.round(b.x + (x - b.x) * u) + ',' + Math.round(b.z + (y - b.z) * u)) || 0) >= 2;
+          if (ok) { b.tx = x; b.tz = y; break; } }
+        b.wait = 2 + Math.random() * 6;
+      } else { const v = Math.min(l, dt * .22); b.x += dx / l * v; b.z += dz / l * v; b.m.rotation.y += (((Math.atan2(dx, dz) - b.m.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 2); }
+    }
+    b.m.position.set(b.x, Math.sin(t * 1.7 + b.tx) * .006, b.z); b.m.rotation.z = Math.sin(t * 1.3 + b.tz) * .04;
+  }
+}
+function stepBirds(B, t) {
+  if (!B) return;
+  if (!B.fly && t > B.next) {
+    const a = Math.random() * 6.283, c = (W - 1) / 2, cz = (H - 1) / 2, R = Math.max(W, H) * .8, off = (Math.random() - .5) * W * .5;
+    B.fly = { x0: c + Math.cos(a) * R - Math.sin(a) * off, z0: cz + Math.sin(a) * R + Math.cos(a) * off, dx: -Math.cos(a), dz: -Math.sin(a), t0: t, len: R * 2, y: 3 + Math.random() * 2, n: 5 + Math.floor(Math.random() * 3) };
+  }
+  if (!B.fly) return;
+  const f = B.fly, d = (t - f.t0) * 1.6;
+  if (d > f.len) { B.fly = null; B.im.count = 0; B.next = t + 40 + Math.random() * 60; return; }
+  B.im.count = f.n;
+  for (let i = 0; i < f.n; i++) {
+    const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1, back = row * .35, lat = i ? side * row * .3 : 0;
+    aO.position.set(f.x0 + f.dx * (d - back) - f.dz * lat, f.y + Math.sin(t * 1.1 + i) * .05, f.z0 + f.dz * (d - back) + f.dx * lat);
+    aO.rotation.set(0, Math.atan2(f.dx, f.dz), 0); const fl = Math.sin(t * 9 + i * 1.3); aO.scale.set(1, .25 + .9 * Math.abs(fl), 1); aO.updateMatrix(); B.im.setMatrixAt(i, aO.matrix);
+  }
+  B.im.instanceMatrix.needsUpdate = true;
 }
 const aO = new THREE.Object3D();
 function stepAnims(now) {
   if (!animGroup) return;
-  const t = now / 1000, U = animGroup.userData;
+  const t = now / 1000, U = animGroup.userData, dt = Math.min(.1, t - (U.last || t)); U.last = t;
+  stepBoats(U, t, dt); stepBirds(U.birds, t); stepPlane(U.plane, dt); stepTrain(U.train, dt);
   for (const kind of ['turbine', 'mill']) {
     const A = U[kind]; if (!A) continue;
     A.list.forEach((a, i) => { aO.position.set(a.p[0], a.p[1], a.p[2]); aO.rotation.set(0, a.rot, a.a - t * (kind === 'turbine' ? .9 : .35), 'YXZ'); aO.scale.setScalar(a.s); aO.updateMatrix(); A.im.setMatrixAt(i, aO.matrix); });
@@ -866,6 +995,107 @@ function stepAnims(now) {
     for (const g of A.list) { const v = Math.pow(Math.max(0, Math.sin(t * g.f + g.ph)), 12); aO.position.set(g.x, -.046, g.z); aO.rotation.set(0, 0, 0); aO.scale.setScalar(v < .02 ? 0 : v); aO.updateMatrix(); A.im.setMatrixAt(g.i, aO.matrix); }
     A.im.instanceMatrix.needsUpdate = true;
   }
+}
+
+/* ---------- Wasser: Flachwasser am Ufer, tiefe Mitte, schräge Ufer statt Treppenstufen ---------- */
+let wDist = new Map();
+function waterDepth() {
+  // Abstand jedes Wasserfelds zum nächsten Land (in Feldern)
+  wDist = new Map(); let front = [];
+  for (const k of water) { const [x, y] = k.split(',').map(Number); if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !isWater(x + dx, y + dy))) { wDist.set(k, 1); front.push([x, y]); } }
+  for (let d = 2; front.length; d++) { const nx = []; for (const [x, y] of front) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (water.has(k) && !wDist.has(k)) { wDist.set(k, d); nx.push([x + dx, y + dy]); } } front = nx; }
+}
+const WCOL = ['#7fd6f2', '#58c2ef', '#41b0ea', '#3a9fe0', '#3592d6'];
+const wd = (x, y) => (isWater(x, y) ? wDist.get(x + ',' + y) || 4 : 0);
+function waterTile(T, x, y) {
+  // 2 × 2 Teilflächen, jede mit dem Mittel aus eigener Tiefe und der des Nachbarn in ihrer Richtung: weicher Verlauf
+  const d0 = wd(x, y);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const dd = (d0 * 2 + Math.max(.4, wd(x + sx, y)) + Math.max(.4, wd(x, y + sz))) / 4, c = WCOL[Math.max(0, Math.min(4, Math.round(dd * 1.25 - 1)))];
+    T.box(sx * .25, -.12, sz * .25, .5, .07, .5, c);
+  }
+  // Ecken mit Land auf beiden Seiten werden schräg abgeschnitten (durch die Kantenmitten): Aus Treppenstufen wird
+  // so eine glatte schräge Uferlinie
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) if (!isWater(x + sx, y) && !isWater(x, y + sz)) shoreCut(T.M, x, y, sx, sz);
+}
+function shoreCut(M, x, y, sx, sz) {
+  const top = 0, bot = -.06, c = [x + sx * .5, top, y + sz * .5], p = [x, top, y + sz * .5], q = [x + sx * .5, top, y];
+  M.tri(c, p, q, P.sand); M.tri(c, q, p, P.sand);
+  const pb = [p[0], bot, p[2]], qb = [q[0], bot, q[2]], w = shade(P.sand, .9);
+  M.quad(p, q, qb, pb, w); M.quad(pb, qb, q, p, w);
+}
+
+/* ---------- Am Inselrand: Flughafen (hinten) und Bahnhof (links) ----------
+   Liegen außerhalb des Spielfelds auf dem Grasrand der Insel. Flugzeuge und Zug bewegen sich in der bewegten Ebene. */
+let AP = null, RL = null;
+function rimLayout() {
+  const cx = Math.round((W - 1) / 2), cz = Math.round((H - 1) / 2);
+  // Startbahn so lang, wie der Rand es hergibt
+  let half = 12; while (half > 6 && !(onIsland(cx - half - 1, -6) && onIsland(cx + half + 1, -6))) half--;
+  AP = { x0: cx - half, x1: cx + half, zR: -5.2, zT: -3.6, gx: cx + Math.round(half * .45), zA: -2.1 };
+  let rh = 11; while (rh > 5 && !(onIsland(-4, cz - rh - 1) && onIsland(-4, cz + rh + 1))) rh--;
+  RL = { z0: cz - rh, z1: cz + rh, x: -3.4, zs: cz - Math.round(rh * .3) };
+}
+const inRim = (x, y) => (AP && y <= -1 && y >= -6 && x >= AP.x0 - 1 && x <= AP.x1 + 1) || (RL && x <= -1 && x >= -5 && y >= RL.z0 - 1 && y <= RL.z1 + 1);
+function airport(G, S) {
+  const A = AP, g = frame(G, 0, 0), f = frame(S, 0, 0), len = A.x1 - A.x0 + 1, mx = (A.x0 + A.x1) / 2;
+  g.box(mx, 0, A.zR, len, .012, .9, '#4a4d55'); // Startbahn
+  for (let x = A.x0 + 1.2; x < A.x1 - 1; x += .8) g.box(x, .012, A.zR, .4, .003, .04, '#f4f1e6');
+  for (const e of [A.x0 + .35, A.x1 - .35]) for (let i = 0; i < 6; i++) g.box(e, .012, A.zR - .32 + i * .13, .4, .003, .06, '#f4f1e6');
+  GLOW = 1 / 255; for (let x = A.x0; x <= A.x1; x += 1) for (const dz of [-.47, .47]) g.box(x, .012, A.zR + dz, .035, .02, .035, '#fff3b0'); GLOW = 0;
+  g.box(mx, 0, A.zT, len - 1, .01, .42, '#55585f'); g.box(mx, .01, A.zT, len - 1, .003, .025, '#f2c14e'); // Rollweg mit gelber Linie
+  for (const x of [A.x0 + .5, A.x1 - .5]) g.box(x, 0, (A.zR + A.zT) / 2, .42, .01, A.zT - A.zR, '#55585f');
+  g.box(A.gx, 0, (A.zT + A.zA) / 2 + .1, .42, .01, A.zA - A.zT + .6, '#55585f');
+  g.box(A.gx, 0, A.zA, 4.2, .011, 1.5, '#8a8d93'); // Vorfeld
+  for (const d of [-1, 1]) g.box(A.gx + d * 1, .011, A.zA, .025, .003, 1.2, '#f2c14e');
+  // Terminal mit Glasfront, Tower, Hangar
+  const tx = A.gx + 3.1, T = frame(S, tx, A.zA - .1);
+  T.box(0, 0, 0, 1.6, .3, .8, '#e9ecef', '#cfd4da'); T.box(0, .3, 0, 1.64, .03, .84, '#9aa3ab');
+  GLOW = .5; T.box(0, .06, .4 + .004, 1.5, .18, .008, P.glass2); T.box(-.8 - .004, .06, 0, .008, .18, .7, P.glass2); GLOW = 0;
+  T.box(0, .22, .41, .6, .06, .01, '#2f6fd6');
+  for (let i = 0; i < 2; i++) { T.box(-.85 - .25, .12, -.2 + i * .4, .5, .08, .1, '#cfd4da'); }
+  const TW = frame(S, A.gx - 2.8, A.zA - .3);
+  TW.cyl(0, 0, 0, .09, .9, '#e9ecef', 8, null, .07); TW.cyl(0, .9, 0, .16, .03, '#9aa3ab', 8); GLOW = .6; TW.cyl(0, .93, 0, .15, .1, P.glass2, 8); GLOW = 0; TW.cyl(0, 1.03, 0, .17, .03, '#9aa3ab', 8); TW.cyl(0, 1.06, 0, .005, .12, '#9aa3ab', 4);
+  const HG = frame(S, A.x0 + 3, A.zA - .2);
+  HG.box(0, 0, 0, 1.6, .28, .9, '#cfd4da'); for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI, a1 = (i + 1) / 6 * Math.PI; HG.M.quad(HG.T(-.8, .28 + Math.sin(a0) * .16, Math.cos(a0) * .45), HG.T(.8, .28 + Math.sin(a0) * .16, Math.cos(a0) * .45), HG.T(.8, .28 + Math.sin(a1) * .16, Math.cos(a1) * .45), HG.T(-.8, .28 + Math.sin(a1) * .16, Math.cos(a1) * .45), i % 2 ? '#b8bec6' : '#c4c9cf'); }
+  HG.box(0, 0, .45 + .004, 1.2, .24, .008, '#7d848c');
+  // Ein Flugzeug steht immer am Gate
+  plane(frame(S, A.gx + 1, A.zA, Math.PI, 1.4), '#e8473f');
+  // Parkplatz und Zufahrt
+  g.box(tx + .2, 0, A.zA + 1.1, 1.8, .01, .7, '#6b6e75'); for (let i = 0; i < 5; i++) car(frame(S, tx - .5 + i * .35, A.zA + 1.1), 0, 0, pick(P.car, hxy(i, 3, 91)), true);
+  g.box(tx + .2, 0, (A.zA + 1.4) / 2 - .2, .5, .01, -A.zA, '#585b63');
+  void f;
+}
+// Flugzeug: Rumpf entlang +z (Nase vorn), Flügel quer. Auch für die bewegten Flieger.
+function plane(F, col) {
+  F.box(0, .08, 0, .13, .13, .95, '#f4f6f8', '#ffffff'); F.box(0, .08, .5, .1, .1, .08, '#e9eef2'); F.box(0, .1, .55, .07, .07, .04, '#e1e6ea');
+  F.box(0, .12, .44, .09, .03, .03, '#3d6788'); // Cockpit
+  GLOW = .5; for (let i = 0; i < 9; i++) F.box(.066, .12, .3 - i * .08, .004, .025, .035, '#3d6788'), F.box(-.066, .12, .3 - i * .08, .004, .025, .035, '#3d6788'); GLOW = 0;
+  F.box(0, .065, .02, 1.05, .022, .22, '#e9eef2'); F.box(0, .065, -.1, .9, .02, .06, '#dfe4e8');
+  for (const sx of [-.27, .27]) F.cyl(sx, .02, .06, .04, .07, '#cfd4da', 8);
+  F.box(0, .2, -.4, .018, .22, .16, col); F.box(0, .1, -.42, .38, .015, .1, '#e9eef2');
+  F.box(0, .045, 0, .135, .02, .9, col);
+  for (const z of [.35, -.05]) F.box(0, 0, z, .03, .04, .03, '#353b45');
+  GLOW = .012; F.box(-.53, .07, .02, .02, .02, .02, '#e8473f'); GLOW = .03; F.box(.53, .07, .02, .02, .02, .02, '#3aa365'); GLOW = 0;
+}
+function railway(G, S) {
+  const R = RL, g = frame(G, 0, 0), len = R.z1 - R.z0 + 1, mz = (R.z0 + R.z1) / 2;
+  g.box(R.x, 0, mz, .5, .02, len, '#a8a196'); // Schotterbett
+  for (let z = R.z0 - .45; z <= R.z1 + .45; z += .18) g.box(R.x, .02, z, .4, .012, .05, '#7a5a40');
+  for (const dx of [-.12, .12]) g.box(R.x + dx, .032, mz, .025, .02, len, '#8e949b');
+  for (const z of [R.z0 - .5, R.z1 + .5]) g.box(R.x, .02, z, .4, .1, .08, '#e8473f'); // Prellböcke
+  // Bahnsteig und Bahnhofsgebäude
+  g.box(R.x + .55, 0, R.zs, .45, .07, 3, '#d9d2c0'); g.box(R.x + .34, .07, R.zs, .02, .002, 3, '#f2c14e');
+  const B2 = frame(S, R.x + 1.45, R.zs, Math.PI / 2);
+  B2.box(0, 0, 0, 1.3, .3, .55, '#f3d3bd'); B2.gable(0, .3, 0, 1.36, .62, .18, '#8e3331', '#f3d3bd');
+  B2.box(0, .3, .1, .3, .14, .3, '#f3d3bd'); B2.gable(0, .44, .1, .34, .34, .1, '#8e3331', '#f3d3bd');
+  B2.cyl(.12, .5, .28, .045, .01, '#ffffff', 10); B2.box(.12, .5, .29, .01, .03, .004, '#353b45');
+  windows(B2, 1.3, .55, .17, 4, 'f'); windows(B2, 1.3, .55, .17, 4, 'b'); door(B2, 0, .27, '#6b4a33', .1, .17);
+  // Bahnsteigdach
+  for (const dz of [-1, 0, 1]) g.box(R.x + .55, .07, R.zs + dz, .03, .22, .03, '#6b7280');
+  g.box(R.x + .55, .29, R.zs, .5, .02, 2.8, '#8e3331');
+  // Signale an den Enden
+  for (const z of [R.z0 + .5, R.z1 - .5]) { g.box(R.x - .35, 0, z, .025, .35, .025, '#4a4f58'); GLOW = .012; g.box(R.x - .35, .33, z, .04, .05, .03, '#e8473f'); GLOW = 0; }
 }
 
 /* ---------- Wiesen: Farbflecken, Blumen, Trampelpfade ---------- */
@@ -900,10 +1130,10 @@ let view = null, W = 64, H = 64, roads = new Set(), water = new Set(), styleOf =
 const grassAt = (x, y) => { const n = Math.sin(x * .31 + y * .17) * .5 + Math.sin(x * .13 - y * .29 + 1.7) * .5; tmp.set('#8dcf55').lerp(new THREE.Color('#a3d45c'), (n + 1) / 2 * .8 + hxy(x, y, 99) * .06); return '#' + tmp.getHexString(); };
 const isRoad = (x, y) => roads.has(x + ',' + y), isWater = (x, y) => water.has(x + ',' + y), inMap = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const LOTS = {
-  rural: [['meadow', 30], ['crop', 22], ['grove', 14], ['orchard', 7], ['pasture', 7], ['hay', 6], ['house', 3], ['farmhouse', 3], ['barn', 3], ['timber', 2], ['bungalow', 1], ['allot', 1], ['lhouse', 2], ['dairy', 1], ['forestry', .8], ['forge', .5], ['contractor', .5], ['windmill', 1], ['greenhouse', 1], ['stable', 1], ['vineyard', 1], ['church', .6], ['turbine', .8], ['watertower', .4], ['solar', .6], ['camping', .4]],
-  town: [['meadow', 26], ['park', 12], ['grove', 12], ['allot', 5], ['playground', 3], ['square', 3], ['orchard', 4], ['house', 4], ['lhouse', 2], ['duplex', 2], ['villa', 3], ['bungalow', 3], ['boutique', 2], ['townhall', .4], ['fitness', .5], ['forge', .3], ['modern', 2], ['rowhouses', 3], ['timber', 2], ['apartment', 3], ['altbau', 3], ['shop', 3], ['cafe', 2], ['kiosk', 1], ['gas', .8], ['church', .8], ['firestation', .6], ['police', .4], ['post', .6], ['supermarket', 1], ['bank', .6], ['kita', 1], ['library', .4], ['sports', .8], ['tennis', .6], ['pool', .4], ['carwash', .4]],
-  campus: [['meadow', 22], ['park', 18], ['grove', 14], ['playground', 6], ['square', 5], ['apartment', 4], ['modern', 4], ['villa', 3], ['bungalow', 3], ['tower', 3], ['cafe', 2], ['research', 2], ['hightech', 2], ['pharma', 1], ['fitness', 1], ['kita', 1], ['sports', 1], ['tennis', 1], ['library', 1], ['solar', .6]],
-  industry: [['meadow', 20], ['grove', 18], ['crop', 6], ['warehouse', 5], ['parking', 4], ['tanks', 1.5], ['containers', 2.5], ['workshop', 2.5], ['factory', 1.5], ['hightech', 1.5], ['printshop', 1], ['chemical', .8], ['papermill', .6], ['steelworks', .5], ['contractor', 1], ['spedition', 2], ['lumber', 2], ['crane', 1.2], ['recycling', 1.2], ['silo', 1.2], ['coldstore', 1.2], ['autoshop', 2], ['officehall', 2], ['baustoff', 1.5], ['bigstore', 1], ['kiosk', 1], ['solar', 1.5], ['turbine', 1.2], ['powerplant', .6], ['gas', 1], ['carwash', 1], ['watertower', .6], ['firestation', .5]],
+  rural: [['radiomast', .8], ['meadow', 30], ['crop', 22], ['grove', 14], ['orchard', 7], ['pasture', 7], ['hay', 6], ['house', 3], ['farmhouse', 3], ['barn', 3], ['timber', 2], ['bungalow', 1], ['allot', 1], ['lhouse', 2], ['dairy', 1], ['forestry', .8], ['forge', .5], ['contractor', .5], ['windmill', 1], ['greenhouse', 1], ['stable', 1], ['vineyard', 1], ['church', .6], ['turbine', .8], ['watertower', .4], ['solar', .6], ['camping', .4]],
+  town: [['radiomast', .4], ['meadow', 26], ['park', 12], ['grove', 12], ['allot', 5], ['playground', 3], ['square', 3], ['orchard', 4], ['house', 4], ['lhouse', 2], ['duplex', 2], ['villa', 3], ['bungalow', 3], ['boutique', 2], ['townhall', .4], ['fitness', .5], ['forge', .3], ['modern', 2], ['rowhouses', 3], ['timber', 2], ['apartment', 3], ['altbau', 3], ['shop', 3], ['cafe', 2], ['kiosk', 1], ['gas', .8], ['church', .8], ['firestation', .6], ['police', .4], ['post', .6], ['supermarket', 1], ['bank', .6], ['kita', 1], ['library', .4], ['sports', .8], ['tennis', .6], ['pool', .4], ['carwash', .4]],
+  campus: [['datacenter', 1.2], ['meadow', 22], ['park', 18], ['grove', 14], ['playground', 6], ['square', 5], ['apartment', 4], ['modern', 4], ['villa', 3], ['bungalow', 3], ['tower', 3], ['cafe', 2], ['research', 2], ['hightech', 2], ['pharma', 1], ['fitness', 1], ['kita', 1], ['sports', 1], ['tennis', 1], ['library', 1], ['solar', .6]],
+  industry: [['datacenter', 2.5], ['radiomast', .8], ['meadow', 20], ['grove', 18], ['crop', 6], ['warehouse', 5], ['parking', 4], ['tanks', 1.5], ['containers', 2.5], ['workshop', 2.5], ['factory', 1.5], ['hightech', 1.5], ['printshop', 1], ['chemical', .8], ['papermill', .6], ['steelworks', .5], ['contractor', 1], ['spedition', 2], ['lumber', 2], ['crane', 1.2], ['recycling', 1.2], ['silo', 1.2], ['coldstore', 1.2], ['autoshop', 2], ['officehall', 2], ['baustoff', 1.5], ['bigstore', 1], ['kiosk', 1], ['solar', 1.5], ['turbine', 1.2], ['powerplant', .6], ['gas', 1], ['carwash', 1], ['watertower', .6], ['firestation', .5]],
   lake: [['meadow', 24], ['grove', 14], ['park', 12], ['house', 6], ['villa', 5], ['bungalow', 5], ['modern', 3], ['timber', 2], ['cafe', 2], ['playground', 3], ['allot', 2], ['square', 1], ['holiday', 1.5], ['restaurant', 1], ['fishery', .8], ['shipyard', .6], ['lhouse', 2], ['duplex', 1], ['camping', 1.5], ['boathouse', 1.5], ['pool', 1], ['church', .6], ['tennis', .6]],
   city: [['tower', 14], ['apartment', 9], ['altbau', 8], ['shop', 7], ['cafe', 5], ['park', 14], ['square', 10], ['parking', 5], ['grove', 8], ['meadow', 6], ['kiosk', 2], ['boutique', 5], ['townhall', .6], ['fitness', 1], ['restaurant', 1], ['parkhaus', 1.5], ['bank', 1.5], ['post', 1], ['police', .8], ['supermarket', 1], ['church', 1], ['hotel', 1], ['library', .6]],
 };
@@ -934,7 +1164,7 @@ mat.onBeforeCompile = (sh) => {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 1.0), sn * 0.8);
       }`)
     // Fenster und Laternen leuchten nachts (vGlow > 0); je später es ist, desto weniger Fenster sind noch hell
-    .replace('#include <opaque_fragment>', `if (vGlow > 0.0 && vGlow <= uLights) outgoingLight = vGlow < 0.02 ? vec3(1.0, 0.93, 0.7) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
+    .replace('#include <opaque_fragment>', `if (vGlow > 0.0 && vGlow <= uLights) outgoingLight = vGlow < 0.008 ? vec3(1.0, 0.93, 0.7) : vGlow < 0.02 ? vec3(1.0, 0.12, 0.08) : vGlow < 0.04 ? vec3(0.35, 0.65, 1.0) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
       #include <opaque_fragment>`);
 };
 let staticGroup = null, dynGroup = null, labels = [], picks = [];
@@ -951,12 +1181,12 @@ function build() {
 
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
-    if (!inMap(x, y)) { if (!onIsland(x, y)) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
+    if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y)) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
       // vereinzelt Höfe und Häuschen auch außerhalb, damit die Bebauung ausfranst
       if (out <= 3 && rr(40) < .07 - out * .015) { const st = styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))), kind = st === 'industry' ? 'warehouse' : st === 'city' ? 'apartment' : pick(['house', 'farmhouse', 'barn', 'bungalow', 'timber'], rr(41)); T.box(0, 0, 0, .94, .008, .94, shade(grassAt(x, y), 1.05)); B[kind](M(x, y, rr(42) < .5 ? 0 : Math.PI / 2, SC), (k) => rr(43 + k)); continue; }
       if (rr(6) < .7 - out * .07 + .2 * Math.sin(x * .4 + y * .3)) tree(M(x, y), (rr(13) - .5) * .7, (rr(14) - .5) * .7, (k) => rr(30 + k), rr(15) < .3 ? 'pine' : rr(15) < .45 ? 'bush' : 'round'); if (rr(2) < .5 - out * .05) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
     if (isWater(x, y)) {
-      T.box(0, -.12, 0, 1, .07, 1, rr(1) < .5 ? '#3fb6f2' : '#3ab0ee');
+      waterTile(T, x, y);
       if (rr(2) < .25) T.box((rr(3) - .5) * .5, -.049, (rr(4) - .5) * .5, .14 + rr(5) * .1, .002, .012, '#bfe6f7');
       if (rr(6) < .04) { const B2 = frame(T.M, x + (rr(7) - .5) * .4, y + (rr(8) - .5) * .4, rr(9) < .5 ? 0 : Math.PI / 2); B2.box(0, -.07, 0, .1, .05, .24, '#ffffff', '#e9e1cf'); B2.box(0, -.02, -.02, .07, .04, .08, '#f4f4f4'); if (rr(10) < .6) { B2.cyl(0, -.02, .03, .006, .3, '#999', 4); const a = B2.T(0, .26, .03), b = B2.T(0, .01, .03), c = B2.T(0, .01, .13); T.M.tri(a, b, c, '#ffffff'); } }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!isWater(x + dx, y + dy)) {
@@ -987,6 +1217,7 @@ function build() {
     lot(T, M, x, y, type, style, rr);
   }
 
+  airport(G, S); railway(G, S);
   const sm = S.chunks(mat), gm = G.chunks(mat);
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(staticGroup);
@@ -1180,7 +1411,7 @@ function lot(T, M, x, y, type, style, rr) {
     }
     default: {
       // Grundstück mit Rasenplatte bzw. Pflaster
-      const paved = /shop|tower|apartment|warehouse|altbau|cafe|kiosk|spedition|coldstore|officehall|autoshop|silo|gas|supermarket|parkhaus|carwash|post|bank|police|firestation|library|hotel/.test(type);
+      const paved = /datacenter|shop|tower|apartment|warehouse|altbau|cafe|kiosk|spedition|coldstore|officehall|autoshop|silo|gas|supermarket|parkhaus|carwash|post|bank|police|firestation|library|hotel/.test(type);
       base(paved ? '#d6d0c2' : grass);
       if (!paved) T.box(0, 0, 0, .94, .008, .94, shade(grass, 1.05));
       (B[type] || B.house)(M(x, y, rot, SC), r);
@@ -1253,7 +1484,16 @@ function customer(M, G, c) {
   else B.house(F, r);
   // Markierung: Fahne in der Farbe des Vertragspartners
   if (c.holderColor) { F.cyl(.36, 0, .36, .008, .45, '#9aa3ab', 4); F.box(.4, .38, .36, .08, .06, .008, c.holderColor); }
+  if (c.it && c.kind !== 'corp' && c.kind !== 'stadium') itGear(F, c.it);
   picks.push({ kind: 'customer', id: c.id, x: c.x, y: c.y, h: c.kind === 'corp' || c.kind === 'stadium' ? 1 : .3, big: c.kind === 'corp' || c.kind === 'stadium', name: c.name });
+}
+
+// Sichtbare IT bei betreuten Kunden: Verteilerkasten mit blauer Leuchte, ab einem Zusatzdienst eine Satellitenschüssel,
+// ab drei Diensten ein Funkmast mit rotem Licht. Nachts leuchten Kasten und Mast.
+function itGear(F, lvl) {
+  F.box(-.36, 0, .34, .09, .13, .06, '#c9ced4', '#9aa3ab'); GLOW = .03; F.box(-.36, .085, .372, .06, .012, .004, '#4f9cff'); GLOW = 0;
+  if (lvl >= 2) { F.cyl(-.22, 0, .38, .008, .1, '#9aa3ab', 4); F.blob(-.22, .12, .38, .045, '#f4f6f8', 4, .45); F.box(-.22, .12, .41, .01, .01, .03, '#6b7280'); }
+  if (lvl >= 4) { F.cyl(-.38, 0, .2, .02, .7, '#b8bec6', 4, null, .006); F.box(-.38, .62, .2, .05, .02, .02, '#9aa3ab'); GLOW = .012; F.box(-.38, .7, .2, .025, .025, .025, '#e8473f'); GLOW = 0; }
 }
 
 // Fußballstadion über 3×3 Kacheln: hohe Tribünen hinten und links, niedrige vorn und rechts, damit man aufs Spielfeld sieht
@@ -2418,7 +2658,7 @@ function update(v) {
   if (v.clock && (!clock || v.clock.t !== clock.t)) clock = { t: v.clock.t, speed: v.clock.speed, at: performance.now() };
   setSeason(monthNow(), dayNow());
   const sStatic = SEASON + SEASON_K + JSON.stringify([v.map.w, v.map.h, v.map.roads || '', v.map.water || '', (v.map.districts || []).map((d) => [d.x0, d.y0, d.x1, d.y1, d.style]), v.map.trees ? v.map.trees.length : 0, v.customers.map((c) => c.x + ',' + c.y), v.firms.map((f) => f.x + ',' + f.y)]);
-  const sDyn = SEASON + SEASON_K + JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, !!f.construction, f.mine, f.logo, f.titles])]);
+  const sDyn = SEASON + SEASON_K + JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale, c.it]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, !!f.construction, f.mine, f.logo, f.titles])]);
   const sLock = (v.map.districts || []).map((d) => (d.unlocked === false ? 0 : 1)).join('');
   const sSel = v.customers.filter((c) => c.selected).map((c) => c.id).join(',');
   // Kleine Hinweise über eigenen Kunden (offenes Ticket, verärgert), bleiben stehen bis das Problem weg ist
@@ -2429,12 +2669,12 @@ function update(v) {
     sigStatic = sStatic;
     W = v.map.w; H = v.map.h; districts = v.map.districts || [];
     roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
-    water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y));
+    water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y)); waterDepth();
     busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y)]);
     fray();
     const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
     styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';
-    placeSun();
+    placeSun(); rimLayout();
     const t0 = performance.now(); build(); spawn(); makeClouds(); stats.buildMs = Math.round(performance.now() - t0);
     sigDyn = ''; sigLock = ''; sigSel = '';
     for (const [k, sh] of shuttles) dropVan(k, sh); firstSync = true;

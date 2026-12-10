@@ -246,6 +246,7 @@
         return {
           id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, scale: c.scale,
           holderColor: colorOf(c.holder) || null,
+          it: c.holder ? 1 + (c.ms?.length || 0) : 0, // sichtbare IT am Gebäude
           tender: null, // Aufträge stehen unter Anfragen, nicht auf der Karte
           flag: c.holder === me().id ? (c.mood && /unzufrieden|kündigen/.test(c.mood.text) ? 'angry' : me().tickets.some((x) => x.c === c.id) ? 'ticket' : null) : null,
           selected: ui.sel === c.id || ui.mapHl === c.id,
