@@ -372,6 +372,8 @@ function msInterest(W, cu, s) {
   if (cu.scare > W.t && SECURITY.includes(s)) v += 0.3; // nach einem Angriff ist plötzlich Geld für Sicherheit da
   // Wer viel Ärger mit Störungen hatte, sieht den Nutzen von Betreuungsdiensten
   if (['patch', 'helpdesk', 'network', 'workplace', 'print', 'sla'].includes(s)) v += Math.min(0.2, tkRecent(W, cu) * 0.04);
+  // Wer Tickets einzeln bezahlt, rechnet nach: Bei vielen Tickets lohnt sich die Flatrate
+  if (s === 'helpdesk' && W.contracts[cu.id]) v += Math.min(0.15, tkRecent(W, cu) * 0.03);
   // Jeder weitere Dienst muss sich mehr lohnen: Das Budget ist nicht unbegrenzt
   v -= Object.keys(W.managed?.[cu.id] || {}).filter((x) => x !== s).length * 0.05;
   v += (DISTRICTS[cu.d].lvl - 1) * 0.05;
@@ -1133,6 +1135,10 @@ function stepCompany(C, W, h) {
 // Geduld in Spielstunden: Im Dorf darf es dauern, in der Industrie muss schnell jemand ran
 const PATIENCE = { dorf: 48, stadt: 24, gewerbe: 10, industrie: 5 };
 const TICKET_RATE = 0.022;
+// Kunden ohne Helpdesk-Flatrate zahlen jedes erledigte Ticket nach Aufwand. Hat es zu lange gedauert, gibt es Kulanz:
+// einmal ungeduldig = halber Preis, danach kostenlos.
+export const TICKET_HOUR = 12;
+const ticketBill = (W, t) => (msHas(W, t.c, 'helpdesk') || t.late >= 2 ? 0 : Math.max(5, Math.round((t.work * TICKET_HOUR * (t.late ? 0.5 : 1)) / 5) * 5));
 function patience(W, cu) {
   let p = PATIENCE[cu.d] / (0.8 + 0.2 * sz(cu));
   if (cu.persona === 'ungeduldig') p *= 0.6;
@@ -1378,6 +1384,8 @@ function stepTickets(W, h) {
           t.done = true;
           if (!t.late) ct.sat = Math.min(100, ct.sat + 2 + (msHas(W, t.c, 'helpdesk') ? 2 : 0));
           C.tk = { done: (C.tk?.done || 0) + 1, late: (C.tk?.late || 0) + (t.late ? 1 : 0) };
+          const bill = ticketBill(W, t);
+          if (bill) { book(C, 'tk', bill); C.earned += bill; }
           if (t.zd) { if (t.late) C.zdLate = true; if (!list.some((x) => x !== t && x.zd && !x.done)) { if (!C.zdLate) AW.note(C, 'zdClean'); C.zdLate = false; } }
           if (!C.bot && rnd() < 0.2) clog(C, W, fill(pick(rnd() < 0.4 && FLAVOR.ticketsBy[cu.d] ? FLAVOR.ticketsBy[cu.d] : FLAVOR.tickets), { c: cu.name }), 'fun');
           continue;
@@ -2164,7 +2172,7 @@ export function view(W, companyId, names = {}) {
       dailyCost: dailyCost(C), avgNet: avgNet(C, W), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
       tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
         const cu = customer(W, t.c), e = t.who && C.staff.find((x) => x.id === t.who), left = t.due - W.t;
-        return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, wid: e ? e.id : null, sla: t.sla, prog: t.work ? clamp(1 - t.left / t.work, 0, 1) : null,
+        return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, wid: e ? e.id : null, sla: t.sla, flat: msHas(W, t.c, 'helpdesk'), bill: ticketBill(W, t), prog: t.work ? clamp(1 - t.left / t.work, 0, 1) : null,
           mood: t.late >= 2 ? 'angry' : t.late ? 'late' : left < patience(W, cu) * 0.35 ? 'soon' : 'calm' };
       }),
       ticketHelp: C.pol.ticketHelp !== false, ticketStats: C.tk || { done: 0, late: 0 },

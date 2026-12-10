@@ -738,7 +738,7 @@
     const list = m.tickets || [];
     const help = `<label class="sw"><input type="checkbox" data-pol="ticketHelp" ${m.ticketHelp ? 'checked' : ''}> Freie Leute ohne Projekt nehmen Tickets an</label><div class="mute small">Der Servicedesk arbeitet Tickets immer ab.</div>`;
     const rows = list.map((t) => { const [ic, tx] = TK_MOOD[t.mood]; return `<div class="tk${t.mood === 'late' || t.mood === 'angry' ? ' bad' : ''}"><span aria-hidden="true">${ic}</span>
-      <span><button class="linkbtn tkname" data-act="showmap" data-c="${t.c}" title="Auf der Karte zeigen">📍 ${esc(t.name)}</button>${t.sla ? ' <span class="tag">🚑 SLA</span>' : ''}<span class="sub">„${esc(t.txt)}“ · ${t.who ? `🛠️ ${esc(t.who)}` : esc(tx)}</span>${t.who && t.prog != null ? `<span class="bar tkbar" title="${t.prog < 0.3 ? 'gerade angefangen' : t.prog < 0.7 ? 'gut dabei' : 'fast fertig'}"><i style="width:${Math.round(4 + t.prog * 96)}%"></i></span>` : ''}</span>
+      <span><button class="linkbtn tkname" data-act="showmap" data-c="${t.c}" title="Auf der Karte zeigen">📍 ${esc(t.name)}</button>${t.sla ? ' <span class="tag">🚑 SLA</span>' : ''}${t.flat ? ' <span class="tag" title="Hat die Helpdesk-Flatrate, das Ticket ist inklusive">🎧 Flatrate</span>' : t.bill ? ` <span class="tag" title="Ohne Flatrate zahlt der Kunde nach Aufwand${t.mood === 'late' ? ', wegen der Wartezeit nur die Hälfte' : ''}">${eur(t.bill)}</span>` : ' <span class="tag" title="Hat zu lange gedauert, das Ticket geht aufs Haus">Kulanz</span>'}<span class="sub">„${esc(t.txt)}“ · ${t.who ? `🛠️ ${esc(t.who)}` : esc(tx)}</span>${t.who && t.prog != null ? `<span class="bar tkbar" title="${t.prog < 0.3 ? 'gerade angefangen' : t.prog < 0.7 ? 'gut dabei' : 'fast fertig'}"><i style="width:${Math.round(4 + t.prog * 96)}%"></i></span>` : ''}</span>
       ${t.who ? '' : `<button class="btn sec small" data-act="ticket" data-id="${t.id}">Jemanden schicken</button>`}</div>`; }).join('');
     // Kurzer Hinweis, warum Tickets liegen bleiben (keine Zahlen, nur der Grund)
     const waiting = list.filter((t) => !t.who).length, desk = m.staff.filter((e) => e.role === 'desk').length;
@@ -826,7 +826,7 @@
   /* ---------- Finanzen ---------- */
   // Kategorien aus dem Finanzbuch des Servers. fix = fällt regelmäßig an.
   const FIN_CAT = {
-    proj: ['🛠️', 'Projekte'], wart: ['🔧', 'Wartungsverträge', 1], ms: ['☁️', 'Managed Services', 1], ziel: ['🎯', 'Wochenziele'],
+    proj: ['🛠️', 'Projekte'], wart: ['🔧', 'Wartungsverträge', 1], ms: ['☁️', 'Managed Services', 1], tk: ['🎫', 'Tickets'], ziel: ['🎯', 'Wochenziele'],
     geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
     ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], vert: ['🤝', 'Kundenpflege und Abwerben'],
     zins: ['🏦', 'Überziehungszinsen'], kred: ['🏦', 'Kredit aufgenommen'], tilg: ['🏦', 'Kredit getilgt'],

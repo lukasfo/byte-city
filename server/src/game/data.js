@@ -286,7 +286,7 @@ export const MANAGED = {
   backup: { name: 'Managed Backup', icon: '💾', lvl: 1, fee: 15, load: 0.3, roles: ['admin', 'tech'],
     text: 'Tägliche Sicherung mit Rücksicherungstest. Rettet den Tag nach einem Angriff.', need: { workshop: 0.35, shop: 0.35, townhouse: 0.75, house: 0.65, school: 0.45, office: 0.7, factory: 0.55, farm: 0.25 } },
   helpdesk: { name: 'Helpdesk-Flatrate', icon: '🎧', lvl: 1, fee: 21, load: 0.6, roles: ['desk', 'tech'],
-    text: 'Anrufen, so oft man will. Kunden werden deutlich zufriedener, braucht aber Servicedesk.', need: { workshop: 0.4, shop: 0.45, townhouse: 0.5, house: 0.55, school: 0.6, office: 0.55, factory: 0.45, farm: 0.3 } },
+    text: 'Anrufen, so oft man will, Tickets sind inklusive. Kunden werden deutlich zufriedener, braucht aber Servicedesk.', need: { workshop: 0.4, shop: 0.45, townhouse: 0.5, house: 0.55, school: 0.6, office: 0.55, factory: 0.45, farm: 0.3 } },
   docu: { name: 'IT-Dokumentation', icon: '📒', lvl: 1, fee: 6, per: 'site', load: 0.1, roles: ['berater', 'admin', 'tech'],
     text: 'Alles aufgeschrieben, Passwörter im Tresor. Etwas zufriedenere Kunden.', need: { townhouse: 0.5, house: 0.35, school: 0.4, office: 0.45, factory: 0.4 } },
   firewall: { name: 'Managed Firewall', icon: '🧱', lvl: 2, fee: 18, per: 'site', load: 0.25, roles: ['sec', 'admin'],
