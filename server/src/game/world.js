@@ -638,7 +638,8 @@ function planStaff(C, W, quiet) {
   if (!projs.length) return;
   const team = (P) => C.staff.filter((e) => e.pid === P.id && !(e.sickUntil > W.t));
   const rate = (P) => team(P).reduce((a, e) => a + pace(e, P), 0);
-  const free = () => C.staff.filter((e) => autoFree(e, W) && e.role !== 'desk' && !onTicketHold(e, C, W));
+  // Wer gerade an einem Ticket sitzt, macht es erst fertig
+  const free = () => C.staff.filter((e) => autoFree(e, W) && e.role !== 'desk' && !onTicketHold(e, C, W) && !holdsTicket(e, W));
   const best = (list, P) => list.sort((a, b) => pace(b, P) - pace(a, P))[0];
   const notes = [];
   const put = (e, P, out) => { e.pid = P.id; e.auto = true; notes.push(out ? `${e.name} löst ${out.name} bei ${customer(W, P.c).name} ab` : `${e.name} arbeitet jetzt an ${customer(W, P.c).name}`); };
