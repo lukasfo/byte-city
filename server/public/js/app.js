@@ -352,26 +352,30 @@
   // ein Punkt daran zeigt, dass seit dem letzten Aufklappen ein Ziel geschafft wurde.
   const goalsPref = () => { try { return JSON.parse(localStorage.getItem('bc.goals') || '{}'); } catch { return {}; } };
   function goalsCard(box) {
-    const G = S.goals;
-    if (!G || ui.goalsHidden) { box.hidden = true; box.classList.remove('mini'); return; }
+    const G = S.goals, pill = $('goalpill');
+    if (!G || ui.goalsHidden) { box.hidden = true; pill.hidden = true; return; }
     const pref = goalsPref();
     const done = G.list.filter((g) => g.done).length, open = !!pref.open;
     const seen = pref.w === G.weekEnd ? pref.seen || 0 : 0;
     if (open && (pref.w !== G.weekEnd || seen !== done)) localStorage.setItem('bc.goals', JSON.stringify({ open, w: G.weekEnd, seen: done }));
     const fresh = !open && done > seen;
-    let html;
-    if (!open) {
-      html = `<button class="goalpill${fresh ? ' fresh' : ''}" data-act="goals-toggle" aria-expanded="false" title="Ziele anzeigen"><span aria-hidden="true">🎯</span><b>${done}/${G.list.length}</b><span class="sr">Ziele diese Woche${fresh ? ', neues Ziel geschafft' : ''}</span></button>`;
-    } else {
-      html = `<button class="tutcur goalhead" data-act="goals-toggle" aria-expanded="true" title="Ziele einklappen"><span class="ic" aria-hidden="true">🎯</span><b>Ziele</b><span class="small mute">${done} von ${G.list.length} diese Woche</span><span class="goalx" aria-hidden="true">▴</span></button>`;
-      if (G.career.next) html += `<div class="small mute" style="margin:2px 0 0 4px">Nächster großer Schritt: <b>${esc(G.career.next)}</b></div>`;
-      html += `<div class="goals">${G.list.map((g) => `<div class="goal${g.done ? ' ok' : ''}"><span aria-hidden="true">${g.done ? '✅' : g.icon}</span><span>${esc(g.text)}${!g.done && g.n > 1 ? `<small class="mute"> · ${g.have} von ${g.n}</small>` : ''}</span></div>`).join('')}</div>
+    // Knopf rechts neben der Firmenkarte, die Liste klappt darunter auf
+    const ph = `<span aria-hidden="true">🎯</span><b>${done}/${G.list.length}</b><span class="sr">Ziele diese Woche${fresh ? ', neues Ziel geschafft' : ''}</span>`;
+    if (pill.dataset.h !== ph) { pill.innerHTML = ph; pill.dataset.h = ph; }
+    pill.classList.toggle('fresh', fresh);
+    pill.setAttribute('aria-expanded', open);
+    pill.title = open ? 'Ziele einklappen' : 'Ziele anzeigen';
+    pill.hidden = false;
+    if (!open) { if (!box.hidden) { box.hidden = true; delete box.dataset.h; if (!$('inspector').hidden) fitInspector(); } return; }
+    let html = `<button class="tutcur goalhead" data-act="goals-toggle" aria-expanded="true" title="Ziele einklappen"><span class="ic" aria-hidden="true">🎯</span><b>Ziele</b><span class="small mute">${done} von ${G.list.length} diese Woche</span><span class="goalx" aria-hidden="true">▴</span></button>`;
+    if (G.career.next) html += `<div class="small mute" style="margin:2px 0 0 4px">Nächster großer Schritt: <b>${esc(G.career.next)}</b></div>`;
+    html += `<div class="goals">${G.list.map((g) => `<div class="goal${g.done ? ' ok' : ''}"><span aria-hidden="true">${g.done ? '✅' : g.icon}</span><span>${esc(g.text)}${!g.done && g.n > 1 ? `<small class="mute"> · ${g.have} von ${g.n}</small>` : ''}</span></div>`).join('')}</div>
         <div class="small mute">Jedes Ziel bringt ${eur(G.list[0]?.bonus || 0)} und etwas Ruf. Die Woche läuft noch ${dur(G.weekEnd - now())}.</div>
         <div class="small mute" style="margin-top:4px">Firmenkarriere: Schritt ${Math.min(G.career.step, G.career.of)} von ${G.career.of}</div>`;
-    }
-    box.classList.toggle('mini', !open);
-    if (html !== box.dataset.h) { morph(box, html); box.dataset.h = html; if (!$('inspector').hidden) fitInspector(); }
+    const changed = box.hidden || html !== box.dataset.h;
+    if (html !== box.dataset.h) { morph(box, html); box.dataset.h = html; }
     box.hidden = false;
+    if (changed && !$('inspector').hidden) fitInspector();
   }
   function tutorial() {
     const box = $('tutorial');
@@ -383,7 +387,7 @@
       <button class="tutcur" data-act="tut-toggle" aria-expanded="${!ui.tutMin}"><span class="ic" aria-hidden="true">${cur.ic}</span><b>${esc(cur.t)}</b></button>
       ${ui.tutMin ? '' : `<div class="small mute" style="margin:4px 0 8px">${esc(cur.h)}</div>
       <div class="row">${cur.go ? `<button class="btn small" data-act="tut-go" data-k="${cur.go}">Zeig mir wo</button>` : '<span></span>'}<button class="linkbtn small" data-act="tut-hide">Tutorial ausblenden</button></div>`}`;
-    box.classList.remove('mini');
+    $('goalpill').hidden = true;
     if (html !== box.dataset.h) { morph(box, html); box.dataset.h = html; }
     box.hidden = false;
   }
