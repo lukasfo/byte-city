@@ -261,6 +261,8 @@ const certFor = (s) => Object.keys(CERTS).find((k) => CERTS[k].gate?.includes(s)
 const certTier = (k) => { let n = 1, c = CERTS[k]; while (c?.need) { n++; c = CERTS[c.need]; } return n; };
 const certPower = (e, s) => Math.max(0, ...(e.certs || []).filter((k) => CERTS[k]?.topics.includes(s)).map(certTier));
 const certMs = (C, ms) => C.staff.some((e) => (e.certs || []).some((k) => CERTS[k]?.ms.includes(ms)));
+// Kundenschulungen: eine Kursgruppe pro rund 12 Arbeitsplätze, große Kunden höchstens 10 Gruppen (Rest über Key-User)
+const kursGroups = (cu) => Math.max(1, Math.min(10, Math.ceil((cu.seats ?? 6) / 12)));
 const minTeam = (cu) => (sz(cu) >= 3 ? Math.floor(sz(cu)) - 1 : 0);
 const payroll = (C) => C.staff.reduce((a, e) => a + e.sal, 0);
 const stageOf = (C) => C.stage || 1;
@@ -476,8 +478,9 @@ function newTender(W, cu, s) {
   s = s || (basic.length && rnd() < 0.65 ? pick(basic) : pick(cu.services));
   const sv = SERVICES[s];
   const ev = eventFor(W, s, cu.d);
-  const mult = (ev?.budget || 1) * (1 + (sz(cu) - 1) * 0.25);
-  const T = { id: nextId(W), c: cu.id, s, bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : ri(4, 10)), bids: {} };
+  const groups = sv.kurs ? kursGroups(cu) : 0;
+  const mult = (ev?.budget || 1) * (groups || 1 + (sz(cu) - 1) * 0.25);
+  const T = { id: nextId(W), c: cu.id, s, ...(groups ? { groups } : {}), bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : ri(4, 10)), bids: {} };
   if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`); }
   if (cu.kind === 'stadium') worldLog(W, `${STADIUM.icon} ${fill(variant(W, 'stadium', STADIUM.lines), { s: sv.name })}`);
   // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
@@ -570,7 +573,7 @@ function resolveTender(W, T) {
   if (SERVICES[T.s].contract) return resolveContractTender(W, T, sc);
   const price = Math.round((T.bud * T.bids[win.id].pct) / 1000) * 10;
   const ev = eventFor(W, T.s, cu.d);
-  const work = sv.work * WORK_FACTOR * (ev?.work || 1) * (1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1);
+  const work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1);
   const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + work * 1.4 + 4, late: false, start: W.t, ...(T.big ? { big: T.big } : {}) };
   WC.projects.push(P);
   W.lastWinner[T.c] = WC.id;
@@ -2052,7 +2055,7 @@ export function view(W, companyId, names = {}) {
     }),
     tenders: W.tenders.filter((T) => !T.direct || T.direct === companyId).map((T) => ({
       direct: !!T.direct, corp: !!T.corp, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : null,
-      id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, market: T.market || null, incumbent: T.incumbent || null,
+      id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, groups: T.groups || null, market: T.market || null, incumbent: T.incumbent || null,
       // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
       buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),
       myBid: C ? T.bids[C.id]?.pct ?? null : null, lock: C ? lockReason(C, W, T) : 'Keine Firma', mat: C ? materialCost(C, T, W) : 0,
