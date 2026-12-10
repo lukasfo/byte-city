@@ -1398,8 +1398,28 @@ function spawn() {
   }
   buildSignals();
 }
+// Gehweg oder Fahrbahn? Fußgänger gehen am Rand der Straßenkacheln; Fahrbahn ist alles, wo kein Gehweg liegt
+function walkable(X, Z) {
+  const x = Math.round(X), y = Math.round(Z); if (!isRoad(x, y)) return true;
+  const lx = X - x, ly = Z - y, e = .34;
+  if (lx > e && !isRoad(x + 1, y) || lx < -e && !isRoad(x - 1, y) || ly > e && !isRoad(x, y + 1) || ly < -e && !isRoad(x, y - 1)) return true;
+  return Math.abs(lx) > e && Math.abs(ly) > e && !isRoad(x + Math.sign(lx), y + Math.sign(ly));
+}
+// Kommt ein Auto auf diese Stelle zu?
+function carNear(X, Z) {
+  const near = (v) => { const rx = X - v.X, rz = Z - v.Z, d = Math.hypot(rx, rz); return d < 1.1 && (d < .35 || (rx * v.hx + rz * v.hz) > -.1) && (v.v > .05 || d < .45); };
+  if (cars.some(near)) return true;
+  for (const sh of shuttles.values()) if (sh.state !== 'park' && near(sh)) return true;
+  return false;
+}
 function stepMovers(dt) {
   for (const m of movers) {
+    const pos = m.mesh.position;
+    if (!m.init) { m.init = true; m.road = false; }
+    // Vor dem Betreten der Fahrbahn schauen, ob ein Auto kommt; wer schon drauf ist, geht zügig weiter
+    const t = pedTarget(m, m.d + dt * m.speed), gap = Math.hypot(t[0] - pos.x, t[1] - pos.z), crossing = !walkable(t[0], t[1]) || gap > .15;
+    if (crossing && !m.road && m.placed && carNear(pos.x, pos.z)) continue;
+    if (crossing && !m.road && m.placed && carNear(t[0], t[1])) continue;
     m.d += dt * m.speed;
     if (m.d >= 1 || m.nx === undefined) {
       m.d = m.nx === undefined ? 0 : m.d - 1; if (m.nx !== undefined) { m.px = m.x; m.py = m.y; m.x = m.nx; m.y = m.ny; }
@@ -1407,9 +1427,16 @@ function stepMovers(dt) {
       const o = opts.length ? opts[Math.floor(Math.random() * opts.length)] : [m.px, m.py];
       m.nx = o[0]; m.ny = o[1];
     }
-    const dx = m.nx - m.x, dy = m.ny - m.y, off = .43 * m.side;
-    m.mesh.position.set(m.x + dx * m.d - dy * off, 0, m.y + dy * m.d + dx * off); m.mesh.rotation.y = Math.atan2(dx, dy);
+    const T = pedTarget(m, m.d), rx = T[0] - pos.x, rz = T[1] - pos.z, l = Math.hypot(rx, rz), st = dt * .75;
+    if (!m.placed || l <= st) pos.set(T[0], 0, T[1]); else pos.set(pos.x + rx / l * st, 0, pos.z + rz / l * st);
+    if (l > .02) m.mesh.rotation.y = Math.atan2(rx, rz);
+    m.placed = true; m.road = !walkable(pos.x, pos.z);
   }
+}
+function pedTarget(m, d) {
+  if (m.nx === undefined) return [m.x, m.y];
+  const dx = m.nx - m.x, dy = m.ny - m.y, off = .43 * m.side; d = Math.min(1, d);
+  return [m.x + dx * d - dy * off, m.y + dy * d + dx * off];
 }
 
 /* ---------- Verkehr: Abstand halten, Rechts vor links, Ampeln ----------
@@ -1536,6 +1563,12 @@ function stepTraffic(dt, all, move) {
       if (lat > (al < .3 ? .2 : .12) || (o.hx * v.hx + o.hz * v.hz < -.3 && al > .3)) continue;
       v.ahead = o; v.gap = al;
     }
+    for (const m of movers) {
+      if (!m.road) continue;
+      const rx = m.mesh.position.x - v.X, rz = m.mesh.position.z - v.Z, al = rx * v.hx + rz * v.hz;
+      if (al <= 0 || al >= Math.min(v.gap, .9) || Math.abs(rx * v.hz - rz * v.hx) > .28) continue;
+      v.ahead = m; v.gap = al - .04;
+    }
   }
   for (const v of move) {
     let limit = 1e9;
@@ -1547,17 +1580,17 @@ function stepTraffic(dt, all, move) {
         if (chain.some((c) => c.j === nj)) break;
         chain.push({ j: nj, idx: k, din: axisDir(P[k - 1], P[k]), dout: axisDir(P[k], P[k + 1]), rem: v.rem + k - v.i - 1 });
       }
-      if (v.rem < STOP + .45 && (!v.ahead || isHeld(v.ahead, j) || v.gap > 1) && chain.every((c) => isHeld(v, c.j) || mayEnter(v, c.j, c.din, c.dout, c.rem))) {
+      if (v.rem < STOP + .45 && (!v.ahead || (v.ahead.held && isHeld(v.ahead, j)) || v.gap > 1) && chain.every((c) => isHeld(v, c.j) || mayEnter(v, c.j, c.din, c.dout, c.rem))) {
         for (const c of chain) if (!isHeld(v, c.j)) { v.held.push({ j: c.j, idx: c.idx }); c.j.occ.set(v, { din: c.din, dout: c.dout }); }
       } else limit = Math.max(0, v.rem - STOP);
     }
     const P = v.pts, L = segLen(P, v.i), turning = v.curve || (v.d > L - .9 && corner(P, v.i + 1));
     let tv = v.vmax * (turning ? .55 : 1);
-    if (v.ahead) { tv = Math.min(tv, Math.max(0, (v.gap - GAP) * 3.5)); if (v.wait > 8 && v.gap > .2) tv = Math.max(tv, .3); }
+    if (v.ahead) { tv = Math.min(tv, Math.max(0, (v.gap - GAP) * 3.5)); if (v.wait > 8 && v.gap > .2 && v.ahead.held) tv = Math.max(tv, .3); }
     if (limit < 1e9) tv = Math.min(tv, Math.sqrt(6 * limit));
     v.v += Math.max(-7 * dt, Math.min(2.5 * dt, tv - v.v));
     let s = Math.max(0, Math.min(v.v * dt, limit));
-    if (v.ahead && !(v.wait > 8 && v.gap > .2)) s = Math.min(s, Math.max(0, v.gap - GAP + .03));
+    if (v.ahead && !(v.wait > 8 && v.gap > .2 && v.ahead.held)) s = Math.min(s, Math.max(0, v.gap - GAP + .03));
     advance(v, s); pose(v);
     v.wait = s < dt * .05 ? v.wait + dt : 0;
     const bl = v.mesh.userData.brake; if (bl) bl.visible = tv < v.v - .05 || s < dt * .05;
@@ -1578,10 +1611,11 @@ function signalPoles(j) {
 function drawSignals(T, x, y) {
   const j = { x, y };
   for (const p of signalPoles(j)) {
-    const lx = p.px - x, lz = p.pz - y, wx = p.ax ? .054 : .028, wz = p.ax ? .028 : .054;
+    // Lampen nur auf der Vorderseite, die zum wartenden Auto zeigt; von hinten sieht man nur das Gehäuse
+    const lx = p.px - x, lz = p.pz - y, wx = p.ax ? .006 : .028, wz = p.ax ? .028 : .006, fx = lx - p.ax * .025, fz = lz - p.ay * .025;
     T.cyl(lx, 0, lz, .012, .3, '#4a4f58', 5);
     T.box(lx, .3, lz, .046, .14, .046, '#2a2e35');
-    for (const [h, c] of [[.403, '#5a2420'], [.362, '#5a4a1c'], [.321, '#1f4a2a']]) T.box(lx, h, lz, wx, .028, wz, c);
+    for (const [h, c] of [[.403, '#5a2420'], [.362, '#5a4a1c'], [.321, '#1f4a2a']]) T.box(fx, h, fz, wx, .028, wz, c);
   }
 }
 function buildSignals() {
@@ -1609,9 +1643,10 @@ function stepSignals(force) {
   sigPoles.forEach((p, i) => {
     const s = signal(p.j, p.alongX); if (s === p.state && !force) return; p.state = s; changed = true;
     const h = s === 'r' ? .403 : s === 'y' ? .362 : .321;
-    sigObj.position.set(p.px, h + .014, p.pz); sigObj.scale.set(p.ax ? .058 : .03, .03, p.ax ? .03 : .058); sigObj.updateMatrix();
+    sigObj.position.set(p.px - p.ax * .027, h + .014, p.pz - p.ay * .027); sigObj.scale.set(p.ax ? .008 : .03, .03, p.ax ? .03 : .008); sigObj.updateMatrix();
     sigMesh.setMatrixAt(i, sigObj.matrix); sigMesh.setColorAt(i, SIG_COL[s]);
-    if (haloMesh) { sigObj.position.set(p.px + .03, h + .03, p.pz + .03); sigObj.scale.set(1, 1, 1); sigObj.updateMatrix(); haloMesh.setMatrixAt(i, sigObj.matrix); haloMesh.setColorAt(i, SIG_COL[s]); }
+    // Lichtschein nur, wenn die Kamera auf die leuchtende Seite schaut
+    if (haloMesh) { const seen = p.ax < 0 || p.ay < 0; sigObj.position.set(p.px - p.ax * .04 + .02, h + .03, p.pz - p.ay * .04 + .02); sigObj.scale.setScalar(seen ? 1 : 0); sigObj.updateMatrix(); haloMesh.setMatrixAt(i, sigObj.matrix); haloMesh.setColorAt(i, SIG_COL[s]); }
   });
   if (!changed) return;
   for (const m of [sigMesh, haloMesh]) if (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
