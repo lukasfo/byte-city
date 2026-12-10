@@ -627,13 +627,17 @@
   function certRow(e, m) {
     const opts = Object.entries(K.CERTS || {}).filter(([k, c]) => c.roles.includes(e.role) && !e.certs.includes(k) && (!c.need || e.certs.includes(c.need)) && c.topics.some((s) => svc(s)?.lvl <= m.lvl + 1));
     if (!opts.length) return '';
-    const busy = e.pid || e.sick || e.training, cut = m.rooms.schulung ? 0.7 : 1;
+    if (e.plan) return '';
+    const busy = staffBusy(e), cut = m.rooms.schulung ? 0.7 : 1;
     const about = (c) => `Hilft bei ${c.topics.map((s) => svc(s)?.name).filter(Boolean).slice(0, 4).join(', ')}${c.gate ? `. Nötig für ${c.gate.map((s) => svc(s).name).join(' und ')}` : ''}. Dauert ${c.hours} Stunden.`;
     return `<div class="small mute" style="margin-top:8px">Zertifikat machen. Kunden schätzen das, die Leute sind stolz drauf, und bei passenden Themen geht es schneller.</div>
       <div class="certpick"><select data-certsel="${e.id}" aria-label="Zertifikat für ${esc(e.name)}">${opts.map(([k, c]) => `<option value="${k}" title="${esc(about(c))}"${ui.certSel?.[e.id] === k ? ' selected' : ''}>${c.icon} ${esc(c.name)} · ${eur(Math.round(c.cost * cut))}${c.gate ? ' 🔓' : ''}</option>`).join('')}</select>
-      <button class="btn sec small" data-act="certify" data-e="${e.id}" ${busy ? 'disabled' : ''}>Starten</button></div>
+      <button class="btn sec small" data-act="${busy ? 'plancert' : 'certify'}" data-e="${e.id}" title="${busy ? `Startet, sobald ${esc(e.name)} Luft hat` : ''}">${busy ? '📌 Vormerken' : 'Starten'}</button></div>
       <div class="small mute certabout" data-certabout="${e.id}">${esc(about((opts.find(([k]) => k === ui.certSel?.[e.id]) || opts[0])[1]))}</div>`;
   }
+  // Beschäftigt (dann kann man Schulungen nur vormerken)
+  function staffBusy(e) { return !!(e.pid || e.sick || e.training || e.away || (me().tickets || []).some((x) => x.wid === e.id)); }
+  function planText(e) { return e.plan.cert ? `${K.CERTS[e.plan.cert]?.icon || '🎓'} ${esc(K.CERTS[e.plan.cert]?.name || 'Zertifikat')}` : '📚 Schulung'; }
   // Wo steckt jemand? Kunde bei Projekt oder Vor-Ort-Ticket, sonst Firmensitz (null); krank: undefined
   function staffWhere(e) {
     const m = me(); if (e.sick) return undefined;
@@ -650,21 +654,23 @@
       if (P) return `🛠️ bei ${esc(cust(P.c).name)}`;
       const T = (m.tickets || []).find((x) => x.wid === e.id);
       if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
+      if (e.away) return '🏖️ hat gerade frei';
       return '😎 frei, im Büro';
     };
     const staff = m.staff.map((e) => {
       const o = ui.open[`e${e.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="e${e.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${e.founder ? '🧑‍💼' : e.trait && e.trait.good === false ? '😬' : '🧑‍🔧'}</span>
-        <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]} · ${status(e)}</span></span>
+        <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]} · ${status(e)}${e.plan ? ' · 📌' : ''}</span></span>
         <span class="price" style="font-size:14px">${esc(e.motText.split(',')[0])}</span></button>
         ${o ? `<div class="tbody"><div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
         ${e.certs.length ? `<div class="chips">${e.certs.map((k) => `<span class="tag ok">${K.CERTS[k].icon} ${esc(K.CERTS[k].name)}</span>`).join('')}</div>` : ''}
         <div class="mute small">Gehalt ${eur(e.sal)} pro Tag · <span class="${e.motLow ? 'ko' : ''}">${esc(e.motText)}</span>${e.probation ? ` · Probezeit bis ${gt(e.probation)}` : ''}</div>
         <div class="row" style="margin-top:8px">
-          ${e.skill !== 10 ? `<button class="btn sec small" data-act="train" data-e="${e.id}" ${e.pid || e.sick || e.training ? 'disabled' : ''}>📚 Schulung (${eur(e.trainCost)})</button>` : '<span></span>'}
+          ${e.plan || e.skill === 10 ? '<span></span>' : staffBusy(e) ? `<button class="btn sec small" data-act="plantrain" data-e="${e.id}" title="Startet, sobald ${esc(e.name)} Luft hat">📌 Schulung vormerken (${eur(e.trainCost)})</button>` : `<button class="btn sec small" data-act="train" data-e="${e.id}">📚 Schulung (${eur(e.trainCost)})</button>`}
           ${e.founder ? '' : `<button class="btn sec small" data-act="fire" data-e="${e.id}">${ui.confirm === `fire${e.id}` ? (e.probation ? 'Wirklich? (Probezeit, keine Abfindung)' : `Wirklich? Abfindung ${eur(e.sal * 3)}`) : 'Entlassen'}</button>`}
-        </div>${certRow(e, m)}</div>` : ''}</div>`;
+        </div>${e.plan ? `<div class="card small" style="margin:8px 0 0"><div class="row"><span>📌 Vorgemerkt: <b>${planText(e)}</b></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div>
+        <div class="mute">Startet, sobald ${esc(e.name)} Luft hat. Bis dahin plant die Automatik ${esc(e.name)} für nichts Neues ein. Schon bezahlt, beim Abbrechen gibt es das Geld zurück.</div></div>` : ''}${certRow(e, m)}</div>` : ''}</div>`;
     }).join('');
     let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
     const apps = [...S.apps].sort((a, b) => b.cvMax - a.cvMax);
@@ -1054,6 +1060,9 @@
       case 'unassign': await act({ type: 'unassign', employeeId: id }, true); return;
       case 'hire': await act({ type: 'hire', appId: Number(b.dataset.a) }); return;
       case 'train': await act({ type: 'train', employeeId: id }); return;
+      case 'plantrain': await act({ type: 'plan', employeeId: id }); return;
+      case 'unplan': await act({ type: 'unplan', employeeId: id }); return;
+      case 'plancert': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'plan', employeeId: id, cert: sel?.value }); return; }
       case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
       case 'room': await act({ type: 'room', room: b.dataset.r }); return;
       case 'setfee': { const id = Number(b.dataset.c), c = cust(id); await act({ type: 'setFee', customerId: id, pct: ui.feeDraft?.[id] ?? c.pricePct }); if (ui.feeDraft) delete ui.feeDraft[id]; return; }

@@ -199,6 +199,22 @@ function variant(W, key, list) {
 }
 const news = (W, key, v) => worldLog(W, fill(variant(W, key, NEWS[key]), v));
 const avail = (e, W) => !e.pid && !(e.sickUntil > W.t) && !(e.trainUntil > W.t) && !(e.busyUntil > W.t);
+// Wer eine Schulung oder ein Zertifikat vorgemerkt hat, wird von der Automatik nicht mehr eingeplant
+const autoFree = (e, W) => avail(e, W) && !e.plan;
+const holdsTicket = (e, W) => (W.tickets || []).some((t) => t.who === e.id && !t.done);
+// Vorgemerkte Schulung oder Zertifizierung starten, sobald die Person Luft hat (bezahlt wurde beim Vormerken)
+function startPlan(C, W, e) {
+  const p = e.plan, k = p.cert ? CERTS[p.cert] : null;
+  delete e.plan;
+  if (p.cert ? (!k || e.certs?.includes(p.cert) || (k.need && !e.certs?.includes(k.need))) : e.skill >= 10) {
+    C.cash += p.cost;
+    clog(C, W, `Die vorgemerkte ${k ? 'Zertifizierung' : 'Schulung'} für ${e.name} passt nicht mehr und fällt aus. Du bekommst ${eur(p.cost)} zurück.`);
+    return;
+  }
+  e.trainUntil = W.t + (k ? k.hours : 8);
+  if (k) e.trainCert = p.cert; else delete e.trainCert;
+  clog(C, W, k ? `${e.name} hat jetzt Luft und lernt wie vorgemerkt für ${k.name} (${k.hours} Stunden).` : `${e.name} hat jetzt Luft und geht wie vorgemerkt in die Schulung (8 Stunden).`, 'ok');
+}
 
 // Ereignisse für die Karte (kurze Animationen). co = nur für diese Firma sichtbar, sonst für alle.
 function fx(W, ev, co = null) {
@@ -218,7 +234,7 @@ const trip = (W, C, cu, icon, priv = false) => fx(W, { type: 'trip', firm: C.id,
 // Wie weit Richtlinien automatisch bieten dürfen: Größere Aufträge bleiben Chefsache
 export const AUTO_BID_CAP = [0, 2000, 4000, 7000, 10000, 12000];
 export const autoBidCap = (C) => Math.min(C.pol.maxBudget || AUTO_BID_CAP[C.lvl], AUTO_BID_CAP[C.lvl]);
-const freeStaff = (C, W, roles) => C.staff.filter((e) => avail(e, W) && (!roles || roles.includes(e.role)));
+const freeStaff = (C, W, roles) => C.staff.filter((e) => autoFree(e, W) && (!roles || roles.includes(e.role)));
 // Für die Richtlinie „Nur, wenn ein passender Mitarbeiter frei ist“: Wer frei ist, zählt nur, wenn nicht schon
 // Projekte ohne Team oder offene Angebote auf ihn warten. Sonst bietet die Automatik bei jeder kurzen Lücke
 // (z. B. zwischen zwei Tickets) weiter und sammelt mehr Projekte, als das Team je schaffen kann.
@@ -615,7 +631,7 @@ function planStaff(C, W, quiet) {
   if (!projs.length) return;
   const team = (P) => C.staff.filter((e) => e.pid === P.id && !(e.sickUntil > W.t));
   const rate = (P) => team(P).reduce((a, e) => a + pace(e, P), 0);
-  const free = () => C.staff.filter((e) => avail(e, W) && e.role !== 'desk');
+  const free = () => C.staff.filter((e) => autoFree(e, W) && e.role !== 'desk');
   const best = (list, P) => list.sort((a, b) => pace(b, P) - pace(a, P))[0];
   const notes = [];
   const put = (e, P, out) => { e.pid = P.id; e.auto = true; notes.push(out ? `${e.name} löst ${out.name} bei ${customer(W, P.c).name} ab` : `${e.name} arbeitet jetzt an ${customer(W, P.c).name}`); };
@@ -769,9 +785,10 @@ function certLoss(C, W, e) {
 }
 function leave(C, W, e, why) {
   C.staff = C.staff.filter((x) => x !== e);
+  if (e.plan) C.cash += e.plan.cost; // vorgemerkte Schulung wird erstattet
   certLoss(C, W, e);
   const a = { ...e, pid: 0, mot: 70, until: W.t + 36, traitKnown: false, worked: 0, note: cvNote(W, e.trait, e.role) };
-  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.busyUntil; delete a.lowSince; delete a.hiredAt;
+  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
   W.apps.push(a); // landet auf dem Arbeitsmarkt, andere Firmen können zugreifen
   pop(W, C.x, C.y, 'quit', e.name, C);
   clog(C, W, `${why}${spice(FLAVOR.quit, 0.35)}`, 'ko');
@@ -795,7 +812,7 @@ function makeDecision(C, W) {
   // Mitarbeiter-Geschichten
   const sad = veterans.filter((e) => e.mot < 40 && !(e.askedAt > W.t - 96));
   if (sad.length) kinds.push('quitwish', 'quitwish');
-  const learners = veterans.filter((e) => !(e.askedAt > W.t - 168) && !e.pid && !e.training && e.skill < 10);
+  const learners = veterans.filter((e) => !(e.askedAt > W.t - 168) && !e.pid && !e.training && !e.plan && e.skill < 10);
   if (learners.length && C.cash > 1500) kinds.push('course');
   const all = C.staff.filter((e) => !e.founder && !(e.askedAt > W.t - 168) && !e.sick);
   if (all.length) kinds.push('crisis');
@@ -977,6 +994,7 @@ function stepCompany(C, W, h) {
     if (wev?.mot) e.mot = clamp(e.mot + wev.mot * h, 0, 100);
     if (e.trainUntil && e.trainUntil <= W.t && e.trainCert) { const k = e.trainCert; e.trainUntil = 0; delete e.trainCert; (e.certs ||= []).includes(k) || e.certs.push(k); e.mot = Math.min(100, e.mot + 15); if (!C.bot) clog(C, W, `${e.name} hat bestanden: ${CERTS[k].name} und ist sichtlich stolz.${CERTS[k].gate ? ` Damit kannst du jetzt ${CERTS[k].gate.map((x) => SERVICES[x].name).join(' und ')} anbieten.` : ''} Bei diesen Themen geht es jetzt schneller, und Kunden schätzen das.`, 'ok'); }
     if (e.trainUntil && e.trainUntil <= W.t) { e.trainUntil = 0; if (e.skill < 10) { e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; } clog(C, W, `${e.name} hat die Schulung abgeschlossen und ist eine Stufe besser geworden.${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
+    if (e.plan && avail(e, W) && !holdsTicket(e, W)) startPlan(C, W, e);
     if (!e.founder && !(e.sickUntil > W.t) && rnd() < 0.0015 * h * (wev?.sick || 1)) {
       e.sickUntil = W.t + ri(6, 14);
       pop(W, C.x, C.y, 'sick', e.name, C, true);
@@ -1245,13 +1263,13 @@ function stepTickets(W, h) {
     for (const t of list) {
       // Der Servicedesk ist zuerst dran. Andere freie Leute springen nur ein, wenn am Servicedesk niemand Zeit hat.
       const pickFor = () => {
-        const idle = workers.filter((x) => !busy.has(x.id)), desk = idle.filter((x) => x.role === 'desk');
+        const idle = workers.filter((x) => !busy.has(x.id) && !x.plan), desk = idle.filter((x) => x.role === 'desk');
         return (desk.length ? desk : idle).sort((a, b) => ticketFit(b, t) - ticketFit(a, t))[0];
       };
       if (!t.who) { const e = pickFor(); if (e) { t.who = e.id; busy.add(e.id); } }
       // Wird jemand am Servicedesk frei, übernimmt er das Ticket von einer Aushilfe (nicht von manuell geschickten)
       else if (!t.boost && role(t.who) !== 'desk') {
-        const d = workers.find((x) => x.role === 'desk' && !busy.has(x.id));
+        const d = workers.find((x) => x.role === 'desk' && !busy.has(x.id) && !x.plan);
         if (d) { busy.delete(t.who); t.who = d.id; busy.add(d.id); }
       }
       // Verärgerter Kunde und niemand frei: jemanden von einem ruhigen Ticket abziehen (nicht von manuell geschickten)
@@ -1638,7 +1656,7 @@ export function act(W, companyId, a) {
       const t = W.tickets?.find((x) => x.id === Number(a.ticketId) && x.co === C.id);
       if (!t) throw new GameError('Das Ticket ist schon erledigt.');
       const taken = new Set(W.tickets.filter((x) => x.co === C.id && x !== t).map((x) => x.who));
-      const e = C.staff.filter((x) => avail(x, W) && !taken.has(x.id)).sort((x, y) => ticketFit(y, t) - ticketFit(x, t))[0];
+      const e = C.staff.filter((x) => autoFree(x, W) && !taken.has(x.id)).sort((x, y) => ticketFit(y, t) - ticketFit(x, t))[0];
       if (!e) throw new GameError('Gerade ist niemand frei. Alle stecken in Projekten oder anderen Tickets.');
       t.who = e.id; t.boost = true;
       return `${e.name} kümmert sich sofort um „${t.txt}“ bei ${customer(W, t.c).name}.`;
@@ -1655,6 +1673,33 @@ export function act(W, companyId, a) {
       C.cash -= cost; e.trainUntil = W.t + k.hours; e.trainCert = a.cert;
       clog(C, W, `${e.name} lernt für ${k.name} (${k.hours} Stunden, ${eur(cost)}).`);
       return `${e.name} lernt für ${k.name}`;
+    }
+    case 'plan': {
+      const e = emp(a.employeeId);
+      if (e.plan) throw new GameError(`Für ${e.name} ist schon etwas vorgemerkt.`);
+      let cost, what;
+      if (a.cert != null) {
+        const k = own(CERTS, a.cert);
+        if (!k) throw new GameError('Dieses Zertifikat gibt es nicht.');
+        if (!k.roles.includes(e.role)) throw new GameError(`${k.name} ist nichts für ${ROLES[e.role]}.`);
+        const learning = (x) => e.trainCert === x && e.trainUntil > W.t;
+        if (e.certs?.includes(a.cert) || learning(a.cert)) throw new GameError(`${e.name} hat das schon oder lernt gerade dafür.`);
+        if (k.need && !e.certs?.includes(k.need) && !learning(k.need)) throw new GameError(`Dafür braucht ${e.name} zuerst ${CERTS[k.need].name}.`);
+        cost = Math.round(k.cost * (C.rooms.schulung ? 0.7 : 1)); what = k.name;
+      } else {
+        if (e.skill >= 10) throw new GameError(`${e.name} hat schon die höchste Stufe.`);
+        cost = (C.rooms.schulung ? 150 : 250) * shownLevel(e); what = 'Schulung';
+      }
+      if (!Number.isFinite(cost) || C.cash < cost) throw new GameError(`Das kostet ${eur(cost)}. Dafür reicht dein Kontostand nicht.`);
+      C.cash -= cost; e.plan = a.cert != null ? { cert: String(a.cert), cost } : { cost };
+      clog(C, W, `${what} für ${e.name} vorgemerkt und bezahlt (${eur(cost)}). Geht los, sobald ${e.name} Luft hat. Bis dahin plant die Automatik ${e.name} nicht mehr ein.`);
+      return `${what} für ${e.name} vorgemerkt`;
+    }
+    case 'unplan': {
+      const e = emp(a.employeeId);
+      if (!e.plan) throw new GameError('Da ist nichts vorgemerkt.');
+      C.cash += e.plan.cost; delete e.plan;
+      return `Vormerkung für ${e.name} gestrichen, das Geld ist zurück.`;
     }
     case 'room': {
       const r = own(ROOMS, a.room);
@@ -1778,6 +1823,7 @@ export function act(W, companyId, a) {
       const chance = clamp(0.05 + Math.max(0, 1 - e.mot / 60) * 0.45 + (offer / Math.max(1, e.sal) - 1) * 1.2, 0.02, 0.9);
       if (rnd() < chance) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
+        if (e.plan) { F.cash += e.plan.cost; delete e.plan; }
         e.pid = 0; e.sal = offer; e.mot = 85; e.worked = 0; e.hiredAt = W.t; e.traitKnown = false; e.lowSince = null;
         delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.busyUntil;
         C.staff.push(e);
@@ -1987,7 +2033,8 @@ export function view(W, companyId, names = {}) {
           skill: k.exact ? e.skill : null, skillText: k.text, level: shownLevel(e),
           trait: T ? { name: T.name, text: T.text, good: T.good } : null,
           probation: e.hiredAt != null && W.t - e.hiredAt < 48 ? e.hiredAt + 48 : null,
-          sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null,
+          sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, away: e.busyUntil > W.t,
+          plan: e.plan ? { cert: e.plan.cert || null, cost: e.plan.cost } : null,
           trainCost: (C.rooms.schulung ? 150 : 250) * shownLevel(e),
         };
       }),

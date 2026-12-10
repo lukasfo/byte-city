@@ -262,6 +262,7 @@ Simulation (60 Tage, 80 Läufe, jeweils eine Spielerfirma gegen drei Computer-Fi
 - **Mindestteam:** Große Kunden wollen mehrere passende Leute gleichzeitig (Größe 3: 2 Leute, Größe 4: 3, Größe 5: 4).
 - **Referenzen:** Das Gewerbegebiet will 2 fertige Projekte aus der Kleinstadt sehen, die Industrie 2 aus dem Gewerbegebiet. Bestehende Firmen bekommen sie für bereits erreichte Stufen geschenkt.
 - **Zertifikate:** DATEV-Partner (DATEV-Arbeitsplätze), Cloud-Zertifikat (IaaS), Microsoft-Partner (Modern Workplace), Security-Zertifikat (SOC, Rechenzentrum). Eine Person aus dem Team macht es über eine Schulung (Bereich Team, Schulungsraum macht es günstiger). Geht die Person, ist das Zertifikat weg.
+- **Vormerken:** Ist jemand gerade beschäftigt, lassen sich Schulung oder Zertifikat vormerken (wird gleich bezahlt, beim Abbrechen erstattet). Sie starten, sobald die Person Luft hat. Bis dahin plant die Automatik die Person für keine neuen Projekte oder Tickets ein, ein laufendes Ticket wird noch fertig gemacht.
 
 ### Servicedesk und Tickets
 
