@@ -1,7 +1,7 @@
 // Die Spielwelt: Zustand, Simulation (läuft serverseitig weiter) und Spieleraktionen.
 // Der Zustand ist ein reines JSON-Objekt, damit er sich einfach in PostgreSQL sichern lässt.
 import {
-  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS,
+  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS, AIRPORT,
 } from './data.js';
 import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
@@ -38,9 +38,9 @@ const CARE_GRACE = 168, CARE_DROP = 3, CARE_MIN = 42, CARE_COOL = 72; // Kundenp
 const PROTECT_HOURS = 48; // Schutz für neue Firmen vor Abwerben
 const MAX_CATCHUP_HOURS = 72;
 // Wahrscheinlichkeit pro Spielstunde, dass ein freier Kunde etwas ausschreibt
-const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion
+const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion (und beim Flughafen)
 // Besondere Kunden (Konzerne, Stadion): ziehen nicht um, gehen nicht pleite, keine Großaufträge
-const special = (cu) => cu.corp != null || cu.kind === 'stadium';
+const special = (cu) => cu.corp != null || cu.kind === 'stadium' || cu.kind === 'airport';
 const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04 };
 // Balancing: Arbeitsaufwand je Projekt (vielfaches von SERVICES.work), Abzug bei Verspätung
 const WORK_FACTOR = 3.4;
@@ -505,6 +505,7 @@ function newTender(W, cu, s) {
   if (kr) T.kritis = kr;
   if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`); }
   if (cu.kind === 'stadium') worldLog(W, `${STADIUM.icon} ${fill(variant(W, 'stadium', STADIUM.lines), { s: sv.name })}`);
+  if (cu.kind === 'airport') worldLog(W, `${AIRPORT.icon} ${fill(variant(W, 'airport', AIRPORT.lines), { s: sv.name })}`);
   // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
   const ct = W.contracts[cu.id], H = ct && W.companies[ct.co];
   if (H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000) {
@@ -1492,6 +1493,15 @@ function placeStadium(W) {
   return true;
 }
 
+// Flughafen: liegt außerhalb des Spielfelds auf dem hinteren Inselrand (y < 0). Die Karte zeichnet Startbahn und
+// Terminal; der Kunde steht am Terminal, x passt zur Zeichnung in map3d.js (rimLayout).
+function placeAirport(W) {
+  const w = W.map.w || MAP_W, x = Math.round((w - 1) / 2) - 3, d = districtAt(x, 0);
+  const id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
+  W.customers.push({ id, name: AIRPORT.name, d, x, y: -3, kind: 'airport', services: [...AIRPORT.services], size: 3, scale: AIRPORT.scale, seats: seatsFor(AIRPORT.scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t });
+  worldLog(W, `${AIRPORT.icon} Am Inselrand hinter dem Stadtteil ${DISTRICTS[d].name} hat der ${AIRPORT.name} eröffnet. Ab und zu sieht man jetzt Flugzeuge über der Stadt.`);
+}
+
 function stepWorld(W, h) {
   const year = Math.floor(W.t / 2016); // 12 Spielwochen = 1 Jahr
   W.t += h;
@@ -1544,6 +1554,7 @@ function stepWorld(W, h) {
   // Konzerne: 4 Stück pro Welt, als großer Bau über 3×3 Kacheln
   if (!W.corps) { W.corps = true; placeCorps(W); }
   if (!W.stadium) { W.stadium = true; placeStadium(W); }
+  if (!W.airport) { W.airport = true; placeAirport(W); }
   // Stadtgeflüster: ab und zu eine harmlose Meldung über eine Firma
   if (W.nextGossip == null) W.nextGossip = W.t + ri(4, 8);
   if (W.t >= W.nextGossip) {
@@ -1585,7 +1596,7 @@ function stepWorld(W, h) {
   const demand = clamp(0.6 + Object.keys(W.companies).length * 0.1, 1, 3) * spread * 0.8; // Balancing 2026-12: mehr Projektarten und Großaufträge, dafür etwas weniger Einzelanfragen
   for (const cu of W.customers) {
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
-    let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
+    let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
     let s;
     if (ev?.rate && applies(ev, null, cu.d)) {
       const hit = ev.services ? cu.services.filter((x) => ev.services.includes(x)) : cu.services;
@@ -2081,6 +2092,7 @@ export function view(W, companyId, names = {}) {
         corp: cu.corp != null ? { icon: CORPS[cu.corp].icon, hint: CORPS[cu.corp].hint, cert: CORPS[cu.corp].cert } : null, look: cu.look || null,
         stadium: cu.kind === 'stadium' ? { icon: STADIUM.icon, hint: STADIUM.hint } : null,
         kritis: kritisOf(cu) ? { name: KRITIS.sectors[kritisOf(cu)].name, icon: KRITIS.sectors[kritisOf(cu)].icon } : null,
+        airport: cu.kind === 'airport' ? { icon: AIRPORT.icon, hint: AIRPORT.hint } : null,
         holder: ct ? ct.co : null, lastWinner: W.lastWinner[cu.id] || null,
         // Nur Eindrücke: eigene Kunden mit Stimmung und Preisgefühl, fremde nur, wenn sie sichtbar unzufrieden sind
         fee: ct && mine ? ct.fee : null, mood: ct && mine ? moodOf(ct.sat) : null,

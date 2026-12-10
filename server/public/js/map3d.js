@@ -873,7 +873,11 @@ function buildAnims() {
   U0.birds = { im: inst(birdGeo(), new THREE.MeshLambertMaterial({ color: '#3d4350', side: THREE.DoubleSide, flatShading: true }), 7), next: performance.now() / 1000 + 20 + Math.random() * 30, fly: null };
   U0.birds.im.count = 0;
   if (AP) { const pm = planeMesh('#2f6fd6'); pm.position.set(AP.gx - 1.2, 0, AP.zA); animGroup.add(pm); U0.plane = { m: pm, path: null, wait: 5 + Math.random() * 10, phase: 'parked' }; }
-  if (RL) { const tm = trainMesh(); animGroup.add(tm); U0.train = { m: tm, z: RL.z0 + 2, dir: 1, wait: 6, stop: false }; }
+  if (RL) {
+    // Der Zug wird an den Tunnelportalen abgeschnitten, damit er im Berg verschwindet
+    TRAIN_MAT.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -(RL.z0 - .3)), new THREE.Plane(new THREE.Vector3(0, 0, -1), RL.z1 + .3)];
+    const tm = trainMesh(); animGroup.add(tm); U0.train = { m: tm, z: RL.z0 - 2.5, dir: 1, wait: 4, stop: false };
+  }
   scene.add(animGroup);
 }
 function makeBoat(i) {
@@ -895,7 +899,7 @@ function trainMesh() {
     if (loco) { const e = Math.sign(z); F.box(0, .14, z + e * (L / 2 - .02), .26, .08, .03, '#3d6788'); GLOW = 1 / 255; for (const sx of [-.09, .09]) F.box(sx, .09, z + e * (L / 2 + .002), .04, .025, .008, '#fff3b0'); GLOW = 0; }
     for (const dz of [-.26, .26]) F.box(0, .03, z + dz, .24, .04, .12, '#353b45');
   }
-  return M.mesh(mat);
+  return M.mesh(TRAIN_MAT);
 }
 // Flugzeug: Wegpunkte [x, y, z, Tempo] abfahren; zwischen zwei Punkten wird das Tempo weich übergeblendet
 function planePath(kind) {
@@ -927,7 +931,7 @@ function stepTrain(Tr, dt) {
   if (!Tr) return;
   if (Tr.wait > 0) { Tr.wait -= dt; }
   else {
-    const R = RL, half = 2.1, end = Tr.dir > 0 ? R.z1 + .3 - half : R.z0 - .3 + half, target = !Tr.stop && (Tr.dir > 0 ? Tr.z < R.zs - .1 : Tr.z > R.zs + .1) ? R.zs : end;
+    const R = RL, half = 2.1, end = Tr.dir > 0 ? R.z1 + .3 + half + .1 : R.z0 - .3 - half - .1, target = !Tr.stop && (Tr.dir > 0 ? Tr.z < R.zs - .1 : Tr.z > R.zs + .1) ? R.zs : end;
     const rest = Math.abs(target - Tr.z), v = Math.min(1.3, .15 + rest * .5);
     Tr.z += Math.sign(target - Tr.z) * Math.min(rest, v * dt);
     if (rest < .01) { if (target === R.zs) { Tr.stop = true; Tr.wait = 8; } else { Tr.dir *= -1; Tr.stop = false; Tr.wait = 20 + Math.random() * 20; } }
@@ -1027,16 +1031,47 @@ function shoreCut(M, x, y, sx, sz) {
 
 /* ---------- Am Inselrand: Flughafen (hinten) und Bahnhof (links) ----------
    Liegen außerhalb des Spielfelds auf dem Grasrand der Insel. Flugzeuge und Zug bewegen sich in der bewegten Ebene. */
-let AP = null, RL = null;
+let AP = null, RL = null, rimExit = new Set(), rimSkip = new Set();
 function rimLayout() {
   const cx = Math.round((W - 1) / 2), cz = Math.round((H - 1) / 2);
-  // Startbahn so lang, wie der Rand es hergibt
+  // Startbahn so lang, wie der Rand es hergibt. Das Terminal steht dort, wo der Server den Flughafen-Kunden hinsetzt.
   let half = 12; while (half > 6 && !(onIsland(cx - half - 1, -6) && onIsland(cx + half + 1, -6))) half--;
-  AP = { x0: cx - half, x1: cx + half, zR: -5.2, zT: -3.6, gx: cx + Math.round(half * .45), zA: -2.1 };
-  let rh = 11; while (rh > 5 && !(onIsland(-4, cz - rh - 1) && onIsland(-4, cz + rh + 1))) rh--;
-  RL = { z0: cz - rh, z1: cz + rh, x: -3.4, zs: cz - Math.round(rh * .3) };
+  const ac = (view?.customers || []).find((c) => c.kind === 'airport'), tx = ac ? ac.x : cx - 3, zA = ac ? ac.y + .4 : -2.6;
+  AP = { x0: cx - half, x1: cx + half, zR: -5.2, zT: -3.6, gx: tx - 3.1, zA, tx, route: null };
+  // Gleise mit Platz für die Tunnelhügel an beiden Enden
+  let rh = 11; while (rh > 5 && !(onIsland(-4, cz - rh - 2.5) && onIsland(-4, cz + rh + 2.5))) rh--;
+  RL = { z0: cz - rh, z1: cz + rh, x: -3.4, zs: cz - Math.round(rh * .3), ry: null };
+  rimExit = new Set(); rimSkip = new Set();
+  // Zufahrten: eine Straße, die geradeaus aus der Karte läuft, möglichst nah an Terminal bzw. Bahnhof
+  let rx = null; for (let x = 1; x < W - 1; x++) if (isRoad(x, 0) && isRoad(x, 1) && !isRoad(x - 1, 0) && !isRoad(x + 1, 0) && x >= AP.x0 && x <= AP.x1 && (rx == null || Math.abs(x - tx) < Math.abs(rx - tx))) rx = x;
+  if (rx != null && Math.abs(rx - tx) <= 6) {
+    const px = Math.abs(rx - tx - .2) <= 1.2 ? rx : tx + .2, pz = zA + 1.1, pts = Math.abs(rx - px) <= .7 ? [[rx, -.5], [rx, pz + .3]] : [[rx, -.5], [rx, -1], [px + Math.sign(rx - px) * .5, -1]];
+    AP.px = px; AP.road = pts; AP.route = [...pts.slice(1), [px, pz]]; AP.rx = rx; rimExit.add(rx + ',0');
+    for (let z = -1; z >= Math.round(pz); z--) rimSkip.add(rx + ',' + z);
+  }
+  let ry = null; for (let y = RL.z0 + 2; y <= RL.z1 - 2; y++) if (isRoad(0, y) && isRoad(1, y) && !isRoad(0, y - 1) && !isRoad(0, y + 1) && (ry == null || Math.abs(y - RL.zs) < Math.abs(ry - RL.zs))) ry = y;
+  if (ry != null) { RL.zs = ry; RL.ry = ry; RL.road = [[-.5, ry], [-1.25, ry]]; RL.route = [[-1.25, ry]]; rimExit.add('0,' + ry); }
 }
-const inRim = (x, y) => (AP && y <= -1 && y >= -6 && x >= AP.x0 - 1 && x <= AP.x1 + 1) || (RL && x <= -1 && x >= -5 && y >= RL.z0 - 1 && y <= RL.z1 + 1);
+const inRim = (x, y) => rimSkip.has(x + ',' + y) || (AP && y <= -1 && y >= -6 && x >= AP.x0 - 1 && x <= AP.x1 + 1) || (RL && x <= -1 && x >= -5 && y >= RL.z0 - 3 && y <= RL.z1 + 3);
+// Zufahrtsstraße außerhalb der Karte: Asphalt wie in der Stadt, gestrichelte Mittellinie, Punkte achsenparallel
+function lane(g, pts) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], hor = Math.abs(bx - ax) > Math.abs(bz - az), L = Math.abs(hor ? bx - ax : bz - az), e0 = i ? .355 : 0, e1 = .355;
+    const s0 = Math.sign(hor ? bx - ax : bz - az), c = (hor ? ax : az) + s0 * (L + e1 - e0) / 2, w = L + e0 + e1;
+    if (hor) g.box(c, 0, az, w, .01, .71, P.road); else g.box(ax, 0, c, .71, .01, w, P.road);
+    for (let d = .3; d < L - .2; d += .5) { const p = (hor ? ax : az) + s0 * d; if (hor) g.box(p, .01, az, .22, .003, .035, P.line); else g.box(ax, .01, p, .035, .003, .22, P.line); }
+  }
+}
+// Hügel über einem Tunnelportal: halbes Ellipsoid hinter dem Portal (lokal z < 0), vorne eine Stützmauer mit Einfahrt
+function tunnelHill(F, seed, grass) {
+  const rx = .8, ry = .55, rz = 1.7, nu = 10, nv = 5, rr = (i, j) => 1 + (hxy(seed + i, j, 611) - .5) * .16 * (j > 0 ? 1 : 0);
+  const pt = (i, j) => { const u = i / nu * Math.PI, v = j / nv * Math.PI / 2, k = rr(i % nu === 0 ? 0 : i, j); return F.T(rx * Math.cos(u) * Math.cos(v) * k, ry * Math.sin(u) * Math.cos(v) * k, -rz * Math.sin(v) * k); };
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1), col = shade(grass, .9 + hxy(seed + i, j, 612) * .15); F.M.quad(a, b, c, d, col); F.M.quad(d, c, b, a, col); }
+  const o = F.T(0, 0, .001); for (let i = 0; i < nu; i++) { const a = pt(i, 0), b = pt(i + 1, 0); F.M.tri(o, a, b, '#9a948a'); F.M.tri(o, b, a, '#9a948a'); }
+  F.box(0, 0, .01, .54, .4, .03, '#b3aca0'); F.box(0, 0, .03, .37, .33, .012, '#23262c'); // Portal mit dunkler Einfahrt
+  F.box(0, .4, .01, .62, .04, .05, '#8a847a');
+  F.blob(.3, ry * .8, -.7, .13, '#4f8f3e', seed, .8); F.blob(-.25, ry * .85, -1.1, .11, '#5a9e48', seed + 1, .8);
+}
 function airport(G, S) {
   const A = AP, g = frame(G, 0, 0), f = frame(S, 0, 0), len = A.x1 - A.x0 + 1, mx = (A.x0 + A.x1) / 2;
   g.box(mx, 0, A.zR, len, .012, .9, '#4a4d55'); // Startbahn
@@ -1056,14 +1091,14 @@ function airport(G, S) {
   for (let i = 0; i < 2; i++) { T.box(-.85 - .25, .12, -.2 + i * .4, .5, .08, .1, '#cfd4da'); }
   const TW = frame(S, A.gx - 2.8, A.zA - .3);
   TW.cyl(0, 0, 0, .09, .9, '#e9ecef', 8, null, .07); TW.cyl(0, .9, 0, .16, .03, '#9aa3ab', 8); GLOW = .6; TW.cyl(0, .93, 0, .15, .1, P.glass2, 8); GLOW = 0; TW.cyl(0, 1.03, 0, .17, .03, '#9aa3ab', 8); TW.cyl(0, 1.06, 0, .005, .12, '#9aa3ab', 4);
-  const HG = frame(S, A.x0 + 3, A.zA - .2);
+  const HG = frame(S, A.x1 - 3, A.zA - .2);
   HG.box(0, 0, 0, 1.6, .28, .9, '#cfd4da'); for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI, a1 = (i + 1) / 6 * Math.PI; HG.M.quad(HG.T(-.8, .28 + Math.sin(a0) * .16, Math.cos(a0) * .45), HG.T(.8, .28 + Math.sin(a0) * .16, Math.cos(a0) * .45), HG.T(.8, .28 + Math.sin(a1) * .16, Math.cos(a1) * .45), HG.T(-.8, .28 + Math.sin(a1) * .16, Math.cos(a1) * .45), i % 2 ? '#b8bec6' : '#c4c9cf'); }
   HG.box(0, 0, .45 + .004, 1.2, .24, .008, '#7d848c');
   // Ein Flugzeug steht immer am Gate
   plane(frame(S, A.gx + 1, A.zA, Math.PI, 1.4), '#e8473f');
   // Parkplatz und Zufahrt
-  g.box(tx + .2, 0, A.zA + 1.1, 1.8, .01, .7, '#6b6e75'); for (let i = 0; i < 5; i++) car(frame(S, tx - .5 + i * .35, A.zA + 1.1), 0, 0, pick(P.car, hxy(i, 3, 91)), true);
-  g.box(tx + .2, 0, (A.zA + 1.4) / 2 - .2, .5, .01, -A.zA, '#585b63');
+  const px = A.px ?? tx + .2; g.box(px, 0, A.zA + 1.1, 1.8, .01, .7, '#6b6e75'); for (let i = 0; i < 5; i++) car(frame(S, px - .7 + i * .35, A.zA + 1.1), 0, 0, pick(P.car, hxy(i, 3, 91)), true);
+  if (A.road) lane(g, A.road);
   void f;
 }
 // Flugzeug: Rumpf entlang +z (Nase vorn), Flügel quer. Auch für die bewegten Flieger.
@@ -1083,7 +1118,9 @@ function railway(G, S) {
   g.box(R.x, 0, mz, .5, .02, len, '#a8a196'); // Schotterbett
   for (let z = R.z0 - .45; z <= R.z1 + .45; z += .18) g.box(R.x, .02, z, .4, .012, .05, '#7a5a40');
   for (const dx of [-.12, .12]) g.box(R.x + dx, .032, mz, .025, .02, len, '#8e949b');
-  for (const z of [R.z0 - .5, R.z1 + .5]) g.box(R.x, .02, z, .4, .1, .08, '#e8473f'); // Prellböcke
+  // Beide Enden laufen in einen Tunnel
+  for (const [z, rot] of [[R.z0 - .3, 0], [R.z1 + .3, Math.PI]]) tunnelHill(frame(S, R.x, z, rot), Math.round(z), shade(grassAt(-3, Math.round(z)), .96));
+  if (R.road) { lane(g, R.road); g.box(R.x + 1.92, 0, R.zs, .3, .012, 1.6, P.walk); }
   // Bahnsteig und Bahnhofsgebäude
   g.box(R.x + .55, 0, R.zs, .45, .07, 3, '#d9d2c0'); g.box(R.x + .34, .07, R.zs, .02, .002, 3, '#f2c14e');
   const B2 = frame(S, R.x + 1.45, R.zs, Math.PI / 2);
@@ -1167,6 +1204,7 @@ mat.onBeforeCompile = (sh) => {
     .replace('#include <opaque_fragment>', `if (vGlow > 0.0 && vGlow <= uLights) outgoingLight = vGlow < 0.008 ? vec3(1.0, 0.93, 0.7) : vGlow < 0.02 ? vec3(1.0, 0.12, 0.08) : vGlow < 0.04 ? vec3(0.35, 0.65, 1.0) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
       #include <opaque_fragment>`);
 };
+const TRAIN_MAT = mat.clone(); TRAIN_MAT.onBeforeCompile = mat.onBeforeCompile;
 let staticGroup = null, dynGroup = null, labels = [], picks = [];
 
 function build() {
@@ -1242,7 +1280,7 @@ function fray() {
   for (let i = 0; i < W; i++) { edges.push([i, 0, 0, 1]); edges.push([i, H - 1, 0, -1]); }
   for (let j = 0; j < H; j++) { edges.push([0, j, 1, 0]); edges.push([W - 1, j, -1, 0]); }
   for (const [x0, y0, dx, dy] of edges) {
-    if (!isRoad(x0, y0) || !isRoad(x0 + dx, y0 + dy)) continue;
+    if (!isRoad(x0, y0) || !isRoad(x0 + dx, y0 + dy) || rimExit.has(x0 + ',' + y0)) continue;
     const axis = dx ? 'x' : 'y', h = hxy(x0, y0, 501);
     // kürzen: bis zu 5 Felder, nur gerade Stücke ohne Abzweig
     const cut = Math.floor(h * 6);
@@ -1313,7 +1351,7 @@ function stepClouds(dt) { const cx = (W - 1) / 2, cz = (H - 1) / 2; for (const c
 
 function road(T, x, y) {
   T.box(0, -.02, 0, 1, .02, 1, P.road);
-  const n = { e: isRoad(x + 1, y), w: isRoad(x - 1, y), s: isRoad(x, y + 1), nn: isRoad(x, y - 1) }, cnt = n.e + n.w + n.s + n.nn;
+  const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y), w: isRoad(x - 1, y) || (ex && x === 0), s: isRoad(x, y + 1), nn: isRoad(x, y - 1) || (ex && y === 0) }, cnt = n.e + n.w + n.s + n.nn;
   // Gehweg an den Seiten ohne Straße, Bordstein
   const side = (dx, dz, along) => { T.box(dx * .43, -.02, dz * .43, along ? 1 : .14, .045, along ? .14 : 1, P.walk); T.box(dx * .355, -.02, dz * .355, along ? 1 : .012, .05, along ? .012 : 1, P.curb); };
   if (!n.e) side(1, 0, false); if (!n.w) side(-1, 0, false); if (!n.s) side(0, 1, true); if (!n.nn) side(0, -1, true);
@@ -1420,6 +1458,13 @@ function lot(T, M, x, y, type, style, rr) {
 }
 
 function customer(M, G, c) {
+  // Flughafen: Terminal und Startbahn zeichnet airport(); hier nur die Fahne des Vertragspartners auf dem Terminaldach
+  if (c.kind === 'airport') {
+    const z = AP ? AP.zA - .1 : c.y + .3, x = AP ? AP.tx : c.x;
+    if (c.holderColor) { const F = M(x + .62, z - .2, 0, 1); F.cyl(0, .33, 0, .008, .42, '#9aa3ab', 4); F.box(.05, .67, 0, .1, .07, .008, c.holderColor); }
+    picks.push({ kind: 'customer', id: c.id, x, y: z, h: .45, big: true, name: c.name });
+    return;
+  }
   // Größe wächst mit den Arbeitsplätzen leicht mit
   const grow = c.kind === 'corp' || c.kind === 'stadium' ? 1 : Math.max(.92, Math.min(1.18, .9 + Math.log10(1 + (c.seats || 5)) * .12));
   const F = M(c.x, c.y, faceCam(c.x, c.y), SC * grow), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
@@ -2004,7 +2049,7 @@ function buildRings() {
   for (const r of rings) dispose(r); rings = [];
   const col = youColor();
   for (const c of view.customers) if (c.selected) {
-    const big = c.kind === 'corp' || c.kind === 'stadium', g = new THREE.RingGeometry(big ? 1.55 : .56, big ? 1.72 : .66, 40); g.rotateX(-Math.PI / 2);
+    const big = c.kind === 'corp' || c.kind === 'stadium' || c.kind === 'airport', g = new THREE.RingGeometry(big ? 1.55 : .56, big ? 1.72 : .66, 40); g.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .95, depthWrite: false }));
     m.position.set(c.x, .03, c.y); m.renderOrder = 3; scene.add(m); rings.push(m);
   }
@@ -2036,6 +2081,7 @@ function makeVan(col, f) {
 }
 function roadNear(x, y) {
   x = Math.round(x); y = Math.round(y);
+  if (y < 0 && AP?.route) return [AP.rx, 0];
   let best = null, bd = 1e9;
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (isRoad(x + dx, y + dy)) { const d = Math.abs(dx) + Math.abs(dy) + (dy > 0 || dx > 0 ? -.1 : 0); if (d < bd) { bd = d; best = [x + dx, y + dy]; } }
   return best;
@@ -2043,6 +2089,8 @@ function roadNear(x, y) {
 function roadPath(a, b) {
   const s = roadNear(a[0], a[1]), t = roadNear(b[0], b[1]);
   if (!s || !t) return [a, b];
+  // Zum Flughafen: über die Zufahrt bis auf den Parkplatz
+  if (b[1] < 0 && AP?.route) { const r = roadPath(a, [AP.rx, 0]); return [...r.slice(0, -1), [AP.rx, 0], ...AP.route]; }
   const key = (p) => p[0] + ',' + p[1], prev = new Map([[key(s), null]]), q = [s];
   for (let i = 0; i < q.length && i < 6000; i++) {
     const p = q[i]; if (p[0] === t[0] && p[1] === t[1]) break;
@@ -2652,7 +2700,7 @@ function init(canvas, pickHandler, opts = {}) {
   cv = canvas; onPick = pickHandler || (() => {}); TV = !!opts.tv;
   try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
   catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   sceneS = new THREE.Scene(); scene = new THREE.Scene();
   hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); sceneS.add(hemi);
   sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; sceneS.add(sun); sceneS.add(sun.target);
@@ -2687,7 +2735,7 @@ function update(v) {
   const sSel = v.customers.filter((c) => c.selected).map((c) => c.id).join(',');
   // Kleine Hinweise über eigenen Kunden (offenes Ticket, verärgert), bleiben stehen bis das Problem weg ist
   const fl = v.customers.filter((c) => c.flag), sFlag = fl.map((c) => c.id + c.flag).join(',');
-  if (sFlag !== sigFlag) { sigFlag = sFlag; cflags = fl.map((c) => ({ x: c.x, y: c.y, flag: c.flag, h: c.kind === 'corp' || c.kind === 'stadium' ? 1.5 : .75 })); overlayDirty = true; }
+  if (sFlag !== sigFlag) { sigFlag = sFlag; cflags = fl.map((c) => ({ x: c.x, y: c.y, flag: c.flag, h: c.kind === 'corp' || c.kind === 'stadium' ? 1.5 : c.kind === 'airport' ? 1 : .75 })); overlayDirty = true; }
   view = v;
   if (sStatic !== sigStatic) {
     sigStatic = sStatic;
@@ -2695,10 +2743,10 @@ function update(v) {
     roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
     water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y)); waterDepth();
     busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y)]);
-    fray();
+    rimLayout(); fray();
     const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
     styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';
-    placeSun(); rimLayout();
+    placeSun();
     const t0 = performance.now(); build(); spawn(); makeClouds(); stats.buildMs = Math.round(performance.now() - t0);
     sigDyn = ''; sigLock = ''; sigSel = '';
     for (const [k, sh] of shuttles) dropVan(k, sh); firstSync = true;

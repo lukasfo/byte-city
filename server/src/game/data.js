@@ -72,6 +72,12 @@ export const SERVICES = {
   kursdatev: { name: 'Schulung: DATEV im Kanzleialltag', lvl: 2, work: 7, bud: [1100, 2000], roles: ['berater'], rep: 7, mat: 0, room: 'schulung', kurs: true, ms: ['backup'] },
   kursazubi: { name: 'Schulung: IT-Grundlagen für Azubis', lvl: 2, work: 8, bud: [1200, 2200], roles: ['berater'], rep: 7, mat: 0, room: 'schulung', kurs: true, ms: ['helpdesk'] },
   kurstafel: { name: 'Lehrerschulung: Interaktive Tafeln', lvl: 3, work: 6, bud: [1000, 1900], roles: ['berater', 'tech'], rep: 7, mat: 0, room: 'schulung', kurs: true },
+  // Nur beim Flughafen (venue): Terminal-IT
+  checkin: { name: 'Check-in-Automaten in der Abflughalle', lvl: 3, work: 18, bud: [6000, 11000], roles: ['tech', 'admin'], rep: 18, mat: 0.5, venue: true, ms: ['helpdesk'] },
+  terminalwlan: { name: 'WLAN für Terminal und Wartebereiche', lvl: 3, work: 26, bud: [8000, 14000], roles: ['admin', 'tech'], rep: 24, mat: 0.4, venue: true, ms: ['network'] },
+  fids: { name: 'Anzeigetafeln für Abflug und Ankunft', lvl: 3, work: 16, bud: [5000, 9500], roles: ['tech', 'admin'], rep: 16, mat: 0.45, venue: true, ms: ['network'] },
+  gepaeck: { name: 'Netz für die Gepäckscanner', lvl: 3, work: 20, bud: [7000, 12000], roles: ['admin', 'sec'], rep: 20, mat: 0.35, venue: true, ms: ['firewall'] },
+  towerleitung: { name: 'Ausfallsichere Leitung zum Tower', lvl: 3, work: 14, bud: [6000, 10000], roles: ['admin', 'sec'], rep: 16, mat: 0.3, venue: true, ms: ['firewall'] },
   // Neuvergabe eines Wartungsvertrags (kein Projekt, nur der laufende Vertrag)
   wartung: { name: 'Wartungsvertrag', lvl: 1, work: 0, bud: [0, 0], roles: ['desk', 'tech', 'admin'], rep: 0, mat: 0, contract: true },
 };
@@ -359,6 +365,19 @@ export const STADIUM = {
     'Der Stadionsprecher der Abseits-Arena bittet um Angebote: {s}.',
     'Die Abseits-Arena braucht {s}. Der Trainer hat schon gefragt, ob das bis Samstag klappt.',
     'Nach dem letzten Heimspiel ist klar: {s} muss her. Die Abseits-Arena holt Angebote ein.',
+  ],
+};
+
+// Flughafen: ein besonderer Großkunde pro Welt am hinteren Inselrand, Anfragen wie beim Stadion
+export const AIRPORT = {
+  name: 'Inselflughafen Byte City', icon: '✈️', scale: 4,
+  services: ['checkin', 'terminalwlan', 'fids', 'gepaeck', 'towerleitung', 'kamera', 'glasfaser', 'stoerung'],
+  hint: 'Kleiner Flughafen am Inselrand. Fällt hier die IT aus, stehen alle im Terminal und schauen auf die Anzeigetafel.',
+  lines: [
+    'Der Inselflughafen sucht Angebote: {s}.',
+    'Am Inselflughafen wird {s} vergeben.',
+    'Die Flughafenleitung braucht {s}. Der Tower lässt grüßen.',
+    'Der Inselflughafen schreibt {s} aus. Angebote bitte pünktlich, wie die Abflüge. Meistens jedenfalls.',
   ],
 };
 
