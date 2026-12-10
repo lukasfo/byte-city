@@ -348,19 +348,29 @@
     }
     tutorial();
   }
-  // Ziele: nach dem Tutorial an derselben Stelle, standardmäßig zugeklappt
+  // Ziele: nach dem Tutorial an derselben Stelle. Zugeklappt nur ein kleiner Knopf (Zustand im Browser gemerkt),
+  // ein Punkt daran zeigt, dass seit dem letzten Aufklappen ein Ziel geschafft wurde.
+  const goalsPref = () => { try { return JSON.parse(localStorage.getItem('bc.goals') || '{}'); } catch { return {}; } };
   function goalsCard(box) {
     const G = S.goals;
-    if (!G || ui.goalsHidden) { box.hidden = true; return; }
-    const done = G.list.filter((g) => g.done).length, open = !!ui.goalsOpen;
-    let html = `<button class="tutcur goalhead" data-act="goals-toggle" aria-expanded="${open}"><span class="ic" aria-hidden="true">🎯</span><b>Ziele</b><span class="small mute">${done} von ${G.list.length} diese Woche</span></button>`;
-    if (G.career.next) html += `<div class="small mute" style="margin:2px 0 0 4px">Nächster großer Schritt: <b>${esc(G.career.next)}</b></div>`;
-    if (open) {
+    if (!G || ui.goalsHidden) { box.hidden = true; box.classList.remove('mini'); return; }
+    const pref = goalsPref();
+    const done = G.list.filter((g) => g.done).length, open = !!pref.open;
+    const seen = pref.w === G.weekEnd ? pref.seen || 0 : 0;
+    if (open && (pref.w !== G.weekEnd || seen !== done)) localStorage.setItem('bc.goals', JSON.stringify({ open, w: G.weekEnd, seen: done }));
+    const fresh = !open && done > seen;
+    let html;
+    if (!open) {
+      html = `<button class="goalpill${fresh ? ' fresh' : ''}" data-act="goals-toggle" aria-expanded="false" title="Ziele anzeigen"><span aria-hidden="true">🎯</span><b>${done}/${G.list.length}</b><span class="sr">Ziele diese Woche${fresh ? ', neues Ziel geschafft' : ''}</span></button>`;
+    } else {
+      html = `<button class="tutcur goalhead" data-act="goals-toggle" aria-expanded="true" title="Ziele einklappen"><span class="ic" aria-hidden="true">🎯</span><b>Ziele</b><span class="small mute">${done} von ${G.list.length} diese Woche</span><span class="goalx" aria-hidden="true">▴</span></button>`;
+      if (G.career.next) html += `<div class="small mute" style="margin:2px 0 0 4px">Nächster großer Schritt: <b>${esc(G.career.next)}</b></div>`;
       html += `<div class="goals">${G.list.map((g) => `<div class="goal${g.done ? ' ok' : ''}"><span aria-hidden="true">${g.done ? '✅' : g.icon}</span><span>${esc(g.text)}${!g.done && g.n > 1 ? `<small class="mute"> · ${g.have} von ${g.n}</small>` : ''}</span></div>`).join('')}</div>
         <div class="small mute">Jedes Ziel bringt ${eur(G.list[0]?.bonus || 0)} und etwas Ruf. Die Woche läuft noch ${dur(G.weekEnd - now())}.</div>
         <div class="small mute" style="margin-top:4px">Firmenkarriere: Schritt ${Math.min(G.career.step, G.career.of)} von ${G.career.of}</div>`;
     }
-    if (html !== box.dataset.h) { morph(box, html); box.dataset.h = html; }
+    box.classList.toggle('mini', !open);
+    if (html !== box.dataset.h) { morph(box, html); box.dataset.h = html; if (!$('inspector').hidden) fitInspector(); }
     box.hidden = false;
   }
   function tutorial() {
@@ -373,6 +383,7 @@
       <button class="tutcur" data-act="tut-toggle" aria-expanded="${!ui.tutMin}"><span class="ic" aria-hidden="true">${cur.ic}</span><b>${esc(cur.t)}</b></button>
       ${ui.tutMin ? '' : `<div class="small mute" style="margin:4px 0 8px">${esc(cur.h)}</div>
       <div class="row">${cur.go ? `<button class="btn small" data-act="tut-go" data-k="${cur.go}">Zeig mir wo</button>` : '<span></span>'}<button class="linkbtn small" data-act="tut-hide">Tutorial ausblenden</button></div>`}`;
+    box.classList.remove('mini');
     if (html !== box.dataset.h) { morph(box, html); box.dataset.h = html; }
     box.hidden = false;
   }
@@ -1028,7 +1039,7 @@
     if (!['fire', 'admin-reset', 'admin-remove', 'admin-resetfirm', 'endservice'].includes(a)) ui.confirm = '';
     switch (a) {
       case 'tab': if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
-      case 'goals-toggle': ui.goalsOpen = !ui.goalsOpen; tutorial(); return;
+      case 'goals-toggle': { const G = S.goals, o = !goalsPref().open; localStorage.setItem('bc.goals', JSON.stringify({ open: o, w: G?.weekEnd, seen: G ? G.list.filter((g) => g.done).length : 0 })); tutorial(); return; }
       case 'close-drawer': ui.drawer = false; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; break;
       case 'showmap': { // am Handy verdeckt das Panel die Karte: dann zuklappen
         const cid = b.dataset.c ? Number(b.dataset.c) : null; ui.mapHl = cid;

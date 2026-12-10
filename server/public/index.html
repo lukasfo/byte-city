@@ -191,6 +191,12 @@ details.sec .card{margin-bottom:8px}
 /* Mini-Tutorial */
 #tutorial{position:fixed;top:82px;left:calc(var(--dock) + 24px);width:310px;border-radius:20px;padding:12px 14px;z-index:6;animation:fade .3s}
 #tutorial[hidden]{display:none}
+#tutorial.mini{width:auto;padding:0;border-radius:999px}
+.goalpill{position:relative;display:flex;gap:6px;align-items:center;border:0;background:none;color:inherit;font:inherit;padding:8px 14px;cursor:pointer;border-radius:999px}
+.goalpill.fresh::after{content:'';position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:var(--good);box-shadow:0 0 0 2px var(--card,#fff);animation:pop .3s}
+.goalpill.fresh{animation:ring 1.4s 3}
+.goalx{margin-left:8px;opacity:.5;font-size:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tutbar{display:flex;gap:4px;margin:6px 0 8px}.tutbar i{flex:1;height:6px;border-radius:3px;background:var(--line)}
 .tutbar i.on{background:var(--good)}.tutbar i.cur{background:var(--you);animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.45}}
@@ -281,6 +287,7 @@ table.users{width:100%;border-collapse:collapse;font-size:14px}table.users td{pa
   #mapwrap .bcmap-zoom{bottom:96px}
   #inspector{left:8px;right:8px;width:auto;bottom:84px}
   #tutorial{top:64px;left:8px;right:8px;width:auto;padding:10px 12px}
+  #tutorial.mini{right:auto;padding:0}
   #toasts{bottom:90px}
   .meta{padding-left:14px}
 }
