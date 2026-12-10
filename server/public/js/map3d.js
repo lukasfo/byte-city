@@ -127,7 +127,7 @@ function geoMesh(pos, col, mat, glow) {
 // Netze wirklich freigeben (sonst wächst der Grafikspeicher bei jedem Neubau)
 function dispose(o) {
   if (!o) return; if (o.parent) o.parent.remove(o);
-  o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material !== mat) { const ms = Array.isArray(x.material) ? x.material : [x.material]; for (const m of ms) m.dispose(); } });
+  o.traverse((x) => { if (x.geometry && x.geometry !== brakeGeo) x.geometry.dispose(); if (x.material && x.material !== mat && x.material !== brakeMat) { const ms = Array.isArray(x.material) ? x.material : [x.material]; for (const m of ms) m.dispose(); } });
 }
 
 // Ein Rahmen: lokale Koordinaten (lx nach rechts, lz nach vorn zur Straße), gedreht in 90°-Schritten
@@ -1094,6 +1094,7 @@ function road(T, x, y) {
   const cross = (ax, ay) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => isRoad(ax + dx, ay + dy)).length >= 3;
   if (cnt === 2 && n.e && n.w) for (const dx of [1, -1]) if (cross(x + dx, y)) for (let i = 0; i < 5; i++) T.box(dx * .38, -.002, -.28 + i * .14, .14, .004, .07, P.line);
   if (cnt === 2 && n.s && n.nn) for (const dy of [1, -1]) if (cross(x, y + dy)) for (let i = 0; i < 5; i++) T.box(-.28 + i * .14, -.002, dy * .38, .07, .004, .14, P.line);
+  if (cnt >= 3 && hasLight(x, y)) drawSignals(T, x, y);
   // Laternen
   if (cnt === 2 && hxy(x, y, 21) < .35) {
     const [lx, lz] = n.e ? [0, .43] : [.43, 0];
@@ -1347,7 +1348,14 @@ function car(F, x, z, col, parked) {
   F.box(x, .02, z, .1, .05, .18, col, shade(col, 1.1)); F.box(x, .07, z - .01, .085, .04, .09, P.glass, shade(col, 1.05));
   for (const dz of [-.055, .055]) for (const dx of [-.05, .05]) F.box(x + dx, 0, z + dz, .012, .035, .035, '#222');
 }
-const movers = [];
+const movers = []; // Fußgänger
+const brakeMat = new THREE.MeshBasicMaterial({ color: '#ff2a1a' }), brakeGeo = new THREE.BoxGeometry(1, 1, 1);
+// Bremslichter: zwei rote Punkte hinten, leuchten beim Bremsen und Stehen
+function brakeLights(len, h, w) {
+  const g = new THREE.Group();
+  for (const dx of [-w, w]) { const b = new THREE.Mesh(brakeGeo, brakeMat); b.scale.set(.02, .014, .006); b.position.set(dx, h, -len); g.add(b); }
+  g.visible = false; return g;
+}
 function makeCar(col, big) {
   const M = new Mesher(), F = frame(M, 0, 0);
   if (big) { F.box(0, .025, 0, .12, .11, .22, col, '#ffffff'); F.box(0, .06, .085, .122, .05, .05, P.glass); F.box(0, .136, -.02, .1, .01, .1, col); }
@@ -1355,7 +1363,8 @@ function makeCar(col, big) {
   for (const dz of [-.06, .06]) for (const dx of [-.052, .052]) F.box(dx, 0, dz, .012, .04, .04, '#222');
   F.box(0, .001, 0, .14, .002, .24, '#3a3f47');
   GLOW = 1 / 255; for (const dx of [-.032, .032]) F.box(dx, .045, big ? .11 : .096, .022, .014, .006, '#f4f1e0'); GLOW = 0;
-  const m = M.mesh(mat); scene.add(m); return m;
+  const m = M.mesh(mat), bl = brakeLights(big ? .112 : .097, .05, .036); m.add(bl); m.userData.brake = bl;
+  scene.add(m); return m;
 }
 function makePerson(r) {
   const M = new Mesher(), F = frame(M, 0, 0);
@@ -1365,27 +1374,247 @@ function makePerson(r) {
 function spawn() {
   for (const m of movers) dispose(m.mesh);
   movers.length = 0;
+  for (const v of cars) dispose(v.mesh);
+  cars.length = 0;
+  buildJunctions();
   const list = [...roads].map((k) => k.split(',').map(Number));
   if (!list.length) return;
+  // Autos: die Hälfte startet in Stadt und Kleinstadt, damit an den Ampeln auch mal jemand steht
+  const urban = list.filter(([x, y]) => /^(city|town)$/.test(styleOf(x, y)) && !junctions.has(x + ',' + y)), used = new Set();
   const nCar = Math.min(LOW ? 5 : 8, Math.round(list.length / 60)), nPed = LOW ? 20 : 45; // Lukas: wenig Verkehr
-  for (let i = 0; i < nCar + nPed; i++) {
-    const car = i < nCar, r = (k) => hxy(i, k, 77), t = list[Math.floor(r(1) * list.length)];
-    movers.push({ car, mesh: car ? makeCar(pick(P.car, r(2)), r(3) < .2) : makePerson(r), x: t[0], y: t[1], px: t[0], py: t[1], d: 0, speed: car ? 1.1 + r(4) * .5 : .25 + r(4) * .1, side: r(5) < .5 ? 1 : -1, seed: i });
+  for (let i = 0; i < nCar; i++) {
+    const r = (k) => hxy(i, k, 77), pool = i % 2 && urban.length > 4 ? urban : list;
+    let t = pool[Math.floor(r(1) * pool.length)];
+    for (let k = 0; k < 20 && (used.has(t + '') || junctions.has(t + '')); k++) t = pool[Math.floor(hxy(i, 40 + k, 77) * pool.length)];
+    used.add(t + '');
+    const nb = D4.map(([dx, dy]) => [t[0] + dx, t[1] + dy]).filter(([a, b]) => isRoad(a, b));
+    if (!nb.length) continue;
+    const v = newVehicle(makeCar(pick(P.car, r(2)), r(3) < .2), [t, nb[Math.floor(r(6) * nb.length)]], 1.1 + r(4) * .5);
+    v.roam = true; extendRoam(v); pose(v); cars.push(v);
   }
+  for (let i = 0; i < nPed; i++) {
+    const r = (k) => hxy(i + nCar, k, 77), t = list[Math.floor(r(1) * list.length)];
+    movers.push({ mesh: makePerson(r), x: t[0], y: t[1], px: t[0], py: t[1], d: 0, speed: .25 + r(4) * .1, side: r(5) < .5 ? 1 : -1 });
+  }
+  buildSignals();
 }
 function stepMovers(dt) {
   for (const m of movers) {
     m.d += dt * m.speed;
     if (m.d >= 1 || m.nx === undefined) {
       m.d = m.nx === undefined ? 0 : m.d - 1; if (m.nx !== undefined) { m.px = m.x; m.py = m.y; m.x = m.nx; m.y = m.ny; }
-      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [m.x + dx, m.y + dy]).filter(([a, b]) => isRoad(a, b) && !(a === m.px && b === m.py));
+      const opts = D4.map(([dx, dy]) => [m.x + dx, m.y + dy]).filter(([a, b]) => isRoad(a, b) && !(a === m.px && b === m.py));
       const o = opts.length ? opts[Math.floor(Math.random() * opts.length)] : [m.px, m.py];
       m.nx = o[0]; m.ny = o[1];
     }
-    const dx = m.nx - m.x, dy = m.ny - m.y, off = m.car ? .17 : .43 * m.side;
-    const X = m.x + dx * m.d - dy * off, Z = m.y + dy * m.d + dx * off;
-    m.mesh.position.set(X, 0, Z); m.mesh.rotation.y = Math.atan2(dx, dy);
+    const dx = m.nx - m.x, dy = m.ny - m.y, off = .43 * m.side;
+    m.mesh.position.set(m.x + dx * m.d - dy * off, 0, m.y + dy * m.d + dx * off); m.mesh.rotation.y = Math.atan2(dx, dy);
   }
+}
+
+/* ---------- Verkehr: Abstand halten, Rechts vor links, Ampeln ----------
+   Jedes Fahrzeug fährt eine Punktliste ab (Kachelmitten der Straßen, beim Firmenwagen dazu Hof und Parkplatz),
+   rechts auf der eigenen Spur, in Kurven auf einem Bogen. Vor Kreuzungen hält es an der Haltelinie, bis es fahren darf:
+   bei Grün, sonst wenn niemand von rechts kommt und beim Linksabbiegen kein Gegenverkehr. In der Kreuzung ist immer nur
+   eine Richtung unterwegs (bei Grün auch der Gegenverkehr). Wer vor sich ein Fahrzeug hat, bremst und hält Abstand. */
+const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const LANE = .17, STOP = .85, GAP = .34, SIG_G = 6, SIG_Y = 1.6, SIG_R = 1.2, CYCLE = 2 * (SIG_G + SIG_Y + SIG_R);
+const cars = []; let junctions = new Map(), trafficT = 0;
+const roadDeg = (x, y) => D4.filter(([dx, dy]) => isRoad(x + dx, y + dy)).length;
+// Ampeln: in der Innenstadt an jeder Kreuzung, in Kleinstadt und Technologiepark an den großen Kreuzungen
+function hasLight(x, y) {
+  const n = roadDeg(x, y); if (n < 3) return false;
+  const s = styleOf(x, y); return s === 'city' || (n === 4 && (s === 'town' || s === 'campus'));
+}
+function buildJunctions() {
+  junctions = new Map();
+  for (const k of roads) { const [x, y] = k.split(',').map(Number); if (roadDeg(x, y) >= 3) junctions.set(k, { x, y, light: hasLight(x, y), off: hxy(x, y, 91) * CYCLE, occ: new Map(), app: [] }); }
+}
+// Ampelphase für Fahrzeuge, die entlang x (alongX) oder y in die Kreuzung fahren: 'g', 'y' oder 'r'
+function signal(j, alongX) {
+  const u = (trafficT + j.off) % CYCLE, h = CYCLE / 2;
+  if (alongX ? u >= h : u < h) return 'r';
+  const w = u % h; return w < SIG_G ? 'g' : w < SIG_G + SIG_Y ? 'y' : 'r';
+}
+const axisDir = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1]; return Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; };
+const unitDir = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+const same = (a, b) => a[0] === b[0] && a[1] === b[1], opp = (a, b) => a[0] === -b[0] && a[1] === -b[1];
+const leftTurn = (din, dout) => dout[0] === din[1] && dout[1] === -din[0];
+const segLen = (P, i) => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+const lanePt = (p, d, s) => [p[0] + d[0] * s - d[1] * LANE, p[1] + d[1] * s + d[0] * LANE];
+const junctionAt = (p) => p && junctions.get(p[0] + ',' + p[1]);
+function newVehicle(mesh, pts, vmax, extra) { return { mesh, pts, i: 0, d: 0, v: 0, vmax, wait: 0, held: [], X: 0, Z: 0, hx: 0, hz: 1, ...extra }; }
+// Zufallsfahrt: immer ein paar Kacheln im Voraus planen (damit man vor der Kreuzung weiß, wohin es geht)
+function extendRoam(v) {
+  const P = v.pts;
+  while (P.length - v.i < 5) {
+    const cur = P[P.length - 1], prev = P[P.length - 2];
+    const opts = D4.map(([dx, dy]) => [cur[0] + dx, cur[1] + dy]).filter(([a, b]) => isRoad(a, b) && !(a === prev[0] && b === prev[1]));
+    P.push(opts.length ? opts[Math.floor(Math.random() * opts.length)] : prev);
+  }
+  if (v.i > 6) { P.splice(0, 4); v.i -= 4; for (const h of v.held) h.idx -= 4; }
+}
+// Kurve an Punkt k: nur zwischen zwei achsparallelen Stücken, die lang genug sind
+function corner(P, k) {
+  if (k <= 0 || k >= P.length - 1 || segLen(P, k - 1) < .5 || segLen(P, k) < .5) return null;
+  const din = unitDir(P[k - 1], P[k]), dout = unitDir(P[k], P[k + 1]);
+  if ((din[0] && din[1]) || (dout[0] && dout[1]) || same(din, dout)) return null;
+  return [din, dout];
+}
+function curvePos(v, C, din, dout, u) {
+  const p0 = lanePt(C, din, -.5), p3 = lanePt(C, dout, .5), w = 1 - u;
+  let x, z, tx, tz;
+  if (din[0] * dout[0] + din[1] * dout[1] > -.5) { // abbiegen: Bogen über den Schnittpunkt der beiden Spuren
+    const k = [C[0] - (din[1] + dout[1]) * LANE, C[1] + (din[0] + dout[0]) * LANE];
+    x = w * w * p0[0] + 2 * u * w * k[0] + u * u * p3[0]; z = w * w * p0[1] + 2 * u * w * k[1] + u * u * p3[1];
+    tx = w * (k[0] - p0[0]) + u * (p3[0] - k[0]); tz = w * (k[1] - p0[1]) + u * (p3[1] - k[1]);
+  } else { // wenden (Sackgasse)
+    const p1 = lanePt(C, din, .3), p2 = lanePt(C, dout, -.3);
+    x = w * w * w * p0[0] + 3 * w * w * u * p1[0] + 3 * w * u * u * p2[0] + u * u * u * p3[0];
+    z = w * w * w * p0[1] + 3 * w * w * u * p1[1] + 3 * w * u * u * p2[1] + u * u * u * p3[1];
+    tx = w * w * (p1[0] - p0[0]) + 2 * w * u * (p2[0] - p1[0]) + u * u * (p3[0] - p2[0]); tz = w * w * (p1[1] - p0[1]) + 2 * w * u * (p2[1] - p1[1]) + u * u * (p3[1] - p2[1]);
+  }
+  const l = Math.hypot(tx, tz) || 1; v.X = x; v.Z = z; v.hx = tx / l; v.hz = tz / l; v.curve = true;
+}
+function pose(v) {
+  const P = v.pts, i = Math.min(v.i, P.length - 2), L = segLen(P, i);
+  let c; v.curve = false;
+  if (v.d > L - .5 && (c = corner(P, i + 1))) curvePos(v, P[i + 1], c[0], c[1], v.d - (L - .5));
+  else if (v.d < .5 && (c = corner(P, i))) curvePos(v, P[i], c[0], c[1], .5 + v.d);
+  else { const d = unitDir(P[i], P[i + 1]), p = lanePt(P[i], d, v.d); v.X = p[0]; v.Z = p[1]; v.hx = d[0]; v.hz = d[1]; }
+  v.mesh.position.set(v.X, 0, v.Z); v.mesh.rotation.y = Math.atan2(v.hx, v.hz);
+}
+function advance(v, s) {
+  v.d += s;
+  for (;;) {
+    const L = segLen(v.pts, v.i);
+    if (v.d < L) break;
+    if (v.i >= v.pts.length - 2) { v.d = L; v.done = true; break; }
+    v.d -= L; v.i++; if (v.roam) extendRoam(v);
+  }
+}
+const isHeld = (v, j) => v.held.some((h) => h.j === j);
+function release(v, h) { h.j.occ.delete(v); v.held.splice(v.held.indexOf(h), 1); }
+function releaseAll(v) { for (const h of [...v.held]) release(v, h); }
+// Darf v jetzt in die Kreuzung j einfahren?
+function mayEnter(v, j, din, dout, rem) {
+  const left = leftTurn(din, dout);
+  if (j.light && rem > .5 && signal(j, din[0] !== 0) !== 'g' && v.wait < 60) return false;
+  for (const [o, e] of j.occ) {
+    if (o === v || same(e.din, din)) continue;
+    if (j.light && opp(e.din, din) && !left && !leftTurn(e.din, e.dout)) continue;
+    return false;
+  }
+  if (v.wait > 4 || rem < .5) return true; // wartet schon lange (alle vier Seiten besetzt): dann vorsichtig fahren
+  for (const o of j.app) {
+    if (o === v || o.rem > 1.4) continue;
+    if (!j.light && o.jdin[0] === din[1] && o.jdin[1] === -din[0]) return false; // rechts vor links
+    if (left && opp(o.jdin, din) && !leftTurn(o.jdin, o.jdout) && (!j.light || signal(j, din[0] !== 0) === 'g')) return false; // Gegenverkehr
+  }
+  return true;
+}
+// all: alle Fahrzeuge auf der Straße (auch stehende), move: die davon, die gerade fahren dürfen
+function stepTraffic(dt, all, move) {
+  trafficT += dt;
+  for (const j of junctions.values()) j.app.length = 0;
+  for (const v of move) {
+    // Kreuzungen, die hinter dem Fahrzeug liegen, freigeben
+    for (const h of [...v.held]) if (v.i > h.idx || (v.i === h.idx && v.d >= .55)) release(v, h);
+    const P = v.pts, nxt = P[v.i + 1], j = junctionAt(nxt);
+    v.nj = null;
+    if (j && !isHeld(v, j)) {
+      v.rem = segLen(P, v.i) - v.d;
+      if (v.rem < 1.6) { v.nj = j; v.jdin = axisDir(P[v.i], nxt); v.jdout = P[v.i + 2] ? axisDir(nxt, P[v.i + 2]) : v.jdin; j.app.push(v); }
+    }
+    // wer fährt direkt vor mir auf meiner Spur?
+    v.ahead = null; v.gap = 9;
+    for (const o of all) {
+      if (o === v) continue;
+      const rx = o.X - v.X, rz = o.Z - v.Z, al = rx * v.hx + rz * v.hz;
+      if (al <= 0 || al >= Math.min(v.gap, 1)) continue;
+      const lat = Math.abs(rx * v.hz - rz * v.hx);
+      if (lat > (al < .3 ? .2 : .12) || (o.hx * v.hx + o.hz * v.hz < -.3 && al > .3)) continue;
+      v.ahead = o; v.gap = al;
+    }
+  }
+  for (const v of move) {
+    let limit = 1e9;
+    if (v.nj) {
+      const j = v.nj;
+      // Kreuzungen direkt hintereinander nur zusammen befahren, sonst blockieren sich zwei Wagen gegenseitig
+      const P = v.pts, chain = [{ j, idx: v.i + 1, din: v.jdin, dout: v.jdout, rem: v.rem }];
+      for (let k = v.i + 2, nj; k < P.length - 1 && segLen(P, k - 1) <= 1.01 && (nj = junctionAt(P[k])) && chain.length < 4; k++) {
+        if (chain.some((c) => c.j === nj)) break;
+        chain.push({ j: nj, idx: k, din: axisDir(P[k - 1], P[k]), dout: axisDir(P[k], P[k + 1]), rem: v.rem + k - v.i - 1 });
+      }
+      if (v.rem < STOP + .45 && (!v.ahead || isHeld(v.ahead, j) || v.gap > 1) && chain.every((c) => isHeld(v, c.j) || mayEnter(v, c.j, c.din, c.dout, c.rem))) {
+        for (const c of chain) if (!isHeld(v, c.j)) { v.held.push({ j: c.j, idx: c.idx }); c.j.occ.set(v, { din: c.din, dout: c.dout }); }
+      } else limit = Math.max(0, v.rem - STOP);
+    }
+    const P = v.pts, L = segLen(P, v.i), turning = v.curve || (v.d > L - .9 && corner(P, v.i + 1));
+    let tv = v.vmax * (turning ? .55 : 1);
+    if (v.ahead) { tv = Math.min(tv, Math.max(0, (v.gap - GAP) * 3.5)); if (v.wait > 8 && v.gap > .2) tv = Math.max(tv, .3); }
+    if (limit < 1e9) tv = Math.min(tv, Math.sqrt(6 * limit));
+    v.v += Math.max(-7 * dt, Math.min(2.5 * dt, tv - v.v));
+    let s = Math.max(0, Math.min(v.v * dt, limit));
+    if (v.ahead && !(v.wait > 8 && v.gap > .2)) s = Math.min(s, Math.max(0, v.gap - GAP + .03));
+    advance(v, s); pose(v);
+    v.wait = s < dt * .05 ? v.wait + dt : 0;
+    const bl = v.mesh.userData.brake; if (bl) bl.visible = tv < v.v - .05 || s < dt * .05;
+  }
+}
+// Für die Ampeln: Kreuzungen, auf die eine Zufahrt zuläuft
+let sigMesh = null, haloMesh = null, sigPoles = [];
+const SIG_COL = { r: new THREE.Color('#ff3b2f'), y: new THREE.Color('#ffc21a'), g: new THREE.Color('#38e06a') };
+function signalPoles(j) {
+  const out = [];
+  for (const [ax, ay] of D4) if (isRoad(j.x - ax, j.y - ay)) {
+    const rx = -ay, ry = ax, px = j.x - ax * .74 + rx * .43, pz = j.y - ay * .74 + ry * .43;
+    out.push({ j, alongX: ax !== 0, ax, ay, px, pz });
+  }
+  return out;
+}
+// Mast und Gehäuse gehören zur stillen Karte, die leuchtende Lampe kommt in jedem Bild neu dazu
+function drawSignals(T, x, y) {
+  const j = { x, y };
+  for (const p of signalPoles(j)) {
+    const lx = p.px - x, lz = p.pz - y, wx = p.ax ? .054 : .028, wz = p.ax ? .028 : .054;
+    T.cyl(lx, 0, lz, .012, .3, '#4a4f58', 5);
+    T.box(lx, .3, lz, .046, .14, .046, '#2a2e35');
+    for (const [h, c] of [[.403, '#5a2420'], [.362, '#5a4a1c'], [.321, '#1f4a2a']]) T.box(lx, h, lz, wx, .028, wz, c);
+  }
+}
+function buildSignals() {
+  for (const m of [sigMesh, haloMesh]) if (m) { scene.remove(m); m.geometry.dispose(); if (m.material !== brakeMat) m.material.dispose(); }
+  sigMesh = haloMesh = null; sigPoles = [];
+  for (const j of junctions.values()) if (j.light) sigPoles.push(...signalPoles(j));
+  if (!sigPoles.length) return;
+  sigMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), sigPoles.length);
+  sigMesh.frustumCulled = false; scene.add(sigMesh);
+  if (!LOW) {
+    // nachts: Lichtschein um die Lampe, zur Kamera gedreht
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+    const geo = new THREE.PlaneGeometry(.2, .2); geo.lookAt(new THREE.Vector3(...VIEW));
+    haloMesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), sigPoles.length);
+    haloMesh.frustumCulled = false; haloMesh.renderOrder = 4; haloMesh.material.opacity = Math.min(1, SKYU.uLights.value * 1.6) * .9; scene.add(haloMesh);
+  }
+  for (const p of sigPoles) p.state = '';
+  stepSignals(true);
+}
+const sigObj = new THREE.Object3D();
+function stepSignals(force) {
+  if (!sigMesh) return;
+  let changed = false;
+  sigPoles.forEach((p, i) => {
+    const s = signal(p.j, p.alongX); if (s === p.state && !force) return; p.state = s; changed = true;
+    const h = s === 'r' ? .403 : s === 'y' ? .362 : .321;
+    sigObj.position.set(p.px, h + .014, p.pz); sigObj.scale.set(p.ax ? .058 : .03, .03, p.ax ? .03 : .058); sigObj.updateMatrix();
+    sigMesh.setMatrixAt(i, sigObj.matrix); sigMesh.setColorAt(i, SIG_COL[s]);
+    if (haloMesh) { sigObj.position.set(p.px + .03, h + .03, p.pz + .03); sigObj.scale.set(1, 1, 1); sigObj.updateMatrix(); haloMesh.setMatrixAt(i, sigObj.matrix); haloMesh.setColorAt(i, SIG_COL[s]); }
+  });
+  if (!changed) return;
+  for (const m of [sigMesh, haloMesh]) if (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
 
 /* ---------- Baustelle: Gerüst, Planen und ein kleiner Kran ---------- */
@@ -1460,6 +1689,7 @@ function makeVan(col, f) {
   const g = new THREE.Group(), body = M.mesh(mat); body.castShadow = false; g.add(body);
   const lg = new THREE.PlaneGeometry(.11, .11); lg.rotateX(-Math.PI / 2);
   const logo = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ map: logoTexture(f) })); logo.position.set(0, .152, -.02); g.add(logo);
+  const bl = brakeLights(.127, .06, .045); g.add(bl); g.userData.brake = bl;
   scene.add(g); return g;
 }
 function roadNear(x, y) {
@@ -1487,9 +1717,28 @@ function routeOf(from, to, slot) {
   const last = pts[n - 2], side = ((slot || 0) % 3 - 1) * .2, ax = Math.abs(to[0] - last[0]) >= Math.abs(to[1] - last[1]);
   const park = [last[0] + (to[0] - last[0]) * .42, last[1] + (to[1] - last[1]) * .42];
   pts[n - 1] = ax ? [park[0], park[1] + side] : [park[0] + side, park[1]];
-  const segs = []; let len = 0;
-  for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); segs.push([pts[i], pts[i + 1], len, l]); len += l; }
-  return { segs, len };
+  // doppelte Punkte (Hof liegt direkt an der Straße) würden Stücke der Länge 0 ergeben
+  const out = [pts[0]]; for (let i = 1; i < pts.length; i++) if (Math.hypot(pts[i][0] - out[out.length - 1][0], pts[i][1] - out[out.length - 1][1]) > .01) out.push(pts[i]);
+  if (out.length < 2) out.push([out[0][0] + .01, out[0][1]]);
+  let len = 0; for (let i = 0; i < out.length - 1; i++) len += segLen(out, i);
+  return { pts: out, len };
+}
+// Stück und Stelle zu einer Strecke ab Start
+function seekTo(v, dist) {
+  v.i = 0; v.d = 0;
+  while (v.i < v.pts.length - 2 && dist > segLen(v.pts, v.i)) { dist -= segLen(v.pts, v.i); v.i++; }
+  v.d = Math.min(dist, segLen(v.pts, v.i)); v.done = false;
+}
+function newVan(R, col, f, extra) {
+  const sh = newVehicle(makeVan(col, f), R.pts, 1.7, { len: R.len, ...extra });
+  if (sh.state === 'park') seekTo(sh, R.len); pose(sh); return sh;
+}
+function dropVan(k, sh) { releaseAll(sh); dispose(sh.mesh); shuttles.delete(k); }
+// Rückfahrt: dieselbe Strecke rückwärts, ab der Stelle, an der der Wagen gerade ist
+function turnBack(sh) {
+  releaseAll(sh);
+  const n = sh.pts.length, i = Math.min(sh.i, n - 2), L = segLen(sh.pts, i);
+  sh.pts = sh.pts.slice().reverse(); sh.i = n - 2 - i; sh.d = Math.max(0, L - sh.d); sh.done = false; sh.v = 0; sh.state = 'back';
 }
 function syncShuttles(list) {
   const keep = new Set(), perCust = new Map(), firmBy = new Map(view.firms.filter((f) => !f.branch).map((f) => [f.id, f]));
@@ -1498,29 +1747,31 @@ function syncShuttles(list) {
     const k = t.firmId + '|' + t.from.join(',') + '|' + t.to.join(',') + '|' + t.kind; keep.add(k);
     const ck = t.to.join(','), slot = perCust.get(ck) || 0; perCust.set(ck, slot + 1);
     const old = shuttles.get(k); if (old && old.state !== 'back') continue;
-    if (old) dispose(old.mesh);
-    const R = routeOf(t.from, t.to, slot), f = firmBy.get(t.firmId);
-    shuttles.set(k, { ...R, state: firstSync ? 'park' : 'out', d: firstSync ? R.len : 0, mesh: makeVan(t.color || (f && f.color) || '#2f6fd6', f), mine: t.mine });
+    if (old) dropVan(k, old);
+    const f = firmBy.get(t.firmId);
+    shuttles.set(k, newVan(routeOf(t.from, t.to, slot), t.color || (f && f.color) || '#2f6fd6', f, { state: firstSync ? 'park' : 'out', mine: t.mine }));
   }
-  for (const [k, sh] of shuttles) if (!sh.once && !keep.has(k) && sh.state !== 'back') { sh.state = 'back'; if (sh.d > sh.len) sh.d = sh.len; }
+  for (const [k, sh] of shuttles) if (!sh.once && !keep.has(k) && sh.state !== 'back') turnBack(sh);
   if (list) firstSync = false;
 }
-function placeOn(mesh, segs, d, rev) {
-  const sg = segs.find((g) => d >= g[2] && d <= g[2] + g[3]) || segs[segs.length - 1]; if (!sg) return;
-  const u = sg[3] ? (d - sg[2]) / sg[3] : 1, a = sg[0], b = sg[1];
-  let dx = b[0] - a[0], dy = b[1] - a[1]; if (rev) { dx = -dx; dy = -dy; }
-  const l = Math.hypot(dx, dy) || 1, lane = .17;
-  mesh.position.set(a[0] + (b[0] - a[0]) * u - dy / l * lane, 0, a[1] + (b[1] - a[1]) * u + dx / l * lane);
-  mesh.rotation.y = Math.atan2(dx, dy);
-}
 function stepShuttles(dt) {
+  const all = [...cars], move = [...cars];
   for (const [k, sh] of shuttles) {
-    const v = 1.7;
-    if (sh.state === 'out' && sh.hold > 0) { sh.hold -= dt; placeOn(sh.mesh, sh.segs, sh.d, false); continue; }
-    if (sh.state === 'out') { sh.d += dt * v; if (sh.d >= sh.len && sh.stay) { dispose(sh.mesh); shuttles.delete(k); endFollow(); continue; } if (sh.d >= sh.len) { sh.d = sh.len; sh.state = sh.once ? 'back' : 'park'; sh.wait = sh.once ? 1.5 : 0; } placeOn(sh.mesh, sh.segs, sh.d, false); }
-    else if (sh.state === 'park') placeOn(sh.mesh, sh.segs, sh.len, false);
-    else { if (sh.wait > 0) { sh.wait -= dt; continue; } sh.d -= dt * v; if (sh.d <= 0) { dispose(sh.mesh); shuttles.delete(k); continue; } placeOn(sh.mesh, sh.segs, sh.d, true); }
+    if (sh.state === 'park') continue;
+    if (sh.state === 'out' && sh.hold > 0) { sh.hold -= dt; all.push(sh); continue; }
+    if (sh.state === 'back' && sh.pause > 0) { sh.pause -= dt; continue; }
+    all.push(sh); move.push(sh);
   }
+  stepTraffic(dt, all, move);
+  for (const [k, sh] of shuttles) {
+    if (!sh.done || sh.state === 'park') continue;
+    if (sh.state === 'back') { dropVan(k, sh); continue; }
+    if (sh.stay) { dropVan(k, sh); endFollow(); continue; }
+    if (sh.pop) { pops.push({ ...sh.pop, t0: performance.now() }); sh.pop = null; }
+    releaseAll(sh);
+    if (sh.once) { turnBack(sh); sh.pause = 1.5; } else { sh.state = 'park'; sh.v = 0; }
+  }
+  stepSignals(false);
 }
 
 /* ---------- Ereignisse: kurze Fahrten und aufsteigende Symbole ---------- */
@@ -1532,8 +1783,9 @@ function addEvents(list, now) {
     if (firstEv) continue;
     if (e.type === 'trip' && e.from && e.to) {
       const f = view.firms.find((x) => x.id === e.firm && !x.branch), R = routeOf(e.from, e.to, 0);
-      shuttles.set('ev' + e.id, { ...R, state: 'out', d: 0, once: true, mesh: makeVan(e.color || (f && f.color) || '#2f6fd6', f) });
-      if (e.icon) pops.push({ x: e.to[0], y: e.to[1], icon: e.icon, text: e.text || '', color: e.color, t0: now + R.len / 1.7 * 1000, mine: e.mine });
+      // das Symbol erscheint, sobald der Wagen ankommt (er wartet unterwegs auch mal an Ampeln)
+      const pop = e.icon ? { x: e.to[0], y: e.to[1], icon: e.icon, text: e.text || '', color: e.color, mine: e.mine } : null;
+      shuttles.set('ev' + e.id, newVan(R, e.color || (f && f.color) || '#2f6fd6', f, { state: 'out', once: true, pop }));
     } else if (e.type === 'pop') pops.push({ x: e.x, y: e.y, icon: e.icon, text: e.text || '', color: e.color, t0: now, mine: e.mine });
   }
   firstEv = false;
@@ -1769,6 +2021,7 @@ function applySky(force) {
   for (const [hm, sn] of [[hemi, sun], lights2]) { sn.color.copy(S.sun); sn.intensity = S.si; hm.color.copy(S.sky); hm.groundColor.copy(S.gnd); hm.intensity = S.hi; }
   SKYU.uLights.value = S.L; SKYU.uSnow.value = SEASON === 'winter' ? SEASON_K : 0;
   if (lampMat) lampMat.opacity = Math.min(1, S.L * 1.6) * .4;
+  if (haloMesh) haloMesh.material.opacity = Math.min(1, S.L * 1.6) * .9;
   for (const c of clouds) c.mesh.material.emissiveIntensity = .1 + .35 * Math.min(1, (S.si - .5) / 1.25);
   if (cv) cv.style.background = `linear-gradient(180deg,${S.bg[0]} 0%,${S.bg[1]} 55%,${S.bg[2]} 100%)`;
   dirty = true;
@@ -1923,8 +2176,8 @@ function followTrip(t, o = {}) {
   endFollow();
   const parked = shuttles.get(t.firmId + '|' + t.from.join(',') + '|' + t.to.join(',') + '|' + (t.kind || 'project'));
   if (parked) parked.mesh.visible = false;
-  const sh = { ...R, state: 'out', d: d0, once: true, stay: true, hold: 0, mesh: makeVan(t.color || (f && f.color) || '#2f6fd6', f) };
-  shuttles.set(key, sh); placeOn(sh.mesh, sh.segs, d0, false);
+  const sh = newVan(R, t.color || (f && f.color) || '#2f6fd6', f, { state: 'out', once: true, stay: true, hold: 0 });
+  seekTo(sh, d0); pose(sh); shuttles.set(key, sh);
   const zoom = clampZoom(Math.max(fitZoom, .7) * (o.zoom || 7)), offX = o.offX || 0;
   const p = sh.mesh.position, T = camTarget(p.x, p.z, zoom, offX);
   const lead = startCine(T, o.lead || 4500, null); sh.hold = lead / 1000;
@@ -1934,7 +2187,7 @@ function followTrip(t, o = {}) {
 // Verfolgung beenden: begleiteten Wagen entfernen, versteckten Wagen beim Kunden wieder zeigen
 function endFollow() {
   if (!follow) return;
-  const sh = shuttles.get(follow.key); if (sh) { dispose(sh.mesh); shuttles.delete(follow.key); }
+  const sh = shuttles.get(follow.key); if (sh) dropVan(follow.key, sh);
   if (follow.parked) follow.parked.mesh.visible = true;
   follow = null; overlayDirty = true;
 }
@@ -1998,7 +2251,7 @@ function update(v) {
     placeSun();
     const t0 = performance.now(); build(); spawn(); makeClouds(); stats.buildMs = Math.round(performance.now() - t0);
     sigDyn = ''; sigLock = ''; sigSel = '';
-    for (const [k, sh] of shuttles) { dispose(sh.mesh); shuttles.delete(k); } firstSync = true;
+    for (const [k, sh] of shuttles) dropVan(k, sh); firstSync = true;
     applySky(true);
   }
   if (sDyn !== sigDyn) { sigDyn = sDyn; buildDyn(); }
