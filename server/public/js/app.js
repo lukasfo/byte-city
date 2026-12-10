@@ -503,6 +503,8 @@
   // Charakter des Kunden: nur ein Eindruck, keine Zahlen
   function personaLine(c) {
     if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div>`;
+    const kr = c.kritis ? `<div class="small">${c.kritis.icon} Kritische Infrastruktur (${esc(c.kritis.name)}): nimmt nur Angebote von Firmen mit ${esc(K.KRITIS?.cert.name || 'ISO 27001')} an und zahlt dafür gut.</div>` : '';
+    if (kr) return kr + (c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '');
     if (c.stadium) return `<div class="small mute">${c.stadium.icon} Stadion: ${esc(c.stadium.hint)}</div>${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     return c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '';
   }
@@ -561,7 +563,7 @@
         <span class="sicon" aria-hidden="true">${sicon(T.s)}</span>
         <span><b>${T.big ? `${T.big.icon} ${esc(T.big.title)}` : esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : T.big ? `${esc(sv.name)} für ${T.big.n} Kunden` : esc(sv.name)}</span></span>
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
-      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
+      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
     let body = personaLine(c);
     if (T.big) body += `<div class="small" style="margin-top:6px">Für ${T.big.names.map(esc).join(', ')}. Alle Firmen bieten verdeckt bis zur Frist, viel Arbeit, aber auch viele Referenzen.</div>`;
@@ -617,6 +619,7 @@
     const lvl = why.match(/Stufe (\d)/);
     if (/Stammdienstleister/.test(why)) return 'nur für den Stammdienstleister';
     if (/kleineren Firmen/.test(why)) return 'nur für kleinere Firmen';
+    if (/kritischen Infrastruktur/.test(why)) return 'ISO 27001 fehlt';
     if (/Zertifikat|zertifiziert/.test(why)) return 'Zertifikat fehlt';
     if (/Referenzen/.test(why)) return 'Referenzen fehlen';
     if (/Mitarbeiter als/.test(why)) return 'Team zu klein';
@@ -778,6 +781,21 @@
     }
   }
   const chipsFor = (key, all, names, selected) => `<div class="chips">${all.map((k) => `<button class="chip" data-act="polchip" data-key="${key}" data-v="${k}" aria-pressed="${selected.includes(k)}">${esc(names(k))}</button>`).join('')}</div>`;
+  // ISO 27001: Voraussetzung für Kunden aus der kritischen Infrastruktur (KRITIS)
+  function isoSection(m) {
+    const A = K.KRITIS.cert, i = m.iso || {}, staffCert = K.CERTS[A.staff]?.name || 'Security-Zertifikat';
+    const sectors = Object.values(K.KRITIS.sectors).map((x) => `${x.icon} ${esc(x.name)}`).join(' · ');
+    let h = `<div class="card"><div class="row"><b>${esc(A.name)}</b>${i.active ? '<span class="tag ok">✓ zertifiziert</span>' : i.has ? '<span class="tag">ruht</span>' : i.audit ? '<span class="tag">Audit läuft</span>' : `<span>${eur(A.price)}</span>`}</div>
+      <div class="mute small">${esc(A.text)}</div><div class="small" style="margin-top:4px">${sectors}</div>`;
+    if (i.active) h += '<div class="small ok" style="margin-top:6px">Kunden aus der kritischen Infrastruktur nehmen deine Angebote an.</div>';
+    else if (i.has) h += `<div class="small ko" style="margin-top:6px">Ruht, bis wieder jemand im Team das ${esc(staffCert)} hat.</div>`;
+    else if (i.audit) h += `<div class="small" style="margin-top:6px">⏳ ${i.audit.redo ? 'Nachprüfung' : 'Die Auditoren sind im Haus'}, noch ${dur(Math.max(0, i.audit.end - now()))}.</div>`;
+    else {
+      const why = m.lvl < A.lvl ? `Ab Stufe ${A.lvl}.` : !m.certs.includes(A.staff) ? `Dafür braucht jemand im Team das ${esc(staffCert)}.` : '';
+      h += `${why ? `<div class="small mute" style="margin-top:6px">${why}</div>` : ''}<button class="btn sec small" style="margin-top:6px" data-act="audit" ${why || m.cash < A.price ? 'disabled' : ''}>Audit beauftragen</button>`;
+    }
+    return `${h}</div>`;
+  }
   function hqSection(m) {
     const B = K.BUILDINGS, cur = B[m.stage], next = B[m.stage + 1], t = now();
     let h = `<div class="card"><div class="row"><b>${esc(cur.name)}</b><span class="tag">Gebäude ${m.stage} von 5</span></div>
@@ -937,6 +955,7 @@
     h += sec('rooms', '🛋️ Räume', Object.entries(K.ROOMS).map(([k, r]) => `<div class="card"><div class="row"><b>${esc(r.name)}</b>${m.rooms[k] ? '<span class="tag ok">✓ gebaut</span>' : `<span>${eur(r.price)}</span>`}</div>
       <div class="mute small">${esc(r.text)}${r.lvl > m.lvl ? ` Ab Stufe ${r.lvl}.` : ''}</div>
       ${m.rooms[k] ? '' : `<button class="btn sec small" style="margin-top:6px" data-act="room" data-r="${k}" ${r.lvl > m.lvl || m.cash < r.price ? 'disabled' : ''}>Bauen</button>`}</div>`).join(''), false, `${built} von ${Object.keys(K.ROOMS).length}`);
+    h += sec('iso', `${K.KRITIS.cert.icon} Firmenzertifikat`, isoSection(m), false, m.iso?.active ? '✓' : m.iso?.audit ? 'Audit läuft' : m.iso?.has ? 'ruht' : '');
     h += sec('badges', '🏅 Abzeichen und Titel', badgeSection(), false, `${S.awards?.mine?.badges.length || 0} von ${S.awards?.badges.length || 0}`);
     const mf = S.firms.find((f) => f.mine) || {}, lg = window.BCLogos?.norm(mf.logo) || { sym: 'chip', shape: 'circle' };
     h += sec('look', '🎨 Profil: Logo, Farbe, Slogan', `<div class="profprev">${logoSvg({ logo: lg, color: m.color }, 56)}<div><b style="color:${m.color}">${esc(m.name)}</b><div class="mute small">${mf.slogan ? `„${esc(mf.slogan)}“` : 'Noch kein Slogan'}</div></div></div>
@@ -1225,6 +1244,7 @@
       case 'poachemp': await act({ type: 'poachEmployee', employeeId: id, offer: ui.offer?.[id] ?? Number(document.querySelector(`[data-offer="${id}"]`)?.value) }); return;
       case 'decide': await act({ type: 'decide', id: Number(b.dataset.id), choice: b.dataset.c }); return;
       case 'upgrade': await act({ type: 'upgrade' }); return;
+      case 'audit': await act({ type: 'audit' }); return;
       case 'branch': await act({ type: 'branch', d: b.dataset.d }); return;
       case 'certify': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'certify', employeeId: id, cert: b.dataset.k || sel?.value }); return; }
       case 'finrange': ui.finRange = b.dataset.v; ui.finHover = null; renderAll(true); return;

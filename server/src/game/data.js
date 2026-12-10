@@ -148,7 +148,7 @@ export const NAME_PARTS = {
   gewerbe: [['Logistik', 'P', 'factory'], ['Spedition', 'P', 'factory'], ['Möbelhaus', 'P', 'shop'], ['Druckerei', 'P', 'factory'],
     ['Großhandel', 'P', 'factory'], ['Autohaus', 'P', 'shop'], ['Ingenieurbüro', 'P', 'office'], ['Verlag', 'P', 'office'],
     ['Metallbau', 'K', 'factory'], ['Elektrotechnik', 'K', 'factory'], ['Kunststofftechnik', 'K', 'factory'], ['Verpackungen', 'K', 'factory'],
-    ['Baumarkt', 'O', 'shop'], ['Gewerbehof', 'O', 'office'], ['Bauunternehmung', 'PP', 'factory'],
+    ['Baumarkt', 'O', 'shop'], ['Gewerbehof', 'O', 'office'], ['Bauunternehmung', 'PP', 'factory'], ['Stadtwerke', 'O', 'office'], ['Wasserwerk', 'O', 'factory'],
     [['Baustoffe Grundstein', 'Reifen-Center Profil', 'Getränkehandel Durstlöscher', 'Kühlhaus Polarstern', 'Fliesenwelt Mosaik',
       'Küchenstudio Schneidebrett', 'Werbetechnik Leuchtkraft', 'Fitnesspark Muskelkater'], 'N', 'office']],
   industrie: [['Maschinenbau', 'P', 'factory'], ['Stahlwerk', 'O', 'factory'], ['Chemiewerk', 'O', 'factory'], ['Automobilzulieferer', 'P', 'factory'],
@@ -172,7 +172,7 @@ export const NAME_PARTS = {
     ['Fischerei', 'P', 'farm'], ['Seerestaurant', 'O', 'shop'], ['Campingplatz', 'O', 'farm'], ['Bootswerft', 'P', 'factory'],
     ['Kurklinik', 'O', 'office'], ['Wellnesshotel', 'O', 'townhouse'], ['Tauchschule', 'V', 'shop'], ['Ferienwohnungen', 'P', 'house'],
     [['Seeterrassen Abendrot', 'Yachtclub Windrose', 'Strandkiosk Möwe', 'Kurhaus Seeblick', 'Ruderclub Gleichschlag', 'Fischräucherei Glut'], 'N', 'shop']],
-  innenstadt: [['Bankhaus', 'P', 'office'], ['Versicherung', 'P', 'office'], ['Kaufhaus', 'P', 'shop'], ['Hotel', 'O', 'office'],
+  innenstadt: [['Bankhaus', 'P', 'office'], ['Versicherung', 'P', 'office'], ['Kaufhaus', 'P', 'shop'], ['Sparkasse', 'O', 'office'], ['Hotel', 'O', 'office'],
     ['Wirtschaftsprüfer', 'PP', 'townhouse', ['datev', 'backup', 'security', 'm365', 'workplace']], ['Agentur', 'K', 'office'], ['Privatklinik', 'O', 'office'],
     ['Juwelier', 'P', 'shop'], ['Stadtverwaltung', 'O', 'office'], ['Rechtsanwälte', 'PP', 'townhouse'],
     [['Kaufhaus Stadtmitte', 'Hotel Goldener Löwe', 'Kino Lichtspiele', 'Galerie Farbklang', 'Konzerthaus am Ring', 'Börsenbüro Bullenstark'], 'N', 'office']],
@@ -323,6 +323,22 @@ export const CERTS = {
   datev2: { name: 'DATEV-Experte', icon: '🧾', roles: ['admin', 'berater'], cost: 1300, hours: 18, need: 'datev', topics: ['datev', 'archiv', 'dsgvo', 'kursdatev'], ms: ['docu'] },
   praxis: { name: 'Praxis-IT-Spezialist', icon: '💳', roles: ['admin', 'tech'], cost: 800, hours: 14, topics: ['praxis', 'kasse'], ms: ['backup', 'helpdesk'] },
   schule: { name: 'Schul-IT-Spezialist', icon: '🏫', roles: ['tech', 'admin'], cost: 800, hours: 14, topics: ['tafeln', 'schulnetz', 'mdm', 'kurstafel'], ms: ['network'] },
+};
+// KRITIS: Betreiber kritischer Infrastruktur (Energie, Wasser, Gesundheit, Finanzen, Verkehr). Sie vergeben Aufträge
+// nur an Firmen mit Firmenzertifikat (ISO 27001) und zahlen dafür spürbar mehr. Erkannt wird der Kunde am Namen.
+// Das Zertifikat bekommt die Firma über ein Audit; es ruht, solange niemand im Team das Security-Zertifikat hat.
+export const KRITIS = {
+  cert: { name: 'ISO 27001', icon: '🏅', price: 12000, hours: 24, lvl: 3, staff: 'security',
+    text: 'Firmenzertifikat für Informationssicherheit. Ohne das sprechen Kraftwerke, Kliniken und Co. gar nicht erst mit dir.' },
+  sectors: {
+    energie: { name: 'Energie', icon: '⚡', re: /kraftwerk|stadtwerke|umspannwerk|energieversorg/ },
+    wasser: { name: 'Wasser', icon: '💧', re: /wasserwerk|klärwerk|wasserversorg/ },
+    gesundheit: { name: 'Gesundheit', icon: '🏥', re: /klinik|krankenhaus/ },
+    finanzen: { name: 'Finanzen', icon: '🏦', re: /bankhaus|sparkasse|börsenbüro/ },
+    verkehr: { name: 'Verkehr', icon: '✈️', re: /flughafen|airport|stellwerk/ },
+  },
+  budget: 1.35, // Aufschlag auf das Budget von Anfragen
+  fee: 1.25, // Aufschlag auf den marktüblichen Wartungspreis
 };
 // Kundengröße je Stadtteil (Wirtschaft: Budget, Aufwand, Wartung, Supportlast). Die Karte nutzt weiter cu.size.
 export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [2, 2.5, 3, 3.5], industrie: [3, 3.5, 4, 5],

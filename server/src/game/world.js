@@ -1,7 +1,7 @@
 // Die Spielwelt: Zustand, Simulation (läuft serverseitig weiter) und Spieleraktionen.
 // Der Zustand ist ein reines JSON-Objekt, damit er sich einfach in PostgreSQL sichern lässt.
 import {
-  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM,
+  SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS,
 } from './data.js';
 import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
@@ -256,6 +256,22 @@ const ctLoad = (cu) => 0.6 + 0.4 * sz(cu); // große Kunden machen mehr Support-
 const msSize = (cu, s) => Math.max(0.6, Math.pow((cu.seats ?? 6 * Math.pow(2.6, sz(cu) - 1)) / 6, MANAGED[s].per === 'site' ? 0.35 : 0.7));
 const msLoad = (cu, s) => MANAGED[s].load * Math.pow(msSize(cu, s), 0.6);
 export const hasCert = (C, k) => C.staff.some((e) => e.certs?.includes(k));
+// KRITIS: Kunde aus der kritischen Infrastruktur (am Namen erkannt, Konzerne haben eigene Regeln)
+export const kritisOf = (cu) => {
+  if (!cu || cu.corp != null || cu.kind === 'stadium') return null;
+  const n = String(cu.name || '').toLowerCase();
+  return Object.keys(KRITIS.sectors).find((k) => KRITIS.sectors[k].re.test(n)) || (cu.kind === 'airport' ? 'verkehr' : null);
+};
+// Firmenzertifikat ISO 27001: gilt nur, solange jemand im Team das Security-Zertifikat hat
+export const hasIso = (C) => !!C.iso && hasCert(C, KRITIS.cert.staff);
+const kritisLock = (C, cu) => {
+  const k = kritisOf(cu);
+  if (!k || hasIso(C)) return '';
+  const S = KRITIS.sectors[k], A = KRITIS.cert;
+  return C.iso
+    ? `${cu.name} gehört zur kritischen Infrastruktur (${S.name}). Dein ${A.name} ruht, weil niemand im Team mehr das ${CERTS[A.staff].name} hat.`
+    : `${cu.name} gehört zur kritischen Infrastruktur (${S.name}) und arbeitet nur mit Firmen, die ${A.name} zertifiziert sind. Das Firmenzertifikat bekommst du über ein Audit (Bereich Firma).`;
+};
 const certFor = (s) => Object.keys(CERTS).find((k) => CERTS[k].gate?.includes(s));
 // Wie viel Zertifikat jemand für ein Thema mitbringt (0 = nichts, höhere Stufen zählen mehr)
 const certTier = (k) => { let n = 1, c = CERTS[k]; while (c?.need) { n++; c = CERTS[c.need]; } return n; };
@@ -312,6 +328,8 @@ export function lockReason(C, W, T) {
   if (dd.lvl > C.lvl) return `Den Stadtteil ${dd.name} schaltest du mit Stufe ${dd.lvl} frei.`;
   if (sv.lvl > C.lvl) return `${sv.name} schaltest du mit Stufe ${sv.lvl} frei.`;
   if (sv.room && !C.rooms[sv.room]) return `Dafür brauchst du einen ${ROOMS[sv.room].name}.`;
+  const kl = kritisLock(C, cu);
+  if (kl) return kl;
   if (cu.d === 'dorf' && sv.lvl === 1 && C.lvl >= 4) return 'Kleine Aufträge im Dorf bleiben ab Stufe 4 den kleineren Firmen vorbehalten.';
   if (sv.contract) return '';
   const ref = REF_FROM[cu.d], have = C.refs?.[ref] || 0;
@@ -329,7 +347,7 @@ export function lockReason(C, W, T) {
 export function marketFee(cu) {
   const svs = cu.services.map((s) => SERVICES[s]).filter((x) => !x.contract);
   const mid = svs.reduce((a, x) => a + (x.bud[0] + x.bud[1]) / 2, 0) / Math.max(1, svs.length);
-  return Math.max(10, Math.round((mid * (cu.corp != null ? CORP_FEE : 0.04) * (1 + (sz(cu) - 1) * 0.25)) / 5) * 5);
+  return Math.max(10, Math.round((mid * (cu.corp != null ? CORP_FEE : 0.04) * (1 + (sz(cu) - 1) * 0.25) * (kritisOf(cu) ? KRITIS.fee : 1)) / 5) * 5);
 }
 // ---------- Managed Services ----------
 // Laufende Zusatzdienste für Kunden (W.managed[kundenId][dienst] = { co, fee, sat, since }). Unabhängig vom Wartungsvertrag:
@@ -361,6 +379,8 @@ function msBlock(C, W, cu, s) {
   if (!M) return 'Diesen Dienst gibt es nicht.';
   if (M.lvl > C.lvl) return `${M.name} schaltest du mit Stufe ${M.lvl} frei.`;
   if (DISTRICTS[cu.d].lvl > C.lvl) return `Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`;
+  const kl = kritisLock(C, cu);
+  if (kl) return kl;
   if (!C.staff.some((e) => M.roles.includes(e.role))) return `Dafür brauchst du jemanden als ${M.roles.map((r) => ROLES[r]).join(' oder ')}.`;
   const ct = W.contracts[cu.id];
   if (!ct) return 'Managed Services gibt es nur für Kunden mit Wartungsvertrag.';
@@ -479,8 +499,10 @@ function newTender(W, cu, s) {
   const sv = SERVICES[s];
   const ev = eventFor(W, s, cu.d);
   const groups = sv.kurs ? kursGroups(cu) : 0;
-  const mult = (ev?.budget || 1) * (groups || 1 + (sz(cu) - 1) * 0.25);
+  const kr = kritisOf(cu);
+  const mult = (ev?.budget || 1) * (groups || 1 + (sz(cu) - 1) * 0.25) * (kr ? KRITIS.budget : 1);
   const T = { id: nextId(W), c: cu.id, s, ...(groups ? { groups } : {}), bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : ri(4, 10)), bids: {} };
+  if (kr) T.kritis = kr;
   if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`); }
   if (cu.kind === 'stadium') worldLog(W, `${STADIUM.icon} ${fill(variant(W, 'stadium', STADIUM.lines), { s: sv.name })}`);
   // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
@@ -793,6 +815,7 @@ function incident(C, W, e, P) {
 function certLoss(C, W, e) {
   const lost = (e.certs || []).filter((k) => !hasCert(C, k));
   if (lost.length && !C.bot) clog(C, W, `Mit ${e.name} ist auch das Zertifikat weg: ${lost.map((k) => CERTS[k].name).join(', ')}.`, 'ko');
+  if (C.iso && lost.includes(KRITIS.cert.staff) && !C.bot) clog(C, W, `Damit ruht auch dein ${KRITIS.cert.name}: Kunden aus der kritischen Infrastruktur nehmen erst wieder Angebote an, wenn jemand im Team das ${CERTS[KRITIS.cert.staff].name} hat.`, 'ko');
 }
 function leave(C, W, e, why) {
   C.staff = C.staff.filter((x) => x !== e);
@@ -1061,6 +1084,22 @@ function stepCompany(C, W, h) {
     clog(C, W, `Fertig gebaut: Dein neuer Firmensitz ist ${b.ein} ${b.name}! Platz für ${maxStaff(C)} Mitarbeiter.${spice(FLAVOR.buildDone, 0.5)}`, 'ok');
     news(W, 'build', { f: C.name, b: `${b.zu} ${b.name}` });
     pop(W, C.x, C.y, 'build', b.name, C);
+  }
+  // Audit für das Firmenzertifikat ISO 27001: manchmal gibt es eine Nachprüfung
+  if (C.audit && W.t >= C.audit.end) {
+    const A = KRITIS.cert;
+    if (!hasCert(C, A.staff)) {
+      book(C, 'schul', Math.round(A.price / 2)); C.audit = null;
+      if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das ${CERTS[A.staff].name}. Die Hälfte der Kosten kommt zurück.`, 'ko');
+    } else if (!C.audit.redo && rnd() < 0.25) {
+      C.audit.redo = true; C.audit.end = W.t + 12;
+      if (!C.bot) clog(C, W, `Die Auditoren haben ein paar Mängel gefunden.${spice(['Das Passwort stand auf einem Post-it am Serverschrank.', 'Der Notfallplan lag im Ordner „Später“.', 'Im Serverraum stand ein Wäscheständer.'], 0.7)} Nachprüfung in 12 Spielstunden, ohne Zusatzkosten.`, 'ask');
+    } else {
+      C.audit = null; C.iso = true;
+      if (!C.bot) clog(C, W, `Bestanden: ${C.name} ist jetzt ${A.name} zertifiziert. Kraftwerke, Kliniken, Banken und andere Kunden aus der kritischen Infrastruktur nehmen jetzt deine Angebote an und zahlen gut.`, 'ok');
+      worldLog(W, `${A.icon} ${C.name} ist jetzt ${A.name} zertifiziert.`);
+      pop(W, C.x, C.y, 'build', A.name, C);
+    }
   }
   for (const br of C.branches || []) {
     if (br.until && W.t >= br.until) { br.until = 0; clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); news(W, 'branch', { f: C.name, d: DISTRICTS[br.d].name }); }
@@ -1525,6 +1564,8 @@ function stepWorld(W, h) {
     const k = Object.keys(CERTS).find((x) => !hasCert(C, x) && CERTS[x].gate?.some((s) => SERVICES[s].lvl <= C.lvl) && C.cash > CERTS[x].cost * 3);
     const e = k && C.staff.find((x) => CERTS[k].roles.includes(x.role) && avail(x, W) && (!CERTS[k].need || x.certs?.includes(CERTS[k].need)) && !x.certs?.includes(k));
     if (e) { book(C, 'schul', -CERTS[k].cost); e.trainUntil = W.t + CERTS[k].hours; e.trainCert = k; }
+    const A = KRITIS.cert;
+    if (!C.iso && !C.audit && C.lvl >= A.lvl && hasCert(C, A.staff) && C.cash > A.price * 3) { book(C, 'schul', -A.price); C.audit = { end: W.t + A.hours }; }
   }
   // Computer-Firmen verkaufen gelegentlich Dienste an ihre Kunden
   for (const C of Object.values(W.companies)) {
@@ -1767,6 +1808,17 @@ export function act(W, companyId, a) {
       clog(C, W, `${r.name} gebaut (${eur(r.price)}). ${r.text}`, 'ok');
       return `${r.name} gebaut`;
     }
+    case 'audit': {
+      const A = KRITIS.cert;
+      if (C.iso) throw new GameError(`Deine Firma ist schon ${A.name} zertifiziert.`);
+      if (C.audit) throw new GameError('Das Audit läuft schon.');
+      if (C.lvl < A.lvl) throw new GameError(`Das Audit für ${A.name} gibt es ab Stufe ${A.lvl}.`);
+      if (!hasCert(C, A.staff)) throw new GameError(`Für das Audit braucht jemand im Team das ${CERTS[A.staff].name}.`);
+      if (C.cash < A.price) throw new GameError(`Das Audit kostet ${eur(A.price)}.`);
+      book(C, 'schul', -A.price); C.audit = { end: W.t + A.hours };
+      clog(C, W, `Die Auditoren für ${A.name} sind im Haus (${eur(A.price)}, etwa ${A.hours} Spielstunden). Sie schauen in jeden Schrank.`, 'ok');
+      return `Audit für ${A.name} gestartet`;
+    }
     case 'upgrade': {
       const nb = BUILDINGS[stageOf(C) + 1];
       if (!nb) throw new GameError('Dein Firmensitz ist schon ganz ausgebaut.');
@@ -1799,6 +1851,8 @@ export function act(W, companyId, a) {
       if (ct.co === C.id) throw new GameError('Das ist schon dein Kunde.');
       if (ct.sat >= 50) throw new GameError('Der Kunde ist zufrieden und lässt sich nicht abwerben.');
       if (DISTRICTS[cu.d].lvl > C.lvl) throw new GameError(`Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`);
+      const kl = kritisLock(C, cu);
+      if (kl) throw new GameError(kl);
       const H = W.companies[ct.co];
       if (W.t - H.created < PROTECT_HOURS) throw new GameError(`${H.name} ist neu in der Stadt und noch geschützt.`);
       const key = `${cid}:${C.id}`;
@@ -2026,6 +2080,7 @@ export function view(W, companyId, names = {}) {
         id: cu.id, name: cu.name, d: cu.d, x: cu.x, y: cu.y, kind: cu.kind, services: cu.services, size: cu.size, seats: cu.seats ?? null,
         corp: cu.corp != null ? { icon: CORPS[cu.corp].icon, hint: CORPS[cu.corp].hint, cert: CORPS[cu.corp].cert } : null, look: cu.look || null,
         stadium: cu.kind === 'stadium' ? { icon: STADIUM.icon, hint: STADIUM.hint } : null,
+        kritis: kritisOf(cu) ? { name: KRITIS.sectors[kritisOf(cu)].name, icon: KRITIS.sectors[kritisOf(cu)].icon } : null,
         holder: ct ? ct.co : null, lastWinner: W.lastWinner[cu.id] || null,
         // Nur Eindrücke: eigene Kunden mit Stimmung und Preisgefühl, fremde nur, wenn sie sichtbar unzufrieden sind
         fee: ct && mine ? ct.fee : null, mood: ct && mine ? moodOf(ct.sat) : null,
@@ -2054,7 +2109,7 @@ export function view(W, companyId, names = {}) {
       };
     }),
     tenders: W.tenders.filter((T) => !T.direct || T.direct === companyId).map((T) => ({
-      direct: !!T.direct, corp: !!T.corp, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : null,
+      direct: !!T.direct, corp: !!T.corp, kritis: kritisOf(customer(W, T.c)) ? KRITIS.sectors[kritisOf(customer(W, T.c))].name : null, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : null,
       id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, groups: T.groups || null, market: T.market || null, incumbent: T.incumbent || null,
       // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
       buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),
@@ -2119,6 +2174,7 @@ export function view(W, companyId, names = {}) {
       projects: C.projects, log: C.log.slice(0, 80), certs: Object.keys(CERTS).filter((k) => hasCert(C, k)), refs: C.refs || {},
       decisions: (C.decisions || []).map(({ id, kind, text, options, until, def }) => ({ id, kind, text, options, until, def })),
       autoBidCap: autoBidCap(C), autoBidMax: AUTO_BID_CAP[C.lvl],
+      iso: { has: !!C.iso, active: hasIso(C), audit: C.audit ? { end: C.audit.end, redo: !!C.audit.redo } : null },
     };
     if (W.t - C.seen.t >= 0.5) {
       const since = C.log.filter((l) => l.t > C.seen.t), n = (re) => since.filter((l) => re.test(l.text)).length;
@@ -2172,4 +2228,4 @@ export function tvView(W, names = {}) {
 }
 
 export const CARE_KINDS = Object.fromEntries(Object.entries(CARE).map(([k, v]) => [k, { name: v.name, trip: v.trip }]));
-export const catalog = { CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
+export const catalog = { KRITIS: { cert: KRITIS.cert, sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
