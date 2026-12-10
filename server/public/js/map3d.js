@@ -1356,14 +1356,70 @@ function brakeLights(len, h, w) {
   for (const dx of [-w, w]) { const b = new THREE.Mesh(brakeGeo, brakeMat); b.scale.set(.02, .014, .006); b.position.set(dx, h, -len); g.add(b); }
   g.visible = false; return g;
 }
-function makeCar(col, big) {
-  const M = new Mesher(), F = frame(M, 0, 0);
-  if (big) { F.box(0, .025, 0, .12, .11, .22, col, '#ffffff'); F.box(0, .06, .085, .122, .05, .05, P.glass); F.box(0, .136, -.02, .1, .01, .1, col); }
-  else { F.box(0, .025, 0, .1, .05, .19, col, shade(col, 1.1)); F.box(0, .075, -.01, .086, .04, .1, P.glass, shade(col, 1.05)); }
-  for (const dz of [-.06, .06]) for (const dx of [-.052, .052]) F.box(dx, 0, dz, .012, .04, .04, '#222');
-  F.box(0, .001, 0, .14, .002, .24, '#3a3f47');
-  GLOW = 1 / 255; for (const dx of [-.032, .032]) F.box(dx, .045, big ? .11 : .096, .022, .014, .006, '#f4f1e0'); GLOW = 0;
-  const m = M.mesh(mat), bl = brakeLights(big ? .112 : .097, .05, .036); m.add(bl); m.userData.brake = bl;
+// Fahrzeugtypen: Länge (für Abstand und Haltelinie), Höchsttempo, Farben, je Stadtteil unterschiedlich häufig
+const CAR_KINDS = {
+  compact: { len: .17, v: 1.3 }, sedan: { len: .2, v: 1.4 }, kombi: { len: .22, v: 1.4 }, suv: { len: .22, v: 1.4 },
+  taxi: { len: .2, v: 1.4, col: ['#f2c14e'] }, pickup: { len: .23, v: 1.3 }, van: { len: .23, v: 1.2, col: ['#f4f4f4', '#f4f4f4', '#2f6fd6', '#e8473f', '#8e9aa6'] },
+  bus: { len: .42, v: .95, col: ['#e8473f', '#2f6fd6', '#f2c14e', '#3aa365'] }, truck: { len: .38, v: 1, col: ['#e8473f', '#2f6fd6', '#f4f4f4', '#353b45', '#ff8a3d'] },
+  tractor: { len: .2, v: .6, col: ['#3aa365', '#3aa365', '#e8473f', '#2f6fd6'] },
+};
+const CAR_MIX = {
+  rural: [['compact', 3], ['kombi', 3], ['suv', 2], ['pickup', 2], ['tractor', 2], ['sedan', 1], ['van', 1]],
+  town: [['compact', 3], ['sedan', 3], ['kombi', 3], ['suv', 2], ['van', 1], ['bus', 1]],
+  city: [['compact', 3], ['sedan', 3], ['taxi', 2], ['suv', 1], ['van', 1], ['bus', 1.5]],
+  industry: [['truck', 3], ['van', 3], ['pickup', 2], ['sedan', 1], ['kombi', 1]],
+  campus: [['sedan', 3], ['suv', 2], ['compact', 2], ['kombi', 2], ['van', 1], ['bus', .7]],
+  lake: [['compact', 2], ['kombi', 3], ['suv', 2], ['sedan', 2], ['van', 1]],
+};
+function wheels(F, zs, w, r = .04) { for (const dz of zs) for (const dx of [-w, w]) F.box(dx, 0, dz, .014, r, r, '#222'); }
+function lamps(F, z, w, h) { GLOW = 1 / 255; for (const dx of [-w, w]) F.box(dx, h, z, .022, .014, .006, '#f4f1e0'); GLOW = 0; }
+function makeCar(col, kind) {
+  const M = new Mesher(), F = frame(M, 0, 0), K = CAR_KINDS[kind] || CAR_KINDS.sedan, hl = K.len / 2, top = shade(col, 1.1);
+  switch (kind) {
+    case 'compact':
+      F.box(0, .025, 0, .09, .045, .16, col, top); F.box(0, .07, -.01, .08, .04, .095, P.glass, top);
+      wheels(F, [-.05, .05], .047); lamps(F, .081, .028, .042); break;
+    case 'kombi':
+      F.box(0, .025, 0, .1, .05, .22, col, top); F.box(0, .075, -.025, .086, .04, .14, P.glass, top);
+      F.box(-.04, .116, -.025, .006, .006, .12, '#3a3f47'); F.box(.04, .116, -.025, .006, .006, .12, '#3a3f47');
+      wheels(F, [-.07, .07], .052); lamps(F, .111, .032, .045); break;
+    case 'suv':
+      F.box(0, .03, 0, .11, .065, .22, col, top); F.box(0, .095, -.015, .1, .045, .13, P.glass, top);
+      F.box(0, .06, -.112, .05, .05, .01, '#3a3f47'); // Reserverad
+      wheels(F, [-.068, .068], .057, .05); lamps(F, .111, .036, .06); break;
+    case 'taxi':
+      F.box(0, .025, 0, .1, .05, .2, col, top); F.box(0, .075, -.01, .086, .04, .1, P.glass, top);
+      F.box(0, .115, -.01, .04, .018, .02, '#ffffff'); F.box(-.051, .04, 0, .002, .012, .12, '#353b45'); F.box(.051, .04, 0, .002, .012, .12, '#353b45');
+      wheels(F, [-.06, .06], .052); lamps(F, .101, .032, .045); break;
+    case 'pickup':
+      F.box(0, .025, 0, .1, .05, .23, col, top); F.box(0, .075, .035, .09, .05, .08, P.glass, top); F.box(0, .122, .035, .09, .006, .08, col);
+      F.box(0, .075, -.06, .09, .006, .1, '#3a3f47'); for (const dx of [-.045, .045]) F.box(dx, .075, -.06, .006, .02, .1, col);
+      if (Math.random() < .5) F.box(0, .075, -.07, .06, .03, .05, pick(['#b98257', '#8e9aa6', '#e9e1cf'], Math.random()));
+      wheels(F, [-.075, .075], .052, .045); lamps(F, .116, .032, .05); break;
+    case 'van':
+      F.box(0, .025, 0, .12, .11, .23, col, '#ffffff'); F.box(0, .06, .09, .122, .05, .05, P.glass); F.box(0, .136, -.02, .1, .01, .1, col);
+      wheels(F, [-.07, .07], .057); lamps(F, .116, .036, .05); break;
+    case 'bus':
+      F.box(0, .03, 0, .13, .13, .42, col, '#f4f4f4');
+      GLOW = .02; F.box(0, .09, -.01, .132, .045, .36, P.glass); F.box(0, .08, .2, .11, .06, .022, P.glass); GLOW = 0;
+      F.box(0, .16, -.08, .1, .02, .14, '#d9dde2');
+      wheels(F, [-.13, .14], .062, .05); lamps(F, .211, .045, .05); break;
+    case 'truck':
+      F.box(0, .03, .135, .13, .12, .1, col, top); F.box(0, .09, .181, .122, .045, .012, P.glass); F.box(0, .15, .14, .1, .02, .08, shade(col, .9));
+      F.box(0, .03, -.06, .14, .17, .27, pick(['#ffffff', '#e9e1cf', '#c9cdd2', col], Math.random()), '#f4f4f4');
+      wheels(F, [-.15, -.1, .13], .066, .055); lamps(F, .186, .045, .05); break;
+    case 'tractor':
+      F.box(0, .045, .04, .07, .05, .12, col, top); F.box(0, .045, -.04, .09, .04, .07, col);
+      F.box(0, .085, -.04, .08, .07, .07, P.glass, '#353b45'); F.box(0, .155, -.04, .09, .008, .08, col);
+      F.cyl(.025, .09, .07, .006, .07, '#353b45', 4);
+      for (const dx of [-.055, .055]) { F.box(dx, 0, -.05, .025, .09, .09, '#222'); F.box(dx, 0, .07, .018, .05, .05, '#222'); }
+      lamps(F, .101, .02, .07); break;
+    default:
+      F.box(0, .025, 0, .1, .05, .19, col, top); F.box(0, .075, -.01, .086, .04, .1, P.glass, shade(col, 1.05));
+      wheels(F, [-.06, .06], .052); lamps(F, .096, .032, .045);
+  }
+  F.box(0, .001, 0, (kind === 'bus' || kind === 'truck' ? .17 : .14), .002, K.len + .05, '#3a3f47');
+  const m = M.mesh(mat), bl = brakeLights(hl + .002, kind === 'bus' || kind === 'truck' ? .07 : .05, kind === 'bus' || kind === 'truck' ? .05 : .036); m.add(bl); m.userData.brake = bl;
   scene.add(m); return m;
 }
 function makePerson(r) {
@@ -1389,7 +1445,8 @@ function spawn() {
     used.add(t + '');
     const nb = D4.map(([dx, dy]) => [t[0] + dx, t[1] + dy]).filter(([a, b]) => isRoad(a, b));
     if (!nb.length) continue;
-    const v = newVehicle(makeCar(pick(P.car, r(2)), r(3) < .2), [t, nb[Math.floor(r(6) * nb.length)]], 1.1 + r(4) * .5);
+    const kind = weighted(CAR_MIX[styleOf(t[0], t[1])] || CAR_MIX.town, r(3)), K = CAR_KINDS[kind];
+    const v = newVehicle(makeCar(pick(K.col || P.car, r(2)), kind), [t, nb[Math.floor(r(6) * nb.length)]], K.v * (.9 + r(4) * .25), { half: K.len / 2 });
     v.roam = true; extendRoam(v); pose(v); cars.push(v);
   }
   for (let i = 0; i < nPed; i++) {
@@ -1445,7 +1502,7 @@ function pedTarget(m, d) {
    bei Grün, sonst wenn niemand von rechts kommt und beim Linksabbiegen kein Gegenverkehr. In der Kreuzung ist immer nur
    eine Richtung unterwegs (bei Grün auch der Gegenverkehr). Wer vor sich ein Fahrzeug hat, bremst und hält Abstand. */
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const LANE = .17, STOP = .85, GAP = .34, SIG_G = 6, SIG_Y = 1.6, SIG_R = 1.2, CYCLE = 2 * (SIG_G + SIG_Y + SIG_R);
+const LANE = .17, STOP = .85, SIG_G = 6, SIG_Y = 1.6, SIG_R = 1.2, CYCLE = 2 * (SIG_G + SIG_Y + SIG_R);
 const cars = []; let junctions = new Map(), trafficT = 0;
 const roadDeg = (x, y) => D4.filter(([dx, dy]) => isRoad(x + dx, y + dy)).length;
 // Ampeln: in der Innenstadt an jeder Kreuzung, in Kleinstadt und Technologiepark an den großen Kreuzungen
@@ -1470,7 +1527,7 @@ const leftTurn = (din, dout) => dout[0] === din[1] && dout[1] === -din[0];
 const segLen = (P, i) => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
 const lanePt = (p, d, s) => [p[0] + d[0] * s - d[1] * LANE, p[1] + d[1] * s + d[0] * LANE];
 const junctionAt = (p) => p && junctions.get(p[0] + ',' + p[1]);
-function newVehicle(mesh, pts, vmax, extra) { return { mesh, pts, i: 0, d: 0, v: 0, vmax, wait: 0, held: [], X: 0, Z: 0, hx: 0, hz: 1, ...extra }; }
+function newVehicle(mesh, pts, vmax, extra) { return { mesh, pts, i: 0, d: 0, v: 0, vmax, wait: 0, half: .13, held: [], X: 0, Z: 0, hx: 0, hz: 1, ...extra }; }
 // Zufallsfahrt: immer ein paar Kacheln im Voraus planen (damit man vor der Kreuzung weiß, wohin es geht)
 function extendRoam(v) {
   const P = v.pts;
@@ -1561,13 +1618,13 @@ function stepTraffic(dt, all, move) {
       if (al <= 0 || al >= Math.min(v.gap, 1)) continue;
       const lat = Math.abs(rx * v.hz - rz * v.hx);
       if (lat > (al < .3 ? .2 : .12) || (o.hx * v.hx + o.hz * v.hz < -.3 && al > .3)) continue;
-      v.ahead = o; v.gap = al;
+      v.ahead = o; v.gap = al; v.need = v.half + o.half + .08;
     }
     for (const m of movers) {
       if (!m.road) continue;
       const rx = m.mesh.position.x - v.X, rz = m.mesh.position.z - v.Z, al = rx * v.hx + rz * v.hz;
       if (al <= 0 || al >= Math.min(v.gap, .9) || Math.abs(rx * v.hz - rz * v.hx) > .28) continue;
-      v.ahead = m; v.gap = al - .04;
+      v.ahead = m; v.gap = al; v.need = v.half + .2;
     }
   }
   for (const v of move) {
@@ -1582,15 +1639,15 @@ function stepTraffic(dt, all, move) {
       }
       if (v.rem < STOP + .45 && (!v.ahead || (v.ahead.held && isHeld(v.ahead, j)) || v.gap > 1) && chain.every((c) => isHeld(v, c.j) || mayEnter(v, c.j, c.din, c.dout, c.rem))) {
         for (const c of chain) if (!isHeld(v, c.j)) { v.held.push({ j: c.j, idx: c.idx }); c.j.occ.set(v, { din: c.din, dout: c.dout }); }
-      } else limit = Math.max(0, v.rem - STOP);
+      } else limit = Math.max(0, v.rem - STOP - Math.max(0, v.half - .11));
     }
     const P = v.pts, L = segLen(P, v.i), turning = v.curve || (v.d > L - .9 && corner(P, v.i + 1));
     let tv = v.vmax * (turning ? .55 : 1);
-    if (v.ahead) { tv = Math.min(tv, Math.max(0, (v.gap - GAP) * 3.5)); if (v.wait > 8 && v.gap > .2 && v.ahead.held) tv = Math.max(tv, .3); }
+    if (v.ahead) { tv = Math.min(tv, Math.max(0, (v.gap - v.need) * 3.5)); if (v.wait > 8 && v.gap > .2 && v.ahead.held) tv = Math.max(tv, .3); }
     if (limit < 1e9) tv = Math.min(tv, Math.sqrt(6 * limit));
     v.v += Math.max(-7 * dt, Math.min(2.5 * dt, tv - v.v));
     let s = Math.max(0, Math.min(v.v * dt, limit));
-    if (v.ahead && !(v.wait > 8 && v.gap > .2 && v.ahead.held)) s = Math.min(s, Math.max(0, v.gap - GAP + .03));
+    if (v.ahead && !(v.wait > 8 && v.gap > .2 && v.ahead.held)) s = Math.min(s, Math.max(0, v.gap - v.need + .03));
     advance(v, s); pose(v);
     v.wait = s < dt * .05 ? v.wait + dt : 0;
     const bl = v.mesh.userData.brake; if (bl) bl.visible = tv < v.v - .05 || s < dt * .05;
