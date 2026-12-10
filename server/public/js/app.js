@@ -734,7 +734,12 @@
     const rows = list.map((t) => { const [ic, tx] = TK_MOOD[t.mood]; return `<div class="tk${t.mood === 'late' || t.mood === 'angry' ? ' bad' : ''}"><span aria-hidden="true">${ic}</span>
       <span><button class="linkbtn tkname" data-act="showmap" data-c="${t.c}" title="Auf der Karte zeigen">📍 ${esc(t.name)}</button>${t.sla ? ' <span class="tag">🚑 SLA</span>' : ''}<span class="sub">„${esc(t.txt)}“ · ${t.who ? `🛠️ ${esc(t.who)}` : esc(tx)}</span>${t.who && t.prog != null ? `<span class="bar tkbar" title="${t.prog < 0.3 ? 'gerade angefangen' : t.prog < 0.7 ? 'gut dabei' : 'fast fertig'}"><i style="width:${Math.round(4 + t.prog * 96)}%"></i></span>` : ''}</span>
       ${t.who ? '' : `<button class="btn sec small" data-act="ticket" data-id="${t.id}">Jemanden schicken</button>`}</div>`; }).join('');
-    return sec('tickets', `🎫 Tickets`, `${rows || '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>'}<div style="margin-top:10px">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm'), list.length ? `${list.length}` : '');
+    // Kurzer Hinweis, warum Tickets liegen bleiben (keine Zahlen, nur der Grund)
+    const waiting = list.filter((t) => !t.who).length, desk = m.staff.filter((e) => e.role === 'desk').length;
+    const why = !waiting ? '' : !desk ? 'Du hast noch niemanden am Servicedesk' : 'Am Servicedesk sind alle beschäftigt';
+    const rest = !m.ticketHelp ? 'und andere helfen gerade nicht aus.' : 'und alle anderen stecken in Projekten.';
+    const hint = why && !m.staff.some((e) => e.role !== 'desk' && !staffBusy(e) && m.ticketHelp) ? `<div class="small mute" style="margin-top:8px">⏳ ${why}, ${rest} <button class="linkbtn small" data-act="tab" data-k="team">Bewerber ansehen</button></div>` : '';
+    return sec('tickets', `🎫 Tickets`, `${rows || '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>'}${hint}<div style="margin-top:10px">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm'), list.length ? `${list.length}` : '');
   }
   function pCustomers() {
     const m = me();
