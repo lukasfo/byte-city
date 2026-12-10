@@ -278,7 +278,7 @@ table.users{width:100%;border-collapse:collapse;font-size:14px}table.users td{pa
   #hud{top:8px;left:8px;right:8px;gap:6px}
   .brand{padding:6px}.brand>div{display:none}
   .res{padding:4px;gap:4px;overflow-x:auto;scrollbar-width:none}
-  .pill{padding:4px 8px 4px 4px;gap:6px}.pill .ic{width:26px;height:26px;font-size:14px}.pill small{display:none}.pill.opt{display:none}
+  .pill{padding:6px 10px;gap:6px}.pill .ic{display:none}.pill small{display:none}.pill.opt{display:none}
   .avatar{width:44px;height:44px;border-radius:14px;font-size:16px}
   #banners{top:64px}
   #dock{left:8px;right:8px;top:auto;bottom:8px;transform:none;flex-direction:row;justify-content:space-around;padding:4px;border-radius:20px;max-height:none;overflow-x:auto}
@@ -291,6 +291,14 @@ table.users{width:100%;border-collapse:collapse;font-size:14px}table.users td{pa
   .goalpill{padding:8px;gap:4px;flex:none}
   #toasts{bottom:90px}
   .meta{padding-left:14px}
+}
+/* Sehr schmale Handys: Kopfzeile noch etwas enger, damit Geld und Uhrzeit ganz sichtbar bleiben */
+@media(max-width:400px){
+  #hud{gap:5px}
+  .brand{padding:4px}.brand .logo{width:38px;height:38px}
+  .res{gap:2px}.pill{padding:6px 7px}.pill b{font-size:14px}
+  .goalpill{padding:8px 7px;gap:3px}
+  .avatar{width:40px;height:40px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
