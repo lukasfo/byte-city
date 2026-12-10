@@ -900,14 +900,12 @@
       <div class="bar" title="Anteil der Fixkosten, den feste Einnahmen decken"><i style="width:${Math.min(100, cover * 100)}%"></i></div>
       <div class="mute small">${cover >= 1 ? '💪 Deine festen Einnahmen tragen die laufenden Kosten. Jedes Projekt ist Gewinn.' : `Feste Einnahmen decken ${Math.round(cover * 100)} % der laufenden Kosten. Den Rest müssen Projekte bringen.`}</div></div>`;
     // Einnahmen und Ausgaben im Zeitraum
-    const range = ui.finPer || 7, { sum, from } = finSums(F, range);
+    const range = ui.finPer || 7, { sum } = finSums(F, range);
     const fin2 = Object.entries(sum).filter(([k, v]) => k !== 'kred' && k !== 'tilg' && Math.round(v));
     const ins = fin2.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), outs = fin2.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]);
     const tin = ins.reduce((a, [, v]) => a + v, 0), tout = outs.reduce((a, [, v]) => a + v, 0), max = Math.max(1, ...fin2.map(([, v]) => Math.abs(v)));
-    const short = range > 1 && from > F.day - range + 1;
     h += `<div class="card"><div class="row"><b>💶 Einnahmen und Ausgaben</b><div class="chips" style="margin:0">
       ${[[1, 'Heute'], [7, '7 Tage'], [30, '30 Tage']].map(([v, n]) => `<button class="chip" data-act="finper" data-v="${v}" aria-pressed="${range === v}">${n}</button>`).join('')}</div></div>
-      <div class="mute small">${range === 1 ? 'Seit Mitternacht.' : short ? `Seit Tag ${from + 1}.` : `Die letzten ${range} Spieltage inklusive heute.`}</div>
       ${fin2.length ? `<div class="finh mute small">Einnahmen · ${eur(tin)}</div>${finRows(ins, max) || '<div class="mute small">Noch nichts.</div>'}
       <div class="finh mute small">Ausgaben · ${eur(-tout)}</div>${finRows(outs, max) || '<div class="mute small">Noch nichts.</div>'}
       <div class="finfix sum"><span>Ergebnis</span><b class="${tin + tout < 0 ? 'ko' : 'ok'}">${sgn(tin + tout)}</b></div>` : '<p class="mute small">In diesem Zeitraum ist noch nichts gebucht.</p>'}
