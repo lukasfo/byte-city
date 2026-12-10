@@ -2099,7 +2099,8 @@ function stepShuttles(dt) {
     if (sh.grow < 1 && sh.state !== 'park') { sh.grow = Math.min(1, sh.grow + dt * 2.5); pose(sh); }
     if (!sh.done || sh.state === 'park') continue;
     if (sh.state === 'back') { releaseAll(sh); sh.state = 'gone'; continue; }
-    if (sh.stay) { dropVan(k, sh); endFollow(); continue; }
+    // begleiteter Wagen ist angekommen: weg damit und den geparkten Wagen der Fahrt wieder zeigen
+    if (sh.stay) { dropVan(k, sh); if (sh.parked) { sh.parked.hidden = false; sh.parked.mesh.visible = true; } if (follow && follow.key === k) endFollow(); continue; }
     if (sh.pop) { pops.push({ ...sh.pop, t0: performance.now() }); sh.pop = null; }
     releaseAll(sh);
     if (sh.once) { turnBack(sh); sh.pause = 1.5; } else { sh.state = 'park'; sh.v = 0; }
@@ -2597,7 +2598,8 @@ function followTrip(t, o = {}) {
   endFollow();
   const parked = shuttles.get(t.firmId + '|' + t.from.join(',') + '|' + t.to.join(',') + '|' + (t.kind || 'project'));
   if (parked) { parked.hidden = true; parked.mesh.visible = false; }
-  const sh = newVan(R, t.color || (f && f.color) || '#2f6fd6', f, { state: 'out', once: true, stay: true, hold: 0, grow: d0 > 0 ? 1 : 0 });
+  endFollow();
+  const sh = newVan(R, t.color || (f && f.color) || '#2f6fd6', f, { state: 'out', once: true, stay: true, hold: 0, grow: d0 > 0 ? 1 : 0, parked });
   seekTo(sh, d0); pose(sh); shuttles.set(key, sh);
   const zoom = clampZoom(Math.max(fitZoom, .7) * (o.zoom || 7)), offX = o.offX || 0;
   // Blickrichtung kommt vom Infoscreen (nur leicht anders als die gewohnte Ansicht), die Kamera dreht nicht mit dem Wagen
@@ -2611,10 +2613,10 @@ function followTrip(t, o = {}) {
   return lead + Math.min((R.len - d0) / 1.7 * 1000, o.maxMs || 16000);
 }
 // Verfolgung beenden: begleiteten Wagen entfernen, versteckten Wagen beim Kunden wieder zeigen
+// Nur die Kamera lässt los: Der Wagen fährt zu Ende und verschwindet erst beim Kunden (dort wird der geparkte
+// Wagen wieder sichtbar), damit nichts vor laufender Kamera verschwindet.
 function endFollow() {
   if (!follow) return;
-  const sh = shuttles.get(follow.key); if (sh) dropVan(follow.key, sh);
-  if (follow.parked) { follow.parked.hidden = false; follow.parked.mesh.visible = true; }
   follow = null; overlayDirty = true;
 }
 function stepFollow(now, dt) {
