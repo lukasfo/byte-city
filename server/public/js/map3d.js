@@ -1807,6 +1807,8 @@ function pose(v) {
   else if (v.d < .5 && (c = corner(P, i))) curvePos(v, P[i], c[0], c[1], .5 + v.d);
   else { const d = unitDir(P[i], P[i + 1]), p = lanePt(P[i], d, v.d); v.X = p[0]; v.Z = p[1]; v.hx = d[0]; v.hz = d[1]; }
   v.mesh.position.set(v.X, 0, v.Z); v.mesh.rotation.y = Math.atan2(v.hx, v.hz);
+  // Firmenwagen kommen aus dem Hof heraus (wachsen kurz auf) und verschwinden dort wieder
+  if (v.grow != null) { const k = Math.min(1, Math.max(0, v.grow)); v.mesh.scale.setScalar(.2 + .8 * k * k * (3 - 2 * k)); v.mesh.visible = k > 0 && !v.hidden; }
 }
 function advance(v, s) {
   v.d += s;
@@ -1817,6 +1819,8 @@ function advance(v, s) {
     v.d -= L; v.i++; if (v.roam) extendRoam(v);
   }
 }
+// erstes Stück führt von außerhalb (Hof, Parkplatz) auf eine Straßenkachel
+const P0road = (v) => v.pts.length > 2 && !isRoad(Math.round(v.pts[0][0]), Math.round(v.pts[0][1])) && isRoad(v.pts[1][0], v.pts[1][1]);
 const isHeld = (v, j) => v.held.some((h) => h.j === j);
 function release(v, h) { h.j.occ.delete(v); v.held.splice(v.held.indexOf(h), 1); }
 function releaseAll(v) { for (const h of [...v.held]) release(v, h); }
@@ -1880,6 +1884,12 @@ function stepTraffic(dt, all, move) {
       if (v.rem < STOP + .45 && (!v.ahead || (v.ahead.held && isHeld(v.ahead, j)) || v.gap > 1) && chain.every((c) => isHeld(v, c.j) || mayEnter(v, c.j, c.din, c.dout, c.rem))) {
         for (const c of chain) if (!isHeld(v, c.j)) { v.held.push({ j: c.j, idx: c.idx }); c.j.occ.set(v, { din: c.din, dout: c.dout }); }
       } else limit = Math.max(0, v.rem - STOP - Math.max(0, v.half - .11));
+    }
+    // Aus Hof oder Parkplatz auf die Straße: erst, wenn dort gerade niemand fährt
+    if (v.i === 0 && !v.merged && P0road(v)) {
+      const e = v.pts[1], rem = segLen(v.pts, 0) - v.d;
+      const busy = all.some((o) => o !== v && Math.hypot(o.X - e[0], o.Z - e[1]) < .85 && (o.v > .05 || Math.hypot(o.X - e[0], o.Z - e[1]) < .4));
+      if (busy && rem > .3) limit = Math.min(limit, Math.max(0, rem - .45)); else if (rem <= .45 || !busy) v.merged = rem <= .45;
     }
     const P = v.pts, L = segLen(P, v.i), turning = v.curve || (v.d > L - .9 && corner(P, v.i + 1));
     let tv = v.vmax * (turning ? .55 : 1);
@@ -2062,7 +2072,7 @@ function seekTo(v, dist) {
   v.d = Math.min(dist, segLen(v.pts, v.i)); v.done = false;
 }
 function newVan(R, col, f, extra) {
-  const sh = newVehicle(makeVan(col, f), R.pts, 1.7, { len: R.len, ...extra });
+  const sh = newVehicle(makeVan(col, f), R.pts, 1.7, { len: R.len, grow: 0, ...extra });
   if (sh.state === 'park') seekTo(sh, R.len); pose(sh); return sh;
 }
 function dropVan(k, sh) { releaseAll(sh); dispose(sh.mesh); shuttles.delete(k); }
@@ -2070,7 +2080,7 @@ function dropVan(k, sh) { releaseAll(sh); dispose(sh.mesh); shuttles.delete(k); 
 function turnBack(sh) {
   releaseAll(sh);
   const n = sh.pts.length, i = Math.min(sh.i, n - 2), L = segLen(sh.pts, i);
-  sh.pts = sh.pts.slice().reverse(); sh.i = n - 2 - i; sh.d = Math.max(0, L - sh.d); sh.done = false; sh.v = 0; sh.state = 'back';
+  sh.pts = sh.pts.slice().reverse(); sh.merged = false; sh.i = n - 2 - i; sh.d = Math.max(0, L - sh.d); sh.done = false; sh.v = 0; sh.state = 'back';
 }
 function syncShuttles(list) {
   const keep = new Set(), perCust = new Map(), firmBy = new Map(view.firms.filter((f) => !f.branch).map((f) => [f.id, f]));
@@ -2081,8 +2091,14 @@ function syncShuttles(list) {
     const old = shuttles.get(k); if (old && old.state !== 'back') continue;
     if (old) dropVan(k, old);
     const f = firmBy.get(t.firmId);
-    shuttles.set(k, newVan(routeOf(t.from, t.to, slot), t.color || (f && f.color) || '#2f6fd6', f, { state: firstSync ? 'park' : 'out', mine: t.mine }));
+    shuttles.set(k, newVan(routeOf(t.from, t.to, slot), t.color || (f && f.color) || '#2f6fd6', f, { state: firstSync ? 'park' : 'out', mine: t.mine, grow: firstSync ? 1 : 0 }));
   }
+  // Symbole von Fahrten, deren Wagen schon unterwegs ist oder steht
+  for (const [pk, pop] of pendingPops) {
+    const sh = [...shuttles.entries()].find(([k, x]) => k.startsWith(pk + '|') && x.state !== 'back');
+    if (sh && sh[1].state === 'out') sh[1].pop = pop; else pops.push({ ...pop, t0: performance.now() });
+  }
+  pendingPops.clear();
   for (const [k, sh] of shuttles) if (!sh.once && !keep.has(k) && sh.state !== 'back') turnBack(sh);
   if (list) firstSync = false;
 }
@@ -2096,8 +2112,10 @@ function stepShuttles(dt) {
   }
   stepTraffic(dt, all, move);
   for (const [k, sh] of shuttles) {
+    if (sh.state === 'gone') { sh.grow -= dt * 2.5; pose(sh); if (sh.grow <= 0) dropVan(k, sh); continue; }
+    if (sh.grow < 1 && sh.state !== 'park') { sh.grow = Math.min(1, sh.grow + dt * 2.5); pose(sh); }
     if (!sh.done || sh.state === 'park') continue;
-    if (sh.state === 'back') { dropVan(k, sh); continue; }
+    if (sh.state === 'back') { releaseAll(sh); sh.state = 'gone'; continue; }
     if (sh.stay) { dropVan(k, sh); endFollow(); continue; }
     if (sh.pop) { pops.push({ ...sh.pop, t0: performance.now() }); sh.pop = null; }
     releaseAll(sh);
@@ -2107,7 +2125,7 @@ function stepShuttles(dt) {
 }
 
 /* ---------- Ereignisse: kurze Fahrten und aufsteigende Symbole ---------- */
-const seenEv = new Set(); let firstEv = true; const pops = [];
+const seenEv = new Set(); let firstEv = true; const pops = [], pendingPops = new Map();
 const sfx = (n) => { if (window.BCSound && n) window.BCSound.play(n); };
 function addEvents(list, now) {
   for (const e of list || []) {
@@ -2117,6 +2135,9 @@ function addEvents(list, now) {
       const f = view.firms.find((x) => x.id === e.firm && !x.branch), R = routeOf(e.from, e.to, 0);
       // das Symbol erscheint, sobald der Wagen ankommt (er wartet unterwegs auch mal an Ampeln)
       const pop = e.icon ? { x: e.to[0], y: e.to[1], icon: e.icon, text: e.text || '', color: e.color, mine: e.mine } : null;
+      // Fährt für diese Fahrt ohnehin ein Wagen los (Projekt beim Kunden), keinen zweiten schicken: das Symbol hängt dann an ihm
+      const same = (t) => t && t.firmId === e.firm && t.from && t.to && t.from.join(',') === e.from.join(',') && t.to.join(',') === e.to.join(',');
+      if (view.activity && (view.activity.trips || []).some(same)) { if (pop) pendingPops.set(e.firm + '|' + e.from.join(',') + '|' + e.to.join(','), pop); continue; }
       shuttles.set('ev' + e.id, newVan(R, e.color || (f && f.color) || '#2f6fd6', f, { state: 'out', once: true, pop }));
     } else if (e.type === 'pop') pops.push({ x: e.x, y: e.y, icon: e.icon, text: e.text || '', color: e.color, t0: now, mine: e.mine });
   }
@@ -2592,8 +2613,8 @@ function followTrip(t, o = {}) {
   // Der Wagen dieser Fahrt steht schon beim Kunden: solange verstecken, bis der begleitete Wagen dort ankommt
   endFollow();
   const parked = shuttles.get(t.firmId + '|' + t.from.join(',') + '|' + t.to.join(',') + '|' + (t.kind || 'project'));
-  if (parked) parked.mesh.visible = false;
-  const sh = newVan(R, t.color || (f && f.color) || '#2f6fd6', f, { state: 'out', once: true, stay: true, hold: 0 });
+  if (parked) { parked.hidden = true; parked.mesh.visible = false; }
+  const sh = newVan(R, t.color || (f && f.color) || '#2f6fd6', f, { state: 'out', once: true, stay: true, hold: 0, grow: d0 > 0 ? 1 : 0 });
   seekTo(sh, d0); pose(sh); shuttles.set(key, sh);
   const zoom = clampZoom(Math.max(fitZoom, .7) * (o.zoom || 7)), offX = o.offX || 0;
   // Blickrichtung kommt vom Infoscreen (nur leicht anders als die gewohnte Ansicht), die Kamera dreht nicht mit dem Wagen
@@ -2610,7 +2631,7 @@ function followTrip(t, o = {}) {
 function endFollow() {
   if (!follow) return;
   const sh = shuttles.get(follow.key); if (sh) dropVan(follow.key, sh);
-  if (follow.parked) follow.parked.mesh.visible = true;
+  if (follow.parked) { follow.parked.hidden = false; follow.parked.mesh.visible = true; }
   follow = null; overlayDirty = true;
 }
 function stepFollow(now, dt) {
