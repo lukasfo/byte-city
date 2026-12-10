@@ -1009,7 +1009,7 @@ function rimLayout() {
   // Startbahn so lang, wie der Rand es hergibt. Das Terminal steht dort, wo der Server den Flughafen-Kunden hinsetzt.
   let half = 12; while (half > 6 && !(onIsland(cx - half - 1, -6) && onIsland(cx + half + 1, -6))) half--;
   const ac = (view?.customers || []).find((c) => c.kind === 'airport'), tx = ac ? ac.x : cx - 3, zA = ac ? ac.y + .4 : -2.6;
-  AP = { x0: cx - half, x1: cx + half, zR: -5.2, zT: -3.85, gx: tx - 3.1, zA, tx, route: null };
+  AP = { x0: cx - half, x1: cx + half, zR: -5.2, zT: -4, gx: tx - 3.1, zA, tx, route: null };
   rimExit = new Set(); rimSkip = new Set();
   // Zufahrt: eine Straße, die geradeaus aus der Karte läuft, möglichst nah am Terminal
   let rx = null; for (let x = 1; x < W - 1; x++) if (isRoad(x, 0) && isRoad(x, 1) && !isRoad(x - 1, 0) && !isRoad(x + 1, 0) && x >= AP.x0 && x <= AP.x1 && (rx == null || Math.abs(x - tx) < Math.abs(rx - tx))) rx = x;
@@ -1048,11 +1048,11 @@ function airport(G, S) {
   for (let i = 0; i < 2; i++) { T.box(-.85 - .25, .12, -.2 + i * .4, .5, .08, .1, '#cfd4da'); }
   const TW = frame(S, A.gx - 2.9, A.zA + .1);
   TW.cyl(0, 0, 0, .09, .9, '#e9ecef', 8, null, .07); TW.cyl(0, .9, 0, .16, .03, '#9aa3ab', 8); GLOW = .6; TW.cyl(0, .93, 0, .15, .1, P.glass2, 8); GLOW = 0; TW.cyl(0, 1.03, 0, .17, .03, '#9aa3ab', 8); TW.cyl(0, 1.06, 0, .005, .12, '#9aa3ab', 4);
-  const HG = frame(S, A.x1 - 3, A.zA + .15);
+  const HG = frame(S, A.x1 - 3, A.zA + .4);
   HG.box(0, 0, 0, 1.6, .28, .9, '#cfd4da'); for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI, a1 = (i + 1) / 6 * Math.PI; HG.M.quad(HG.T(-.8, .28 + Math.sin(a0) * .16, Math.cos(a0) * .45), HG.T(.8, .28 + Math.sin(a0) * .16, Math.cos(a0) * .45), HG.T(.8, .28 + Math.sin(a1) * .16, Math.cos(a1) * .45), HG.T(-.8, .28 + Math.sin(a1) * .16, Math.cos(a1) * .45), i % 2 ? '#b8bec6' : '#c4c9cf'); }
   HG.box(0, 0, .45 + .004, 1.2, .24, .008, '#7d848c');
   // Ein Flugzeug steht immer am Gate
-  plane(frame(S, A.gx + 1.1, A.zA, Math.PI, 1.4), '#e8473f');
+  plane(frame(S, A.gx + 1.1, A.zA + .15, Math.PI, 1.4), '#e8473f');
   // Parkplatz und Zufahrt
   const px = A.px ?? tx + .2; g.box(px, 0, A.zA + 1.1, 1.8, .01, .7, '#6b6e75'); for (let i = 0; i < 5; i++) car(frame(S, px - .7 + i * .35, A.zA + 1.1), 0, 0, pick(P.car, hxy(i, 3, 91)), true);
   if (A.road) lane(g, A.road);
