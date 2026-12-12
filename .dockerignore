@@ -4,3 +4,4 @@ backups
 .git
 deploy
 *.md
+server/test
