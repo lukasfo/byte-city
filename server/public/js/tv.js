@@ -224,7 +224,7 @@
   // Meldungen der Stadt, dazwischen immer wieder ein Infoscreen-Spruch. Alle paar Minuten neu gemischt.
   let tickKey = '', tickAt = 0;
   function renderTicker() {
-    const log = (S.worldLog || []).slice(0, 10).map((l) => l.text);
+    const log = (S.worldLog || []).slice(0, 10).map((l) => l.text.replace(/^Stadtgeflüster:\s*/, '💬 ')); // Das Band heißt schon so, kein Vorsatz vor jeder Meldung
     // „Gerade passiert“ ausgeblendet: die neuesten Meldungen hier mitlaufen lassen (alle zwei Minuten aufgefrischt)
     const news = feedHidden ? recent.map((d) => `${d.icon} ${d.title}: ${d.sub}`) : [];
     const k = log.join('|') + '#' + news.join('|'), fresh = feedHidden && news.length ? 120000 : 240000;
