@@ -1148,7 +1148,7 @@ function build() {
   const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.max(W, H) / 2) + 1; // Rand um die Karte
   const g = frame(G, 0, 0);
   island(G);
-  const busy = new Set([...view.customers.flatMap(custTiles), ...view.firms.map((f) => f.x + ',' + f.y)]);
+  const busy = new Set([...view.customers.flatMap(custTiles), ...view.firms.map((f) => f.x + ',' + f.y), ...(view.map.sites || []).map(([x, y]) => x + ',' + y)]);
   const treeSet = new Set((view.map.trees || []).map((t) => Math.round(t[0]) + ',' + Math.round(t[1])));
   const placed = new Map();
 
@@ -1957,6 +1957,13 @@ function buildDyn() {
   NO_ANIM = true;
   for (const c of view.customers) customer(M, G, c);
   for (const f of view.firms) firm(M, G, f);
+  // Neubaugebiet: Baustellen mit Bauzaun, Gerüst und Kran
+  for (const [x, y] of view.map.sites || []) {
+    const F = M(x, y, faceCam(x, y), .85), T = frame(G, x, y);
+    T.box(0, 0, 0, .9, .012, .9, '#b9a27e'); F.box(-.1, 0, -.08, .5, .08, .44, '#cfc6b6');
+    for (const [fx, fz, w, d] of [[0, -.42, .84, .02], [0, .42, .84, .02], [-.42, 0, .02, .84], [.42, 0, .02, .84]]) F.box(fx, 0, fz, w, .12, d, '#f2a531');
+    scaffold(F, () => 0);
+  }
   NO_ANIM = false;
   const sm = S.chunks(mat), gm = G.chunks(mat);
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
@@ -2669,8 +2676,8 @@ function update(v) {
   if (!renderer || !v || !v.map) return;
   if (v.clock && (!clock || v.clock.t !== clock.t)) clock = { t: v.clock.t, speed: v.clock.speed, at: performance.now() };
   setSeason(monthNow(), dayNow());
-  const sStatic = SEASON + SEASON_K + JSON.stringify([v.map.w, v.map.h, v.map.roads || '', v.map.water || '', (v.map.districts || []).map((d) => [d.x0, d.y0, d.x1, d.y1, d.style]), v.map.trees ? v.map.trees.length : 0, v.customers.map((c) => c.x + ',' + c.y), v.firms.map((f) => f.x + ',' + f.y)]);
-  const sDyn = SEASON + SEASON_K + JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale, c.it]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, !!f.construction, f.mine, f.logo, f.titles])]);
+  const sStatic = SEASON + SEASON_K + JSON.stringify([v.map.w, v.map.h, v.map.roads || '', v.map.water || '', (v.map.districts || []).map((d) => [d.x0, d.y0, d.x1, d.y1, d.style]), v.map.trees ? v.map.trees.length : 0, v.map.sites || [], v.customers.map((c) => c.x + ',' + c.y), v.firms.map((f) => f.x + ',' + f.y)]);
+  const sDyn = SEASON + SEASON_K + JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale, c.it]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, !!f.construction, f.mine, f.logo, f.titles]), v.map.sites || []]);
   const sLock = (v.map.districts || []).map((d) => (d.unlocked === false ? 0 : 1)).join('');
   const sSel = v.customers.filter((c) => c.selected).map((c) => c.id).join(',');
   // Kleine Hinweise über eigenen Kunden (offenes Ticket, verärgert), bleiben stehen bis das Problem weg ist
@@ -2682,7 +2689,7 @@ function update(v) {
     W = v.map.w; H = v.map.h; districts = v.map.districts || [];
     roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
     water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y)); waterDepth();
-    busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y)]);
+    busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y), ...(v.map.sites || []).map(([x, y]) => x + ',' + y)]);
     rimLayout(); fray();
     const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
     styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';

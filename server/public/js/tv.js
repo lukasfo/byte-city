@@ -228,7 +228,7 @@
     const icon = (id) => S.titles.find((t) => t.id === id)?.icon || null;
     const colorOf = (id) => S.firms.find((f) => f.id === id)?.color || null;
     window.BCMap.update({
-      map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water },
+      map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water, sites: S.map.sites },
       clock: { t: S.t, speed: S.speed }, // Tageszeit und Jahreszeit auf der Karte
       customers: S.customers.map((c) => ({ id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, holderColor: colorOf(c.holder), it: c.holder ? 1 + (c.ms || 0) : 0, tender: null, selected: false })),
       events: S.events.map((e) => ({ ...e, mine: false })),

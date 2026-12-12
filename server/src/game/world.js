@@ -8,6 +8,7 @@ import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAr
 import * as AW from './awards.js';
 import * as GL from './goals.js';
 import * as YR from './year.js';
+import * as GR from './growth.js';
 import { book, noteFin, finHistory } from './finance.js';
 
 export class GameError extends Error {}
@@ -780,6 +781,7 @@ function finishProject(C, W, P) {
   const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1));
   const rest = P.price * (P.late ? 0.7 - LATE_CUT : 0.7); // Verspätung: der Kunde behält einen Teil ein
   book(C, 'proj', rest); C.earned += rest; C.rep += gain; C.done++;
+  W.boom = (W.boom || 0) + 1; // die Stadt wächst mit der Arbeit aller Firmen
   if (cu.kind === 'school' || P.big?.id === 'schule') AW.note(C, 'doneSchool');
   (C.refs ||= {})[cu.d] = (C.refs[cu.d] || 0) + (P.big ? Math.min(3, P.big.n) : 1); // Referenz für größere Kunden
   team.forEach((e) => { e.pid = 0; e.mot = Math.min(100, e.mot + 5); });
@@ -1293,7 +1295,7 @@ function newBusiness(W, d, x, y) {
 }
 function freeLot(W, d) {
   const road = new Set((W.map.roads || []).map(([x, y]) => `${x},${y}`)), water = new Set((W.map.water || []).map(([x, y]) => `${x},${y}`));
-  const busy = [...W.customers.map((c) => [c.x, c.y, c.kind === 'corp' || c.kind === 'stadium' ? 3 : 2]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3])])];
+  const busy = [...W.customers.map((c) => [c.x, c.y, c.kind === 'corp' || c.kind === 'stadium' ? 3 : 2]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3])]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])];
   const out = [];
   for (let y = 1; y < (W.map.h || MAP_H) - 1; y++) for (let x = 1; x < (W.map.w || MAP_W) - 1; x++) {
     const k = `${x},${y}`;
@@ -1737,6 +1739,7 @@ function stepWorld(W, h) {
   }
   // Erfolge: Abzeichen und Wochentitel
   AW.step(W, awardHelpers);
+  GR.step(W, growthHelpers);
   YR.step(W, yearHelpers);
   if (W.t - (W.goalCheck || 0) >= 0.5) { W.goalCheck = W.t; GL.step(W, goalHelpers(W)); }
   // Saisonzeiten: Beginn und Ende im Bericht
@@ -1775,6 +1778,13 @@ function stepWorld(W, h) {
   }
 }
 
+const NBG_NAMES = ['Am Sonnenhang', 'Wiesengrund', 'Lindenhof', 'Neue Mitte', 'Am Bachlauf', 'Kirschgarten', 'Am Windrad', 'Glasfaserring', 'Birkenweg', 'Obere Au'];
+const growthHelpers = {
+  rnd, ri, worldLog, newBusiness, districtName: (d) => DISTRICTS[d].name,
+  busy: (W) => [...W.customers.map((c) => [c.x, c.y, c.kind === 'corp' || c.kind === 'stadium' ? 3 : 2]), ...W.plots.map((p) => [p.x, p.y, 3]),
+    ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3])]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])],
+  areaName: (W) => { const used = new Set(W.nbgNames || []); const n = pick(NBG_NAMES.filter((x) => !used.has(x))) || `Neubaugebiet ${(W.nbgCount || 0) + 1}`; (W.nbgNames ||= []).push(n); return n; },
+};
 const yearHelpers = { clog, worldLog, pop, value: (C, W) => value(C, W), customerName: (W, id) => customer(W, id)?.name || null };
 const awardHelpers = { clog, worldLog, pop, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length };
 const goalHelpers = (W) => ({ clog, pop, eur, book, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
