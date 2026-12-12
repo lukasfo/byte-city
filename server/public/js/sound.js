@@ -110,8 +110,8 @@
         + '<label class="bcsound-row"><input type="checkbox" data-k="muted"> Stumm</label>'
         + '<label class="bcsound-row"><input type="checkbox" data-k="ambient"> Atmosphäre (Wind, Vögel)</label>'
         + '<div class="bcsound-gfx" role="radiogroup" aria-label="Grafik"><span>Grafik</span><div><button type="button" role="radio" data-g="hoch">Hoch</button><button type="button" role="radio" data-g="niedrig">Niedrig</button></div><small>Niedrig spart Akku: weniger Verkehr, keine Effekte.</small></div>'
-        + '<button type="button" class="bcsound-keys" data-ev="bc-help">📖 Handbuch</button>'
-        + (matchMedia('(pointer: fine)').matches ? '<button type="button" class="bcsound-keys" data-ev="bc-keys">⌨️ Tastaturkürzel</button>' : '') + '</div>';
+        + '<div class="bcsound-more"><button type="button" class="bcsound-keys" data-ev="bc-help"><i>📖</i><span>Handbuch</span><b>›</b></button>'
+        + (matchMedia('(pointer: fine)').matches ? '<button type="button" class="bcsound-keys" data-ev="bc-keys"><i>⌨️</i><span>Tastaturkürzel</span><b>›</b></button>' : '') + '</div></div>';
       const btn = wrap.querySelector('.bcsound-btn'), pop = wrap.querySelector('.bcsound-pop'), rng = pop.querySelector('input[type=range]');
       // Zahnrad: Einstellungen für Ton und Grafik
       const icon = () => '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6a7.6 7.6 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.7 7.7 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.6 7.6 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.6 7.6 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.7 7.7 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.6 7.6 0 0 1 1.9-1.1zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>';
@@ -133,11 +133,13 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { pop.hidden = true; btn.focus(); } });
       const css = document.createElement('style');
       css.textContent = '.bcsound{position:relative}.bcsound-btn{width:44px;height:44px;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#1c2a21;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.12)}'
-        + '.bcsound-keys{border:0;background:none;padding:4px 0;text-align:left;font:600 14px Nunito,system-ui,sans-serif;color:#1c2a21;cursor:pointer}.bcsound-keys:hover{text-decoration:underline}'
+        + '.bcsound-more{display:flex;flex-direction:column;gap:6px;border-top:1px solid #eef0ee;padding-top:10px}'
+        + '.bcsound-keys{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 10px;border-radius:10px;border:1px solid rgba(0,0,0,.08);background:#f5f6f4;text-align:left;font:700 13px Nunito,system-ui,sans-serif;color:#1c2a21;cursor:pointer;box-shadow:none}'
+        + '.bcsound-keys i{font-style:normal;font-size:16px;width:20px;text-align:center}.bcsound-keys span{flex:1}.bcsound-keys b{font-size:18px;color:#8a968e;font-weight:700}.bcsound-keys:hover{background:#ffeedd;border-color:#ffc89a}.bcsound-keys:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}'
         + '.bcsound-btn:focus-visible,.bcsound-pop input:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}'
         + '.bcsound-pop{position:absolute;right:52px;bottom:0;width:230px;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);font:600 14px Nunito,system-ui,sans-serif;color:#1c2a21;display:flex;flex-direction:column;gap:10px}'
         + '.bcsound-pop[hidden]{display:none}.bcsound-pop label{display:flex;flex-direction:column;gap:6px}.bcsound-pop .bcsound-row{flex-direction:row;align-items:center;gap:8px;min-height:32px;cursor:pointer}'
-        + '.bcsound-pop input[type=range]{width:100%;accent-color:#ff7a1a}.bcsound-pop input[type=checkbox]{width:22px;height:22px}'
+        + '.bcsound-pop input[type=range]{width:100%;accent-color:#ff7a1a}.bcsound-pop input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:#ff7a1a}.bcsound-pop{color-scheme:light}'
         + '.bcsound-gfx{display:flex;flex-direction:column;gap:6px;border-top:1px solid #eef0ee;padding-top:10px}.bcsound-gfx div{display:flex;gap:6px}'
         + '.bcsound-gfx button{flex:1;min-height:34px;border-radius:10px;border:1px solid rgba(0,0,0,.14);background:#f5f6f4;font:700 13px Nunito,system-ui,sans-serif;color:#1c2a21;cursor:pointer}'
         + '.bcsound-gfx button[aria-checked=true]{background:#ff7a1a;border-color:#ff7a1a;color:#fff}.bcsound-gfx button:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}'
