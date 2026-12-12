@@ -1,0 +1,185 @@
+// Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
+// Teil der Spiellogik, zusammengeführt in world.js.
+import * as YR from '../year.js';
+import { ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS } from '../data.js';
+import { TICKETS, FLAVOR } from '../texts.js';
+import { book, noteFin } from '../finance.js';
+import {
+  rnd, ri, pick, spice, clamp, own, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
+  freeStaff, customer, sz, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, value, seasonFor, currentEvent
+} from './core.js';
+import { tkRecent, msHas } from './market.js';
+import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
+import { pushOf, stepDecisions, creditRoom, stepBank } from './boss.js';
+
+// ---------- Simulation ----------
+
+// Für die Kopfzeile: stündlich festhalten, was bisher eingenommen und für Material ausgegeben wurde (3 Tage)
+const FLOW_HOURS = 72;
+function noteFlow(C, W) {
+  const f = (C.flow ||= []);
+  if (f.length && W.t - f[f.length - 1][0] < 1) return;
+  f.push([W.t, C.earned, C.matSpent || 0]);
+  while (f.length > 1 && W.t - f[1][0] >= FLOW_HOURS) f.shift();
+}
+// Ergebnis pro Tag im Schnitt der letzten Tage: Einnahmen (Projekte, Wartung, Ziele) minus Material minus laufende Kosten
+export function avgNet(C, W) {
+  const f = C.flow || [], o = f[0], hrs = o ? W.t - o[0] : 0;
+  if (hrs < 6) return null; // zu wenig Daten, z. B. kurz nach der Gründung
+  return Math.round(((C.earned - o[1]) - ((C.matSpent || 0) - o[2])) / hrs * 24 - dailyCost(C));
+}
+
+export function stepCompany(C, W, h) {
+  noteFlow(C, W);
+  noteFin(C, W, value);
+  book(C, 'geh', -(payroll(C) / 24) * h);
+  book(C, 'miete', -((dailyCost(C) - payroll(C)) / 24) * h);
+  if (C.cash < 0) book(C, 'zins', -(-C.cash * 0.01 / 24) * h); // Überziehungszinsen: 1 % pro Spieltag im Minus
+  stepBank(C, W, h);
+  for (const P of [...C.projects]) {
+    const sv = SERVICES[P.s];
+    let rate = 0;
+    for (const e of C.staff) {
+      if (e.pid !== P.id || e.sickUntil > W.t) continue;
+      const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? 0.7 : e.trait === 'perfektionist' ? 0.85 : e.trait === 'nachteule' ? owlPace(Math.floor(W.t) % 24) : 1;
+      rate += (sv.roles.includes(e.role) ? 1 : 0.5) * (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed * (1 + 0.1 * certPower(e, P.s));
+      e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1));
+      YR.noteWork(C, e, h);
+      e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentorIn(C, W, P, e) ? 1.3 : 1);
+      if (e.worked != null) {
+        const before = e.worked;
+        e.worked += h;
+        if (before < 24 && e.worked >= 24) clog(C, W, `Nach den ersten Arbeitstagen weißt du jetzt, was ${e.name} kann: ${ROLES[e.role]} Stufe ${e.skill}${e.claimed != null && e.claimed > e.skill + 1 ? ' (der Lebenslauf hat geflunkert)' : e.claimed != null && e.claimed < e.skill - 1 ? ' (besser als gedacht!)' : ''}.`, e.claimed != null && e.claimed > e.skill + 1 ? 'ko' : 'ok');
+        const T = e.trait && TRAITS[e.trait];
+        if (T && !e.traitKnown && T.reveal != null && e.worked >= T.reveal) { e.traitKnown = true; clog(C, W, `${e.name} ${T.text} (${T.name}).`, T.good ? 'ok' : 'ko'); }
+      }
+      if (e.trait === 'katastrophe' && rnd() < 0.025 * h) incident(C, W, e, P);
+      if (e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
+    }
+    P.done += rate * h;
+    if (!P.late && W.t > P.due) { P.late = true; C.rep = Math.max(0, C.rep - 6); YR.noteFlop(C, W, P.price * 0.3, `Das Projekt bei ${customer(W, P.c).name} wurde nicht rechtzeitig fertig.`); clog(C, W, `Verspätung bei ${customer(W, P.c).name}: Der Termin ist überschritten, dein Ruf leidet. Weise mehr Leute zu.${spice(FLAVOR.late, 0.5, { c: customer(W, P.c).name })}`, 'ko'); }
+    if (P.done >= P.work) finishProject(C, W, P);
+  }
+  if (C.pol.autoAssign && W.t >= (C.planAt || 0)) { C.planAt = W.t + 0.5; planStaff(C, W); }
+  const wev = currentEvent(W);
+  for (const e of [...C.staff]) {
+    if (!e.pid) e.mot = Math.min(100, e.mot + (C.rooms.kueche ? 1.2 : 0.6) * h);
+    if (wev?.mot) e.mot = clamp(e.mot + wev.mot * h, 0, 100);
+    if (e.trainUntil && e.trainUntil <= W.t && e.trainCert) { const k = e.trainCert; e.trainUntil = 0; delete e.trainCert; (e.certs ||= []).includes(k) || e.certs.push(k); e.mot = Math.min(100, e.mot + 15); if (!C.bot) clog(C, W, `${e.name} hat bestanden: ${CERTS[k].name} und ist sichtlich stolz.${CERTS[k].gate ? ` Damit kannst du jetzt ${CERTS[k].gate.map((x) => SERVICES[x].name).join(' und ')} anbieten.` : ''} Bei diesen Themen geht es jetzt schneller, und Kunden schätzen das.`, 'ok'); }
+    if (e.trainUntil && e.trainUntil <= W.t) { e.trainUntil = 0; if (e.skill < 10) { e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; } clog(C, W, `${e.name} hat die Schulung abgeschlossen und ist eine Stufe besser geworden.${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
+    if (e.plan && avail(e, W) && !holdsTicket(e, W)) startPlan(C, W, e);
+    if (!e.founder && !(e.sickUntil > W.t) && rnd() < 0.0015 * h * (wev?.sick || 1)) {
+      e.sickUntil = W.t + ri(6, 14);
+      pop(W, C.x, C.y, 'sick', e.name, C, true);
+      clog(C, W, `${e.name} ist krank und fällt etwa ${Math.round(e.sickUntil - W.t)} Stunden aus.${spice(FLAVOR.sick, 0.55, { n: e.name })}`, 'ko');
+    }
+    // Dauerhaft unzufriedene Leute kündigen und landen auf dem Arbeitsmarkt
+    if (!e.founder) {
+      if (e.mot < 30) { e.lowSince ??= W.t; if (W.t - e.lowSince > 12 && rnd() < 0.02 * h) { leave(C, W, e, `${e.name} hat gekündigt (Motivation zu niedrig) und sucht jetzt eine neue Firma.`); continue; } }
+      else e.lowSince = null;
+    }
+  }
+  // Notverwaltung: Gibt die Bank nichts mehr und bleibt das Konto im Minus, gehen Mitarbeiter. Die Firma bleibt bestehen.
+  if (C.cash < -2000 || (C.cash < -500 && creditRoom(C, W) < 500)) {
+    if (C.negSince == null) { C.negSince = W.t; clog(C, W, 'Achtung: Dein Konto ist im Minus und die Bank gibt nichts mehr. Bleibt es so, müssen Mitarbeiter gehen (Notverwaltung). Entlass selbst jemanden oder bring Projekte zu Ende.', 'ko'); }
+    else if (W.t - C.negSince >= 24) {
+      C.negSince = W.t;
+      const e = C.staff.filter((x) => !x.founder).sort((a, b) => b.sal - a.sal)[0];
+      if (e) { e.pid = 0; leave(C, W, e, `Notverwaltung: ${e.name} musste gehen, weil die Gehälter nicht mehr bezahlt werden konnten.`); }
+    }
+  } else C.negSince = null;
+
+  checkLevel(C, W);
+  if (!C.bot) stepDecisions(C, W, h);
+
+  // Laufende Bauarbeiten
+  if (C.build && W.t >= C.build.end) {
+    C.stage = C.build.stage; C.build = null;
+    const b = BUILDINGS[C.stage];
+    chron(C, W, '🏗️', `Umzug ${b.zu} ${b.name}`);
+    clog(C, W, `Fertig gebaut: Dein neuer Firmensitz ist ${b.ein} ${b.name}! Platz für ${maxStaff(C)} Mitarbeiter.${spice(FLAVOR.buildDone, 0.5)}`, 'ok');
+    news(W, 'build', { f: C.name, b: `${b.zu} ${b.name}` });
+    pop(W, C.x, C.y, 'build', b.name, C);
+  }
+  // Audits für Firmenzertifikate: manchmal gibt es eine Nachprüfung
+  for (const A of Object.values(FIRM_CERTS)) {
+    const au = C[A.run];
+    if (!au || W.t < au.end) continue;
+    if (A.staff && !hasCert(C, A.staff)) {
+      book(C, 'schul', Math.round(A.price / 2)); C[A.run] = null;
+      if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das ${CERTS[A.staff].name}. Die Hälfte der Kosten kommt zurück.`, 'ko');
+    } else if (!au.redo && rnd() < 0.25) {
+      au.redo = true; au.end = W.t + 12;
+      if (!C.bot) clog(C, W, `Die Auditoren für ${A.name} haben ein paar Mängel gefunden.${spice(AUDIT_FINDINGS, 0.7)} Nachprüfung in 12 Spielstunden, ohne Zusatzkosten.`, 'ask');
+    } else {
+      C[A.run] = null; C[A.has] = true;
+      chron(C, W, A.icon, `${A.name} zertifiziert`);
+      if (!C.bot) clog(C, W, `Bestanden: ${C.name} ist jetzt ${A.name} zertifiziert. ${A === KRITIS.cert ? 'Kraftwerke, Kliniken, Banken und andere Kunden aus der kritischen Infrastruktur nehmen jetzt deine Angebote an und zahlen gut.' : 'Kunden verzeihen dir jetzt eher mal einen Patzer.'}`, 'ok');
+      worldLog(W, `${A.icon} ${C.name} ist jetzt ${A.name} zertifiziert.`);
+      pop(W, C.x, C.y, 'build', A.name, C);
+    }
+  }
+  for (const br of C.branches || []) {
+    if (br.until && W.t >= br.until) { br.until = 0; chron(C, W, '📍', `Niederlassung im Stadtteil ${DISTRICTS[br.d].name} eröffnet`); clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); news(W, 'branch', { f: C.name, d: DISTRICTS[br.d].name }); }
+  }
+
+  if (C.pol.autoHire && C.staff.length < maxStaff(C)) {
+    if (!C.bot && C.cash > 0 && !C.bridge) {
+      const roles = C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES);
+      const a = W.apps.filter((x) => roles.includes(x.role) && payroll(C) + x.sal <= C.pol.maxPayroll).sort((x, y) => (y.claimed ?? y.skill) - (x.claimed ?? x.skill) || x.sal - y.sal)[0];
+      if (a) { const e = hire(C, W, a); clog(C, W, `Richtlinie: ${e.name} automatisch eingestellt (${ROLES[e.role]}, ${eur(e.sal)} pro Tag).`, 'auto'); }
+    } else if (C.bot && !C.bridge && C.cash > 4000 + payroll(C) * 5 && C.projects.length >= freeStaff(C, W).length + C.staff.length / 2 && rnd() < 0.01 * h * pushOf(C)) {
+      // Computer-Firmen stellen langsam ein und lassen Spitzenkräfte den Spielern
+      const a = W.apps.filter((x) => (x.claimed ?? x.skill) <= (pushOf(C) > 1.2 ? 5 : 4)).sort((x, y) => x.sal - y.sal)[0];
+      if (a) hire(C, W, a);
+    }
+  }
+  if (C.bot) {
+    for (const [r, def] of Object.entries(ROOMS)) if (!C.rooms[r] && def.lvl <= C.lvl && C.cash > def.price * 2.5 && rnd() < 0.02 * h) { C.rooms[r] = true; book(C, 'ausb', -def.price); }
+    const nb = BUILDINGS[stageOf(C) + 1];
+    if (nb && !C.build && nb.lvl <= C.lvl && C.cash > nb.price * 2 && rnd() < 0.02 * h) { book(C, 'ausb', -nb.price); C.build = { stage: stageOf(C) + 1, start: W.t, end: W.t + nb.hours }; }
+  }
+}
+
+// ---------- Tickets (Servicedesk) ----------
+// Geduld in Spielstunden: Im Dorf darf es dauern, in der Industrie muss schnell jemand ran
+const PATIENCE = { dorf: 48, stadt: 24, gewerbe: 10, industrie: 5 };
+export const TICKET_RATE = 0.022;
+// Kunden ohne Helpdesk-Flatrate zahlen jedes erledigte Ticket nach Aufwand. Hat es zu lange gedauert, gibt es Kulanz:
+// einmal ungeduldig = halber Preis, danach kostenlos.
+export const TICKET_HOUR = 12;
+export const ticketBill = (W, t) => (msHas(W, t.c, 'helpdesk') || t.late >= 2 ? 0 : Math.max(5, Math.round((t.work * TICKET_HOUR * (t.late ? 0.5 : 1)) / 5) * 5));
+export function patience(W, cu) {
+  let p = PATIENCE[cu.d] / (0.8 + 0.2 * sz(cu));
+  if (cu.persona === 'ungeduldig') p *= 0.6;
+  if (cu.persona === 'chaotisch') p *= 1.2;
+  if (msHas(W, cu.id, 'helpdesk')) p *= 1.5; // Die wissen, dass jemand rangeht
+  p *= seasonFor(W, cu)?.patience || 1;
+  return p;
+}
+export function newTicket(W, C, cu, text) {
+  W.tickets ||= [];
+  if (W.tickets.filter((t) => t.c === cu.id).length >= 2) return;
+  const own = TICKETS[cu.d] || [];
+  const txt = text || pick(own.length && rnd() < 0.35 ? own : TICKETS.all);
+  const work = ri(1, 3) * (0.8 + 0.2 * sz(cu));
+  cu.tk = tkRecent(W, cu) + 1; cu.tkT = W.t;
+  W.tickets.push({ id: nextId(W), c: cu.id, co: C.id, at: W.t, due: W.t + patience(W, cu), left: work, work, txt, who: null, late: 0, sla: msHas(W, cu.id, 'sla'), roles: ticketRoles(txt) });
+  if (!C.bot) pop(W, cu.x, cu.y, 'ticket', 'Ticket', C, true);
+}
+// Wer passt am besten zu einem Ticket? Grob aus dem Betreff abgeleitet.
+const TICKET_FIT = [
+  [/vpn|netz|wlan|router|internet|leitstand|erp|server|datenbank|steuerung|scanner verbinden/i, ['admin', 'tech']],
+  [/e-mail angeklickt|verdächtig|virus|phishing|gehackt/i, ['sec', 'admin']],
+  [/passwort|konto|lizenz|outlook|teams|e-mails|excel|handy|datev|akte|software|warenwirtschaft/i, ['desk', 'admin']],
+  [/drucker|scanner|bildschirm|laptop|tastatur|rechner|kasse|terminal|webcam|telefon|kartenles|etikett|update/i, ['tech', 'desk']],
+];
+function ticketRoles(txt) { return (TICKET_FIT.find(([re]) => re.test(txt)) || [null, ['desk', 'tech']])[1]; }
+// Eignung: passende Rolle zählt am meisten, dann Können
+export const ticketFit = (e, t) => { const r = (t.roles || ['desk', 'tech']).indexOf(e.role); return (r === 0 ? 3 : r === 1 ? 2 : e.role === 'desk' ? 1.5 : 1) * (0.6 + e.skill * 0.08); };
+// Wer gerade Tickets bearbeiten kann: Servicedesk immer, andere freie Leute nur mit der Richtlinie
+export function ticketWorkers(C, W) {
+  return C.staff.filter((e) => avail(e, W) && (e.role === 'desk' || C.pol.ticketHelp !== false));
+}
+export const ticketSpeed = (e) => (e.role === 'desk' ? 0.8 + e.skill * 0.08 : 0.45 + e.skill * 0.04) * ((e.certs || []).some((k) => CERTS[k]?.tickets) ? 1.25 : 1);
+export const ticketOrder = (a, b) => ((b.late || 0) - (a.late || 0)) || (b.sla - a.sla) || a.due - b.due;

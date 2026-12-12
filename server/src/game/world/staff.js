@@ -1,0 +1,232 @@
+// Projekte und Mitarbeiter: Teams planen, Projekte abschließen, Einstellen, Kündigen, Ehemalige.
+// Teil der Spiellogik, zusammengeführt in world.js.
+import * as AW from '../awards.js';
+import * as YR from '../year.js';
+import { ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS } from '../data.js';
+import { FLAVOR, INCIDENTS } from '../texts.js';
+import { book } from '../finance.js';
+import {
+  GameError, rnd, ri, pick, fill, spice, eur, CORP_FEE, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
+  holdsTicket, pop, customer, hasCert, q9, certPower, maxStaff, contractsOf, value
+} from './core.js';
+import { msFee } from './market.js';
+
+// ---------- Projekte und Mitarbeiter ----------
+
+// Automatische Einteilung (Richtlinie): Jeder soll dort arbeiten, wo er am meisten schafft.
+// - Passende Leute zuerst, die besten (nach dem, was die Firma über sie weiß) auf die dringendsten Projekte.
+// - Fachfremde springen nur ein, wenn sonst niemand passt, bald niemand frei wird oder der Termin wackelt.
+// - Wird jemand Passendes frei, löst er fachfremde Aushilfen ab. Von Hand eingeteilte Leute bleiben, wo sie sind.
+// - Der Servicedesk bleibt bei den Tickets (von Hand geht es weiter).
+const fits = (e, P) => SERVICES[P.s].roles.includes(e.role);
+const pace = (e, P) => (fits(e, P) ? 1 : 0.5) * (0.6 + shownLevel(e) * 0.12) * (1 + 0.1 * certPower(e, P.s));
+export function planStaff(C, W, quiet) {
+  if (!C.pol.autoAssign) return;
+  const projs = C.projects.filter((P) => P.done < P.work).sort((a, b) => a.due - b.due);
+  if (!projs.length) return;
+  const team = (P) => C.staff.filter((e) => e.pid === P.id && !(e.sickUntil > W.t));
+  const rate = (P) => team(P).reduce((a, e) => a + pace(e, P), 0);
+  // Wer gerade an einem Ticket sitzt, macht es erst fertig
+  const free = () => C.staff.filter((e) => autoFree(e, W) && e.role !== 'desk' && !onTicketHold(e, C, W) && !holdsTicket(e, W));
+  const best = (list, P) => list.sort((a, b) => pace(b, P) - pace(a, P))[0];
+  const notes = [];
+  const put = (e, P, out) => { e.pid = P.id; e.auto = true; notes.push(out ? `${e.name} löst ${out.name} bei ${customer(W, P.c).name} ab` : `${e.name} arbeitet jetzt an ${customer(W, P.c).name}`); };
+  // 1. Passende freie Leute lösen fachfremde Aushilfen ab
+  for (const P of projs) for (const e of team(P)) {
+    if (!e.auto || fits(e, P)) continue;
+    const f = best(free().filter((x) => fits(x, P)), P);
+    if (f) { e.pid = 0; e.auto = false; put(f, P, e); }
+  }
+  // 2. Wer fachfremd aushilft, wechselt zu einem Projekt aus seinem Fach, wenn dort noch Leute fehlen
+  for (const P of projs) {
+    const size = P.big ? 4 : P.work > 20 ? 3 : 2;
+    for (const Q of projs) {
+      if (Q === P) continue;
+      for (const e of team(Q)) {
+        if (team(P).length >= size) break;
+        if (!e.auto || fits(e, Q) || !fits(e, P)) continue;
+        e.pid = P.id; notes.push(`${e.name} wechselt zu ${customer(W, P.c).name}, das passt besser`);
+      }
+    }
+  }
+  // 3. Projekte nach Dringlichkeit besetzen
+  for (const P of projs) {
+    const size = P.big ? 4 : P.work > 20 ? 3 : 2;
+    while (team(P).length < size) {
+      const left = P.work - P.done, hours = P.due - W.t;
+      let f = best(free().filter((x) => fits(x, P)), P);
+      if (!f) {
+        const r = rate(P);
+        const atRisk = r ? left / r > hours : true;
+        if (team(P).length && !atRisk) break; // läuft, keine Not für Fachfremde
+        // Wird jemand Passendes bald frei und reicht die Zeit dann noch, lieber warten
+        const soon = C.projects.some((Q) => Q !== P && team(Q).some((x) => fits(x, P)) && (Q.work - Q.done) / Math.max(0.1, rate(Q)) < 6);
+        const typical = 0.6 + 4 * 0.12;
+        if (soon && left / typical + 6 < hours) break;
+        f = best(free(), P);
+      }
+      if (!f) break;
+      put(f, P);
+    }
+  }
+  if (notes.length && !quiet && !C.bot) clog(C, W, `Richtlinie: ${notes.join(', ')}.`, 'auto');
+}
+
+export function finishProject(C, W, P) {
+  const sv = SERVICES[P.s], cu = customer(W, P.c), team = C.staff.filter((e) => e.pid === P.id);
+  const qual = team.length ? team.reduce((a, e) => a + e.skill, 0) / team.length / 10 : 0.3;
+  // Kundenflüsterer und Perfektionisten im Team: der Kunde ist hinterher zufriedener
+  const charm = team.some((e) => e.trait === 'fluesterer' || e.trait === 'perfektionist') ? 10 : 0;
+  const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1));
+  const rest = P.price * (P.late ? 0.7 - LATE_CUT : 0.7); // Verspätung: der Kunde behält einen Teil ein
+  book(C, 'proj', rest); C.earned += rest; C.rep += gain; C.done++;
+  W.boom = (W.boom || 0) + 1; // die Stadt wächst mit der Arbeit aller Firmen
+  if (cu.kind === 'school' || P.big?.id === 'schule') AW.note(C, 'doneSchool');
+  (C.refs ||= {})[cu.d] = (C.refs[cu.d] || 0) + (P.big ? Math.min(3, P.big.n) : 1); // Referenz für größere Kunden
+  team.forEach((e) => { e.pid = 0; e.mot = Math.min(100, e.mot + 5); });
+  C.projects = C.projects.filter((x) => x !== P);
+  W.busyUntil[P.c] = W.t + ri(2, 6);
+  const old = W.contracts[P.c], fee = Math.round(P.price * (cu.corp != null ? CORP_FEE : 0.04));
+  if (!old || old.co !== C.id) {
+    W.contracts[P.c] = { co: C.id, fee, sat: (P.late ? 55 : 80) + charm, since: W.t };
+    const nCt = contractsOf(W, C.id).length;
+    if ([1, 10, 25, 50].includes(nCt) && nCt > (C.ctMile || 0)) { C.ctMile = nCt; chron(C, W, '📄', nCt === 1 ? `Erster Wartungsvertrag: ${cu.name}` : `${nCt} Wartungskunden`); }
+    if (cu.corp != null) chron(C, W, '🏢', `Konzern als Kunde gewonnen: ${cu.name}`);
+    AW.note(C, 'ctNew'); if (cu.services.includes('datev')) AW.note(C, 'ctKanzlei'); if (cu.corp != null) AW.note(C, 'corpWon');
+    const prev = old && W.companies[old.co];
+    clog(C, W, `${cu.name} schließt einen Wartungsvertrag ab: +${eur(fee)} pro Tag${prev ? `, vorher bei ${prev.name}` : ''}.${spice(FLAVOR.contractNew, 0.35)}`, 'ok');
+    if (prev) {
+      YR.noteFlop(prev, W, old.fee * 30, `${cu.name} ist zu ${C.name} gewechselt.`);
+      clog(prev, W, `${cu.name} hat den Wartungsvertrag gekündigt und ist zu ${C.name} gewechselt.${spice(FLAVOR.contractLost, 0.4)}`, 'ko');
+      pop(W, cu.x, cu.y, 'warn', `Wechselt zu ${C.name}`, prev);
+      news(W, 'takeover', { g: C.name, c: cu.name, f: prev.name });
+    }
+  } else {
+    old.fee = Math.max(old.fee, fee); old.sat = Math.min(100, old.sat + (P.late ? 0 : 15) + charm); old.care = W.t; // ein Projekt vor Ort zählt als Kontakt
+  }
+  pop(W, cu.x, cu.y, 'done', 'Fertig', C);
+  pop(W, C.x, C.y, 'money', `+${eur(rest)}`, C, true);
+  msFromProject(C, W, cu, sv);
+  clog(C, W, `Fertig: ${sv.name} für ${cu.name}. Restzahlung ${eur(rest)}${P.late ? ' (der Kunde behält wegen der Verspätung etwas ein)' : ''}, der Ruf steigt${P.late ? ' nur ein bisschen' : ''}.${spice(FLAVOR.done, 0.55)}`, 'ok');
+}
+
+// Was ein Projekt einrichtet, betreut die Firma danach als Managed Service weiter (z. B. Backup → Managed Backup)
+function msFromProject(C, W, cu, sv) {
+  const got = [], later = [];
+  for (const s of sv.ms || []) {
+    const M = MANAGED[s], cur = W.managed?.[cu.id]?.[s];
+    if (!M || cur?.co === C.id) continue;
+    if (got.length) break; // höchstens ein Dienst pro Projekt
+    if (M.lvl > C.lvl || !C.staff.some((e) => M.roles.includes(e.role))) { later.push(M.name); continue; }
+    const H = cur && W.companies[cur.co], fee = msFee(cu, s);
+    ((W.managed ||= {})[cu.id] ||= {})[s] = { co: C.id, fee, sat: 80, since: W.t }; AW.note(C, 'msSold');
+    if (H && H !== C) clog(H, W, `${cu.name} hat ${M.name} gekündigt: ${C.name} hat das neu eingerichtet und betreut es jetzt.`, 'ko');
+    got.push(`${M.icon} ${M.name} (${eur(fee)} pro Tag)`);
+  }
+  if (got.length) clog(C, W, `${cu.name}: Was ihr eingerichtet habt, betreut ihr jetzt weiter. Neu im Vertrag: ${got.join(', ')}.`, 'ok');
+  else if (later.length && !C.bot) clog(C, W, `${cu.name} hätte ${later.join(' und ')} gern gleich mit dazu gehabt. Dafür fehlt dir noch die Stufe oder die passende Person.`);
+}
+export function checkLevel(C, W) {
+  const fees = contractsOf(W, C.id).length;
+  let nl = C.lvl;
+  if (C.lvl === 1 && C.rep >= 100 && C.done >= 5) nl = 2;
+  else if (C.lvl === 2 && C.rep >= 400 && C.earned >= 20000) nl = 3;
+  else if (C.lvl === 3 && C.rep >= 1200 && fees >= 8) nl = 4;
+  else if (C.lvl === 4 && C.rep >= 3000 && value(C, W) >= 1000000) nl = 5;
+  if (nl > C.lvl) {
+    C.lvl = nl;
+    const unlocked = Object.values(DISTRICTS).filter((d) => d.lvl === nl).map((d) => d.name);
+    const sv = Object.values(SERVICES).filter((s) => s.lvl === nl && !s.venue && !s.corp).map((s) => s.name);
+    const nb = BUILDINGS.find((b) => b && b.lvl === nl);
+    const parts = [];
+    if (unlocked.length) parts.push(`Neuer Stadtteil: ${unlocked.join(', ')}.`);
+    if (sv.length) parts.push(`Neue Leistungen: ${sv.join(', ')}.`);
+    if (nb) parts.push(`Du kannst deinen Firmensitz jetzt ${nb.zu} ${nb.name} ausbauen (Tab Firma).`);
+    if (nl === BRANCH.lvl) parts.push('Außerdem kannst du Niederlassungen in anderen Stadtteilen eröffnen.');
+    chron(C, W, '⭐', `Aufgestiegen zu Stufe ${nl}: ${LEVELS[nl].name}`);
+    clog(C, W, `Aufgestiegen: ${LEVELS[nl].name}! ${parts.join(' ')}${spice(FLAVOR.levelUp, 0.6)}`, 'ok');
+    news(W, 'level', { f: C.name, l: LEVELS[nl].name });
+    pop(W, C.x, C.y, 'star', LEVELS[nl].name, C);
+  }
+}
+
+export function hire(C, W, a) {
+  if (C.staff.length >= maxStaff(C)) throw new GameError('Dein Büro ist voll. Bau deinen Firmensitz aus, um mehr Leute einzustellen.');
+  if (C.cash < 0) throw new GameError('Mit negativem Kontostand kannst du niemanden einstellen.');
+  if (C.bridge) throw new GameError('Solange der Überbrückungskredit läuft, stellt die Bank keine neuen Gehälter frei.');
+  W.apps = W.apps.filter((x) => x !== a);
+  const e = { ...a, pid: 0, mot: 85 };
+  delete e.until;
+  C.staff.push(e);
+  e.worked = 0; e.hiredAt = W.t;
+  if (!C.firstHire) { C.firstHire = true; chron(C, W, '👋', `Erste Einstellung: ${e.name}`); }
+  if (e.boom?.co === C.id) { if (e.boom.skill) e.worked = 24; if (e.boom.trait) e.traitKnown = true; }
+  delete e.boom;
+  pop(W, C.x, C.y, 'hire', e.name, C);
+  AW.note(C, 'hire');
+  clog(C, W, `${e.name} (${ROLES[e.role]}, ${knownSkill(e).text}) ist neu im Team. In den ersten 48 Spielstunden ist Probezeit: Kündigen kostet dann keine Abfindung.${spice(FLAVOR.hire, 0.4)}`, 'ok');
+  return e;
+}
+
+// Ein Katastrophen-Mitarbeiter richtet beim Kunden Schaden an
+export function incident(C, W, e, P) {
+  const cu = customer(W, P.c), I = pick(INCIDENTS);
+  const cost = Math.round((I.cost || 0) + (I.costShare || 0) * P.price);
+  book(C, 'schad', -cost);
+  YR.noteFlop(C, W, cost + I.rep * 50, `${fill(I.text, { n: e.name, c: cu.name })}`);
+  C.rep = Math.max(0, C.rep - I.rep);
+  const ct = W.contracts[P.c];
+  if (ct && ct.co === C.id) ct.sat = Math.max(0, ct.sat - I.sat * q9(C));
+  if (I.reset) P.done = 0;
+  P.trouble = (P.trouble || 0) + 1;
+  pop(W, cu.x, cu.y, 'warn', 'Ärger beim Kunden!', C);
+  AW.note(C, 'incident');
+  const first = !e.traitKnown;
+  e.traitKnown = true;
+  clog(C, W, `${fill(I.text, { n: e.name, c: cu.name })} Der Ruf leidet${cost ? `, Schaden ${eur(cost)}` : ''}.${first ? ` Mit ${e.name} stimmt etwas nicht. Überleg dir, ob du ${e.name} behalten willst.` : ''}`, 'ko');
+  if (I.rep >= 20) news(W, 'trouble', { c: cu.name, f: C.name });
+}
+
+export function certLoss(C, W, e) {
+  const lost = (e.certs || []).filter((k) => !hasCert(C, k));
+  if (lost.length && !C.bot) clog(C, W, `Mit ${e.name} ist auch das Zertifikat weg: ${lost.map((k) => CERTS[k].name).join(', ')}.`, 'ko');
+  if (C.iso && lost.includes(KRITIS.cert.staff) && !C.bot) clog(C, W, `Damit ruht auch dein ${KRITIS.cert.name}: Kunden aus der kritischen Infrastruktur nehmen erst wieder Angebote an, wenn jemand im Team das ${CERTS[KRITIS.cert.staff].name} hat.`, 'ko');
+}
+export function leave(C, W, e, why) {
+  C.staff = C.staff.filter((x) => x !== e);
+  if (e.plan) book(C, 'schul', e.plan.cost); // vorgemerkte Schulung wird erstattet
+  certLoss(C, W, e);
+  const a = { ...e, pid: 0, mot: 70, until: W.t + 36, traitKnown: false, worked: 0, note: cvNote(W, e.trait, e.role) };
+  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
+  W.apps.push(a); // landet auf dem Arbeitsmarkt, andere Firmen können zugreifen
+  rememberAlumnus(C, W, e);
+  pop(W, C.x, C.y, 'quit', e.name, C);
+  clog(C, W, `${why}${spice(FLAVOR.quit, 0.35)}`, 'ko');
+}
+
+// Bumerang: Wer gegangen ist, bewirbt sich manchmal ein paar Spieltage später wieder.
+// Die alte Firma weiß dann schon, was die Person kann.
+const ALUMNI_MAX = 40;
+function rememberAlumnus(C, W, e) {
+  if (C.bot || rnd() > 0.5) return;
+  const p = { ...e };
+  for (const k of ['pid', 'sickUntil', 'trainUntil', 'trainCert', 'busyUntil', 'lowSince', 'hiredAt', 'plan', 'auto', 'ticketHold', 'askedAt', 'until', 'note', 'boom', 'worked', 'traitKnown']) delete p[k];
+  (W.alumni ||= []).push({ p, co: C.id, coName: C.name, knew: { skill: e.worked == null || e.worked >= 24, trait: !!e.traitKnown }, at: W.t + ri(96, 240) });
+  if (W.alumni.length > ALUMNI_MAX) W.alumni.splice(0, W.alumni.length - ALUMNI_MAX);
+}
+export function stepAlumni(W) {
+  if (!W.alumni?.length) return;
+  const employed = (id) => Object.values(W.companies).some((F) => F.staff.some((x) => x.id === id)) || W.apps.some((x) => x.id === id);
+  for (const A of [...W.alumni]) {
+    if (W.t < A.at) continue;
+    W.alumni = W.alumni.filter((x) => x !== A);
+    if (employed(A.p.id) || !W.companies[A.co]) continue;
+    const a = { ...A.p, id: nextId(W), pid: 0, mot: 80, xp: A.p.xp || 0, worked: 0, traitKnown: false, until: W.t + ri(48, 72),
+      sal: Math.round((A.p.sal * (1 + ri(0, 15) / 100)) / 10) * 10,
+      boom: { co: A.co, skill: A.knew.skill, trait: A.knew.trait },
+      note: `War früher bei ${A.coName}. ${pick(FLAVOR.boomerang)}` };
+    W.apps.push(a);
+    const C = W.companies[A.co];
+    clog(C, W, `${a.name} hat sich wieder bei dir beworben. Schau unter Team bei den Bewerbern.`);
+  }
+}

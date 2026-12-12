@@ -1,0 +1,363 @@
+// Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
+// Teil der Spiellogik, zusammengeführt in world.js.
+import * as AW from '../awards.js';
+import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, KRITIS, AIRPORT } from '../data.js';
+import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
+import { book } from '../finance.js';
+import {
+  GameError, rnd, ri, pick, fill, spice, clamp, own, eur, DIRECT_SAT, CARE_GRACE, CARE_DROP, CARE_MIN, special, WORK_FACTOR, nextId, chron, clog,
+  worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, kritisLock, certPower, certMs, kursGroups, stageOf,
+  eventFor, lockReason, marketFee
+} from './core.js';
+import { planStaff } from './staff.js';
+
+// ---------- Managed Services ----------
+// Laufende Zusatzdienste für Kunden (W.managed[kundenId][dienst] = { co, fee, sat, since }). Unabhängig vom Wartungsvertrag:
+// Ein Kunde kann einzelne Dienste auch bei einer anderen Firma buchen.
+export const msFee = (cu, s) => Math.max(3, Math.round(MANAGED[s].fee * msSize(cu, s)));
+export const msBy = (W, coId) => Object.entries(W.managed || {}).flatMap(([cid, m]) => Object.entries(m).filter(([, x]) => x.co === coId).map(([s, x]) => [Number(cid), s, x]));
+const SECURITY = ['av', 'firewall', 'backup', 'awareness', 'patch'];
+export const tkRecent = (W, cu) => (cu.tk || 0) * Math.exp(-(W.t - (cu.tkT ?? W.t)) / 168); // Tickets der letzten Zeit, klingt nach etwa einer Woche ab
+export function msInterest(W, cu, s) {
+  let v = MANAGED[s].need[cu.kind] ?? 0.35;
+  const per = cu.persona;
+  if (per === 'technikfan') v += 0.15;
+  if (per === 'sparfuchs') v -= 0.15;
+  if (per === 'misstrauisch') v -= 0.05;
+  if (per === 'perfektionist' && ['docu', 'patch', 'backup'].includes(s)) v += 0.15;
+  if (per === 'ungeduldig' && ['helpdesk', 'sla', 'patch'].includes(s)) v += 0.12;
+  if (per === 'chaotisch' && ['docu', 'helpdesk'].includes(s)) v += 0.15;
+  if (cu.scare > W.t && SECURITY.includes(s)) v += 0.3; // nach einem Angriff ist plötzlich Geld für Sicherheit da
+  // Wer viel Ärger mit Störungen hatte, sieht den Nutzen von Betreuungsdiensten
+  if (['patch', 'helpdesk', 'network', 'workplace', 'print', 'sla'].includes(s)) v += Math.min(0.2, tkRecent(W, cu) * 0.04);
+  // Wer Tickets einzeln bezahlt, rechnet nach: Bei vielen Tickets lohnt sich die Flatrate
+  if (s === 'helpdesk' && W.contracts[cu.id]) v += Math.min(0.15, tkRecent(W, cu) * 0.03);
+  // Jeder weitere Dienst muss sich mehr lohnen: Das Budget ist nicht unbegrenzt
+  v -= Object.keys(W.managed?.[cu.id] || {}).filter((x) => x !== s).length * 0.05;
+  v += (DISTRICTS[cu.d].lvl - 1) * 0.05;
+  return clamp(v, 0.05, 0.95);
+}
+export const interestText = (v) => (v >= 0.6 ? 'hot' : v >= 0.38 ? 'maybe' : 'low');
+export function msBlock(C, W, cu, s) {
+  const M = own(MANAGED, s);
+  if (!M) return 'Diesen Dienst gibt es nicht.';
+  if (M.lvl > C.lvl) return `${M.name} schaltest du mit Stufe ${M.lvl} frei.`;
+  if (DISTRICTS[cu.d].lvl > C.lvl) return `Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`;
+  const kl = kritisLock(C, cu);
+  if (kl) return kl;
+  if (!C.staff.some((e) => M.roles.includes(e.role))) return `Dafür brauchst du jemanden als ${M.roles.map((r) => ROLES[r]).join(' oder ')}.`;
+  const ct = W.contracts[cu.id];
+  if (!ct) return 'Managed Services gibt es nur für Kunden mit Wartungsvertrag.';
+  if (ct.co !== C.id && ct.sat >= 50) return 'Der Kunde ist mit seinem Dienstleister zufrieden und hört sich nichts an.';
+  if (W.managed?.[cu.id]?.[s]?.co === C.id) return 'Den Dienst hat der Kunde schon bei dir.';
+  if ((W.msOffers || []).some((O) => O.c === cu.id && O.s === s && O.co === C.id)) return 'Der Kunde überlegt noch.';
+  if ((W.msCool?.[`${cu.id}:${s}:${C.id}`] || 0) > W.t) return 'Der Kunde hat gerade erst abgelehnt. Versuch es in ein paar Tagen wieder.';
+  if ((W.msLost?.[`${cu.id}:${s}:${C.id}`] || 0) > W.t) return 'Der Kunde hat den Dienst bei dir gerade erst gekündigt. Gib ihm ein paar Tage.';
+  if ((W.msEnded?.[`${cu.id}:${s}:${C.id}`] || 0) > W.t) return 'Du hast den Dienst dort gerade erst beendet. Der Kunde will davon erst mal nichts hören.';
+  return '';
+}
+export function msResolve(W, O) {
+  const C = W.companies[O.co], cu = customer(W, O.c);
+  if (!C || !cu) return;
+  const ct = W.contracts[cu.id], cur = W.managed?.[cu.id]?.[O.s], M = MANAGED[O.s];
+  const own = ct?.co === C.id, ratio = O.pct / 100, fee = Math.round((msFee(cu, O.s) * O.pct) / 100);
+  const interest = msInterest(W, cu, O.s), sat = ct?.sat ?? 0;
+  let chance;
+  // Zufriedene Stammkunden vertrauen ihrem Dienstleister, buchen aber nur, was ihnen etwas bringt
+  if (own && sat >= 60) chance = clamp(0.1 + interest * 1.05 + (sat - 60) / 200, 0.05, 0.95) * (O.pct <= fairPct(sat) ? 1 : clamp(1 - (O.pct - fairPct(sat)) / 40, 0.1, 1));
+  else chance = interest * clamp(1.6 - ratio, 0.1, 1.1) * (own ? 0.6 + (sat - 40) / 100 : 0.45);
+  if (O.pushy) chance *= 0.6;
+  if (certMs(C, O.s)) chance *= 1.15;
+  if (cur && cur.co !== C.id) chance *= (cur.fee > fee * 1.1 ? 1 : 0.4) * (cur.sat < 55 ? 1.3 : 0.6);
+  if (rnd() < chance) {
+    const H = cur && W.companies[cur.co];
+    ((W.managed ||= {})[cu.id] ||= {})[O.s] = { co: C.id, fee, sat: 75, since: W.t }; AW.note(C, 'msSold');
+    pop(W, cu.x, cu.y, 'star', M.name, C);
+    clog(C, W, `${cu.name} bucht ${M.name} für ${eur(fee)} pro Tag.${spice(FLAVOR.msYes, 0.4)}`, 'ok');
+    if (H && H !== C) clog(H, W, `${cu.name} hat ${M.name} gekündigt und bei ${C.name} gebucht.`, 'ko');
+  } else {
+    (W.msCool ||= {})[`${cu.id}:${O.s}:${C.id}`] = W.t + 72;
+    const why = ratio > 1.15 ? 'Zu teuer, meint der Kunde.' : chance < 0.2 ? 'Der Kunde sieht dafür gerade keinen Bedarf.' : 'Der Kunde will es sich noch überlegen. Später vielleicht.';
+    clog(C, W, `${cu.name} lehnt ${M.name} ab. ${why}${spice(FLAVOR.msNo, 0.4)}`, 'ko');
+  }
+}
+// Wirkung der Dienste auf den Kunden
+export function msHas(W, cid, s) { return !!W.managed?.[cid]?.[s]; }
+export function msDisrupt(W, cid) { return (msHas(W, cid, 'patch') ? 0.45 : 1) * (msHas(W, cid, 'network') ? 0.75 : 1) * (msHas(W, cid, 'workplace') ? 0.8 : 1); }
+export function msSatBonus(W, cid) { return (msHas(W, cid, 'helpdesk') ? 0.25 : 0) + (msHas(W, cid, 'docu') ? 0.08 : 0) + (msHas(W, cid, 'm365') ? 0.1 : 0) + (msHas(W, cid, 'workplace') ? 0.25 : 0) + (msHas(W, cid, 'print') ? 0.06 : 0); }
+// Cyberangriff auf einen Kunden: Schutzdienste wehren ihn ab, ein Backup begrenzt den Schaden
+export function cyberAttack(W, cu) {
+  const cid = cu.id, ct = W.contracts[cid], H = ct && W.companies[ct.co];
+  const shield = 1 - (msHas(W, cid, 'av') ? 0.5 : 1) * (msHas(W, cid, 'firewall') ? 0.6 : 1) * (msHas(W, cid, 'awareness') ? 0.7 : 1) * (msHas(W, cid, 'patch') ? 0.85 : 1);
+  if (shield > 0 && rnd() < shield) {
+    const best = ['av', 'firewall', 'awareness', 'patch'].map((s) => W.managed[cid][s]).find(Boolean);
+    const P = best && W.companies[best.co];
+    if (P) { P.rep += 3; best.sat = Math.min(100, best.sat + 10); clog(P, W, `Angriff abgewehrt: Bei ${cu.name} ist eine Schadsoftware an deinem Schutz gescheitert. Der Kunde ist beeindruckt.${spice(FLAVOR.msSaved, 0.5)}`, 'ok'); pop(W, cu.x, cu.y, 'star', 'Angriff abgewehrt', P); }
+    if (ct) ct.sat = Math.min(100, ct.sat + 4);
+    return;
+  }
+  cu.scare = W.t + 168;
+  const backup = W.managed?.[cid]?.backup;
+  if (backup) {
+    const P = W.companies[backup.co];
+    if (ct) ct.sat = Math.max(0, ct.sat - 6);
+    if (P) { P.rep += 2; clog(P, W, `Ransomware bei ${cu.name}! Dank deines Managed Backup sind die Daten nach ein paar Stunden wieder da.`, 'ok'); pop(W, cu.x, cu.y, 'warn', 'Angriff, Backup rettet', P); }
+  } else {
+    if (ct) ct.sat = Math.max(0, ct.sat - 28 * q9(H));
+    if (H) { H.rep = Math.max(0, H.rep - 6); clog(H, W, `Ransomware bei ${cu.name}: Alles verschlüsselt, kein Backup. Der Kunde ist am Boden und fragt, warum ihn niemand gewarnt hat. Für Sicherheit hat er jetzt ein offenes Ohr.`, 'ko'); pop(W, cu.x, cu.y, 'warn', 'Cyberangriff!', H); }
+  }
+  news(W, backup ? 'cyberSaved' : 'cyber', { c: cu.name });
+}
+
+// Stimmung statt Zahlen: Spieler bekommen nur einen Eindruck
+// Ein Spruch des Kunden für die Kundenkarte. Wechselt alle paar Spielstunden, nicht bei jedem Abruf.
+const MOOD_KEY = (sat) => (sat >= 80 ? 'great' : sat >= 62 ? 'good' : sat >= 48 ? 'meh' : sat >= 30 ? 'bad' : 'angry');
+export function customerQuote(W, cu, ct) {
+  const slot = Math.floor(W.t / 8), seed = (cu.id * 7919 + slot * 104729) >>> 0;
+  const own = PERSONAS[cu.persona]?.quotes || [];
+  // Ist der Preis zu hoch, passt der Spruch zur Gesamtstimmung (Arbeit und Rechnung), nicht nur zur Zufriedenheit
+  const pricey = ct.fee / marketFee(cu) >= 1.15;
+  const list = pricey ? PRICE_QUOTES[ct.sat >= 62 ? 'happy' : 'unhappy'] : seed % 3 === 0 && own.length ? own : MOOD_QUOTES[MOOD_KEY(ct.sat)];
+  return list[(seed >>> 2) % list.length];
+}
+
+export function moodOf(sat) {
+  if (sat >= 80) return { icon: '😊', text: 'sehr zufrieden' };
+  if (sat >= 62) return { icon: '🙂', text: 'zufrieden' };
+  if (sat >= 48) return { icon: '😐', text: 'wirkt etwas unruhig' };
+  if (sat >= 30) return { icon: '😟', text: 'unzufrieden' };
+  return { icon: '😠', text: 'ist kurz davor zu kündigen' };
+}
+export function priceFeel(ratio) {
+  if (ratio < 0.85) return 'findet den Preis sehr günstig';
+  if (ratio < 1.02) return 'findet den Preis fair';
+  if (ratio < 1.15) return 'findet den Preis etwas hoch';
+  if (ratio < 1.3) return 'findet den Preis teuer';
+  return 'findet den Preis viel zu teuer';
+}
+export function motText(m) {
+  if (m >= 80) return 'hoch motiviert';
+  if (m >= 60) return 'gut gelaunt';
+  if (m >= 40) return 'etwas genervt';
+  if (m >= 25) return 'frustriert';
+  return 'denkt an Kündigung';
+}
+
+// Wartungskunde holt Vergleichsangebote ein: alle dürfen bieten, der bisherige Dienstleister hat einen Bonus je nach Zufriedenheit
+export function retender(W, cu, ct) {
+  const mf = marketFee(cu);
+  const T = { id: nextId(W), c: cu.id, s: 'wartung', bud: mf * 30, start: W.t, end: W.t + ri(8, 14), bids: {}, incumbent: ct.co, market: mf };
+  const H = W.companies[ct.co];
+  T.bids[ct.co] = { pct: clamp(Math.round((ct.fee / mf) * 20) * 5, 60, 150), keep: true };
+  W.tenders.push(T);
+  ct.reviewAfter = W.t + 72;
+  clog(H, W, `${cu.name} holt Vergleichsangebote für die Wartung ein. Du bist mit deinem aktuellen Preis dabei. Unter Anfragen kannst du nachbessern.`, 'ask');
+  pop(W, cu.x, cu.y, 'warn', 'Sucht Angebote', H);
+  news(W, 'seek', { c: cu.name });
+}
+
+export function newTender(W, cu, s) {
+  // Meist kleinere Aufträge, die zur Freischaltstufe des Stadtteils passen, ab und zu größere
+  const basic = cu.services.filter((x) => SERVICES[x].lvl <= DISTRICTS[cu.d].lvl);
+  s = s || (basic.length && rnd() < 0.65 ? pick(basic) : pick(cu.services));
+  const sv = SERVICES[s];
+  const ev = eventFor(W, s, cu.d);
+  const groups = sv.kurs ? kursGroups(cu) : 0;
+  const kr = kritisOf(cu);
+  const mult = (ev?.budget || 1) * (groups || 1 + (sz(cu) - 1) * 0.25) * (kr ? KRITIS.budget : 1);
+  const T = { id: nextId(W), c: cu.id, s, ...(groups ? { groups } : {}), bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : ri(4, 10)), bids: {} };
+  if (kr) T.kritis = kr;
+  if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`); }
+  if (cu.kind === 'stadium') worldLog(W, `${STADIUM.icon} ${fill(variant(W, 'stadium', STADIUM.lines), { s: sv.name })}`);
+  if (cu.kind === 'airport') worldLog(W, `${AIRPORT.icon} ${fill(variant(W, 'airport', AIRPORT.lines), { s: sv.name })}`);
+  // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
+  const ct = W.contracts[cu.id], H = ct && W.companies[ct.co];
+  if (H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000) {
+    T.direct = H.id; T.end = W.t + ri(6, 12);
+    if (!H.bot) clog(H, W, `Stammkunde ${cu.name} fragt direkt bei dir an: ${sv.name}. Die Konkurrenz bekommt davon nichts mit, solange dein Angebot fair ist.${spice(FLAVOR.direct, 0.35)}`, 'ask');
+    pop(W, cu.x, cu.y, 'bid', 'Fragt direkt an', H, true);
+  } else if (!ct && cu.corp == null && !special(cu)) {
+    // Mundpropaganda: Ein sehr zufriedener Nachbar empfiehlt seinen Dienstleister
+    const tip = referral(W, cu, T);
+    if (tip) {
+      const [N, R] = tip;
+      T.direct = R.id; T.tip = N.id; T.end = W.t + ri(6, 12);
+      if (!R.bot) clog(R, W, `${N.name} hat dich bei ${cu.name} empfohlen. ${cu.name} fragt direkt bei dir an: ${sv.name}.${spice(FLAVOR.referral, 0.5, { c: N.name })}`, 'ask');
+      fx(W, { type: 'pop', x: N.x, y: N.y, to: [cu.x, cu.y], icon: 'tip', text: 'Empfiehlt dich', color: R.color, firm: R.id });
+      AW.note(R, 'tip');
+    }
+  }
+  W.tenders.push(T);
+  return T;
+}
+
+// Nachbar in der Nähe (gleicher Stadtteil, höchstens 5 Felder) mit sehr zufriedenem Wartungsvertrag
+export const TIP_SAT = 70; // Vertrauensvorschuss durch die Empfehlung
+const REFERRAL_SAT = 85, REFERRAL_CHANCE = 0.35, REFERRAL_DIST = 5;
+function referral(W, cu, T) {
+  if (rnd() > REFERRAL_CHANCE) return null;
+  const fans = W.customers.filter((n) => n !== cu && n.d === cu.d && Math.abs(n.x - cu.x) + Math.abs(n.y - cu.y) <= REFERRAL_DIST
+    && W.contracts[n.id]?.sat >= REFERRAL_SAT && W.companies[W.contracts[n.id].co]);
+  const N = pick(fans);
+  const R = N && W.companies[W.contracts[N.id].co];
+  return R && !lockReason(R, W, T) && R.cash >= -2000 ? [N, R] : null;
+}
+
+// Erzrivale: die Firma, die einem am häufigsten Aufträge wegschnappt (ab 3 Mal)
+const RIVAL_MIN = 3;
+export function archRival(W, C) {
+  let best = null, n = RIVAL_MIN - 1;
+  for (const [id, k] of Object.entries(C.riv || {})) if (k > n && W.companies[id]) { best = W.companies[id]; n = k; }
+  return best;
+}
+function noteRivals(W, WC, losers, cu) {
+  for (const L of losers) {
+    if (L.bot) continue;
+    const before = archRival(W, L);
+    (L.riv ||= {})[WC.id] = (L.riv[WC.id] || 0) + 1;
+    const now = archRival(W, L);
+    if (now && now !== before) clog(L, W, `⚔️ ${now.name} hat dir jetzt schon ${L.riv[now.id]} Aufträge weggeschnappt und ist ab sofort dein Erzrivale.${spice(FLAVOR.rivalNew, 0.6, { r: now.name })}`, 'ko');
+  }
+  if (WC.bot) return;
+  const R = archRival(W, WC);
+  if (R && losers.includes(R)) {
+    AW.note(WC, 'beatRival');
+    if (rnd() < 0.6) clog(WC, W, `⚔️ ${cu.name} ging an dich, nicht an deinen Erzrivalen ${R.name}.${spice(FLAVOR.rivalBeat, 0.6, { r: R.name })}`, 'ok');
+  }
+}
+
+function score(W, C, T) {
+  const cu = customer(W, T.c), sv = SERVICES[T.s], b = T.bids[C.id];
+  // Kundencharakter verschiebt die Gewichtung ein wenig (Sparfuchs schaut mehr auf den Preis usw.)
+  const w = { ...DISTRICTS[cu.d].w };
+  for (const [k, v] of Object.entries(PERSONAS[cu.persona]?.w || {})) w[k] = Math.max(0.02, (w[k] || 0) + v);
+  // Preis: Große Unterschiede zählen, kleine merken Kunden kaum (abnehmender Ertrag, keine Strafe für billige Angebote)
+  const p = Math.pow(clamp(1 - (b.pct - 60) / 60, 0, 1), 0.4);
+  const fit = C.staff.filter((e) => sv.roles.includes(e.role) && !(e.sickUntil > W.t));
+  const q = (fit.length ? Math.max(...fit.map((e) => e.skill)) / 10 : 0.1) + Math.min(0.15, 0.05 * Math.max(0, ...C.staff.map((e) => certPower(e, T.s))));
+  const z = freeStaff(C, W, sv.roles).length ? 1 : 0.2;
+  const r = C.rep / (C.rep + 300);
+  const near = C.d === cu.d || C.branches?.some((b) => b.d === cu.d && !b.until) ? 0.08 : 0;
+  const sales = (C.rooms.vertrieb ? 0.04 : 0) + BUILDINGS[stageOf(C)].bonus;
+  // Abnehmender Ertrag: viele eigene Projekte im selben Stadtteil verschlechtern den Score
+  const load = C.projects.length * 0.07 + C.projects.filter((P) => customer(W, P.c)?.d === cu.d).length * 0.03;
+  // Kunden entscheiden nicht ganz rational: etwas Zufall gibt auch Außenseitern eine Chance
+  let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + rnd() * 0.08;
+  if (C.done < 3) total += 0.06; // Neue Gesichter: Kunden geben Neulingen gern eine Chance
+  if (T.wasDirect === C.id) total += 0.04; // kennt den Kunden schon
+  if (T.incumbent === C.id) { const ct = W.contracts[T.c]; total += 0.06 + ((ct?.sat ?? 50) - 50) / 250; } // Bestandskunde: Zufriedenheit zählt
+  return { id: C.id, p, q, r, z, total };
+}
+
+// Einkaufspreis für Hardware und Lizenzen: größere Firmen bekommen bessere Konditionen
+export function materialCost(C, T, W) {
+  const ev = W && T.c ? eventFor(W, T.s, customer(W, T.c)?.d) : null;
+  return Math.round(T.bud * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.04 * (C.lvl - 1)) * (ev?.mat || 1) / 10) * 10;
+}
+
+const FACTOR = { p: 'Preis', q: 'Team', r: 'Ruf', z: 'Zeit (alle passenden Leute beschäftigt)' };
+
+export const CARE = {
+  visit: { name: 'Kundentermin', sat: 8, trip: true, cost: (cu) => 20 + sz(cu) * 10, likes: 'misstrauisch', dislikes: 'ungeduldig' },
+  talk: { name: 'Jahresgespräch', sat: 5, trip: true, cost: () => 0, likes: 'perfektionist', dislikes: 'chaotisch' },
+  gift: { name: 'Kleine Aufmerksamkeit', sat: 6, trip: false, cost: (cu) => 15 + sz(cu) * 10, likes: 'sparfuchs', dislikes: 'perfektionist' },
+};
+// Zufälliger Satz, ohne die zuletzt gelesenen zu wiederholen
+export function careLine(C, kind) {
+  const all = CARE_LINES[kind], seen = ((C.careSeen ||= {})[kind] ||= []);
+  const i = pick(all.map((_, j) => j).filter((j) => !seen.includes(j)));
+  seen.push(i); if (seen.length > Math.floor(all.length * 0.6)) seen.shift();
+  return all[i];
+}
+// Kundenpflege: wer lange nichts von sich hören lässt, kann den Kunden nicht mehr ganz glücklich halten
+export const careCap = (W, ct) => clamp(100 - (Math.max(0, W.t - (ct.care ?? ct.since) - CARE_GRACE) / 24) * CARE_DROP, CARE_MIN, 100);
+export const careText = (W, ct) => { const d = W.t - (ct.care ?? ct.since); return d < 96 ? null : d < CARE_GRACE ? 'Ihr habt euch eine Weile nicht gesehen.' : careCap(W, ct) > 70 ? 'Der Kunde hat lange nichts von dir gehört.' : 'Der Kunde fühlt sich vernachlässigt.'; };
+export const fairText = (sat) => (sat >= 80 ? 'Der Kunde vertraut dir, ein kleiner Aufschlag ist drin.' : sat >= 65 ? 'Ein fairer Preis reicht, dann sagt der Kunde fast sicher ja.' : 'Der Kunde schaut genau auf den Preis.');
+// Wie viel Aufschlag ein Stammkunde noch als fair empfindet (zufriedenere Kunden schauen weniger aufs Geld)
+const fairPct = (sat) => 100 + Math.max(0, sat - DIRECT_SAT) / 3;
+// Direktanfrage am Fristende: fairer Preis wird fast immer angenommen, sonst fragt der Kunde alle
+function resolveDirect(W, T) {
+  const cu = customer(W, T.c), H = W.companies[T.direct], ct = W.contracts[T.c], b = H && T.bids[H.id];
+  const sat = ct && ct.co === H?.id ? ct.sat : T.tip ? TIP_SAT : 0, fair = fairPct(sat);
+  const yes = b && sat >= DIRECT_SAT - 10 && rnd() < (b.pct <= fair ? 0.95 : clamp(0.95 - (b.pct - fair) / 12, 0.05, 0.9));
+  if (yes) { T.bids = { [H.id]: b }; T.direct = null; T.wasDirect = H.id; return resolveTender(W, T); }
+  T.direct = null; T.wasDirect = H?.id ?? null; T.end = W.t + ri(4, 8);
+  if (H && !H.bot) clog(H, W, b ? `${cu.name} findet dein Angebot zu teuer und fragt jetzt auch bei der Konkurrenz an. Dein Angebot bleibt im Rennen.` : `${cu.name} hat von dir kein Angebot bekommen und fragt jetzt überall an.`, 'ko');
+  if (ct) ct.sat = Math.max(0, ct.sat - (b ? 3 : 6));
+  news(W, 'job', { c: cu.name, s: SERVICES[T.s].name });
+}
+
+export function resolveTender(W, T) {
+  if (T.direct) return resolveDirect(W, T);
+  W.tenders = W.tenders.filter((x) => x !== T);
+  const cu = customer(W, T.c), sv = SERVICES[T.s];
+  const ids = Object.keys(T.bids).filter((id) => {
+    const F = W.companies[id];
+    if (!F) return false;
+    const why = !T.bids[id].keep && lockReason(F, W, T);
+    if (why && !F.bot) clog(F, W, `Dein Angebot für ${cu.name} zählt nicht mehr: ${why}`, 'ko');
+    return !why;
+  });
+  if (!ids.length) return;
+  const sc = ids.map((id) => score(W, W.companies[id], T)).sort((a, b) => b.total - a.total);
+  const win = sc[0], WC = W.companies[win.id];
+  AW.note(WC, 'won'); for (const x of sc.slice(1)) AW.note(W.companies[x.id], 'lost');
+  noteRivals(W, WC, sc.slice(1).map((x) => W.companies[x.id]), cu);
+  if (SERVICES[T.s].contract) return resolveContractTender(W, T, sc);
+  const price = Math.round((T.bud * T.bids[win.id].pct) / 1000) * 10;
+  const ev = eventFor(W, T.s, cu.d);
+  const work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1);
+  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + work * 1.4 + 4, late: false, start: W.t, ...(T.big ? { big: T.big } : {}) };
+  WC.projects.push(P);
+  if (!WC.firstWin) { WC.firstWin = true; chron(WC, W, '🤝', `Erster Auftrag: ${sv.name} für ${cu.name}`); }
+  else if (price > (WC.bestJob || 0) && price >= 5000) chron(WC, W, '💰', `Größter Auftrag bisher: ${sv.name} für ${cu.name} (${eur(price)})`);
+  WC.bestJob = Math.max(WC.bestJob || 0, price);
+  W.lastWinner[T.c] = WC.id;
+  W.busyUntil[T.c] = P.due + 2;
+  if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; news(W, 'bigWon', { i: T.big.icon, f: WC.name, t: T.big.title, s: sv.name }); }
+  const mat = materialCost(WC, T, W);
+  P.mat = mat;
+  book(WC, 'proj', price * 0.3); book(WC, 'mat', -mat); WC.earned += price * 0.3; WC.matSpent = (WC.matSpent || 0) + mat;
+  clog(WC, W, `Gewonnen: ${sv.name} für ${cu.name} (${eur(price)}). 30 % Anzahlung erhalten${mat ? `, Hardware und Lizenzen für ${eur(mat)} eingekauft` : ''}.${spice(FLAVOR.won, 0.45)}`, 'ok');
+  pop(W, cu.x, cu.y, 'win', `${WC.name}: ${eur(price)}`, WC);
+  trip(W, WC, cu, 'project');
+  planStaff(WC, W, true);
+  const w = DISTRICTS[cu.d].w;
+  for (const s of sc.slice(1)) {
+    const C = W.companies[s.id];
+    let worst = 'p', gap = -9;
+    for (const k of 'pqrz') { const g = (win[k] - s[k]) * w[k]; if (g > gap) { gap = g; worst = k; } }
+    pop(W, cu.x, cu.y, 'lose', 'Verloren', C, true);
+    clog(C, W, `Verloren: ${sv.name} für ${cu.name} ging an ${WC.name}. ${win.total - s.total < 0.05 ? 'Das war knapp.' : win.total - s.total < 0.15 ? 'Du warst nicht weit weg.' : 'Da fehlte einiges.'} Am meisten hakte es beim ${FACTOR[worst]}.${spice(FLAVOR.lost, 0.3)}`, 'ko');
+  }
+}
+
+function resolveContractTender(W, T, sc) {
+  const cu = customer(W, T.c), WC = W.companies[sc[0].id], fee = Math.round((T.market * T.bids[WC.id].pct) / 100);
+  const old = W.contracts[T.c], H = old && W.companies[old.co];
+  W.busyUntil[T.c] = W.t + ri(4, 10);
+  if (H && H === WC) {
+    old.fee = fee; old.sat = Math.min(100, old.sat + 8); old.reviewAfter = W.t + 96; old.care = W.t;
+    clog(WC, W, `${cu.name} bleibt bei dir. Neuer Wartungspreis: ${eur(fee)} pro Tag.`, 'ok');
+    pop(W, cu.x, cu.y, 'done', 'Bleibt', WC);
+  } else {
+    W.contracts[T.c] = { co: WC.id, fee, sat: 75, since: W.t, reviewAfter: W.t + 96 };
+    AW.note(WC, 'ctNew'); if (cu.services.includes('datev')) AW.note(WC, 'ctKanzlei');
+    W.lastWinner[T.c] = WC.id;
+    clog(WC, W, `Neuer Wartungskunde: ${cu.name} wechselt zu dir (${eur(fee)} pro Tag).${spice(FLAVOR.contractNew, 0.4)}`, 'ok');
+    pop(W, cu.x, cu.y, 'switch', `Wechselt zu ${WC.name}`, WC);
+    if (H) { clog(H, W, `${cu.name} hat sich für ${WC.name} entschieden. Der Wartungsvertrag ist weg.${spice(FLAVOR.contractLost, 0.4)}`, 'ko'); news(W, 'switch', { c: cu.name, f: H.name, g: WC.name }); }
+  }
+  for (const s of sc.slice(1)) if (W.companies[s.id] !== H) clog(W.companies[s.id], W, `${cu.name} hat sich bei der Wartung für ${WC.name} entschieden.`, 'ko');
+}
+
+export function placeBid(W, C, T, pct) {
+  const why = lockReason(C, W, T);
+  if (why) throw new GameError(why);
+  if (C.cash < -2000) throw new GameError('In der Notverwaltung kannst du keine Angebote abgeben.');
+  pct = clamp(Math.round(Number(pct) / 5) * 5, 60, SERVICES[T.s].contract ? 150 : 120);
+  if (!Number.isFinite(pct)) throw new GameError('Ungültiger Preis');
+  const isNew = !T.bids[C.id];
+  T.bids[C.id] = { pct };
+  if (isNew) { const cu = customer(W, T.c); pop(W, cu.x, cu.y, 'bid', `Angebot ${pct} %`, C, true); }
+}

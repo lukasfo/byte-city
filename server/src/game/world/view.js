@@ -1,0 +1,208 @@
+// Ansichten: was ein Spieler, die Rangliste und der Infoscreen zu sehen bekommen.
+// Teil der Spiellogik, zusammengeführt in world.js.
+import * as AW from '../awards.js';
+import * as GL from '../goals.js';
+import * as YR from '../year.js';
+import {
+  AREAS, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, TRAITS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS,
+  FIRM_COLORS, MONTHS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT
+} from '../data.js';
+import { PERSONAS } from '../texts.js';
+import { districtRects } from '../city.js';
+import {
+  GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, chron, worldLog, polAreas, onTicketHold, baseFor, trip, AUTO_BID_CAP,
+  autoBidCap, poachMot, customer, ctLoad, msLoad, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, contractsOf, value, monthOf, seasonsAt,
+  currentEvent, lockReason, marketFee
+} from './core.js';
+import {
+  msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, CARE, careText,
+  fairText
+} from './market.js';
+import { REACTIONS, creditRoom } from './boss.js';
+import { avgNet, ticketBill, patience, ticketOrder } from './company.js';
+import { awardHelpers, goalHelpers } from './sim.js';
+
+// ---------- Ansicht für einen Spieler ----------
+
+export function ranking(W, names = {}) {
+  return Object.values(W.companies)
+    .map((C) => ({ id: C.id, name: C.name, color: C.color, bot: C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C), rep: Math.round(C.rep), value: value(C, W), contracts: contractsOf(W, C.id).length, staff: C.staff.length, userId: C.userId, logo: C.logo || null, slogan: C.slogan || '', cups: C.cups || 0, ...AW.firmAwards(W, C) }))
+    .sort((a, b) => b.value - a.value);
+}
+
+export function view(W, companyId, names = {}) {
+  const C = W.companies[companyId];
+  const firms = ranking(W, names);
+  const out = {
+    t: W.t, speed: W.speed, generation: W.generation,
+    calendar: { month: MONTHS[monthOf(W.t)], seasons: seasonsAt(W.t).map((x) => ({ id: x.id, name: x.name, icon: x.icon, text: x.text })) },
+    event: W.event ? { ...currentEvent(W), until: W.event.until, districtName: currentEvent(W)?.district ? DISTRICTS[currentEvent(W).district].name : null } : null,
+    map: {
+      ...W.map,
+      districts: Object.entries(districtRects()).map(([id, r]) => ({ id, name: DISTRICTS[id].name, lvl: DISTRICTS[id].lvl, style: DISTRICTS[id].style, ...r, unlocked: !C || C.lvl >= DISTRICTS[id].lvl })),
+    },
+    customers: W.customers.map((cu) => {
+      const ct = W.contracts[cu.id];
+      const mine = C && ct?.co === C.id;
+      const poachable = !!(ct && C && !mine && ct.sat < 50 && W.t - (W.companies[ct.co]?.created ?? 0) >= PROTECT_HOURS);
+      return {
+        id: cu.id, name: cu.name, d: cu.d, x: cu.x, y: cu.y, kind: cu.kind, services: cu.services, size: cu.size, seats: cu.seats ?? null,
+        corp: cu.corp != null ? { icon: CORPS[cu.corp].icon, hint: CORPS[cu.corp].hint, cert: CORPS[cu.corp].cert } : null, look: cu.look || null,
+        stadium: cu.kind === 'stadium' ? { icon: STADIUM.icon, hint: STADIUM.hint } : null,
+        kritis: kritisOf(cu) ? { name: KRITIS.sectors[kritisOf(cu)].name, icon: KRITIS.sectors[kritisOf(cu)].icon } : null,
+        airport: cu.kind === 'airport' ? { icon: AIRPORT.icon, hint: AIRPORT.hint } : null,
+        holder: ct ? ct.co : null, lastWinner: W.lastWinner[cu.id] || null,
+        // Nur Eindrücke: eigene Kunden mit Stimmung und Preisgefühl, fremde nur, wenn sie sichtbar unzufrieden sind
+        fee: ct && mine ? ct.fee : null, mood: ct && mine ? moodOf(ct.sat) : null,
+        priceFeel: ct && mine ? priceFeel(ct.fee / marketFee(cu)) : null, pricePct: ct && mine ? Math.round((ct.fee / marketFee(cu)) * 20) * 5 : null,
+        // Grober Hinweis, ob der Kunde wegen des Preises bald Vergleichsangebote einholt (keine Zahl)
+        shop: ct && mine ? (ct.fee / marketFee(cu) >= 1.3 ? 'soon' : ct.fee / marketFee(cu) >= 1.15 ? 'maybe' : null) : null,
+        market: ct && mine ? marketFee(cu) : null,
+        poachable, poachCost: poachable ? ct.fee * 3 : null, contractSince: ct && mine ? ct.since : null,
+        persona: PERSONAS[cu.persona] ? { name: PERSONAS[cu.persona].name, hint: PERSONAS[cu.persona].hint } : null,
+        quote: ct && mine ? customerQuote(W, cu, ct) : null,
+        care: ct && mine ? { text: careText(W, ct), ready: ct.careAt == null || ct.careAt + CARE_COOL <= W.t, hint: ct.hint && !W.managed?.[cu.id]?.[ct.hint] ? ct.hint : null } : null,
+        // Managed Services: was der Kunde gebucht hat (eigene mit Preis und Stimmung), dazu für eigene oder abwerbbare Kunden ein Eindruck vom Bedarf
+        ms: Object.entries(W.managed?.[cu.id] || {}).map(([s, x]) => ({ s, co: x.co, mine: !!C && x.co === C.id, fee: C && x.co === C.id ? x.fee : null, mood: C && x.co === C.id ? moodOf(x.sat) : null })),
+        msOffer: C && ct && (mine || poachable) ? Object.keys(MANAGED).filter((s) => MANAGED[s].lvl <= C.lvl && W.managed?.[cu.id]?.[s]?.co !== C.id).map((s) => {
+          const pend = (W.msOffers || []).find((O) => O.c === cu.id && O.s === s && O.co === C.id);
+          return { s, interest: interestText(msInterest(W, cu, s)), fee: msFee(cu, s), pending: pend ? pend.pct : null, block: pend ? '' : msBlock(C, W, cu, s) };
+        }) : null,
+      };
+    }),
+    firms: firms.map((f) => {
+      const F = W.companies[f.id];
+      return {
+        ...f, x: F.x, y: F.y, d: F.d, mine: f.id === companyId, rooms: Object.keys(F.rooms), rival: archRival(W, F)?.id ?? null,
+        chron: (F.chron || []).slice(-12),
+        construction: F.build ? { stage: F.build.stage, progress: clamp((W.t - F.build.start) / (F.build.end - F.build.start), 0, 1) } : null,
+        branches: (F.branches || []).map((b) => ({ x: b.x, y: b.y, d: b.d, building: !!b.until })),
+      };
+    }),
+    tenders: W.tenders.filter((T) => !T.direct || T.direct === companyId).map((T) => ({
+      direct: !!T.direct, corp: !!T.corp, kritis: kritisOf(customer(W, T.c)) ? KRITIS.sectors[kritisOf(customer(W, T.c))].name : null, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : T.direct && T.tip ? fairText(TIP_SAT) : null, tip: T.direct && T.tip ? customer(W, T.tip)?.name || null : null,
+      id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, groups: T.groups || null, market: T.market || null, incumbent: T.incumbent || null,
+      // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
+      buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),
+      myBid: C ? T.bids[C.id]?.pct ?? null : null, lock: C ? lockReason(C, W, T) : 'Keine Firma', mat: C ? materialCost(C, T, W) : 0,
+    })),
+    // Flurfunk: wechselwillige Leute bei der Konkurrenz (nur vage Infos)
+    rumors: C ? Object.values(W.companies).filter((F) => F !== C && W.t - F.created >= PROTECT_HOURS).flatMap((F) => F.staff
+      .filter((e) => !e.founder && e.mot < poachMot(e) && !(e.hiredAt != null && W.t - e.hiredAt < 48))
+      .map((e) => ({ id: e.id, name: e.name, role: e.role, firm: F.id, firmName: F.name, color: F.color,
+        hint: e.skill >= 6 ? 'gilt als richtig gut' : e.skill >= 4 ? 'soll solide arbeiten' : 'eher noch Junior',
+        mood: e.mot < 25 ? 'will dringend weg' : 'soll sich nach etwas Neuem umschauen',
+        salHint: Math.round(e.sal / 50) * 50 }))).slice(0, 8) : [],
+    // Bewerber: nur, was im Lebenslauf steht. Wahre Stufe und Eigenschaft bleiben verdeckt.
+    apps: W.apps.map((a) => {
+      const c = a.claimed ?? a.skill, back = !!C && a.boom?.co === C.id, T = back && a.boom.trait && a.trait ? TRAITS[a.trait] : null;
+      return { id: a.id, name: a.name, role: a.role, sal: a.sal, until: a.until, note: a.note,
+        cvMin: back && a.boom.skill ? a.skill : Math.max(1, c - 1), cvMax: back && a.boom.skill ? a.skill : Math.min(10, c + 1),
+        ...(back ? { back: { skill: a.boom.skill, trait: T ? { name: T.name, text: T.text, good: T.good } : null } } : {}) };
+    }),
+    worldLog: W.log.slice(0, 30).map((l) => ({ id: l.id ?? null, t: l.t, text: l.text,
+      r: l.r ? Object.entries(l.r).filter(([, ids]) => ids.length).map(([e, ids]) => ({ e, n: ids.length, me: !!C && ids.includes(C.id), who: ids.map((i) => W.companies[i]?.name).filter(Boolean) })) : [] })),
+    awards: AW.viewFor(W, C, awardHelpers),
+    goals: GL.viewFor(W, C, goalHelpers(W)),
+    year: YR.viewFor(W, C),
+    me: null,
+    // Für die Karte: kurze Ereignisse der letzten 90 Sekunden und laufende Fahrten zu Projekten
+    events: (W.events || []).filter((e) => Date.now() - e.real < 90000 && (e.co == null || e.co === companyId))
+      .map(({ co, real, ...e }) => ({ ...e, mine: e.firm === companyId })),
+    activity: {
+      trips: Object.values(W.companies).flatMap((F) => F.projects.filter((P) => F.staff.some((e) => e.pid === P.id)).map((P) => {
+        const cu = customer(W, P.c);
+        return { firmId: F.id, color: F.color, from: baseFor(F, cu), to: [cu.x, cu.y], kind: 'project', mine: F.id === companyId };
+      })),
+    },
+  };
+  if (C) {
+    const mc = contractsOf(W, C.id);
+    out.me = {
+      id: C.id, name: C.name, color: C.color, d: C.d, x: C.x, y: C.y, cash: C.cash, rep: C.rep, lvl: C.lvl, done: C.done, earned: C.earned,
+      rooms: C.rooms, teamEventNext: (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
+      dailyCost: dailyCost(C), avgNet: avgNet(C, W), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
+      tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
+        const cu = customer(W, t.c), e = t.who && C.staff.find((x) => x.id === t.who), left = t.due - W.t;
+        return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, wid: e ? e.id : null, sla: t.sla, flat: msHas(W, t.c, 'helpdesk'), bill: ticketBill(W, t), prog: t.work ? clamp(1 - t.left / t.work, 0, 1) : null,
+          mood: t.late >= 2 ? 'angry' : t.late ? 'late' : left < patience(W, cu) * 0.35 ? 'soon' : 'calm' };
+      }),
+      ticketHelp: C.pol.ticketHelp !== false, ticketStats: C.tk || { done: 0, late: 0 },
+      support: (() => {
+        const cap = 2 + C.staff.reduce((a, e) => a + (e.sickUntil > W.t ? 0 : e.role === 'desk' ? 2 + e.skill * 0.6 : e.pid ? 0 : 0.5), 0), n = mc.reduce((a, [cid]) => a + ctLoad(customer(W, Number(cid))), 0) + msBy(W, C.id).reduce((a, [cid, sv]) => a + msLoad(customer(W, cid), sv), 0);
+        const late = (W.tickets || []).filter((t) => t.co === C.id && t.late).length;
+        if (n > 0 && late) return late === 1 ? 'Ein Ticket bleibt liegen, der Kunde wird ungeduldig.' : 'Mehrere Tickets bleiben liegen. Mehr Leute für den Servicedesk?';
+        return n === 0 ? 'Noch keine Wartungskunden.' : n <= cap * 0.7 ? 'Dein Team kommt locker hinterher.' : n <= cap ? 'Dein Team ist gut ausgelastet.' : n <= cap * 1.4 ? 'Dein Team kommt kaum hinterher, die Kunden merken das.' : 'Dein Team ist hoffnungslos überlastet.';
+      })(),
+      value: value(C, W), negSince: C.negSince, loan: Math.round(C.loan || 0), creditRoom: creditRoom(C, W),
+      staff: C.staff.map((e) => {
+        const k = knownSkill(e), T = e.trait && e.traitKnown ? TRAITS[e.trait] : null;
+        return {
+          id: e.id, name: e.name, role: e.role, sal: e.sal, motText: motText(e.mot), motLow: e.mot < 40, pid: e.pid, founder: !!e.founder,
+          skill: k.exact ? e.skill : null, skillText: k.text, level: shownLevel(e),
+          trait: T ? { name: T.name, text: T.text, good: T.good } : null,
+          probation: e.hiredAt != null && W.t - e.hiredAt < 48 ? e.hiredAt + 48 : null,
+          sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, away: e.busyUntil > W.t,
+          plan: e.plan ? { cert: e.plan.cert || null, cost: e.plan.cost } : null,
+          ticketHold: onTicketHold(e, C, W),
+          trainCost: (C.rooms.schulung ? 150 : 250) * shownLevel(e),
+        };
+      }),
+      projects: C.projects, log: C.log.slice(0, 80), certs: Object.keys(CERTS).filter((k) => hasCert(C, k)), refs: C.refs || {},
+      decisions: (C.decisions || []).map(({ id, kind, text, options, until, def }) => ({ id, kind, text, options, until, def })),
+      autoBidCap: autoBidCap(C), autoBidMax: AUTO_BID_CAP[C.lvl],
+      fcerts: Object.fromEntries(Object.entries(FIRM_CERTS).map(([k, A]) => [k, { has: !!C[A.has], active: !!C[A.has] && (!A.staff || hasCert(C, A.staff)), audit: C[A.run] ? { end: C[A.run].end, redo: !!C[A.run].redo } : null }])),
+    };
+    if (W.t - C.seen.t >= 0.5) {
+      const since = C.log.filter((l) => l.t > C.seen.t), n = (re) => since.filter((l) => re.test(l.text)).length;
+      out.report = { hours: W.t - C.seen.t, cash: C.cash - C.seen.cash, rep: C.rep - C.seen.rep,
+        sum: { won: n(/^Gewonnen/), lost: n(/^Verloren/), done: n(/^Fertig:/), newC: n(/schließt einen Wartungsvertrag ab|^Neuer Wartungskunde/), lostC: n(/Wartungsvertrag gekündigt/), badges: n(/^Neues Abzeichen/) } };
+    }
+  }
+  return out;
+}
+
+// Ansicht für den Infoscreen: nur, was ohnehin jeder Spieler über alle Firmen sehen kann
+// Finanzübersicht der eigenen Firma (nur Geldwerte, die der Spieler ohnehin kennt)
+export function financeView(W, companyId) {
+  const C = W.companies[companyId];
+  if (!C) throw new GameError('Keine Firma');
+  const mc = contractsOf(W, C.id), ms = msBy(W, C.id), br = C.branches?.length || 0;
+  return {
+    t: W.t, cash: Math.round(C.cash), value: value(C, W), loan: Math.round(C.loan || 0), avgNet: avgNet(C, W), created: C.created,
+    fix: {
+      wart: mc.reduce((a, [, ct]) => a + ct.fee, 0), wartN: mc.length,
+      ms: ms.reduce((a, [, , x]) => a + x.fee, 0), msN: ms.length,
+      geh: payroll(C), gehN: C.staff.length,
+      miete: BUILDINGS[stageOf(C)].rent, filiale: br * BRANCH.rent, filialeN: br,
+    },
+    ...finHistory(C),
+  };
+}
+
+export function tvView(W, names = {}) {
+  const v = view(W, null, names);
+  return {
+    t: v.t, speed: v.speed, generation: v.generation, calendar: v.calendar, event: v.event, map: v.map,
+    customers: v.customers.map((c) => ({ id: c.id, name: c.name, d: c.d, x: c.x, y: c.y, kind: c.kind, look: c.look, seats: c.seats, holder: c.holder, corp: c.corp ? { icon: c.corp.icon } : null, ms: c.ms.length })),
+    firms: v.firms.map((f) => ({ id: f.id, name: f.name, color: f.color, bot: f.bot, owner: f.owner, lvl: f.lvl, stage: f.stage, rep: f.rep, value: f.value, contracts: f.contracts, staff: f.staff,
+      logo: f.logo, slogan: f.slogan, titles: f.titles, x: f.x, y: f.y, d: f.d, rooms: f.rooms, construction: f.construction, branches: f.branches })),
+    tenders: v.tenders.filter((T) => !T.direct).length,
+    titles: v.awards.titles.map((t) => ({ id: t.id, icon: t.icon, name: t.name })),
+    week: v.awards.week, weekEnd: v.awards.weekEnd,
+    levels: LEVELS.map((l) => l?.name || null), stages: BUILDINGS.map((b) => b?.name || null),
+    worldLog: v.worldLog.slice(0, 15).map(({ t, text }) => ({ t, text })),
+    events: v.events.map(({ mine, ...e }) => e),
+    // Fahrten zu laufenden Projekten, mit den Namen der Leute im Wagen (für die Verfolgerszene)
+    activity: {
+      trips: Object.values(W.companies).flatMap((F) => F.projects.map((P) => {
+        // Gründer heißt im Spiel „Du (Gründer)“; hier steht für alle der Anzeigename des Spielers
+        const who = F.staff.filter((e) => e.pid === P.id).map((e) => (e.founder && !F.bot ? `${(F.userId != null && names[F.userId]) || 'Die Chefetage'} (Chef)` : e.name)), cu = customer(W, P.c);
+        return who.length && cu ? { firmId: F.id, color: F.color, from: baseFor(F, cu), to: [cu.x, cu.y], kind: 'project', who, cust: cu.name, job: P.big?.title || SERVICES[P.s]?.name || '' } : null;
+      }).filter(Boolean)),
+    },
+  };
+}
+
+export const CARE_KINDS = Object.fromEntries(Object.entries(CARE).map(([k, v]) => [k, { name: v.name, trip: v.trip }]));
+export const catalog = { TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
