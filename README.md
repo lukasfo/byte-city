@@ -33,8 +33,10 @@ Voraussetzung: Docker mit Compose-Plugin.
 git clone https://github.com/lukasfo/byte-city.git
 cd byte-city
 cp .env.example .env        # mindestens POSTGRES_PASSWORD ändern
-docker compose up -d --build
+docker compose up -d
 ```
+
+Compose holt dabei das fertige Image `ghcr.io/lukasfo/byte-city`, das GitHub bei jedem Update von `main` baut und vorher die Tests laufen lässt. Wer lieber selbst baut, startet mit `docker compose up -d --build`.
 
 Das Spiel ist danach unter `http://localhost:8080` erreichbar. Das erste registrierte Konto wird Admin und findet im Admin-Bereich den Einladungscode für weitere Spieler.
 
@@ -49,7 +51,8 @@ Alle Einstellungen stehen in `.env`:
 | `DOMAIN` | Nur für HTTPS über Caddy |
 | `APP_BIND` | `127.0.0.1`, wenn ein Proxy auf demselben Rechner davor sitzt: Dann ist der App-Port nur lokal erreichbar und niemand umgeht den Proxy. Leer = von überall |
 | `COOKIE_SECURE` | `1`, sobald das Spiel nur noch per HTTPS erreichbar ist: Das Sitzungs-Cookie geht dann nie unverschlüsselt raus |
-| `APP_VERSION` | Versionsangabe im Health-Check |
+| `APP_VERSION` | Versionsangabe im Health-Check (nur beim Selbstbauen, das fertige Image bringt seine eigene mit) |
+| `BC_TAG` | Bestimmte Version des fertigen Images statt `latest`, z. B. `2026-12-12-abc1234` |
 
 **HTTPS:** `DOMAIN` setzen, Ports 80 und 443 freigeben und mit `docker compose --profile https up -d` starten. Caddy holt das Zertifikat automatisch. Alternativ funktioniert jeder Reverse Proxy oder Tunnel, der auf den App-Port zeigt.
 
@@ -57,7 +60,10 @@ Alle Einstellungen stehen in `.env`:
 
 ```bash
 # Aktualisieren (Datenbank-Migrationen laufen beim Start automatisch)
-git pull && docker compose up -d --build
+git pull && docker compose pull && docker compose up -d
+
+# Tests der Spielregeln (ohne Datenbank)
+cd server && npm test
 
 # Zustand prüfen
 docker compose ps

@@ -1,5 +1,7 @@
 # Startet das ganze Spiel auf einem Server:  docker compose up -d
 # Mit automatischem HTTPS über Caddy:        docker compose --profile https up -d
+# Update auf die neueste Version:            git pull && docker compose pull && docker compose up -d
+# Selbst bauen statt fertiges Image holen:   docker compose up -d --build
 
 services:
   app:
@@ -7,7 +9,8 @@ services:
       context: .
       args:
         APP_VERSION: ${APP_VERSION:-dev}
-    image: byte-city:${APP_VERSION:-dev}
+    # Fertiges Image, das GitHub bei jedem Update baut. BC_TAG=2026-12-12-abc1234 hält eine bestimmte Version fest.
+    image: ghcr.io/lukasfo/byte-city:${BC_TAG:-latest}
     restart: unless-stopped
     environment:
       # Die App baut die Datenbank-Adresse selbst daraus (Sonderzeichen im Passwort sind so kein Problem)
