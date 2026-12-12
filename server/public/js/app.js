@@ -161,7 +161,8 @@
 
   let failing = false;
   async function refresh() {
-    if (document.hidden && S) return; // im Hintergrund nicht abfragen
+    // im Hintergrund nur alle 30 Sekunden abfragen, damit Chefsachen trotzdem im Tab-Titel auftauchen
+    if (document.hidden && S && Date.now() - receivedAt < 30000) return;
     try {
       apply(await api(S?.mapKey ? `/api/state?map=${S.mapKey}` : '/api/state'));
       if (failing) { failing = false; $('offline').hidden = true; }
@@ -191,10 +192,30 @@
     pushMap();
     if (firstLoad && !localStorage.getItem('bc_intro')) showIntro();
     else if (S.report && !ui.reportShown) { ui.reportShown = true; ui.away = S.report; banners(); }
+    tabBadge();
     // Neuer Jahresbericht: einmal als Fenster zeigen
     const yr = S.year?.years?.[0];
     if (yr && !firstLoad && Number(localStorage.getItem('bc.yearSeen') || 0) < yr.year && $('modal').hidden) { localStorage.setItem('bc.yearSeen', String(yr.year)); showModal(yearReport(yr, true)); }
     else if (yr && firstLoad && Number(localStorage.getItem('bc.yearSeen') || 0) < yr.year) setTimeout(() => { if ($('modal').hidden) { localStorage.setItem('bc.yearSeen', String(yr.year)); showModal(yearReport(yr, true)); } }, 1500);
+  }
+  // Offene Chefsachen im Browser-Tab: Zahl im Titel und ein roter Punkt am Symbol
+  let tabN = -1, iconImg = null;
+  function tabBadge() {
+    const n = S?.me ? S.me.decisions.length : 0;
+    if (n === tabN) return;
+    tabN = n;
+    document.title = n ? `(${n}) Byte City` : 'Byte City';
+    const link = document.querySelector('link[rel="icon"]');
+    if (!link) return;
+    if (!n) { link.type = 'image/svg+xml'; link.href = 'img/logo.svg'; return; }
+    const draw = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const x = c.getContext('2d'); x.drawImage(iconImg, 0, 0, 64, 64);
+      x.beginPath(); x.arc(48, 16, 15, 0, 6.2832); x.fillStyle = '#e8384f'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#ffffff'; x.stroke();
+      x.fillStyle = '#ffffff'; x.font = 'bold 20px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n > 9 ? '9+' : String(n), 48, 17);
+      link.type = 'image/png'; link.href = c.toDataURL('image/png');
+    };
+    if (iconImg?.complete) draw(); else { iconImg = new Image(); iconImg.onload = draw; iconImg.src = 'img/logo-180.png'; }
   }
   const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   // Jahresbericht: Rückblick ohne Zahlenwüste, ein paar Höhepunkte
@@ -1332,6 +1353,25 @@
   });
   // Aufklappzustand von Abschnitten merken (toggle blubbert nicht, daher capture)
   document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset?.sec) { ui.secs[d.dataset.sec] = d.open; if (d.dataset.sec === 'pol' && d.open) tutMark('pol'); if (d.dataset.sec === 'fin' && d.open) { ui.fin ? renderAll(true) : loadFin(); } } }, true);
+  // Tastaturkürzel am PC: Buchstabe öffnet den Bereich, nochmal drücken schließt ihn
+  const KEYS = { a: 'tenders', p: 'projects', t: 'team', k: 'customers', f: 'firm', r: 'rank', n: 'log', c: 'boss' };
+  function keyHelp() {
+    const rows = [...Object.entries(KEYS).filter(([, k]) => unlocked?.has(k)).map(([key, k]) => [key.toUpperCase(), `${TAB[k][2]} ${TAB[k][1]}`]),
+      ['Leertaste', '🏠 Zur eigenen Firma auf der Karte'], ['+ / −', '🔍 Hinein- und herauszoomen'], ['Esc', 'Fenster oder Bereich schließen'], ['?', 'Diese Übersicht']];
+    showModal(`<h2>⌨️ Tastaturkürzel</h2><table class="keys">${rows.map(([k, t]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(t)}</td></tr>`).join('')}</table><button class="btn" data-act="close" style="margin-top:12px">Alles klar</button>`);
+  }
+  document.addEventListener('bc-keys', () => { if (S) keyHelp(); });
+  document.addEventListener('keydown', (e) => {
+    if (!S || $('game').hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (!$('modal').hidden) return;
+    const k = e.key.toLowerCase();
+    if (KEYS[k] && unlocked?.has(KEYS[k])) { e.preventDefault(); if (ui.drawer && ui.tab === KEYS[k]) ui.drawer = false; else openTab(KEYS[k]); renderAll(true); return; }
+    if (e.key === ' ') { e.preventDefault(); window.BCMap?.fit?.(); return; }
+    if (e.key === '?') { e.preventDefault(); keyHelp(); return; }
+    const z = e.key === '+' || e.key === '=' ? 'in' : e.key === '-' ? 'out' : null;
+    if (z) { e.preventDefault(); document.querySelector(`.bcmap-zoom [data-z="${z}"]`)?.click(); }
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('modal').hidden && S) { if (!$('inspector').hidden) { ui.sel = null; ui.selFirm = null; inspector(); } else if (ui.drawer) { ui.drawer = false; renderAll(true); } } });
   document.addEventListener('input', (e) => {
     const t = e.target;
