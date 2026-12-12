@@ -7,6 +7,7 @@ import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CV_NOTES, I
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
 import * as AW from './awards.js';
 import * as GL from './goals.js';
+import * as YR from './year.js';
 import { book, noteFin, finHistory } from './finance.js';
 
 export class GameError extends Error {}
@@ -791,6 +792,7 @@ function finishProject(C, W, P) {
     const prev = old && W.companies[old.co];
     clog(C, W, `${cu.name} schließt einen Wartungsvertrag ab: +${eur(fee)} pro Tag${prev ? `, vorher bei ${prev.name}` : ''}.${spice(FLAVOR.contractNew, 0.35)}`, 'ok');
     if (prev) {
+      YR.noteFlop(prev, W, old.fee * 30, `${cu.name} ist zu ${C.name} gewechselt.`);
       clog(prev, W, `${cu.name} hat den Wartungsvertrag gekündigt und ist zu ${C.name} gewechselt.${spice(FLAVOR.contractLost, 0.4)}`, 'ko');
       pop(W, cu.x, cu.y, 'warn', `Wechselt zu ${C.name}`, prev);
       news(W, 'takeover', { g: C.name, c: cu.name, f: prev.name });
@@ -865,6 +867,7 @@ function incident(C, W, e, P) {
   const cu = customer(W, P.c), I = pick(INCIDENTS);
   const cost = Math.round((I.cost || 0) + (I.costShare || 0) * P.price);
   book(C, 'schad', -cost);
+  YR.noteFlop(C, W, cost + I.rep * 50, `${fill(I.text, { n: e.name, c: cu.name })}`);
   C.rep = Math.max(0, C.rep - I.rep);
   const ct = W.contracts[P.c];
   if (ct && ct.co === C.id) ct.sat = Math.max(0, ct.sat - I.sat * q9(C));
@@ -1125,6 +1128,7 @@ function stepCompany(C, W, h) {
       const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? 0.7 : e.trait === 'perfektionist' ? 0.85 : e.trait === 'nachteule' ? owlPace(Math.floor(W.t) % 24) : 1;
       rate += (sv.roles.includes(e.role) ? 1 : 0.5) * (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed * (1 + 0.1 * certPower(e, P.s));
       e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1));
+      YR.noteWork(C, e, h);
       e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentorIn(C, W, P, e) ? 1.3 : 1);
       if (e.worked != null) {
         const before = e.worked;
@@ -1137,7 +1141,7 @@ function stepCompany(C, W, h) {
       if (e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
     }
     P.done += rate * h;
-    if (!P.late && W.t > P.due) { P.late = true; C.rep = Math.max(0, C.rep - 6); clog(C, W, `Verspätung bei ${customer(W, P.c).name}: Der Termin ist überschritten, dein Ruf leidet. Weise mehr Leute zu.${spice(FLAVOR.late, 0.5, { c: customer(W, P.c).name })}`, 'ko'); }
+    if (!P.late && W.t > P.due) { P.late = true; C.rep = Math.max(0, C.rep - 6); YR.noteFlop(C, W, P.price * 0.3, `Das Projekt bei ${customer(W, P.c).name} wurde nicht rechtzeitig fertig.`); clog(C, W, `Verspätung bei ${customer(W, P.c).name}: Der Termin ist überschritten, dein Ruf leidet. Weise mehr Leute zu.${spice(FLAVOR.late, 0.5, { c: customer(W, P.c).name })}`, 'ko'); }
     if (P.done >= P.work) finishProject(C, W, P);
   }
   if (C.pol.autoAssign && W.t >= (C.planAt || 0)) { C.planAt = W.t + 0.5; planStaff(C, W); }
@@ -1733,6 +1737,7 @@ function stepWorld(W, h) {
   }
   // Erfolge: Abzeichen und Wochentitel
   AW.step(W, awardHelpers);
+  YR.step(W, yearHelpers);
   if (W.t - (W.goalCheck || 0) >= 0.5) { W.goalCheck = W.t; GL.step(W, goalHelpers(W)); }
   // Saisonzeiten: Beginn und Ende im Bericht
   const seaNow = seasonsAt(W.t).map((x) => x.id).join(',');
@@ -1770,6 +1775,7 @@ function stepWorld(W, h) {
   }
 }
 
+const yearHelpers = { clog, worldLog, pop, value: (C, W) => value(C, W), customerName: (W, id) => customer(W, id)?.name || null };
 const awardHelpers = { clog, worldLog, pop, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length };
 const goalHelpers = (W) => ({ clog, pop, eur, book, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
 
@@ -2186,7 +2192,7 @@ export function act(W, companyId, a) {
 
 export function ranking(W, names = {}) {
   return Object.values(W.companies)
-    .map((C) => ({ id: C.id, name: C.name, color: C.color, bot: C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C), rep: Math.round(C.rep), value: value(C, W), contracts: contractsOf(W, C.id).length, staff: C.staff.length, userId: C.userId, logo: C.logo || null, slogan: C.slogan || '', ...AW.firmAwards(W, C) }))
+    .map((C) => ({ id: C.id, name: C.name, color: C.color, bot: C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C), rep: Math.round(C.rep), value: value(C, W), contracts: contractsOf(W, C.id).length, staff: C.staff.length, userId: C.userId, logo: C.logo || null, slogan: C.slogan || '', cups: C.cups || 0, ...AW.firmAwards(W, C) }))
     .sort((a, b) => b.value - a.value);
 }
 
@@ -2263,6 +2269,7 @@ export function view(W, companyId, names = {}) {
       r: l.r ? Object.entries(l.r).filter(([, ids]) => ids.length).map(([e, ids]) => ({ e, n: ids.length, me: !!C && ids.includes(C.id), who: ids.map((i) => W.companies[i]?.name).filter(Boolean) })) : [] })),
     awards: AW.viewFor(W, C, awardHelpers),
     goals: GL.viewFor(W, C, goalHelpers(W)),
+    year: YR.viewFor(W, C),
     me: null,
     // Für die Karte: kurze Ereignisse der letzten 90 Sekunden und laufende Fahrten zu Projekten
     events: (W.events || []).filter((e) => Date.now() - e.real < 90000 && (e.co == null || e.co === companyId))

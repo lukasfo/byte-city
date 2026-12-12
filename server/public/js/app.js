@@ -191,6 +191,25 @@
     pushMap();
     if (firstLoad && !localStorage.getItem('bc_intro')) showIntro();
     else if (S.report && !ui.reportShown) { ui.reportShown = true; ui.away = S.report; banners(); }
+    // Neuer Jahresbericht: einmal als Fenster zeigen
+    const yr = S.year?.years?.[0];
+    if (yr && !firstLoad && Number(localStorage.getItem('bc.yearSeen') || 0) < yr.year && $('modal').hidden) { localStorage.setItem('bc.yearSeen', String(yr.year)); showModal(yearReport(yr, true)); }
+    else if (yr && firstLoad && Number(localStorage.getItem('bc.yearSeen') || 0) < yr.year) setTimeout(() => { if ($('modal').hidden) { localStorage.setItem('bc.yearSeen', String(yr.year)); showModal(yearReport(yr, true)); } }, 1500);
+  }
+  const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  // Jahresbericht: Rückblick ohne Zahlenwüste, ein paar Höhepunkte
+  function yearReport(y, modal) {
+    const rows = [
+      y.cup ? ['🏆', '<b>Jahrespokal!</b> Keine Firma ist dieses Jahr stärker gewachsen.'] : y.champ ? ['🏆', `Den Jahrespokal holt ${esc(y.champ)}.`] : null,
+      ['📈', y.growth > 0 ? `Firmenwert +${eur(y.growth)}, Platz ${y.place} von ${y.of} beim Wachstum` : 'Beim Firmenwert ging es dieses Jahr nicht voran.'],
+      ['💶', `${eur(y.earned)} Umsatz, ${y.done} ${y.done === 1 ? 'Projekt' : 'Projekte'} fertig`],
+      y.bestMonth != null ? ['📅', `Bester Monat: ${MONTHS[y.bestMonth]}`] : null,
+      y.loyal ? ['🤝', `Treuester Kunde: ${esc(y.loyal)}`] : null,
+      y.star ? ['⭐', `${y.star.name === 'Du selbst' ? 'Am meisten gearbeitet hast du selbst' : `Mitarbeiter des Jahres: ${esc(y.star.name)}`} (${y.star.hours} Stunden bei Kunden)`] : null,
+      y.flop ? ['💥', `Größte Panne: ${esc(y.flop)}`] : null,
+    ].filter(Boolean).map(([i, t]) => `<div class="row" style="justify-content:flex-start;gap:10px;margin:6px 0"><span aria-hidden="true" style="font-size:20px">${i}</span><span>${t}</span></div>`).join('');
+    return modal ? `<h2>📜 Jahresbericht Jahr ${y.year}</h2>${rows}<p class="mute small">Die Stadt läuft einfach weiter. Alle Jahresberichte stehen im Bereich Firma.</p><button class="btn" data-act="close">Weiter geht's</button>`
+      : `<div class="card"><b>Jahr ${y.year}</b>${rows}</div>`;
   }
 
   async function act(action, quiet) {
@@ -256,7 +275,7 @@
       activity: S.activity,
       firms: S.firms.flatMap((f) => [
         { id: f.id, name: f.name, color: f.color, x: f.x, y: f.y, level: f.lvl, stage: f.stage, rooms: f.rooms, construction: f.construction, mine: f.mine,
-          logo: f.logo, slogan: f.slogan, titles: (f.titles || []).map(titleIcon).filter(Boolean) },
+          logo: f.logo, slogan: f.slogan, titles: [...(f.cups ? ['🏆'] : []), ...(f.titles || []).map(titleIcon).filter(Boolean)] },
         ...f.branches.map((b) => ({ id: f.id, name: f.name, color: f.color, x: b.x, y: b.y, level: f.lvl, stage: 1, rooms: [], branch: true, logo: f.logo, slogan: f.slogan,
           construction: b.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine })),
       ]),
@@ -944,6 +963,7 @@
       ${now() < m.protectedUntil ? `<div class="ok small">🛡️ Neu in der Stadt: Bis ${gt(m.protectedUntil)} kann dir niemand Kunden abwerben.</div>` : ''}
       ${m.negSince != null ? '<div class="ko small"><b>Notverwaltung:</b> Dein Konto ist im Minus und die Bank gibt nichts mehr. Alle 24 Spielstunden geht ein Mitarbeiter, bis wieder Geld da ist.</div>' : ''}
     </div>`;
+    if (S.year?.years?.length) h += sec('years', '📜 Jahresberichte', S.year.years.map((y) => yearReport(y, false)).join(''), false, S.year.cups ? '🏆'.repeat(Math.min(5, S.year.cups)) : '');
     h += sec('fin', '📊 Finanzen', ui.secs.fin ? finSection(m) : '', false, m.avgNet == null ? '' : `${sgn(m.avgNet)} pro Tag`);
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), true, m.build ? 'im Bau' : '');
     const on = [p.autoAssign, p.autoBid, p.autoHire].filter(Boolean).length;
@@ -1038,7 +1058,7 @@
       ${sf.slogan ? `<div class="small" style="font-style:italic">„${esc(sf.slogan)}“</div>` : ''}
       ${rivalLine(sf)}
       ${(sf.titles || []).length ? `<div class="small" style="margin-top:4px">${sf.titles.map((id) => `${titleIcon(id) || ''} ${esc(titleOf(id)?.name || '')}`).join(' · ')}</div>` : ''}
-      <div class="mute small">🏅 ${sf.badgeCount || 0} Abzeichen${sf.titleTotal ? ` · ${sf.titleTotal} Wochentitel insgesamt` : ''}</div>
+      <div class="mute small">${sf.cups ? `🏆 ${sf.cups === 1 ? 'Ein Jahrespokal' : `${sf.cups} Jahrespokale`} · ` : ''}🏅 ${sf.badgeCount || 0} Abzeichen${sf.titleTotal ? ` · ${sf.titleTotal} Wochentitel insgesamt` : ''}</div>
       <div class="small" style="margin-top:4px">Stufe ${sf.lvl} · ${esc(K.LEVELS[sf.lvl].name)} · ${esc(K.BUILDINGS[sf.stage].name)}${sf.construction ? ` (baut gerade ${esc(K.BUILDINGS[sf.construction.stage].name)})` : ''}</div>
       <div class="mute small">${sf.staff} Mitarbeiter · ${sf.contracts} Wartungsverträge · Firmenwert ${eur(sf.value)}</div>
       ${sf.rooms.length ? `<div class="mute small">Ausstattung: ${sf.rooms.map((r) => esc(K.ROOMS[r].name)).join(', ')}</div>` : ''}
