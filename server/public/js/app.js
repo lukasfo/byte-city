@@ -285,7 +285,7 @@
         const T = S.tenders.find((t) => t.c === c.id);
         return {
           id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, scale: c.scale,
-          holderColor: colorOf(c.holder) || null,
+          holderColor: colorOf(c.holder) || null, holder: c.holder || null,
           it: c.holder ? 1 + (c.ms?.length || 0) : 0, // sichtbare IT am Gebäude
           tender: null, // Aufträge stehen unter Anfragen, nicht auf der Karte
           flag: c.holder === me().id ? (c.mood && /unzufrieden|kündigen/.test(c.mood.text) ? 'angry' : me().tickets.some((x) => x.c === c.id) ? 'ticket' : null) : null,
@@ -1365,7 +1365,7 @@
   const KEYS = { a: 'tenders', p: 'projects', t: 'team', k: 'customers', f: 'firm', r: 'rank', n: 'log', c: 'boss' };
   function keyHelp() {
     const rows = [...Object.entries(KEYS).filter(([, k]) => unlocked?.has(k)).map(([key, k]) => [key.toUpperCase(), `${TAB[k][2]} ${TAB[k][1]}`]),
-      ['Leertaste', '🏠 Zur eigenen Firma auf der Karte'], ['+ / −', '🔍 Hinein- und herauszoomen'], ['H', '📖 Handbuch'], ['Esc', 'Fenster oder Bereich schließen'], ['?', 'Diese Übersicht']];
+      ['Leertaste', '🏠 Zur eigenen Firma auf der Karte'], ['+ / −', '🔍 Hinein- und herauszoomen'], ['V', '🗺️ Revier-Ansicht: wer betreut welchen Kunden'], ['H', '📖 Handbuch'], ['Esc', 'Fenster oder Bereich schließen'], ['?', 'Diese Übersicht']];
     showModal(`<h2>⌨️ Tastaturkürzel</h2><table class="keys">${rows.map(([k, t]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(t)}</td></tr>`).join('')}</table><button class="btn" data-act="close" style="margin-top:12px">Alles klar</button>`);
   }
   function handbook(open) {
@@ -1385,6 +1385,7 @@
     if (e.key === ' ') { e.preventDefault(); window.BCMap?.fit?.(); return; }
     if (e.key === '?') { e.preventDefault(); keyHelp(); return; }
     if (k === 'h') { e.preventDefault(); handbook(); return; }
+    if (k === 'v') { e.preventDefault(); window.BCMap?.revier?.(); return; }
     const z = e.key === '+' || e.key === '=' ? 'in' : e.key === '-' ? 'out' : null;
     if (z) { e.preventDefault(); document.querySelector(`.bcmap-zoom [data-z="${z}"]`)?.click(); }
   });

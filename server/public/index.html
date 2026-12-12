@@ -40,6 +40,7 @@ canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 #mapwrap .bcmap-zoom button:active,#mapwrap .bcsound-btn:active{transform:scale(.92)}
 #mapwrap .bcmap-zoom button:focus-visible,#mapwrap .bcsound-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--you) 45%,transparent);outline-offset:2px}
 body.drawer-open #mapwrap .bcmap-zoom{right:calc(min(440px,100vw - 120px) + 34px)}
+#mapwrap .bcmap-rev{transition:opacity .3s ease,transform .3s ease,right .3s ease}body.drawer-open #mapwrap .bcmap-rev{right:calc(min(440px,100vw - 120px) + 94px)}
 
 /* ---------- Glas-Panels ---------- */
 .glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:var(--shadow);border:1px solid light-dark(rgba(255,255,255,.7),rgba(255,255,255,.06))}
@@ -308,6 +309,7 @@ table.users{width:100%;border-collapse:collapse;font-size:14px}table.users td{pa
   #drawer{top:auto;left:8px;right:8px;bottom:84px;width:auto;height:min(72vh,640px);transform:translateY(calc(100% + 100px))}
   body.drawer-open #mapwrap .bcmap-zoom{right:22px}
   #mapwrap .bcmap-zoom{bottom:96px}
+  #mapwrap .bcmap-rev{bottom:96px;right:76px;min-width:0;max-width:calc(100vw - 100px)}body.drawer-open #mapwrap .bcmap-rev{display:none}
   #inspector{left:8px;right:8px;width:auto;bottom:84px}
   #tutorial{top:64px;left:8px;right:8px;width:auto;padding:10px 12px}
   body.drawer-open #tutorial,body.drawer-open #banners .away{display:none}

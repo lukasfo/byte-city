@@ -1997,6 +1997,77 @@ function buildRings() {
   }
 }
 
+/* ---------- Revier-Ansicht: wer betreut welchen Kunden? Stadt wird blass, Kunden leuchten in der Farbe ihrer Firma ---------- */
+let revOn = false, revGroup = null, revMats = [], revFade = 0, revBox = null, revLegend = null;
+try { revOn = localStorage.getItem('bc.revier') === '1'; } catch (e) { /* egal */ }
+const FREE_COL = '#9aa3ab';
+// abgerundetes Quadrat (Seitenlänge s, Ecke r), optional mit Loch für einen Rand
+function roundSq(s, r) { const h = s / 2, sh = new THREE.Shape(); sh.moveTo(-h + r, -h); sh.lineTo(h - r, -h); sh.quadraticCurveTo(h, -h, h, -h + r); sh.lineTo(h, h - r); sh.quadraticCurveTo(h, h, h - r, h); sh.lineTo(-h + r, h); sh.quadraticCurveTo(-h, h, -h, h - r); sh.lineTo(-h, -h + r); sh.quadraticCurveTo(-h, -h, -h + r, -h); return sh; }
+function plateGeo(s, ring) {
+  const sh = roundSq(s, s * .16);
+  if (ring) { const inner = roundSq(s - ring * 2, s * .12); sh.holes.push(new THREE.Path(inner.getPoints(6).reverse())); }
+  const g = new THREE.ShapeGeometry(sh, 6); g.rotateX(-Math.PI / 2); return g;
+}
+function revierTiles() {
+  const out = [];
+  for (const c of view.customers) {
+    const big = c.kind === 'corp' || c.kind === 'stadium';
+    out.push({ x: c.x, y: c.y, s: big ? 2.9 : .94, col: c.holderColor || FREE_COL, own: !!c.holderColor });
+  }
+  for (const f of view.firms) out.push({ x: f.x, y: f.y, s: .94, col: f.color || '#2f6fd6', own: true, hq: true });
+  return out;
+}
+function buildRevier() {
+  dispose(revGroup); revGroup = null; revMats = [];
+  if (!view || (!revOn && revFade <= 0)) return;
+  revGroup = new THREE.Group();
+  const byCol = new Map();
+  for (const t of revierTiles()) { if (!byCol.has(t.col)) byCol.set(t.col, []); byCol.get(t.col).push(t); }
+  const geos = new Map(), geo = (s, ring) => { const k = s + ':' + ring; if (!geos.has(k)) geos.set(k, plateGeo(s, ring)); return geos.get(k); };
+  for (const [col, ts] of byCol) {
+    const free = col === FREE_COL;
+    const fill = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false });
+    const edge = new THREE.MeshBasicMaterial({ color: shade(col, .78), transparent: true, opacity: 0, depthWrite: false });
+    fill.userData.max = free ? .32 : .62; edge.userData.max = free ? .5 : .95; revMats.push(fill, edge);
+    for (const t of ts) {
+      const a = new THREE.Mesh(geo(t.s, 0), fill); a.position.set(t.x, .045, t.y); a.renderOrder = 3; revGroup.add(a);
+      const b = new THREE.Mesh(geo(t.s, t.hq ? .11 : .06), edge); b.position.set(t.x, .05, t.y); b.renderOrder = 3; revGroup.add(b);
+    }
+  }
+  scene.add(revGroup); setRevOpacity(); overlayDirty = true;
+  renderLegend();
+}
+function setRevOpacity() {
+  const k = revFade * revFade * (3 - 2 * revFade);
+  for (const m of revMats) m.opacity = m.userData.max * k;
+  if (comp) comp.material.uniforms.uGrey.value = .8 * k;
+}
+function stepRevier(dt) {
+  const goal = revOn ? 1 : 0; if (revFade === goal) return;
+  revFade = goal > revFade ? Math.min(1, revFade + dt * 3.5) : Math.max(0, revFade - dt * 3.5);
+  if (!revGroup && revFade > 0) buildRevier();
+  setRevOpacity(); dirty = true; overlayDirty = true;
+  if (revFade === 0) { dispose(revGroup); revGroup = null; revMats = []; }
+}
+function setRevier(on) {
+  revOn = !!on; try { localStorage.setItem('bc.revier', revOn ? '1' : '0'); } catch (e) { /* egal */ }
+  if (revBox) revBox.setAttribute('aria-pressed', revOn ? 'true' : 'false');
+  if (revLegend) revLegend.classList.toggle('on', revOn);
+  if (revOn) buildRevier();
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function renderLegend() {
+  if (!revLegend || !view) return;
+  const n = new Map(); let free = 0;
+  for (const c of view.customers) if (c.holderColor) { const k = c.holder ?? c.holderColor; n.set(k, (n.get(k) || 0) + 1); } else if (districts.find((d) => d.id === c.district)?.unlocked !== false) free++;
+  const firms = []; const seen = new Set();
+  for (const f of view.firms) if (!f.branch && !seen.has(f.id)) { seen.add(f.id); firms.push({ name: f.name, col: f.color || '#2f6fd6', mine: f.mine, n: n.get(f.id) ?? n.get(f.color) ?? 0 }); }
+  firms.sort((a, b) => b.mine - a.mine || b.n - a.n);
+  const total = view.customers.length || 1, row = (col, name, k, mine) => `<li${mine ? ' class="me"' : ''}><i style="background:${esc(col)}"></i><span>${esc(name)}</span><b>${k}</b><u style="--w:${Math.round(k / total * 100)}%;--c:${esc(col)}"></u></li>`;
+  revLegend.innerHTML = '<h4>🗺️ Reviere</h4><ul>' + firms.slice(0, 8).map((f) => row(f.col, f.name, f.n, f.mine)).join('')
+    + (firms.length > 8 ? `<li class="more">+ ${firms.length - 8} weitere</li>` : '') + row(FREE_COL, 'Noch frei', free, false) + '</ul>';
+}
+
 /* ---------- Firmenwagen: fahren vom Firmensitz über die Straßen zum Kunden, parken dort, fahren zurück ---------- */
 const shuttles = new Map(); let firstSync = true;
 const logoTex = new Map();
@@ -2242,6 +2313,21 @@ function drawOverlay(now) {
     octx.font = `800 ${Math.max(11, Math.min(18, tilePx * .5))}px Nunito, system-ui, sans-serif`; octx.lineWidth = 4; octx.strokeStyle = 'rgba(255,255,255,.85)'; octx.fillStyle = '#4d6655';
     octx.strokeText('🔒 noch gesperrt', x, y); octx.fillText('🔒 noch gesperrt', x, y);
   }
+  // Revier-Ansicht: farbige Stecknadeln über den Kunden
+  if (revFade > 0 && view) {
+    octx.globalAlpha = revFade * revFade * (3 - 2 * revFade);
+    const R = Math.max(3.5, Math.min(9, tilePx * .2)) * K;
+    for (const c of view.customers) {
+      const big = c.kind === 'corp' || c.kind === 'stadium';
+      const [x, y] = toScreen(c.x, big ? 1.3 : c.kind === 'airport' ? .9 : .62, c.y); if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
+      if (!c.holderColor && districts.find((d) => d.id === c.district)?.unlocked === false) continue; // gesperrte Stadtteile: freie Kunden nicht markieren
+      const r = (big ? R * 1.35 : R) * (c.holderColor ? 1 : .9);
+      octx.beginPath(); octx.arc(x, y, r, 0, 6.2832);
+      if (c.holderColor) { octx.fillStyle = c.holderColor; octx.fill(); octx.lineWidth = Math.max(1.5, r * .32); octx.strokeStyle = '#fff'; octx.stroke(); }
+      else { octx.fillStyle = 'rgba(255,255,255,.9)'; octx.fill(); octx.lineWidth = Math.max(1.2, r * .28); octx.strokeStyle = FREE_COL; octx.stroke(); }
+    }
+    octx.globalAlpha = 1;
+  }
   // Firmennamen mit Logo
   // Reihenfolge: Niederlassungen unten, Firmensitze darüber, eigene Firma ganz oben
   const rank = (l) => (l.branch ? 0 : 2) + (l.mine ? 1 : 0);
@@ -2327,18 +2413,26 @@ function ui() {
   ov = document.createElement('canvas'); ov.className = 'bcmap3d-ov'; parent.appendChild(ov); octx = ov.getContext('2d');
   tip = document.createElement('div'); tip.className = 'bcmap3d-tip'; parent.appendChild(tip);
   const box = document.createElement('div'); box.className = 'bcmap-zoom';
-  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Karte zeigen">Alles</button>';
-  box.addEventListener('click', (e) => { const z = e.target.closest('button'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; if (z.dataset.z === 'in') zoomAt(w, h, 1.35); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / 1.35); else fit(); });
+  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Karte zeigen">Alles</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
+  box.addEventListener('click', (e) => { const z = e.target.closest('button'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; if (z.dataset.z === 'in') zoomAt(w, h, 1.35); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / 1.35); else if (z.dataset.z === 'rev') setRevier(!revOn); else fit(); });
   const st = document.createElement('style');
   st.textContent = 'html.bc-gfx-low *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
     + '.bcmap-zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:2}.bcmap-zoom button{width:44px;height:44px;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#1c2a21;font:700 20px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12)}.bcmap-zoom button[data-z=fit]{font-size:12px}.bcmap-zoom button:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}'
+    + '.bcmap-zoom button[data-z=rev]{font-size:19px}.bcmap-zoom button[aria-pressed=true]{outline:3px solid var(--you,#ff7a1a);outline-offset:-3px}'
+    + '.bcmap-rev{position:absolute;right:82px;bottom:22px;z-index:2;min-width:210px;max-width:260px;padding:12px 14px 10px;border-radius:16px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 6px 24px rgba(0,0,0,.14);font:600 13px Nunito,system-ui,sans-serif;color:#1c2a21;opacity:0;transform:translateY(10px) scale(.97);transform-origin:bottom right;pointer-events:none;transition:opacity .3s ease,transform .3s ease}'
+    + '.bcmap-rev:empty{display:none}.bcmap-rev.on{opacity:1;transform:none;pointer-events:auto}.bcmap-rev h4{margin:0 0 8px;font:800 14px Nunito,system-ui,sans-serif}.bcmap-rev ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}'
+    + '.bcmap-rev li{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;row-gap:3px}.bcmap-rev li i{width:14px;height:14px;border-radius:5px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.15)}.bcmap-rev li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bcmap-rev li b{font-weight:800;font-variant-numeric:tabular-nums}'
+    + '.bcmap-rev li u{grid-column:2/4;height:4px;border-radius:3px;background:rgba(0,0,0,.07);position:relative;overflow:hidden;text-decoration:none}.bcmap-rev li u::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c);border-radius:3px}.bcmap-rev li.me span{font-weight:800}.bcmap-rev li.more{display:block;color:#6b7a70;font-size:12px}'
+    + '@media (prefers-color-scheme:dark){.bcmap-rev{background:rgba(30,36,40,.88);color:#eef2ef}.bcmap-rev li u{background:rgba(255,255,255,.1)}}'
     + '.bcmap3d-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}'
     + '.bcmap3d-tip{position:absolute;display:none;transform:translateX(-50%);pointer-events:none;background:rgba(255,255,255,.95);border-radius:10px;padding:4px 10px;font:700 13px Nunito,system-ui,sans-serif;color:#1c2a21;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;z-index:2}';
   document.head.appendChild(st);
   // Hintergrund wie Himmel, damit die Insel schwebt
   cv.style.background = 'linear-gradient(180deg,#9fd3f2 0%,#cbe8f7 55%,#f7ead6 100%)';
-  if (TV) return; // Infoscreen: keine Knöpfe, kein Ton
+  if (TV) { revOn = false; return; } // Infoscreen: keine Knöpfe, kein Ton
   parent.appendChild(box);
+  revBox = box.querySelector('[data-z=rev]'); revLegend = document.createElement('div'); revLegend.className = 'bcmap-rev'; parent.appendChild(revLegend);
+  setRevier(revOn);
   const mountSound = () => window.BCSound && window.BCSound.mount(box);
   if (window.BCSound) mountSound();
   else { const sc = document.createElement('script'); sc.src = SRC.replace(/map3d\.js(\?.*)?$/, 'sound.js$1'); sc.onload = mountSound; document.head.appendChild(sc); }
@@ -2522,7 +2616,7 @@ function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (now - skyAt > 400) { skyAt = now; applySky(); }
   if (cine) stepCine(now, dt);
-  stepMovers(dt); stepClouds(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt);
+  stepMovers(dt); stepClouds(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt); stepRevier(dt);
   if (follow) stepFollow(now, dt);
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
   const t0 = performance.now();
@@ -2657,9 +2751,9 @@ function init(canvas, pickHandler, opts = {}) {
   rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) });
   compCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); compScene = new THREE.Scene();
   comp = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, tAO: { value: null }, uAO: { value: 0 } },
+    uniforms: { tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, tAO: { value: null }, uAO: { value: 0 }, uGrey: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tAO; uniform float uAO; varying vec2 vUv; void main() { gl_FragColor = texture2D(tColor, vUv); if (uAO > 0.5) gl_FragColor.rgb *= texture2D(tAO, vUv).r; gl_FragDepth = texture2D(tDepth, vUv).r;\n#include <colorspace_fragment>\n}',
+    fragmentShader: 'uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tAO; uniform float uAO; uniform float uGrey; varying vec2 vUv; void main() { gl_FragColor = texture2D(tColor, vUv); if (uAO > 0.5) gl_FragColor.rgb *= texture2D(tAO, vUv).r; if (uGrey > 0.0) { float l = dot(gl_FragColor.rgb, vec3(.299, .587, .114)); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(l) * .9 + .1, uGrey); } gl_FragDepth = texture2D(tDepth, vUv).r;\n#include <colorspace_fragment>\n}',
     depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth, blending: THREE.NoBlending, toneMapped: false,
   }));
   comp.frustumCulled = false; compScene.add(comp);
@@ -2699,7 +2793,7 @@ function update(v) {
     for (const [k, sh] of shuttles) dropVan(k, sh); firstSync = true;
     applySky(true);
   }
-  if (sDyn !== sigDyn) { sigDyn = sDyn; buildDyn(); }
+  if (sDyn !== sigDyn) { sigDyn = sDyn; buildDyn(); if (revGroup) buildRevier(); }
   else districts = v.map.districts || districts;
   if (sLock !== sigLock) { sigLock = sLock; districts = v.map.districts || []; buildLocks(); }
   if (sSel !== sigSel) { sigSel = sSel; buildRings(); }
@@ -2728,6 +2822,8 @@ window.BCMap = {
   get quality() { return LOW ? 'niedrig' : 'hoch'; },
   setQuality(q) { LOW = q === 'niedrig'; try { localStorage.setItem('bc.gfx', LOW ? 'niedrig' : 'hoch'); } catch (e) { /* egal */ } applyQuality(); if (view) { sigStatic = ''; sigDyn = ''; update(view); spawn(); } },
   setAO(on) { AO_ON = !!on; dirty = true; },
+  // Revier-Ansicht an/aus (ohne Wert: umschalten)
+  revier(on) { setRevier(on === undefined ? !revOn : on); },
   // Zum Ausprobieren: Uhrzeit und Monat festhalten, z. B. BCMap.setClock({ hour: 21, month: 0 }); setClock(null) = wieder Spielzeit
   fireworks(sec = 20) { fw.until = performance.now() + sec * 1000; },
   setClock(o) { clockFix = o || null; if (view) { sigStatic = ''; sigDyn = ''; update(view); } applySky(true); },
