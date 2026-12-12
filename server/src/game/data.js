@@ -224,6 +224,14 @@ export const ROOMS = {
   lounge: { name: 'Lounge', price: 15000, lvl: 3, text: 'Mitarbeiter verlieren bei Projekten weniger Motivation.' },
 };
 
+// Teamevents: einmal pro Spielwoche, Kosten pro Person, Motivation für alle
+export const TEAM_EVENTS = {
+  grill: { name: 'Grillfest', icon: '🍖', perHead: 40, mot: 12, text: 'Würstchen, Salat und ein Grill, der mehr qualmt als nötig.' },
+  bowling: { name: 'Bowlingabend', icon: '🎳', perHead: 70, mot: 18, text: 'Auf der Bahn zeigt sich, wer wirklich Teamgeist hat.' },
+  escape: { name: 'Escape Room', icon: '🔐', perHead: 110, mot: 25, text: 'Eine Stunde eingesperrt, gemeinsam Rätsel lösen. Wie im Serverraum, nur mit Ausgang.' },
+};
+export const TEAM_EVENT_COOL = 168;
+
 export const FIRM_COLORS = ['#ff7a1a', '#3d7bff', '#a04ddb', '#e8384f', '#14a38b', '#e0a400', '#d6336c', '#5c7cfa', '#2f9e44',
   '#f76707', '#7048e8', '#0c8599', '#c2255c', '#66a80f', '#1971c2', '#ae3ec9'];
 

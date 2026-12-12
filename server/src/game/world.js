@@ -1,7 +1,7 @@
 // Die Spielwelt: Zustand, Simulation (läuft serverseitig weiter) und Spieleraktionen.
 // Der Zustand ist ein reines JSON-Objekt, damit er sich einfach in PostgreSQL sichern lässt.
 import {
-  AREAS, AREA_OF, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, owlPace, POACH_MOT, CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT,
+  AREAS, AREA_OF, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, TEAM_EVENTS, TEAM_EVENT_COOL, owlPace, POACH_MOT, CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT,
 } from './data.js';
 import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
@@ -1896,6 +1896,21 @@ export function act(W, companyId, a) {
       clog(C, W, `${r.name} gebaut (${eur(r.price)}). ${r.text}`, 'ok');
       return `${r.name} gebaut`;
     }
+    case 'teamevent': {
+      const T = own(TEAM_EVENTS, a.kind);
+      if (!T) throw new GameError('Unbekanntes Teamevent');
+      if (W.t < (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL) throw new GameError('Das letzte Teamevent ist noch nicht lange her. Höchstens eins pro Spielwoche.');
+      const cost = T.perHead * C.staff.length;
+      if (C.cash < cost) throw new GameError(`${T.name} kostet ${eur(cost)}. Dafür reicht dein Kontostand nicht.`);
+      book(C, 'team', -cost);
+      C.teamEventAt = W.t;
+      C.staff.forEach((e) => { e.mot = Math.min(100, e.mot + T.mot); if (e.mot >= 30) e.lowSince = null; });
+      pop(W, C.x, C.y, a.kind === 'grill' ? 'grill' : 'party', T.name, C);
+      news(W, 'teamevent', { f: C.name, s: T.name });
+      AW.note(C, 'teamEvent');
+      clog(C, W, `${T.icon} ${T.name} für ${eur(cost)}. ${pick(FLAVOR.teamEvent[a.kind])} Das Team ist spürbar besser gelaunt.`, 'ok');
+      return `${T.name} gefeiert`;
+    }
     case 'audit': {
       const A = own(FIRM_CERTS, a.cert ?? 'iso27001');
       if (!A) throw new GameError('Unbekanntes Zertifikat');
@@ -2238,7 +2253,7 @@ export function view(W, companyId, names = {}) {
     const mc = contractsOf(W, C.id);
     out.me = {
       id: C.id, name: C.name, color: C.color, d: C.d, x: C.x, y: C.y, cash: C.cash, rep: C.rep, lvl: C.lvl, done: C.done, earned: C.earned,
-      rooms: C.rooms, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
+      rooms: C.rooms, teamEventNext: (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
       dailyCost: dailyCost(C), avgNet: avgNet(C, W), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
       tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
         const cu = customer(W, t.c), e = t.who && C.staff.find((x) => x.id === t.who), left = t.due - W.t;
@@ -2323,4 +2338,4 @@ export function tvView(W, names = {}) {
 }
 
 export const CARE_KINDS = Object.fromEntries(Object.entries(CARE).map(([k, v]) => [k, { name: v.name, trip: v.trip }]));
-export const catalog = { AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
+export const catalog = { TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };

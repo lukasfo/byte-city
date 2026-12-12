@@ -2,6 +2,11 @@
 // Je mehr Varianten, desto seltener wiederholt sich etwas. Neue Zeilen einfach dazuschreiben.
 
 export const FLAVOR = {
+  teamEvent: {
+    grill: ['Jemand hat den Grill per Fernwartung anzünden wollen.', 'Die Würstchen waren gut, die Gespräche besser.', 'Der Servicedesk hat die Grillzange nicht mehr hergegeben.', 'Es gab Veggie-Burger und eine hitzige Diskussion über Tabs und Leerzeichen.'],
+    bowling: ['Ein Strike nach dem anderen, zumindest bei einer Person.', 'Die Bande blieb oben. Für alle.', 'Das Team hat sich „Die Neustarter“ genannt.', 'Am Ende hat der Servicedesk gewonnen. Wie immer.'],
+    escape: ['Nach 58 Minuten draußen. Knapp, aber gemeinsam.', 'Das letzte Rätsel war ein Passwort. Natürlich wusste es die Security.', 'Raus nach 41 Minuten. Rekord des Monats.', 'Am Ende hat jemand einfach den Code am Schloss ausprobiert. 1234.'],
+  },
   // Mundpropaganda ({c} der Kunde, der dich empfohlen hat)
   referral: ['Beim Bäcker hat {c} wohl ziemlich von dir geschwärmt.', 'Gute Arbeit spricht sich rum.', '{c} hat deine Nummer einfach weitergegeben.',
     'Angeblich fiel der Satz „Die sind wirklich gut.“', 'Am Gartenzaun wird eben auch über IT geredet.'],
@@ -774,6 +779,7 @@ export const CARE_LINES = {
 // Platzhalter: {c} Kunde, {f} Firma, {g} zweite Firma, {n} Zahl, {d} Stadtteil, {o} alter Name/Ort, {x} neuer Name,
 // {s} Leistung, {l} Stufe, {b} Gebäude, {e} Mitarbeiter, {i} Symbol, {t} Titel
 export const NEWS = {
+  teamevent: ['{f} feiert: {s} fürs ganze Team.', 'Bei {f} ist heute {s}. Man hört es bis zur Straße.', '{f} lädt das ganze Team ein: {s}.'],
   grow: [
     '📈 {c} wächst und hat jetzt rund {n} Arbeitsplätze.',
     '📈 {c} stellt ein: Inzwischen sitzen dort rund {n} Leute an Rechnern.',

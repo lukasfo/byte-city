@@ -727,6 +727,13 @@
           : '<p class="mute">Gerade scheinen alle bei der Konkurrenz zufrieden zu sein. Oder sie lassen sich nichts anmerken.</p>');
       h += sec('rumors', '👂 Flurfunk', rum, false, S.rumors.length ? `${S.rumors.length}` : '');
     }
+    if (m.staff.length >= 2) {
+      const wait = m.teamEventNext - t, low = m.staff.filter((e) => e.motLow).length;
+      const evs = Object.entries(K.TEAM_EVENTS).map(([k, ev]) => `<div class="card"><div class="row"><b>${ev.icon} ${esc(ev.name)}</b><span class="mute small">${eur(ev.perHead * m.staff.length)}</span></div>
+        <div class="mute small">${esc(ev.text)}</div><div style="margin-top:6px"><button class="btn sec small" data-act="teamevent" data-k="${k}" ${wait > 0 || m.cash < ev.perHead * m.staff.length ? 'disabled' : ''}>Feiern</button></div></div>`).join('');
+      const intro = wait > 0 ? `Das letzte Teamevent ist noch frisch. Das nächste geht in ${dur(wait)}.` : 'Einmal pro Spielwoche hebt ein Teamevent die Laune aller. Je aufwendiger, desto mehr.';
+      h += sec('teamevent', '🎉 Teamevent', `<p class="mute small" style="margin-top:0">${intro}</p>${evs}`, false, wait <= 0 && low ? '!' : '');
+    }
     h += sec('roles', '❔ Wer macht was?', '<p class="small" style="margin:0">Techniker für Hardware und Vor-Ort-Einsätze, Systemadmins für Server, Backup und Netzwerk, Security für Firewall und Schutz, Berater für Microsoft 365, DATEV und Digitalisierung. Der Servicedesk hält deine Wartungskunden zufrieden.</p>');
     return h;
   }
@@ -829,7 +836,7 @@
   const FIN_CAT = {
     proj: ['🛠️', 'Projekte'], wart: ['🔧', 'Wartungsverträge', 1], ms: ['☁️', 'Managed Services', 1], tk: ['🎫', 'Tickets'], ziel: ['🎯', 'Wochenziele'],
     geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
-    ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], vert: ['🤝', 'Kundenpflege und Abwerben'],
+    ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], team: ['🎉', 'Teamevents'], vert: ['🤝', 'Kundenpflege und Abwerben'],
     zins: ['🏦', 'Überziehungszinsen'], kred: ['🏦', 'Kredit aufgenommen'], tilg: ['🏦', 'Kredit getilgt'],
   };
     const keur = (v) => (Math.abs(v) < 1000 ? `${nf.format(Math.round(v))} €` : Math.abs(v) < 1e6 ? `${nf.format(Math.round(v / 100) / 10)} Tsd.` : `${nf.format(Math.round(v / 1e5) / 10)} Mio.`);
@@ -1242,6 +1249,7 @@
       case 'plancert': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'plan', employeeId: id, cert: sel?.value }); return; }
       case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
       case 'room': await act({ type: 'room', room: b.dataset.r }); return;
+      case 'teamevent': await act({ type: 'teamevent', kind: b.dataset.k }); return;
       case 'setfee': { const id = Number(b.dataset.c), c = cust(id); await act({ type: 'setFee', customerId: id, pct: ui.feeDraft?.[id] ?? c.pricePct }); if (ui.feeDraft) delete ui.feeDraft[id]; return; }
       case 'poachemp': await act({ type: 'poachEmployee', employeeId: id, offer: ui.offer?.[id] ?? Number(document.querySelector(`[data-offer="${id}"]`)?.value) }); return;
       case 'decide': await act({ type: 'decide', id: Number(b.dataset.id), choice: b.dataset.c }); return;
