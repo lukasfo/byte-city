@@ -153,6 +153,7 @@ export function addCompany(W, { userId = null, bot = false, name, color }) {
       : { autoAssign: true, autoBid: false, pct: 90, onlyFree: true, areas: [], autoHire: false, hireRoles: [], maxPayroll: 1500 },
   };
   W.companies[id] = C;
+  chron(C, W, '🚀', `Gegründet in einer Garage im Stadtteil ${DISTRICTS[C.d].name}`);
   if (!bot) {
     clog(C, W, `Willkommen bei ${C.name}! Deine Garage steht in der ${DISTRICTS[C.d].name}. Biete auf deine ersten Aufträge. Jeder fertige Auftrag bringt einen Wartungsvertrag mit laufenden Einnahmen.`, 'ok');
     if (cash > START_CASH) clog(C, W, `Aufholbonus für Späteinsteiger: ${eur(cash - START_CASH)} extra Startkapital.`, 'ok');
@@ -184,6 +185,13 @@ export function setBots(W, n) {
 
 // ---------- Hilfsfunktionen ----------
 
+// Firmenchronik: Meilensteine einer Firma, für alle im Firmenprofil sichtbar
+const CHRON_MAX = 40;
+function chron(C, W, icon, text) {
+  if (C.bot) return;
+  (C.chron ||= []).push({ t: Math.round(W.t * 10) / 10, icon, text });
+  if (C.chron.length > CHRON_MAX) C.chron.splice(1, C.chron.length - CHRON_MAX); // die Gründung bleibt immer stehen
+}
 function clog(C, W, text, kind = '') {
   C.log.unshift({ t: W.t, text, kind });
   if (C.log.length > 150) C.log.length = 150;
@@ -662,6 +670,9 @@ function resolveTender(W, T) {
   const work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1);
   const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + work * 1.4 + 4, late: false, start: W.t, ...(T.big ? { big: T.big } : {}) };
   WC.projects.push(P);
+  if (!WC.firstWin) { WC.firstWin = true; chron(WC, W, '🤝', `Erster Auftrag: ${sv.name} für ${cu.name}`); }
+  else if (price > (WC.bestJob || 0) && price >= 5000) chron(WC, W, '💰', `Größter Auftrag bisher: ${sv.name} für ${cu.name} (${eur(price)})`);
+  WC.bestJob = Math.max(WC.bestJob || 0, price);
   W.lastWinner[T.c] = WC.id;
   W.busyUntil[T.c] = P.due + 2;
   if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; news(W, 'bigWon', { i: T.big.icon, f: WC.name, t: T.big.title, s: sv.name }); }
@@ -790,6 +801,9 @@ function finishProject(C, W, P) {
   const old = W.contracts[P.c], fee = Math.round(P.price * (cu.corp != null ? CORP_FEE : 0.04));
   if (!old || old.co !== C.id) {
     W.contracts[P.c] = { co: C.id, fee, sat: (P.late ? 55 : 80) + charm, since: W.t };
+    const nCt = contractsOf(W, C.id).length;
+    if ([1, 10, 25, 50].includes(nCt) && nCt > (C.ctMile || 0)) { C.ctMile = nCt; chron(C, W, '📄', nCt === 1 ? `Erster Wartungsvertrag: ${cu.name}` : `${nCt} Wartungskunden`); }
+    if (cu.corp != null) chron(C, W, '🏢', `Konzern als Kunde gewonnen: ${cu.name}`);
     AW.note(C, 'ctNew'); if (cu.services.includes('datev')) AW.note(C, 'ctKanzlei'); if (cu.corp != null) AW.note(C, 'corpWon');
     const prev = old && W.companies[old.co];
     clog(C, W, `${cu.name} schließt einen Wartungsvertrag ab: +${eur(fee)} pro Tag${prev ? `, vorher bei ${prev.name}` : ''}.${spice(FLAVOR.contractNew, 0.35)}`, 'ok');
@@ -841,6 +855,7 @@ function checkLevel(C, W) {
     if (sv.length) parts.push(`Neue Leistungen: ${sv.join(', ')}.`);
     if (nb) parts.push(`Du kannst deinen Firmensitz jetzt ${nb.zu} ${nb.name} ausbauen (Tab Firma).`);
     if (nl === BRANCH.lvl) parts.push('Außerdem kannst du Niederlassungen in anderen Stadtteilen eröffnen.');
+    chron(C, W, '⭐', `Aufgestiegen zu Stufe ${nl}: ${LEVELS[nl].name}`);
     clog(C, W, `Aufgestiegen: ${LEVELS[nl].name}! ${parts.join(' ')}${spice(FLAVOR.levelUp, 0.6)}`, 'ok');
     news(W, 'level', { f: C.name, l: LEVELS[nl].name });
     pop(W, C.x, C.y, 'star', LEVELS[nl].name, C);
@@ -856,6 +871,7 @@ function hire(C, W, a) {
   delete e.until;
   C.staff.push(e);
   e.worked = 0; e.hiredAt = W.t;
+  if (!C.firstHire) { C.firstHire = true; chron(C, W, '👋', `Erste Einstellung: ${e.name}`); }
   if (e.boom?.co === C.id) { if (e.boom.skill) e.worked = 24; if (e.boom.trait) e.traitKnown = true; }
   delete e.boom;
   pop(W, C.x, C.y, 'hire', e.name, C);
@@ -1182,6 +1198,7 @@ function stepCompany(C, W, h) {
   if (C.build && W.t >= C.build.end) {
     C.stage = C.build.stage; C.build = null;
     const b = BUILDINGS[C.stage];
+    chron(C, W, '🏗️', `Umzug ${b.zu} ${b.name}`);
     clog(C, W, `Fertig gebaut: Dein neuer Firmensitz ist ${b.ein} ${b.name}! Platz für ${maxStaff(C)} Mitarbeiter.${spice(FLAVOR.buildDone, 0.5)}`, 'ok');
     news(W, 'build', { f: C.name, b: `${b.zu} ${b.name}` });
     pop(W, C.x, C.y, 'build', b.name, C);
@@ -1198,13 +1215,14 @@ function stepCompany(C, W, h) {
       if (!C.bot) clog(C, W, `Die Auditoren für ${A.name} haben ein paar Mängel gefunden.${spice(AUDIT_FINDINGS, 0.7)} Nachprüfung in 12 Spielstunden, ohne Zusatzkosten.`, 'ask');
     } else {
       C[A.run] = null; C[A.has] = true;
+      chron(C, W, A.icon, `${A.name} zertifiziert`);
       if (!C.bot) clog(C, W, `Bestanden: ${C.name} ist jetzt ${A.name} zertifiziert. ${A === KRITIS.cert ? 'Kraftwerke, Kliniken, Banken und andere Kunden aus der kritischen Infrastruktur nehmen jetzt deine Angebote an und zahlen gut.' : 'Kunden verzeihen dir jetzt eher mal einen Patzer.'}`, 'ok');
       worldLog(W, `${A.icon} ${C.name} ist jetzt ${A.name} zertifiziert.`);
       pop(W, C.x, C.y, 'build', A.name, C);
     }
   }
   for (const br of C.branches || []) {
-    if (br.until && W.t >= br.until) { br.until = 0; clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); news(W, 'branch', { f: C.name, d: DISTRICTS[br.d].name }); }
+    if (br.until && W.t >= br.until) { br.until = 0; chron(C, W, '📍', `Niederlassung im Stadtteil ${DISTRICTS[br.d].name} eröffnet`); clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); news(W, 'branch', { f: C.name, d: DISTRICTS[br.d].name }); }
   }
 
   if (C.pol.autoHire && C.staff.length < maxStaff(C)) {
@@ -1621,6 +1639,12 @@ function stepWorld(W, h) {
     W.apps.forEach(up);
   }
   for (const cu of W.customers) if (!cu.persona) cu.persona = pick(Object.keys(PERSONAS));
+  // Firmenchronik 2026-12: bestehende Firmen bekommen ihre Gründung und die aktuelle Stufe nachgetragen
+  for (const C of Object.values(W.companies)) if (!C.bot && !C.chron) {
+    C.chron = [{ t: C.created || 0, icon: '🚀', text: `Gegründet im Stadtteil ${DISTRICTS[C.d].name}` }];
+    if (C.lvl > 1) C.chron.push({ t: Math.round(W.t * 10) / 10, icon: '⭐', text: `Stufe ${C.lvl} erreicht: ${LEVELS[C.lvl].name}` });
+    C.firstWin = C.done > 0; C.firstHire = C.staff.length > 1;
+  }
   // Stadtteile 2026-12: Kundengröße schwankt, große Kunden wollen Referenzen. Bestehende Welten einmal nachziehen.
   // Namen 2026-12: doppelte Nachnamen in bestehenden Welten umbenennen (Gebäudeart bleibt gleich)
   if (!W.names2) {
@@ -1785,7 +1809,7 @@ const growthHelpers = {
     ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3])]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])],
   areaName: (W) => { const used = new Set(W.nbgNames || []); const n = pick(NBG_NAMES.filter((x) => !used.has(x))) || `Neubaugebiet ${(W.nbgCount || 0) + 1}`; (W.nbgNames ||= []).push(n); return n; },
 };
-const yearHelpers = { clog, worldLog, pop, value: (C, W) => value(C, W), customerName: (W, id) => customer(W, id)?.name || null };
+const yearHelpers = { chron, clog, worldLog, pop, value: (C, W) => value(C, W), customerName: (W, id) => customer(W, id)?.name || null };
 const awardHelpers = { clog, worldLog, pop, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length };
 const goalHelpers = (W) => ({ clog, pop, eur, book, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
 
@@ -2250,6 +2274,7 @@ export function view(W, companyId, names = {}) {
       const F = W.companies[f.id];
       return {
         ...f, x: F.x, y: F.y, d: F.d, mine: f.id === companyId, rooms: Object.keys(F.rooms), rival: archRival(W, F)?.id ?? null,
+        chron: (F.chron || []).slice(-12),
         construction: F.build ? { stage: F.build.stage, progress: clamp((W.t - F.build.start) / (F.build.end - F.build.start), 0, 1) } : null,
         branches: (F.branches || []).map((b) => ({ x: b.x, y: b.y, d: b.d, building: !!b.until })),
       };

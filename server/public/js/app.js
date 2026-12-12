@@ -984,6 +984,7 @@
       ${now() < m.protectedUntil ? `<div class="ok small">🛡️ Neu in der Stadt: Bis ${gt(m.protectedUntil)} kann dir niemand Kunden abwerben.</div>` : ''}
       ${m.negSince != null ? '<div class="ko small"><b>Notverwaltung:</b> Dein Konto ist im Minus und die Bank gibt nichts mehr. Alle 24 Spielstunden geht ein Mitarbeiter, bis wieder Geld da ist.</div>' : ''}
     </div>`;
+    { const mf = S.firms.find((f) => f.mine); if (mf?.chron?.length) h += sec('chron', '📜 Firmenchronik', `<p class="mute small" style="margin-top:0">Die wichtigsten Momente deiner Firma. Die anderen sehen sie in deinem Firmenprofil.</p>${chronList(mf)}`); }
     if (S.year?.years?.length) h += sec('years', '📜 Jahresberichte', S.year.years.map((y) => yearReport(y, false)).join(''), false, S.year.cups ? '🏆'.repeat(Math.min(5, S.year.cups)) : '');
     h += sec('fin', '📊 Finanzen', ui.secs.fin ? finSection(m) : '', false, m.avgNet == null ? '' : `${sgn(m.avgNet)} pro Tag`);
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), true, m.build ? 'im Bau' : '');
@@ -1073,6 +1074,12 @@
     const r = sf.rival != null && firm(sf.rival);
     return r ? `<div class="mute small" style="margin-top:4px">⚔️ Erzrivale: ${esc(r.name)}</div>` : '';
   }
+  // Firmenchronik: Meilensteine als kleiner Zeitstrahl, neueste oben
+  function chronList(sf, max = 12) {
+    const list = (sf.chron || []).slice(-max).reverse();
+    if (!list.length) return '';
+    return `<ol class="chron">${list.map((c) => `<li><span class="ci" aria-hidden="true">${c.icon}</span><span><span class="mute small">${gt(c.t)}</span><br>${esc(c.text)}</span></li>`).join('')}</ol>`;
+  }
   function firmCard(sf) {
     const held = S.customers.filter((c) => c.holder === sf.id);
     return `<div class="card"><div class="row" style="padding-right:36px"><h3 style="color:${sf.color};display:flex;align-items:center;gap:8px">${logoSvg(sf, 28)}${esc(sf.name)}${sf.mine ? ' (du)' : ''}</h3><span class="tag">${sf.bot ? 'Computer' : esc(sf.owner)}</span></div>
@@ -1084,6 +1091,7 @@
       <div class="mute small">${sf.staff} Mitarbeiter · ${sf.contracts} Wartungsverträge · Firmenwert ${eur(sf.value)}</div>
       ${sf.rooms.length ? `<div class="mute small">Ausstattung: ${sf.rooms.map((r) => esc(K.ROOMS[r].name)).join(', ')}</div>` : ''}
       ${held.length ? `<div class="mute small" style="margin-top:4px">Betreut: ${held.map((c) => esc(c.name)).join(', ')}</div>` : ''}
+      ${(sf.chron || []).length > 1 && !sf.mine ? `<details class="sec" style="margin-top:8px"><summary>📜 Firmenchronik</summary><div class="in">${chronList(sf, 8)}</div></details>` : ''}
       ${sf.mine ? '<button class="btn small sec" style="margin-top:10px" data-act="tab" data-k="firm">Zur Firma</button>' : ''}</div>`;
   }
   async function loadHistory() {
