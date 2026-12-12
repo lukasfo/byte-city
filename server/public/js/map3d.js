@@ -64,7 +64,8 @@ function seasonCol(col, mode, rnd = null) {
     if (out !== col && SEASON !== 'spring') out = '#' + c2.set(col).lerp(new THREE.Color(out), Math.min(1, .35 + .65 * k)).getHexString();
   } else if (mode === 'pine' && (SEASON === 'winter' || SEASON === 'bare')) out = shade(col, .88);
   else if (mode === 'ground' && SEASON === 'winter' && !isGreen(hsl) && hsl.h < .17 && hsl.s > .2) out = '#' + c2.set(col).lerp(new THREE.Color('#e8eef2'), .5 * k).getHexString(); // Felder und Erde: angezuckert
-  else if (mode === 'ground' && isGreen(hsl)) {
+  else if (mode === 'flat' && SEASON === 'winter' && hsl.h > .48 && hsl.h < .58 && hsl.s > .5 && hsl.l > .5) out = '#' + c2.set(col).lerp(new THREE.Color(h < .5 ? '#dbe9f0' : '#cfe2ec'), .5 + .4 * k).getHexString(); // Teiche und Becken: zugefroren
+  else if ((mode === 'ground' || mode === 'flat') && isGreen(hsl)) {
     // Gras: im Winter verschneit (leicht fleckig), im Herbst etwas gelblicher, im Frühling frischer
     if (SEASON === 'winter') out = '#' + c2.set(col).lerp(new THREE.Color(h < .5 ? '#eef3f7' : '#e4ecf1'), .55 + .38 * k).getHexString();
     else if (SEASON === 'bare') out = '#' + c2.set(col).lerp(new THREE.Color('#a4a98a'), .68).getHexString();
@@ -98,7 +99,9 @@ class Mesher {
       if (nx * VIEW[0] + ny * VIEW[1] + nz * VIEW[2] <= 0 && nx * SUNV[0] + ny * SUNV[1] + nz * SUNV[2] >= 0) return;
     }
     this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    tmp.set(seasonCol(col, PAINT || (this.ground ? 'ground' : ''))); for (let i = 0; i < 3; i++) this.c.push(tmp.r, tmp.g, tmp.b);
+    // Flache Flächen knapp über dem Boden (Rasen auf Grundstücken, Teiche, Becken) liegen unter der Schneegrenze des Shaders: die färbt die Jahreszeit hier
+    const flat = !PAINT && !this.ground && SEASON !== 'summer' && a[1] === b[1] && a[1] === c[1] && a[1] < .06;
+    tmp.set(seasonCol(col, PAINT || (this.ground ? 'ground' : flat ? 'flat' : ''))); for (let i = 0; i < 3; i++) this.c.push(tmp.r, tmp.g, tmp.b);
     this.g.push(GLOW, GLOW, GLOW);
   }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
