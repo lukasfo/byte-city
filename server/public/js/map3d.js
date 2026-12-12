@@ -2222,10 +2222,29 @@ const state = { tx: 32, tz: 32, zoom: 1, yaw: YAW0, pitch: PITCH0 };
 const stats = { tris: 0, dynTris: 0 };
 let fitZoom = 1;
 
+// Infoscreen: Die Karte ist dort weit herausgezoomt und ständig in Bewegung. Feine Linien (Feldreihen, Bordsteine, Zäune,
+// Fensterreihen) sind dann schmaler als ein Bildpunkt und flimmern beim Schwenken. Darum zeichnet der Infoscreen feiner, als der
+// Bildschirm zeigt (bis doppelt, höchstens etwa 8 Mio. Bildpunkte), und der Browser rechnet es sauber herunter.
+// Wird es dabei zu langsam, geht er von selbst stufenweise zurück. Spiel und Handy bleiben wie bisher.
+let tvSS = 2, tvSlow = 0, tvSince = 0;
+function pixelRatio() {
+  const dpr = window.devicePixelRatio || 1;
+  if (LOW) return Math.min(1, dpr);
+  if (!TV) return Math.min(1.5, dpr);
+  const px = Math.max(1, (cv.clientWidth || 1) * (cv.clientHeight || 1));
+  return Math.max(Math.min(1, dpr), Math.floor(Math.min(tvSS, Math.sqrt(8.3e6 / px)) * 4) / 4);
+}
+// Einmal pro Sekunde: Schafft der Infoscreen die gewünschte Bildrate mehrere Sekunden lang nicht, eine Stufe gröber zeichnen
+function tvPace(now, fps, gap) {
+  if (!TV || LOW || tvSS <= 1 || now - tvSince < 15000) { tvSlow = 0; return; }
+  const want = 1000 / (gap + 2);
+  tvSlow = fps < want * .75 ? tvSlow + 1 : 0;
+  if (tvSlow >= 4) { tvSlow = 0; tvSince = now; tvSS = Math.max(1, tvSS - .5); resize(); }
+}
 function applyQuality() {
   if (!renderer) return;
   // Retina mit voller Dichte kostet das Vierfache; 1,5 sieht kaum anders aus
-  renderer.setPixelRatio(Math.min(LOW ? 1 : 1.5, window.devicePixelRatio || 1));
+  renderer.setPixelRatio(pixelRatio());
   sun.shadow.mapSize.set(2048, 2048);
   // Niedrig: ganz ohne Schatten, das spart auf dem Handy und Notebook am meisten
   if (renderer.shadowMap.enabled === LOW) { renderer.shadowMap.enabled = !LOW; mat.needsUpdate = true; }
@@ -2241,6 +2260,7 @@ function placeSun() {
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02;
 }
 function resize() {
+  if (TV) { const p = pixelRatio(); if (p !== renderer.getPixelRatio()) renderer.setPixelRatio(p); }
   const w = cv.clientWidth || 1, h = cv.clientHeight || 1, pr = Math.min(2, window.devicePixelRatio || 1), key = w + 'x' + h + '@' + renderer.getPixelRatio();
   // Größe nur bei echter Änderung setzen: sonst legt der Browser bei jedem Verschieben die Zeichenflächen neu an
   if (key !== sizeKey) {
@@ -2573,7 +2593,7 @@ function stepFireworks(now, dt) {
   const on = fireworksOn(now);
   if (!on && !fw.p.length) { if (fw.pts) fw.pts.visible = false; return; }
   if (!fw.pts) fwInit();
-  fw.pts.visible = true;
+  fw.pts.visible = true; fw.pts.material.size = (LOW ? 8 : 11) * renderer.getPixelRatio(); // Auflösung kann sich ändern (Infoscreen)
   if (on && now >= fw.nextAt && fw.p.length < FW_N - 120) {
     fw.nextAt = now + 200 + Math.random() * 500;
     const span = 70 / state.zoom * .3, x = state.tx + (Math.random() - .5) * span * 1.6, z = state.tz + (Math.random() - .5) * span;
@@ -2614,7 +2634,7 @@ function frameGap(now) {
 }
 function loop(now) {
   requestAnimationFrame(loop);
-  if (document.hidden || !view) return;
+  if (document.hidden || !view) { fpsT = now; frames = 0; slow = 0; return; } // unsichtbar: Bildrate neu messen
   if (now - last < frameGap(now)) return;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (now - skyAt > 400) { skyAt = now; applySky(); }
@@ -2628,7 +2648,7 @@ function loop(now) {
   renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true;
   if (overlayDirty || pops.length) { overlayDirty = false; drawOverlay(now); }
   slow += performance.now() - t0;
-  frames++; if (now - fpsT > 1000) { fps = frames; cpu = +(slow / frames).toFixed(2); frames = 0; slow = 0; fpsT = now; const yc = youColor(); if (yc !== ringCol) { ringCol = yc; buildRings(); } }
+  frames++; if (now - fpsT > 1000) { tvPace(now, frames * 1000 / (now - fpsT), frameGap(now)); fps = frames; cpu = +(slow / frames).toFixed(2); frames = 0; slow = 0; fpsT = now; const yc = youColor(); if (yc !== ringCol) { ringCol = yc; buildRings(); } }
 }
 
 /* ---------- Schnittstelle ---------- */
@@ -2764,7 +2784,7 @@ function init(canvas, pickHandler, opts = {}) {
   cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 400);
   ui();
   if (TV) { if (window.ResizeObserver) new ResizeObserver(() => place()).observe(cv); else window.addEventListener('resize', place); } else bind();
-  applyQuality();
+  tvSince = performance.now(); applyQuality();
   requestAnimationFrame(loop);
 }
 let cflags = [], sigFlag = '';

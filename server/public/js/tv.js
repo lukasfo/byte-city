@@ -97,12 +97,24 @@
         <span class="val">${eur(f.value)}<small>Firmenwert</small></span>
         <span class="bar"><i style="width:${Math.max(3, (f.value / top) * 100).toFixed(1)}%;background:${esc(f.color)}"></i></span></li>`;
     }).join('');
+    fitFeed();
   }
+  // Bei vielen Firmen braucht die Rangliste fast die ganze Seite. Passen unter ihr keine drei Meldungen mehr hin,
+  // „Gerade passiert“ ausblenden; die Meldungen laufen dann im Stadtgeflüster mit.
+  let feedHidden = false;
+  function fitFeed() {
+    const side = $('side'), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const room = side.clientHeight - $('clock').offsetHeight - $('rank').offsetHeight - 2 * rem;
+    const hide = room < 15 * rem;
+    if (hide === feedHidden) return;
+    feedHidden = hide; $('feed').hidden = hide; tickAt = 0; renderTicker();
+  }
+  window.addEventListener('resize', () => { if (S) fitFeed(); });
 
   /* ---------- Was gerade passiert ---------- */
   const ICONS = { trophy: '🏆', badge: '🎖️', bid: '📝', win: '🤝', lose: '❌', project: '⚙️', done: '✅', money: '💶', hire: '👋', won: '💶', switch: '🔄', alert: '🚨',
     levelup: '⭐', quit: '🚪', sick: '🤒', warn: '⚠️', build: '🏗️', star: '⭐', ticket: '🎫', visit: '☕', party: '🎉', crane: '🏗️' };
-  const seen = new Set(); const hot = [];
+  const seen = new Set(); const hot = []; const recent = []; // recent: letzte Meldungen fürs Stadtgeflüster, wenn die Liste ausgeblendet ist
   const firmAt = (x, y) => S.firms.find((f) => f.x === x && f.y === y) || null;
   const custAt = (x, y) => S.customers.find((c) => c.x === x && c.y === y) || null;
   function describe(e) {
@@ -126,6 +138,7 @@
       d.at = Date.now(); fresh.push(d);
     }
     if (!fresh.length) return;
+    recent.unshift(...fresh.slice().reverse()); recent.length = Math.min(recent.length, 6);
     if (!first) hot.push(...fresh.filter((d) => ['🤝', '🔄', '⭐', '🏗️', '🚨'].includes(d.icon)));
     while (hot.length > 6) hot.shift();
     // Nur neue Zeilen oben einfügen, damit nur sie hereingleiten und der Rest stehen bleibt
@@ -213,8 +226,12 @@
   let tickKey = '', tickAt = 0;
   function renderTicker() {
     const log = (S.worldLog || []).slice(0, 10).map((l) => l.text);
-    const k = log.join('|'); if ((k === tickKey && Date.now() - tickAt < 240000) || !log.length) return; tickKey = k; tickAt = Date.now();
-    const lines = []; log.forEach((t, i) => { lines.push(t); if (i % 2 === 1) lines.push(funny(TV_LINES)); });
+    // „Gerade passiert“ ausgeblendet: die neuesten Meldungen hier mitlaufen lassen (alle zwei Minuten aufgefrischt)
+    const news = feedHidden ? recent.map((d) => `${d.icon} ${d.title}: ${d.sub}`) : [];
+    const k = log.join('|') + '#' + news.join('|'), fresh = feedHidden && news.length ? 120000 : 240000;
+    if ((k === tickKey || Date.now() - tickAt < (feedHidden ? 30000 : 0)) && Date.now() - tickAt < fresh) return;
+    if (!log.length && !news.length) return; tickKey = k; tickAt = Date.now();
+    const lines = [...news]; log.forEach((t, i) => { lines.push(t); if (i % 2 === 1) lines.push(funny(TV_LINES)); });
     const tr = document.querySelector('#ticker .track'), html = lines.map((t) => `<span>${esc(t)}</span>`).join('');
     tr.innerHTML = html + html; // doppelt für eine nahtlose Schleife
     const chars = lines.join('').length;
