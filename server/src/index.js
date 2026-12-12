@@ -9,6 +9,7 @@ import { migrate } from './migrate.js';
 import { handleApi } from './api.js';
 import * as store from './game/store.js';
 import { cleanupSessions } from './auth.js';
+import { logError } from './errlog.js';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon' };
@@ -98,6 +99,7 @@ const server = http.createServer(async (req, res) => {
     return await serveStatic(req, res);
   } catch (err) {
     console.error('[http]', err);
+    logError('server', err);
     json(res, 500, { error: 'Interner Fehler' });
   }
 });
@@ -111,6 +113,9 @@ async function main() {
   setInterval(() => cleanupSessions().catch(() => {}), 6 * 3600 * 1000).unref();
   server.listen(config.port, () => console.log(`[start] Byte City ${config.version} läuft auf Port ${config.port}`));
 }
+
+// Unerwartete Fehler ins Fehlerprotokoll schreiben statt still zu verschwinden
+process.on('unhandledRejection', (err) => { console.error('[fehler]', err); logError('server', err instanceof Error ? err : { message: String(err) }); });
 
 let stopping = false;
 async function shutdown() {

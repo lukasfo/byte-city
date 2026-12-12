@@ -78,6 +78,8 @@ gunzip -c backups/bytecity-<datum>.sql.gz | docker compose exec -T db psql -U by
 docker compose start app
 ```
 
+Dazu sichert das Spiel selbst alle 6 Stunden die Spielwelt in der Datenbank (die letzten 28 Stände). Admins können einen Stand im Spiel unter **Admin → Sicherungen** mit einem Klick zurückholen. Darunter steht das **Fehlerprotokoll** mit Fehlern vom Server und aus den Browsern der Spieler.
+
 ### Infoscreen
 
 Im Admin-Bereich unter „Infoscreen“ einen Link erzeugen (`/tv#<schlüssel>`) und im Browser des Bildschirms öffnen. Die Seite läuft ohne Bedienung und ohne Konto, kann nur zuschauen und lädt sich alle sechs Stunden neu. Ein neuer Link macht den alten ungültig. Für schwache Rechner: `/tv?gfx=niedrig#<schlüssel>`.

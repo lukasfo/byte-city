@@ -31,6 +31,23 @@
     return data;
   }
 
+  // Fehler im Browser landen im Fehlerprotokoll der Verwaltung (höchstens 5 pro Seitenaufruf, jeder nur einmal)
+  const sentErr = new Set();
+  function reportError(message, stack, where) {
+    if (!session?.user || sentErr.size >= 5) return;
+    const m = String(message || '').slice(0, 300);
+    if (!m || sentErr.has(m) || /ResizeObserver loop|Script error\.?$/.test(m)) return;
+    sentErr.add(m);
+    fetch('/api/clienterror', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: m, stack: String(stack || '').slice(0, 2000), where: `${where || ''} ${navigator.userAgent}`.trim().slice(0, 200) }) }).catch(() => {});
+  }
+  window.addEventListener('error', (e) => {
+    // nur eigene Skripte melden, keine Fehler von Browser-Erweiterungen
+    if (e.filename && !e.filename.startsWith(location.origin)) return;
+    reportError(e.message, e.error?.stack, e.filename ? `${e.filename.replace(location.origin, '').replace(/\?.*$/, '')}:${e.lineno}` : '');
+  });
+  window.addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r instanceof Error && !r.stack?.includes(location.origin)) return; reportError(r?.message || String(r), r?.stack, 'Promise'); });
+
   // Sanftes Aktualisieren: Nur was sich geändert hat, wird im DOM angefasst. So flackert nichts,
   // Animationen laufen nicht neu an und Eingaben, Fokus und Scrollposition bleiben erhalten.
   const tpl = document.createElement('template');
@@ -1139,8 +1156,29 @@
         <td style="text-align:right">${u.firm ? `<button class="linkbtn" style="color:var(--bad)" data-act="admin-resetfirm" data-u="${u.id}">${ui.confirm === `rf${u.id}` ? 'Wirklich von vorne?' : 'Firma zurücksetzen'}</button><br>` : ''}${u.id === session.user.id ? '' : `<button class="linkbtn" data-act="admin-admin" data-u="${u.id}" data-v="${u.isAdmin ? '' : '1'}">${u.isAdmin ? 'Admin entziehen' : 'Zum Admin machen'}</button><br>
           <button class="linkbtn" data-act="admin-pw" data-u="${u.id}">Passwort zurücksetzen</button><br>
           <button class="linkbtn" style="color:var(--bad)" data-act="admin-remove" data-u="${u.id}">${ui.confirm === `rm${u.id}` ? 'Wirklich entfernen?' : 'Entfernen'}</button>`}</td></tr>`).join('')}</table></div>
+      ${adminSnapshots(A)}
+      ${adminErrors(A)}
       <div class="card"><b>Welt zurücksetzen</b><p class="mute small">Neue Stadt, alle Firmen starten bei null. Der Endstand von Welt ${A.generation} kommt in die Ruhmeshalle. Konten bleiben erhalten.</p>
         <button class="btn warn" data-act="admin-reset">${ui.confirm === 'reset' ? 'Wirklich alles zurücksetzen?' : 'Welt zurücksetzen'}</button></div>`;
+  }
+  // Sicherungen der Welt: automatisch alle 6 Stunden, die letzten 28 bleiben
+  function adminSnapshots(A) {
+    const list = A.snapshots || [], when = (d) => new Date(d).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const kb = (n) => (n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.round(n / 1e3) + ' KB');
+    const rows = list.slice(0, ui.open.snaps ? 28 : 6).map((x) => `<tr><td><b>${esc(when(x.at))}</b><div class="mute small">Welt ${x.generation} · Tag ${Math.floor(x.t / 24) + 1} · ${esc(x.note || 'Automatisch')} · ${kb(x.bytes)}</div></td>
+      <td style="text-align:right">${x.generation === A.generation || ui.confirm === `rs${x.id}` ? `<button class="linkbtn" ${ui.confirm === `rs${x.id}` ? 'style="color:var(--bad)"' : ''} data-act="admin-restore" data-id="${x.id}">${ui.confirm === `rs${x.id}` ? 'Wirklich zurückholen?' : 'Wiederherstellen'}</button>` : `<button class="linkbtn" data-act="admin-restore" data-id="${x.id}">Alte Welt zurückholen</button>`}</td></tr>`).join('');
+    return `<div class="card"><div class="row"><b>💾 Sicherungen</b><button class="btn sec small" data-act="admin-snap">Jetzt sichern</button></div>
+      <p class="mute small">Die Welt wird alle 6 Stunden automatisch gesichert, die letzten 28 Sicherungen bleiben (etwa eine Woche). Beim Wiederherstellen springt die ganze Welt für alle auf diesen Stand zurück. Der Stand davor wird vorher selbst gesichert, du kannst es also wieder rückgängig machen.</p>
+      ${list.length ? `<table class="users">${rows}</table>${list.length > 6 ? `<button class="linkbtn" data-act="admin-more" data-k="snaps">${ui.open.snaps ? 'Weniger zeigen' : `Alle ${list.length} zeigen`}</button>` : ''}` : '<p class="mute small">Noch keine Sicherung vorhanden.</p>'}</div>`;
+  }
+  // Fehlerprotokoll: Fehler vom Server und aus den Browsern, gleiche Fehler zusammengefasst
+  function adminErrors(A) {
+    const list = A.errors || [], when = (d) => new Date(d).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const items = list.slice(0, ui.open.errs ? 60 : 8).map((e) => `<details class="errlog"><summary><span class="tag ${e.source === 'browser' ? '' : 'bad'}">${e.source === 'browser' ? '🌐 Browser' : '🖥️ Server'}</span> <b>${esc(e.message)}</b>
+      <div class="mute small">${esc(when(e.lastAt))}${e.count > 1 ? ` · ${e.count}× seit ${esc(when(e.firstAt))}` : ''}${e.user ? ` · bei ${esc(e.user)}` : ''}</div></summary>${e.detail ? `<pre>${esc(e.detail)}</pre>` : ''}</details>`).join('');
+    return `<div class="card"><div class="row"><b>🐞 Fehlerprotokoll</b>${list.length ? '<button class="btn sec small" data-act="admin-clearerr">Leeren</button>' : ''}</div>
+      <p class="mute small">Hier landen Fehler vom Server und aus den Browsern der Spieler. Gleiche Fehler werden zusammengefasst.</p>
+      ${list.length ? items + (list.length > 8 ? `<button class="linkbtn" data-act="admin-more" data-k="errs">${ui.open.errs ? 'Weniger zeigen' : `Alle ${list.length} zeigen`}</button>` : '') : '<p class="small">✅ Keine Fehler. Schön ruhig hier.</p>'}</div>`;
   }
   async function admin(body) {
     try {
@@ -1268,7 +1306,7 @@
     if (ui.moreOpen && b?.dataset.act !== 'more' && !e.target.closest('#moremenu')) { ui.moreOpen = false; if (S) tabs(); }
     if (!b || !S && !['close', 'logout'].includes(b.dataset.act)) return;
     const a = b.dataset.act, id = Number(b.dataset.e);
-    if (!['fire', 'admin-reset', 'admin-remove', 'admin-resetfirm', 'endservice'].includes(a)) ui.confirm = '';
+    if (!['fire', 'admin-reset', 'admin-remove', 'admin-resetfirm', 'admin-restore', 'endservice'].includes(a)) ui.confirm = '';
     switch (a) {
       case 'tab': ui.moreOpen = false; if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'more': ui.moreOpen = !ui.moreOpen; tabs(); return;
@@ -1354,6 +1392,10 @@
       case 'admin-pw': await admin({ type: 'resetPassword', userId: Number(b.dataset.u) }); return;
       case 'admin-remove': { const k = `rm${b.dataset.u}`; if (ui.confirm === k) { ui.confirm = ''; await admin({ type: 'removeUser', userId: Number(b.dataset.u) }); return; } ui.confirm = k; break; }
       case 'admin-resetfirm': { const k = `rf${b.dataset.u}`; if (ui.confirm === k) { ui.confirm = ''; await admin({ type: 'resetCompany', userId: Number(b.dataset.u) }); return; } ui.confirm = k; break; }
+      case 'admin-restore': { const k = `rs${b.dataset.id}`; if (ui.confirm === k) { ui.confirm = ''; await admin({ type: 'restore', id: Number(b.dataset.id), confirm: true }); return; } ui.confirm = k; break; }
+      case 'admin-snap': await admin({ type: 'snapshot' }); return;
+      case 'admin-clearerr': await admin({ type: 'clearErrors' }); return;
+      case 'admin-more': ui.open[b.dataset.k] = !ui.open[b.dataset.k]; break;
       case 'admin-reset': if (ui.confirm === 'reset') { ui.confirm = ''; ui.history = null; await admin({ type: 'reset', confirm: true }); return; } ui.confirm = 'reset'; break;
       default: return;
     }

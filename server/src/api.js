@@ -9,6 +9,7 @@ import {
 import * as store from './game/store.js';
 import { act, view, tvView, financeView, catalog, GameError, cleanName } from './game/world.js';
 import { SPEEDS } from './game/data.js';
+import { logError, listErrors, clearErrors } from './errlog.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -235,6 +236,16 @@ const routes = {
     return { history: await store.history() };
   },
 
+  // Fehler aus dem Browser fürs Fehlerprotokoll (höchstens 10 pro Minute und Konto)
+  'POST /api/clienterror': async (req) => {
+    const u = await requireUser(req);
+    const b = await readBody(req);
+    if (hit(`err:${u.id}`, 10, 60000)) return { ok: true };
+    const where = String(b.where || '').slice(0, 200);
+    await logError('browser', { message: b.message, detail: [where, String(b.stack || '')].filter(Boolean).join('\n') }, u.id);
+    return { ok: true };
+  },
+
   'GET /api/admin': async (req) => {
     await requireAdmin(req);
     const { rows } = await pool.query('select id, username, display_name, is_admin, created_at, last_login from users order by id');
@@ -247,6 +258,8 @@ const routes = {
       bots: Object.values(W.companies).filter((c) => c.bot).length,
       generation: W.generation,
       speeds: Object.fromEntries(Object.entries(SPEEDS).map(([k, v]) => [k, v.name])),
+      snapshots: await store.listSnapshots(),
+      errors: await listErrors(),
     };
   },
 
@@ -280,6 +293,22 @@ const routes = {
         await store.resetWorld();
         console.log(`[admin] Welt zurückgesetzt von ${me.username}`);
         return { ok: true, msg: `Neue Welt ${store.world().generation} gestartet` };
+      case 'snapshot': {
+        await store.snapshot('Von Hand');
+        return { ok: true, msg: 'Welt gesichert' };
+      }
+      case 'restore': {
+        const id = Number(b.id);
+        if (!Number.isFinite(id)) throw new HttpError(400, 'Ungültige Sicherung');
+        if (b.confirm !== true) throw new HttpError(400, 'Bitte bestätigen');
+        const r = await store.restoreSnapshot(id);
+        if (r.error) throw new HttpError(400, r.error);
+        console.log(`[admin] Sicherung ${id} wiederhergestellt von ${me.username}`);
+        return { ok: true, msg: 'Sicherung wiederhergestellt. Der Stand davor ist ebenfalls gesichert.' };
+      }
+      case 'clearErrors':
+        await clearErrors();
+        return { ok: true, msg: 'Fehlerprotokoll geleert' };
       case 'removeUser': {
         const id = Number(b.userId);
         if (id === Number(me.id)) throw new HttpError(400, 'Du kannst dich nicht selbst entfernen.');
@@ -326,6 +355,7 @@ export async function handleApi(req, res) {
     if (err instanceof HttpError) return json(res, err.code, { error: err.message });
     if (err instanceof GameError) return json(res, 400, { error: err.message });
     console.error('[api]', err);
+    logError('server', err);
     json(res, 500, { error: 'Interner Fehler' });
   }
 }

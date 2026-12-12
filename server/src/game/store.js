@@ -1,5 +1,7 @@
 // Hält die eine Spielwelt im Speicher, lässt sie im Takt weiterlaufen und sichert sie in PostgreSQL.
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { pool } from '../db.js';
+import { logError } from '../errlog.js';
 import { createWorld, tick, addCompany, removeCompany, setBots, ranking, WORLD_VERSION } from './world.js';
 
 let W = null;
@@ -45,6 +47,7 @@ export async function loadWorld() {
   for (const id of Object.keys(names)) ensureCompany(id);
   tick(W);
   await save();
+  await loadLastSnap();
 }
 
 export function companyOf(userId) {
@@ -76,8 +79,10 @@ export function start() {
       tick(W);
       // Alle 15 Sekunden sichern, oder sofort, wenn ein Spieler etwas geändert hat (höchstens jede Sekunde)
       if (dirty || ++n % 15 === 0) await save();
+      if (Date.now() - lastSnap > SNAP_EVERY && !snapping) { snapping = true; snapshot('Automatisch').catch((e) => logError('server', e)).finally(() => { snapping = false; }); }
     } catch (err) {
       console.error('[welt] Fehler im Takt:', err);
+      logError('server', err);
     }
   }, 1000);
 }
@@ -87,8 +92,51 @@ export async function stop() {
   await save().catch((e) => console.error('[welt] Sichern beim Beenden fehlgeschlagen:', e.message));
 }
 
+/* ---------- Sicherungen: alle 6 Stunden ein Abbild der Welt, die letzten 28 bleiben (also etwa eine Woche) ---------- */
+const SNAP_EVERY = 6 * 3600 * 1000, SNAP_KEEP = 28;
+let lastSnap = 0, snapping = false;
+
+export async function snapshot(note = '') {
+  if (!W) return null;
+  const buf = gzipSync(Buffer.from(JSON.stringify(W)), { level: 6 });
+  const { rows } = await pool.query('insert into world_snapshots (generation, game_t, note, state) values ($1, $2, $3, $4) returning id', [W.generation, W.t || 0, String(note).slice(0, 80), buf]);
+  await pool.query('delete from world_snapshots where id not in (select id from world_snapshots order by taken_at desc limit $1)', [SNAP_KEEP]);
+  lastSnap = Date.now();
+  return Number(rows[0].id);
+}
+
+export async function listSnapshots() {
+  const { rows } = await pool.query('select id, generation, game_t, note, octet_length(state) as bytes, taken_at from world_snapshots order by taken_at desc');
+  return rows.map((r) => ({ id: Number(r.id), generation: r.generation, t: r.game_t, note: r.note, bytes: Number(r.bytes), at: r.taken_at }));
+}
+
+async function loadLastSnap() {
+  const { rows } = await pool.query('select max(taken_at) as at from world_snapshots');
+  lastSnap = rows[0]?.at ? new Date(rows[0].at).getTime() : 0;
+}
+
+// Welt aus einer Sicherung zurückholen. Vorher wird der jetzige Stand selbst gesichert, so lässt sich alles rückgängig machen.
+export async function restoreSnapshot(id) {
+  const { rows } = await pool.query('select state from world_snapshots where id = $1', [id]);
+  if (!rows[0]) return { error: 'Diese Sicherung gibt es nicht mehr.' };
+  let S;
+  try { S = JSON.parse(gunzipSync(rows[0].state).toString('utf8')); } catch { return { error: 'Die Sicherung ist beschädigt.' }; }
+  if (!S || typeof S !== 'object' || !S.companies) return { error: 'Die Sicherung ist beschädigt.' };
+  if (S.v !== WORLD_VERSION) return { error: 'Die Sicherung stammt von einer älteren Spielversion und passt nicht mehr.' };
+  await snapshot('Vor dem Wiederherstellen');
+  await loadNames();
+  W = S;
+  W.lastReal = Date.now(); // die Zeit seit der Sicherung nicht nachholen
+  // Spieler, die es nicht mehr gibt, verschwinden; neue Spieler bekommen eine Firma
+  for (const C of Object.values(W.companies)) if (!C.bot && !names[C.userId]) removeCompany(W, C.id);
+  for (const uid of Object.keys(names)) ensureCompany(uid);
+  await save();
+  return { ok: true };
+}
+
 export async function resetWorld() {
   const old = W;
+  await snapshot('Vor dem Zurücksetzen').catch((e) => logError('server', e));
   const rank = ranking(old, names);
   await pool.query('insert into world_history (generation, ranking) values ($1, $2) on conflict (generation) do update set ranking = excluded.ranking, ended_at = now()', [old.generation, JSON.stringify(rank)]);
   const bots = Object.values(old.companies).filter((c) => c.bot).length;
