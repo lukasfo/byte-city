@@ -166,6 +166,7 @@ export function removeCompany(W, id) {
   for (const [c, co] of Object.entries(W.lastWinner)) if (co === id) delete W.lastWinner[c];
   for (const T of W.tenders) delete T.bids[id];
   for (const P of C.projects) W.busyUntil[P.c] = W.t;
+  for (const F of Object.values(W.companies)) if (F.riv) delete F.riv[id];
   delete W.companies[id];
   worldLog(W, `${C.name} hat die Stadt verlassen.`);
 }
@@ -553,6 +554,29 @@ function referral(W, cu, T) {
   return R && !lockReason(R, W, T) && R.cash >= -2000 ? [N, R] : null;
 }
 
+// Erzrivale: die Firma, die einem am häufigsten Aufträge wegschnappt (ab 3 Mal)
+const RIVAL_MIN = 3;
+export function archRival(W, C) {
+  let best = null, n = RIVAL_MIN - 1;
+  for (const [id, k] of Object.entries(C.riv || {})) if (k > n && W.companies[id]) { best = W.companies[id]; n = k; }
+  return best;
+}
+function noteRivals(W, WC, losers, cu) {
+  for (const L of losers) {
+    if (L.bot) continue;
+    const before = archRival(W, L);
+    (L.riv ||= {})[WC.id] = (L.riv[WC.id] || 0) + 1;
+    const now = archRival(W, L);
+    if (now && now !== before) clog(L, W, `⚔️ ${now.name} hat dir jetzt schon ${L.riv[now.id]} Aufträge weggeschnappt und ist ab sofort dein Erzrivale.${spice(FLAVOR.rivalNew, 0.6, { r: now.name })}`, 'ko');
+  }
+  if (WC.bot) return;
+  const R = archRival(W, WC);
+  if (R && losers.includes(R)) {
+    AW.note(WC, 'beatRival');
+    if (rnd() < 0.6) clog(WC, W, `⚔️ ${cu.name} ging an dich, nicht an deinen Erzrivalen ${R.name}.${spice(FLAVOR.rivalBeat, 0.6, { r: R.name })}`, 'ok');
+  }
+}
+
 function score(W, C, T) {
   const cu = customer(W, T.c), sv = SERVICES[T.s], b = T.bids[C.id];
   // Kundencharakter verschiebt die Gewichtung ein wenig (Sparfuchs schaut mehr auf den Preis usw.)
@@ -629,6 +653,7 @@ function resolveTender(W, T) {
   const sc = ids.map((id) => score(W, W.companies[id], T)).sort((a, b) => b.total - a.total);
   const win = sc[0], WC = W.companies[win.id];
   AW.note(WC, 'won'); for (const x of sc.slice(1)) AW.note(W.companies[x.id], 'lost');
+  noteRivals(W, WC, sc.slice(1).map((x) => W.companies[x.id]), cu);
   if (SERVICES[T.s].contract) return resolveContractTender(W, T, sc);
   const price = Math.round((T.bud * T.bids[win.id].pct) / 1000) * 10;
   const ev = eventFor(W, T.s, cu.d);
@@ -2208,7 +2233,7 @@ export function view(W, companyId, names = {}) {
     firms: firms.map((f) => {
       const F = W.companies[f.id];
       return {
-        ...f, x: F.x, y: F.y, d: F.d, mine: f.id === companyId, rooms: Object.keys(F.rooms),
+        ...f, x: F.x, y: F.y, d: F.d, mine: f.id === companyId, rooms: Object.keys(F.rooms), rival: archRival(W, F)?.id ?? null,
         construction: F.build ? { stage: F.build.stage, progress: clamp((W.t - F.build.start) / (F.build.end - F.build.start), 0, 1) } : null,
         branches: (F.branches || []).map((b) => ({ x: b.x, y: b.y, d: b.d, building: !!b.until })),
       };

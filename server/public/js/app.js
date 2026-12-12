@@ -939,6 +939,7 @@
     const areas = Object.keys(K.AREAS).filter((a) => K.AREAS[a].services.some((s) => K.SERVICES[s] && K.SERVICES[s].lvl <= m.lvl));
     let h = `<div class="card"><div class="row"><h3>${esc(m.name)}</h3><span class="tag hot">Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}</span></div>
       <div class="mute small">Firmenwert ${eur(m.value)} · ${m.done} Projekte fertig · Umsatz ${eur(m.earned)}</div>
+      ${rivalLine(S.firms.find((f) => f.mine) || {})}
       ${m.lvl < 5 ? `<div class="small" style="margin-top:8px">🎯 Nächste Stufe (${K.LEVELS[m.lvl + 1].name}): ${levelProgress(m)}</div>` : ''}
       ${now() < m.protectedUntil ? `<div class="ok small">🛡️ Neu in der Stadt: Bis ${gt(m.protectedUntil)} kann dir niemand Kunden abwerben.</div>` : ''}
       ${m.negSince != null ? '<div class="ko small"><b>Notverwaltung:</b> Dein Konto ist im Minus und die Bank gibt nichts mehr. Alle 24 Spielstunden geht ein Mitarbeiter, bis wieder Geld da ist.</div>' : ''}
@@ -1022,10 +1023,20 @@
     return h + `<div style="margin-top:14px">${sec('weeks', '📅 Frühere Wochentitel', weeks)}${sec('hall', '🏛️ Ruhmeshalle', hist)}</div>`;
   }
   // Info-Karte zu einer Firma (für die Karte)
+  // Erzrivale: wer wem am häufigsten Aufträge wegschnappt
+  function rivalLine(sf) {
+    const m = me(), mine = S.firms.find((f) => f.mine);
+    if (sf.mine) { const r = sf.rival != null && firm(sf.rival); return r ? `<div class="small" style="margin-top:4px">⚔️ Dein Erzrivale: <b style="color:${r.color}">${esc(r.name)}</b></div>` : ''; }
+    if (mine && mine.rival === sf.id) return '<div class="small ko" style="margin-top:4px">⚔️ Dein Erzrivale. Schnappt dir am häufigsten Aufträge weg.</div>';
+    if (m && sf.rival === m.id) return '<div class="small" style="margin-top:4px">⚔️ Hält dich für den Erzrivalen.</div>';
+    const r = sf.rival != null && firm(sf.rival);
+    return r ? `<div class="mute small" style="margin-top:4px">⚔️ Erzrivale: ${esc(r.name)}</div>` : '';
+  }
   function firmCard(sf) {
     const held = S.customers.filter((c) => c.holder === sf.id);
     return `<div class="card"><div class="row" style="padding-right:36px"><h3 style="color:${sf.color};display:flex;align-items:center;gap:8px">${logoSvg(sf, 28)}${esc(sf.name)}${sf.mine ? ' (du)' : ''}</h3><span class="tag">${sf.bot ? 'Computer' : esc(sf.owner)}</span></div>
       ${sf.slogan ? `<div class="small" style="font-style:italic">„${esc(sf.slogan)}“</div>` : ''}
+      ${rivalLine(sf)}
       ${(sf.titles || []).length ? `<div class="small" style="margin-top:4px">${sf.titles.map((id) => `${titleIcon(id) || ''} ${esc(titleOf(id)?.name || '')}`).join(' · ')}</div>` : ''}
       <div class="mute small">🏅 ${sf.badgeCount || 0} Abzeichen${sf.titleTotal ? ` · ${sf.titleTotal} Wochentitel insgesamt` : ''}</div>
       <div class="small" style="margin-top:4px">Stufe ${sf.lvl} · ${esc(K.LEVELS[sf.lvl].name)} · ${esc(K.BUILDINGS[sf.stage].name)}${sf.construction ? ` (baut gerade ${esc(K.BUILDINGS[sf.construction.stage].name)})` : ''}</div>

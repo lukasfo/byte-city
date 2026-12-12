@@ -2,6 +2,8 @@
 // Je mehr Varianten, desto seltener wiederholt sich etwas. Neue Zeilen einfach dazuschreiben.
 
 export const FLAVOR = {
+  rivalNew: ['Das wird persönlich.', 'Ab jetzt wird beim Bieten genauer hingeschaut.', 'Im Büro hängt schon ein Foto von {r} an der Pinnwand.', 'Konkurrenz belebt das Geschäft. Angeblich.'],
+  rivalBeat: ['Das tut gut.', 'Im Büro wird kurz gejubelt.', 'Bei {r} dürfte heute jemand schlecht gelaunt sein.', 'Ein Punkt für dich.'],
   teamEvent: {
     grill: ['Jemand hat den Grill per Fernwartung anzünden wollen.', 'Die Würstchen waren gut, die Gespräche besser.', 'Der Servicedesk hat die Grillzange nicht mehr hergegeben.', 'Es gab Veggie-Burger und eine hitzige Diskussion über Tabs und Leerzeichen.'],
     bowling: ['Ein Strike nach dem anderen, zumindest bei einer Person.', 'Die Bande blieb oben. Für alle.', 'Das Team hat sich „Die Neustarter“ genannt.', 'Am Ende hat der Servicedesk gewonnen. Wie immer.'],
