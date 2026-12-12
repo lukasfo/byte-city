@@ -59,7 +59,7 @@ body.drawer-open #mapwrap .bcmap-zoom{right:calc(min(440px,100vw - 120px) + 34px
 .pill.flash-up{animation:up .9s}.pill.flash-down{animation:down .9s}
 @keyframes up{30%{background:color-mix(in srgb,var(--good) 30%,var(--soft))}}
 @keyframes down{30%{background:color-mix(in srgb,var(--bad) 30%,var(--soft))}}
-.avatar{width:52px;height:52px;border-radius:18px;border:0;cursor:pointer;font:700 18px Fredoka,sans-serif;color:#fff;background:linear-gradient(135deg,#5c7cfa,#3d5bd9)}
+.avatar{width:52px;height:52px;border-radius:18px;border:0;cursor:pointer;font:700 18px Fredoka,sans-serif;color:var(--on-you,#fff);background:linear-gradient(135deg,var(--you2),var(--you));box-shadow:0 4px 12px color-mix(in srgb,var(--you) 35%,transparent)}
 
 /* Meldungen über der Karte */
 #banners{position:fixed;top:82px;left:0;right:0;margin:0 auto;display:flex;flex-direction:column;gap:8px;align-items:center;z-index:4;width:min(560px,calc(100vw - 24px))}
