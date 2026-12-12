@@ -352,6 +352,8 @@ const routes = {
       speed: W.speed,
       bots: Object.values(W.companies).filter((c) => c.bot).length,
       firms: rank.length,
+      // Ganze Rangliste mit Computer-Firmen, damit die Plätze lückenlos sind
+      ranking: rank.map((f, i) => ({ place: i + 1, name: f.name, owner: f.owner, bot: !!f.bot, value: f.value, color: f.color })),
       generation: W.generation,
       day: Math.floor((W.t || 0) / 24) + 1,
       speeds: Object.fromEntries(Object.entries(SPEEDS).map(([k, v]) => [k, v.name])),

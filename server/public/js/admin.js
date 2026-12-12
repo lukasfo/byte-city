@@ -137,11 +137,10 @@
       </div>`;
   }
   function miniRank() {
-    const top = [...A.users].filter((u) => u.place).sort((a, b) => a.place - b.place).slice(0, 5);
-    if (!top.length) return '<p class="mute">Noch keine Spielerfirmen.</p>';
-    return `<table class="list">${top.map((u) => `<tr><td style="width:36px"><b>${u.place}.</b></td><td><span class="dot" style="background:${esc(u.color || '#999')}"></span><b>${esc(u.firm)}</b><div class="mute small">${esc(u.displayName)}</div></td><td class="num">${eur(u.value)}</td></tr>`).join('')}</table>`;
+    const top = (A.ranking || []).slice(0, 6);
+    if (!top.length) return '<p class="mute">Noch keine Firmen.</p>';
+    return `<table class="list">${top.map((f) => `<tr><td style="width:36px"><b>${f.place}.</b></td><td><span class="dot" style="background:${esc(f.color || '#999')}"></span><b>${esc(f.name)}</b><div class="mute small">${f.bot ? '🤖 Computer-Firma' : esc(f.owner)}</div></td><td class="num">${eur(f.value)}</td></tr>`).join('')}</table>`;
   }
-
   function pPlayers() {
     const q = filter.trim().toLowerCase();
     const list = A.users.filter((u) => !q || [u.displayName, u.username, u.firm].some((x) => String(x || '').toLowerCase().includes(q)));
