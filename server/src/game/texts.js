@@ -2,6 +2,9 @@
 // Je mehr Varianten, desto seltener wiederholt sich etwas. Neue Zeilen einfach dazuschreiben.
 
 export const FLAVOR = {
+  // Mundpropaganda ({c} der Kunde, der dich empfohlen hat)
+  referral: ['Beim Bäcker hat {c} wohl ziemlich von dir geschwärmt.', 'Gute Arbeit spricht sich rum.', '{c} hat deine Nummer einfach weitergegeben.',
+    'Angeblich fiel der Satz „Die sind wirklich gut.“', 'Am Gartenzaun wird eben auch über IT geredet.'],
   // Bumerang-Bewerber: kommen zur alten Firma zurück
   boomerang: ['„War drüben doch nicht so toll.“', '„Ich hab den Kaffee hier vermisst.“', '„Man merkt erst, was man hatte, wenn es weg ist.“',
     'Möchte gern wieder zurück.', '„Die neue Firma hatte nicht mal eine Kaffeeküche.“', 'Sagt, die Zeit woanders war lehrreich.',

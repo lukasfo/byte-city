@@ -526,9 +526,31 @@ function newTender(W, cu, s) {
     T.direct = H.id; T.end = W.t + ri(6, 12);
     if (!H.bot) clog(H, W, `Stammkunde ${cu.name} fragt direkt bei dir an: ${sv.name}. Die Konkurrenz bekommt davon nichts mit, solange dein Angebot fair ist.${spice(FLAVOR.direct, 0.35)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Fragt direkt an', H, true);
+  } else if (!ct && cu.corp == null && !special(cu)) {
+    // Mundpropaganda: Ein sehr zufriedener Nachbar empfiehlt seinen Dienstleister
+    const tip = referral(W, cu, T);
+    if (tip) {
+      const [N, R] = tip;
+      T.direct = R.id; T.tip = N.id; T.end = W.t + ri(6, 12);
+      if (!R.bot) clog(R, W, `${N.name} hat dich bei ${cu.name} empfohlen. ${cu.name} fragt direkt bei dir an: ${sv.name}.${spice(FLAVOR.referral, 0.5, { c: N.name })}`, 'ask');
+      fx(W, { type: 'pop', x: N.x, y: N.y, to: [cu.x, cu.y], icon: 'tip', text: 'Empfiehlt dich', color: R.color, firm: R.id });
+      AW.note(R, 'tip');
+    }
   }
   W.tenders.push(T);
   return T;
+}
+
+// Nachbar in der Nähe (gleicher Stadtteil, höchstens 5 Felder) mit sehr zufriedenem Wartungsvertrag
+const TIP_SAT = 70; // Vertrauensvorschuss durch die Empfehlung
+const REFERRAL_SAT = 85, REFERRAL_CHANCE = 0.35, REFERRAL_DIST = 5;
+function referral(W, cu, T) {
+  if (rnd() > REFERRAL_CHANCE) return null;
+  const fans = W.customers.filter((n) => n !== cu && n.d === cu.d && Math.abs(n.x - cu.x) + Math.abs(n.y - cu.y) <= REFERRAL_DIST
+    && W.contracts[n.id]?.sat >= REFERRAL_SAT && W.companies[W.contracts[n.id].co]);
+  const N = pick(fans);
+  const R = N && W.companies[W.contracts[N.id].co];
+  return R && !lockReason(R, W, T) && R.cash >= -2000 ? [N, R] : null;
 }
 
 function score(W, C, T) {
@@ -583,7 +605,7 @@ const fairPct = (sat) => 100 + Math.max(0, sat - DIRECT_SAT) / 3;
 // Direktanfrage am Fristende: fairer Preis wird fast immer angenommen, sonst fragt der Kunde alle
 function resolveDirect(W, T) {
   const cu = customer(W, T.c), H = W.companies[T.direct], ct = W.contracts[T.c], b = H && T.bids[H.id];
-  const sat = ct && ct.co === H?.id ? ct.sat : 0, fair = fairPct(sat);
+  const sat = ct && ct.co === H?.id ? ct.sat : T.tip ? TIP_SAT : 0, fair = fairPct(sat);
   const yes = b && sat >= DIRECT_SAT - 10 && rnd() < (b.pct <= fair ? 0.95 : clamp(0.95 - (b.pct - fair) / 12, 0.05, 0.9));
   if (yes) { T.bids = { [H.id]: b }; T.direct = null; T.wasDirect = H.id; return resolveTender(W, T); }
   T.direct = null; T.wasDirect = H?.id ?? null; T.end = W.t + ri(4, 8);
@@ -2177,7 +2199,7 @@ export function view(W, companyId, names = {}) {
       };
     }),
     tenders: W.tenders.filter((T) => !T.direct || T.direct === companyId).map((T) => ({
-      direct: !!T.direct, corp: !!T.corp, kritis: kritisOf(customer(W, T.c)) ? KRITIS.sectors[kritisOf(customer(W, T.c))].name : null, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : null,
+      direct: !!T.direct, corp: !!T.corp, kritis: kritisOf(customer(W, T.c)) ? KRITIS.sectors[kritisOf(customer(W, T.c))].name : null, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : T.direct && T.tip ? fairText(TIP_SAT) : null, tip: T.direct && T.tip ? customer(W, T.tip)?.name || null : null,
       id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, groups: T.groups || null, market: T.market || null, incumbent: T.incumbent || null,
       // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
       buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),

@@ -2123,7 +2123,7 @@ function addEvents(list, now) {
       const same = (t) => t && t.firmId === e.firm && t.from && t.to && t.from.join(',') === e.from.join(',') && t.to.join(',') === e.to.join(',');
       if (view.activity && (view.activity.trips || []).some(same)) { if (pop) pendingPops.set(e.firm + '|' + e.from.join(',') + '|' + e.to.join(','), pop); continue; }
       shuttles.set('ev' + e.id, newVan(R, e.color || (f && f.color) || '#2f6fd6', f, { state: 'out', once: true, pop }));
-    } else if (e.type === 'pop') pops.push({ x: e.x, y: e.y, icon: e.icon, text: e.text || '', color: e.color, t0: now, mine: e.mine });
+    } else if (e.type === 'pop') pops.push({ x: e.x, y: e.y, icon: e.icon, text: e.text || '', color: e.color, t0: now, mine: e.mine, to: Array.isArray(e.to) ? e.to : null });
   }
   firstEv = false;
   if (seenEv.size > 4000) { const a = [...seenEv].slice(-2000); seenEv.clear(); a.forEach((x) => seenEv.add(x)); }
@@ -2208,7 +2208,7 @@ function pickAt(sx, sy) {
 
 /* ---------- Beschriftungen und Symbole (2D-Ebene über der Karte) ---------- */
 const ICON = { trophy: ['🏆', '#f2a531'], badge: ['✦', '#8d4bd1'], bid: ['€', '#ff7a1a'], win: ['✓', '#2b9a43'], lose: ['✗', '#d64545'], project: ['⚙', '#2f6fd6'], done: ['✓', '#2b9a43'], money: ['€', '#2b9a43'],
-  hire: ['+', '#2f6fd6'], won: ['€', '#2b9a43'], switch: ['⇄', '#8d4bd1'], alert: ['!', '#d64545'], levelup: ['★', '#f2c230'], quit: ['−', '#d64545'], sick: ['✚', '#d64545'], warn: ['!', '#f2a531'], build: ['▲', '#8d4bd1'], star: ['★', '#f2c230'], ticket: ['🎫', '#2f6fd6'], visit: ['☕', '#8a5a33'], party: ['🎉', '#f2a531'], crane: ['🏗️', '#f2a531'] };
+  hire: ['+', '#2f6fd6'], won: ['€', '#2b9a43'], switch: ['⇄', '#8d4bd1'], alert: ['!', '#d64545'], levelup: ['★', '#f2c230'], quit: ['−', '#d64545'], sick: ['✚', '#d64545'], warn: ['!', '#f2a531'], build: ['▲', '#8d4bd1'], star: ['★', '#f2c230'], ticket: ['🎫', '#2f6fd6'], tip: ['💬', '#2b9a43'], visit: ['☕', '#8a5a33'], party: ['🎉', '#f2a531'], crane: ['🏗️', '#f2a531'] };
 // Niederlassung: nur ein kleiner Stecker mit Firmenlogo, der Name klein daneben, damit der Hauptsitz klar wichtiger wirkt
 function branchLabel(l, x, y, K, w, h, compact) { // compact: weit herausgezoomt nur das Logo
   if (x < -60 || x > w + 60 || y < -30 || y > h + 30) return;
@@ -2260,7 +2260,10 @@ function drawOverlay(now) {
   // aufsteigende Symbole
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i], age = (now - p.t0) / 2600; if (age < 0) continue; if (age > 1) { pops.splice(i, 1); overlayDirty = true; continue; }
-    const [x, y0] = toScreen(p.x, .6, p.y), y = y0 - (20 + age * 46) * K, a = age < .15 ? age / .15 : 1 - Math.max(0, age - .6) / .4;
+    // mit Ziel (Mundpropaganda): fliegt im Bogen von Haus zu Haus statt aufzusteigen
+    const fly = p.to ? Math.min(1, age / .75) : 0, ease = fly * fly * (3 - 2 * fly);
+    const [x, y0] = p.to ? toScreen(p.x + (p.to[0] - p.x) * ease, .6, p.y + (p.to[1] - p.y) * ease) : toScreen(p.x, .6, p.y);
+    const y = p.to ? y0 - (24 + Math.sin(ease * Math.PI) * 60) * K : y0 - (20 + age * 46) * K, a = age < .15 ? age / .15 : 1 - Math.max(0, age - .6) / .4;
     const ic = ICON[p.icon] || [p.icon || '✦', p.color || '#2f6fd6'], R = (p.mine || TV ? 14 : 11) * K, emoji = /\p{Extended_Pictographic}/u.test(ic[0]);
     octx.globalAlpha = a; octx.beginPath(); octx.arc(x, y, R, 0, 6.2832); octx.fillStyle = emoji ? '#ffffff' : ic[1]; octx.fill(); octx.lineWidth = 2.5; octx.strokeStyle = emoji ? ic[1] : '#ffffff'; octx.stroke();
     octx.fillStyle = '#ffffff'; octx.font = `800 ${R * 1.25}px Nunito, system-ui, sans-serif`; octx.fillText(ic[0], x, y + 1);
@@ -2661,7 +2664,7 @@ function init(canvas, pickHandler, opts = {}) {
   requestAnimationFrame(loop);
 }
 let cflags = [], sigFlag = '';
-const FLAG = { ticket: ['🎫', '#2f6fd6'], angry: ['😠', '#d64545'] };
+const FLAG = { ticket: ['🎫', '#2f6fd6'], tip: ['💬', '#2b9a43'], angry: ['😠', '#d64545'] };
 function update(v) {
   if (!renderer || !v || !v.map) return;
   if (v.clock && (!clock || v.clock.t !== clock.t)) clock = { t: v.clock.t, speed: v.clock.speed, at: performance.now() };
