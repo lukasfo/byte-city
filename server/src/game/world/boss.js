@@ -5,7 +5,7 @@ import { SPEEDS } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, fill, clamp, eur, SAL_BASE, SAL_STEP, nextId, shownLevel, clog, fx, baseFor, pop, trip, freeStaff, customer, q9,
+  GameError, rnd, ri, pick, fill, clamp, eur, SAL_BASE, SAL_STEP, nextId, shownLevel, clog, fx, baseFor, pop, freeStaff, customer, q9,
   contractsOf, value
 } from './core.js';
 import { msBy, msHas } from './market.js';

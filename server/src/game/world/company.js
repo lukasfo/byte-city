@@ -5,7 +5,7 @@ import { ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, K
 import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
-  rnd, ri, pick, spice, clamp, own, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
+  rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
   freeStaff, customer, sz, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, value, seasonFor, currentEvent
 } from './core.js';
 import { tkRecent, msHas } from './market.js';

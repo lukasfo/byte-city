@@ -9,8 +9,9 @@ import {
 } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtRects } from '../city.js';
+import { finHistory } from '../finance.js';
 import {
-  GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, chron, worldLog, polAreas, onTicketHold, baseFor, trip, AUTO_BID_CAP,
+  GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
   autoBidCap, poachMot, customer, ctLoad, msLoad, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, contractsOf, value, monthOf, seasonsAt,
   currentEvent, lockReason, marketFee
 } from './core.js';
