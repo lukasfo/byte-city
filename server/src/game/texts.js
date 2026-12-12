@@ -476,6 +476,11 @@ export const CV_NOTES = {
   macher: ['Wirkt im Gespräch zupackend und klar.', 'Zeugnis lobt die Zuverlässigkeit.', 'War 10 Minuten zu früh da und hat den Parkplatz gefegt.', 'Fragt sofort, wann es losgeht.'],
   gemuetlich: ['Sehr entspannt im Gespräch.', 'Zeugnis: „bemühte sich, die Aufgaben zu erledigen“.', 'Kam pünktlich zur Mittagspause.', 'Hobby: Pausen.'],
   katastrophe: ['Sehr selbstbewusst im Gespräch.', 'Ein paar Lücken im Lebenslauf.', 'Hat viele Zertifikate aufgezählt.', 'Behauptet, „schon mal einen Server gehackt“ zu haben. Den eigenen.', 'Referenzen: „gibt es leider nicht mehr, die Firma ist abgebrannt“.'],
+  mentor: ['Hat im letzten Job die Azubis betreut.', 'Erklärt geduldig, auch beim dritten Mal.', 'Zeugnis: „Neue Kollegen wurden von ihr oder ihm schnell eingearbeitet.“'],
+  fluesterer: ['Wirkt im Gespräch sofort sympathisch.', 'Hat eine Dankeskarte eines Kunden im Lebenslauf abgeheftet.', 'Redet mit Kunden, als wären es alte Freunde.'],
+  perfektionist: ['Der Lebenslauf ist makellos formatiert. Auf den Millimeter.', 'Hat im Gespräch nach der Namenskonvention für Server gefragt.', 'Zeugnis: „äußerst gründlich“.'],
+  nachteule: ['Hat das Gespräch gern auf den Nachmittag verlegt.', 'Antwortet auf Mails meistens nach Mitternacht.', 'Hobby: Sterne beobachten.'],
+  plaudertasche: ['Hat im Gespräch viel über den alten Arbeitgeber erzählt. Sehr viel.', 'Kennt alle Gerüchte der Branche.', 'Ist auf jedem IT-Stammtisch der Region.'],
   none: ['Unauffälliger Lebenslauf.', 'Solides Zeugnis.', 'Wirkt freundlich und interessiert.', 'Sehr selbstbewusst im Gespräch.', 'Ein paar Lücken im Lebenslauf.',
     'Zeugnis: „stets zu unserer vollsten Zufriedenheit“.', 'Hat im Gespräch dreimal nach dem Firmenwagen gefragt.', 'Hobby laut Lebenslauf: Kabel sortieren.',
     'Hat ein Foto im Lebenslauf. Mit Sonnenbrille.', 'Bringt den Hund zum Gespräch mit.', 'Bewerbung kam als PDF mit 48 MB.', 'Hat sich per Fax beworben.',
@@ -528,6 +533,26 @@ export const CV_TRAIT_MORE = {
     'Findet, dass Updates auch morgen noch gehen.', 'Wirkt sehr tiefenentspannt.', 'Lebenslauf: „Ich arbeite gern in meinem eigenen Tempo.“',
     'Hat auf die Frage nach Stress nur gelacht.', 'Schwärmt von der Gleitzeit beim letzten Arbeitgeber.',
     'Hat sich für das Gespräch extra viel Zeit genommen. Sehr viel.', 'Zeugnis: „zeigte Verständnis für seine Arbeit“.',
+  ],
+  mentor: [
+    'Hält nebenbei Kurse an der Volkshochschule.', 'Ehemalige Azubis schreiben ihr oder ihm noch Weihnachtskarten.',
+    'Hat ein Wiki für das alte Team angelegt.', 'Fragt im Gespräch, wer im Team neu ist.',
+  ],
+  fluesterer: [
+    'Referenz eines Kunden: „Wir haben sie oder ihn vermisst.“', 'Merkt sich Namen und Geburtstage.',
+    'Hat schon einmal einen wütenden Geschäftsführer mit einem Kaffee beruhigt.', 'Lacht an den richtigen Stellen.',
+  ],
+  perfektionist: [
+    'Beschriftet Kabel an beiden Enden.', 'Hat die Probeaufgabe spät, aber fehlerfrei abgegeben.',
+    'Dokumentiert alles. Wirklich alles.', 'Hat im Gespräch einen Tippfehler in der Stellenanzeige gefunden.',
+  ],
+  nachteule: [
+    'Hat ein Foto vom Serverraum bei Nacht im Lebenslauf.', 'Fragt, ob es Gleitzeit gibt. Und wie spät „spät“ sein darf.',
+    'Wirkt um neun Uhr morgens noch etwas verschlafen.', 'Hat die besten Ideen nach 22 Uhr, sagt sie oder er.',
+  ],
+  plaudertasche: [
+    'Erzählt Firmeninterna vom alten Arbeitgeber. Ungefragt.', 'Hat über 2.000 Kontakte im Karrierenetzwerk.',
+    'Fragt, ob man im Büro auch telefonieren darf. Privat. Viel.', 'Weiß, was die Konkurrenz zahlt.',
   ],
   katastrophe: [
     'Hat im Gespräch dreimal „Das mach ich eben schnell“ gesagt.', 'Lebenslauf: „Experte für alles“.',

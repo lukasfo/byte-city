@@ -204,7 +204,16 @@ export const TRAITS = {
   macher: { name: 'Macher', text: 'arbeitet zügig und zuverlässig', good: true, reveal: 16, chance: 0.09 },
   gemuetlich: { name: 'Gemütlich', text: 'braucht für alles etwas länger', good: false, reveal: 16, chance: 0.12 },
   katastrophe: { name: 'Katastrophe', text: 'richtet bei Kunden Schaden an', good: false, reveal: null, chance: 0.04 },
+  mentor: { name: 'Mentor', text: 'bringt den Kollegen im Projekt viel bei', good: true, reveal: 24, chance: 0.04 },
+  fluesterer: { name: 'Kundenflüsterer', text: 'kommt bei Kunden besonders gut an', good: true, reveal: 20, chance: 0.04 },
+  perfektionist: { name: 'Perfektionist', text: 'arbeitet langsamer, aber Kunden sind begeistert', good: true, reveal: 20, chance: 0.04 },
+  nachteule: { name: 'Nachteule', text: 'ist abends und nachts kaum zu bremsen, morgens eher nicht', good: true, reveal: 24, chance: 0.04 },
+  plaudertasche: { name: 'Plaudertasche', text: 'erzählt gern von der Arbeit, auch der Konkurrenz', good: false, reveal: 30, chance: 0.04 },
 };
+// Nachteule: Tempo je Uhrzeit (Spielstunde 0 bis 23)
+export const owlPace = (hour) => (hour >= 20 || hour < 4 ? 1.3 : hour >= 6 && hour < 11 ? 0.8 : 1);
+// Plaudertasche: gilt schon früher als wechselwillig
+export const POACH_MOT = 45, CHATTY_MOT = 60;
 
 // Räume im Firmengebäude: einmal kaufen, wirken dauerhaft
 export const ROOMS = {

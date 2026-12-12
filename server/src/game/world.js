@@ -1,7 +1,7 @@
 // Die Spielwelt: Zustand, Simulation (läuft serverseitig weiter) und Spieleraktionen.
 // Der Zustand ist ein reines JSON-Objekt, damit er sich einfach in PostgreSQL sichern lässt.
 import {
-  AREAS, AREA_OF, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT,
+  AREAS, AREA_OF, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, owlPace, POACH_MOT, CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, MONTHS, SEASONS, BIG_JOBS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT,
 } from './data.js';
 import { NEWS, TICKETS, FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CV_NOTES, INCIDENTS, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY, CARE_LINES } from './texts.js';
 import { generateCity, districtRects, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from './city.js';
@@ -244,6 +244,9 @@ const trip = (W, C, cu, icon, priv = false) => fx(W, { type: 'trip', firm: C.id,
 // Wie weit Richtlinien automatisch bieten dürfen: Größere Aufträge bleiben Chefsache
 export const AUTO_BID_CAP = [0, 2000, 4000, 7000, 10000, 12000];
 export const autoBidCap = (C) => Math.min(C.pol.maxBudget || AUTO_BID_CAP[C.lvl], AUTO_BID_CAP[C.lvl]);
+// Mentor im selben Projekt: die anderen lernen schneller (nicht der Mentor selbst)
+const mentorIn = (C, W, P, e) => C.staff.some((x) => x !== e && x.pid === P.id && x.trait === 'mentor' && !(x.sickUntil > W.t));
+const poachMot = (e) => (e.trait === 'plaudertasche' ? CHATTY_MOT : POACH_MOT);
 const freeStaff = (C, W, roles) => C.staff.filter((e) => autoFree(e, W) && (!roles || roles.includes(e.role)));
 // Für die Richtlinie „Nur, wenn ein passender Mitarbeiter frei ist“: Wer frei ist, zählt nur, wenn nicht schon
 // Projekte ohne Team oder offene Angebote auf ihn warten. Sonst bietet die Automatik bei jeder kurzen Lücke
@@ -724,6 +727,8 @@ function planStaff(C, W, quiet) {
 function finishProject(C, W, P) {
   const sv = SERVICES[P.s], cu = customer(W, P.c), team = C.staff.filter((e) => e.pid === P.id);
   const qual = team.length ? team.reduce((a, e) => a + e.skill, 0) / team.length / 10 : 0.3;
+  // Kundenflüsterer und Perfektionisten im Team: der Kunde ist hinterher zufriedener
+  const charm = team.some((e) => e.trait === 'fluesterer' || e.trait === 'perfektionist') ? 10 : 0;
   const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1));
   const rest = P.price * (P.late ? 0.7 - LATE_CUT : 0.7); // Verspätung: der Kunde behält einen Teil ein
   book(C, 'proj', rest); C.earned += rest; C.rep += gain; C.done++;
@@ -734,7 +739,7 @@ function finishProject(C, W, P) {
   W.busyUntil[P.c] = W.t + ri(2, 6);
   const old = W.contracts[P.c], fee = Math.round(P.price * (cu.corp != null ? CORP_FEE : 0.04));
   if (!old || old.co !== C.id) {
-    W.contracts[P.c] = { co: C.id, fee, sat: P.late ? 55 : 80, since: W.t };
+    W.contracts[P.c] = { co: C.id, fee, sat: (P.late ? 55 : 80) + charm, since: W.t };
     AW.note(C, 'ctNew'); if (cu.services.includes('datev')) AW.note(C, 'ctKanzlei'); if (cu.corp != null) AW.note(C, 'corpWon');
     const prev = old && W.companies[old.co];
     clog(C, W, `${cu.name} schließt einen Wartungsvertrag ab: +${eur(fee)} pro Tag${prev ? `, vorher bei ${prev.name}` : ''}.${spice(FLAVOR.contractNew, 0.35)}`, 'ok');
@@ -744,7 +749,7 @@ function finishProject(C, W, P) {
       news(W, 'takeover', { g: C.name, c: cu.name, f: prev.name });
     }
   } else {
-    old.fee = Math.max(old.fee, fee); old.sat = Math.min(100, old.sat + (P.late ? 0 : 15)); old.care = W.t; // ein Projekt vor Ort zählt als Kontakt
+    old.fee = Math.max(old.fee, fee); old.sat = Math.min(100, old.sat + (P.late ? 0 : 15) + charm); old.care = W.t; // ein Projekt vor Ort zählt als Kontakt
   }
   pop(W, cu.x, cu.y, 'done', 'Fertig', C);
   pop(W, C.x, C.y, 'money', `+${eur(rest)}`, C, true);
@@ -878,7 +883,8 @@ function makeDecision(C, W) {
     Object.assign(D, { e: e.id, amount, text: `${e.name} möchte ${eur(amount)} mehr Gehalt pro Tag. ${pick(FLAVOR.raise)}`,
       options: [['yes', `Gehalt erhöhen (+${eur(amount)} pro Tag)`], ['no', 'Ablehnen']], def: 'no' });
   } else if (kind === 'headhunter') {
-    const e = pick(calm.filter((x) => shownLevel(x) >= 4)), amount = Math.max(40, Math.round((e.sal * 0.2) / 10) * 10);
+    const pool = calm.filter((x) => shownLevel(x) >= 4), chatty = pool.filter((x) => x.trait === 'plaudertasche');
+    const e = chatty.length && rnd() < 0.6 ? pick(chatty) : pick(pool), amount = Math.max(40, Math.round((e.sal * 0.2) / 10) * 10);
     e.askedAt = W.t;
     const rival = pick(Object.values(W.companies).filter((x) => x !== C)) || { name: 'eine Firma aus der Nachbarstadt' };
     Object.assign(D, { e: e.id, amount, text: `${rival.name} will ${e.name} abwerben. Halten kostet ${eur(amount)} mehr Gehalt pro Tag.`,
@@ -1039,10 +1045,10 @@ function stepCompany(C, W, h) {
     let rate = 0;
     for (const e of C.staff) {
       if (e.pid !== P.id || e.sickUntil > W.t) continue;
-      const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? 0.7 : 1;
+      const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? 0.7 : e.trait === 'perfektionist' ? 0.85 : e.trait === 'nachteule' ? owlPace(Math.floor(W.t) % 24) : 1;
       rate += (sv.roles.includes(e.role) ? 1 : 0.5) * (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed * (1 + 0.1 * certPower(e, P.s));
       e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1));
-      e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1);
+      e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentorIn(C, W, P, e) ? 1.3 : 1);
       if (e.worked != null) {
         const before = e.worked;
         e.worked += h;
@@ -1387,7 +1393,7 @@ function stepTickets(W, h) {
         t.left -= ticketSpeed(e) * ((t.roles || []).includes(e.role) ? 1.25 : 1) * (t.boost ? 1.3 : 1) * h;
         if (t.left <= 0) {
           t.done = true;
-          if (!t.late) ct.sat = Math.min(100, ct.sat + 2 + (msHas(W, t.c, 'helpdesk') ? 2 : 0));
+          if (!t.late) ct.sat = Math.min(100, ct.sat + 2 + (msHas(W, t.c, 'helpdesk') ? 2 : 0) + (e.trait === 'fluesterer' ? 2 : 0));
           C.tk = { done: (C.tk?.done || 0) + 1, late: (C.tk?.late || 0) + (t.late ? 1 : 0) };
           const bill = ticketBill(W, t);
           if (bill) { book(C, 'tk', bill); C.earned += bill; }
@@ -1949,7 +1955,7 @@ export function act(W, companyId, a) {
       if (!e || F === C) throw new GameError('Diese Person gibt es nicht mehr dort.');
       if (e.founder) throw new GameError('Gründer lassen sich nicht abwerben.');
       // Nur wer im Flurfunk auftaucht, ist offen für einen Wechsel (gleiche Regel wie in der Ansicht)
-      if (e.mot >= 45 || (e.hiredAt != null && W.t - e.hiredAt < 48)) throw new GameError(`${e.name} denkt gerade nicht an einen Wechsel.`);
+      if (e.mot >= poachMot(e) || (e.hiredAt != null && W.t - e.hiredAt < 48)) throw new GameError(`${e.name} denkt gerade nicht an einen Wechsel.`);
       if (W.t - F.created < PROTECT_HOURS) throw new GameError(`${F.name} ist neu in der Stadt und noch geschützt.`);
       if (C.staff.length >= maxStaff(C)) throw new GameError('Dein Büro ist voll.');
       if (C.cash < 0) throw new GameError('Mit negativem Kontostand kann man niemanden locken.');
@@ -1960,7 +1966,7 @@ export function act(W, companyId, a) {
       if ((W.poachCooldown[key] || 0) > W.t) throw new GameError(`${e.name} hat dir gerade erst abgesagt. Lass etwas Zeit vergehen.`);
       W.poachCooldown[key] = W.t + 24;
       // Unzufriedene und gut bezahlte Angebote ziehen, zufriedene Leute bleiben meistens
-      const chance = clamp(0.05 + Math.max(0, 1 - e.mot / 60) * 0.45 + (offer / Math.max(1, e.sal) - 1) * 1.2, 0.02, 0.9);
+      const chance = clamp(0.05 + Math.max(0, 1 - e.mot / 60) * 0.45 + (offer / Math.max(1, e.sal) - 1) * 1.2 + (e.trait === 'plaudertasche' ? 0.15 : 0), 0.02, 0.9);
       if (rnd() < chance) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
         if (e.plan) { book(F, 'schul', e.plan.cost); delete e.plan; }
@@ -2148,7 +2154,7 @@ export function view(W, companyId, names = {}) {
     })),
     // Flurfunk: wechselwillige Leute bei der Konkurrenz (nur vage Infos)
     rumors: C ? Object.values(W.companies).filter((F) => F !== C && W.t - F.created >= PROTECT_HOURS).flatMap((F) => F.staff
-      .filter((e) => !e.founder && e.mot < 45 && !(e.hiredAt != null && W.t - e.hiredAt < 48))
+      .filter((e) => !e.founder && e.mot < poachMot(e) && !(e.hiredAt != null && W.t - e.hiredAt < 48))
       .map((e) => ({ id: e.id, name: e.name, role: e.role, firm: F.id, firmName: F.name, color: F.color,
         hint: e.skill >= 6 ? 'gilt als richtig gut' : e.skill >= 4 ? 'soll solide arbeiten' : 'eher noch Junior',
         mood: e.mot < 25 ? 'will dringend weg' : 'soll sich nach etwas Neuem umschauen',
