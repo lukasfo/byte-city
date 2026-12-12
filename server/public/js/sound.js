@@ -110,7 +110,8 @@
         + '<label class="bcsound-row"><input type="checkbox" data-k="muted"> Stumm</label>'
         + '<label class="bcsound-row"><input type="checkbox" data-k="ambient"> Atmosphäre (Wind, Vögel)</label>'
         + '<div class="bcsound-gfx" role="radiogroup" aria-label="Grafik"><span>Grafik</span><div><button type="button" role="radio" data-g="hoch">Hoch</button><button type="button" role="radio" data-g="niedrig">Niedrig</button></div><small>Niedrig spart Akku: weniger Verkehr, keine Effekte.</small></div>'
-        + (matchMedia('(pointer: fine)').matches ? '<button type="button" class="bcsound-keys">⌨️ Tastaturkürzel</button>' : '') + '</div>';
+        + '<button type="button" class="bcsound-keys" data-ev="bc-help">📖 Handbuch</button>'
+        + (matchMedia('(pointer: fine)').matches ? '<button type="button" class="bcsound-keys" data-ev="bc-keys">⌨️ Tastaturkürzel</button>' : '') + '</div>';
       const btn = wrap.querySelector('.bcsound-btn'), pop = wrap.querySelector('.bcsound-pop'), rng = pop.querySelector('input[type=range]');
       // Zahnrad: Einstellungen für Ton und Grafik
       const icon = () => '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6a7.6 7.6 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.7 7.7 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.6 7.6 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.6 7.6 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.7 7.7 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.6 7.6 0 0 1 1.9-1.1zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>';
@@ -127,7 +128,7 @@
       pop.querySelector('[data-k=muted]').addEventListener('change', e => api.setMuted(e.target.checked));
       pop.querySelector('[data-k=ambient]').addEventListener('change', e => api.setAmbient(e.target.checked));
       pop.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { if (window.BCMap && window.BCMap.setQuality) window.BCMap.setQuality(b.dataset.g); play('click'); ui.refresh(); }));
-      pop.querySelector('.bcsound-keys')?.addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.dispatchEvent(new CustomEvent('bc-keys')); });
+      pop.querySelectorAll('.bcsound-keys').forEach((b) => b.addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.dispatchEvent(new CustomEvent(b.dataset.ev)); }));
       document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { pop.hidden = true; btn.focus(); } });
       const css = document.createElement('style');

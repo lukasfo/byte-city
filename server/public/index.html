@@ -330,6 +330,7 @@ table.users{width:100%;border-collapse:collapse;font-size:14px}table.users td{pa
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 table.keys{border-collapse:collapse;width:100%}table.keys td{padding:5px 8px;border-bottom:1px solid var(--line)}table.keys td:first-child{width:1%;white-space:nowrap}kbd{display:inline-block;min-width:26px;text-align:center;padding:2px 8px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font:700 13px Nunito,system-ui,sans-serif;box-shadow:0 2px 0 var(--line)}
 ol.chron{list-style:none;margin:0;padding:0 0 0 6px;border-left:2px solid var(--line)}ol.chron li{display:flex;gap:10px;align-items:flex-start;padding:6px 0 6px 4px;position:relative}ol.chron .ci{font-size:18px;line-height:1.2;margin-left:-17px;background:var(--panel,#fff);border-radius:50%}
+.hb details{border-bottom:1px solid var(--line)}.hb summary{cursor:pointer;padding:10px 4px;font-weight:800;list-style:none;display:flex;gap:10px;align-items:center}.hb summary::-webkit-details-marker{display:none}.hb summary::after{content:"›";margin-left:auto;transition:transform .2s;font-size:20px;color:var(--mute,#888)}.hb details[open] summary::after{transform:rotate(90deg)}.hb p{margin:0 4px 10px 34px;line-height:1.45}.hbwrap{max-height:min(64vh,560px);overflow:auto;margin:6px -4px 12px}
 </style>
 </head>
 <body>
@@ -375,6 +376,7 @@ ol.chron{list-style:none;margin:0;padding:0 0 0 6px;border-left:2px solid var(--
 <div id="toasts" role="status" aria-live="polite"></div>
 <script src="js/logos.js"></script>
 <script src="js/maploader.js"></script>
+<script src="js/handbook.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

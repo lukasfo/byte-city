@@ -1178,7 +1178,7 @@
         <div class="step"><span class="ic">🛠️</span><div><b>Erledigen und Kunden behalten</b><div class="small mute">Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen.</div></div></div>
         <div class="step"><span class="ic">🏢</span><div><b>Wachsen</b><div class="small mute">Stell Leute ein, bau aus und schalte neue Stadtteile frei. Weitere Bereiche tauchen auf, sobald du sie brauchst.</div></div></div>
       </div>
-      <p class="small mute">Oben links begleitet dich eine kleine Checkliste durch die ersten Schritte. Die Stadt läuft übrigens weiter, auch wenn du offline bist.</p>
+      <p class="small mute">Oben links begleitet dich eine kleine Checkliste durch die ersten Schritte. Alles Weitere steht im Handbuch unter dem Zahnrad. Die Stadt läuft übrigens weiter, auch wenn du offline bist.</p>
       <button class="btn wide" data-act="intro-done">Los geht's!</button>`);
   }
   // Schwebende Info-Karte zum angetippten Gebäude
@@ -1365,10 +1365,17 @@
   const KEYS = { a: 'tenders', p: 'projects', t: 'team', k: 'customers', f: 'firm', r: 'rank', n: 'log', c: 'boss' };
   function keyHelp() {
     const rows = [...Object.entries(KEYS).filter(([, k]) => unlocked?.has(k)).map(([key, k]) => [key.toUpperCase(), `${TAB[k][2]} ${TAB[k][1]}`]),
-      ['Leertaste', '🏠 Zur eigenen Firma auf der Karte'], ['+ / −', '🔍 Hinein- und herauszoomen'], ['Esc', 'Fenster oder Bereich schließen'], ['?', 'Diese Übersicht']];
+      ['Leertaste', '🏠 Zur eigenen Firma auf der Karte'], ['+ / −', '🔍 Hinein- und herauszoomen'], ['H', '📖 Handbuch'], ['Esc', 'Fenster oder Bereich schließen'], ['?', 'Diese Übersicht']];
     showModal(`<h2>⌨️ Tastaturkürzel</h2><table class="keys">${rows.map(([k, t]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(t)}</td></tr>`).join('')}</table><button class="btn" data-act="close" style="margin-top:12px">Alles klar</button>`);
   }
+  function handbook(open) {
+    const hb = window.BCHandbook || [];
+    showModal(`<h2>📖 Handbuch</h2><p class="mute small" style="margin-top:0">Wie Byte City funktioniert, kurz erklärt. Den Rest findest du beim Spielen heraus.</p>
+      <div class="hbwrap hb">${hb.map(([i, t, ps], n) => `<details${n === (open ?? -1) ? ' open' : ''}><summary><span aria-hidden="true">${i}</span>${esc(t)}</summary>${ps.map((p) => `<p>${esc(p)}</p>`).join('')}</details>`).join('')}</div>
+      <button class="btn" data-act="close">Zurück ins Spiel</button>`);
+  }
   document.addEventListener('bc-keys', () => { if (S) keyHelp(); });
+  document.addEventListener('bc-help', () => { if (S) handbook(); });
   document.addEventListener('keydown', (e) => {
     if (!S || $('game').hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -1377,6 +1384,7 @@
     if (KEYS[k] && unlocked?.has(KEYS[k])) { e.preventDefault(); if (ui.drawer && ui.tab === KEYS[k]) ui.drawer = false; else openTab(KEYS[k]); renderAll(true); return; }
     if (e.key === ' ') { e.preventDefault(); window.BCMap?.fit?.(); return; }
     if (e.key === '?') { e.preventDefault(); keyHelp(); return; }
+    if (k === 'h') { e.preventDefault(); handbook(); return; }
     const z = e.key === '+' || e.key === '=' ? 'in' : e.key === '-' ? 'out' : null;
     if (z) { e.preventDefault(); document.querySelector(`.bcmap-zoom [data-z="${z}"]`)?.click(); }
   });

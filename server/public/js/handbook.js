@@ -1,0 +1,61 @@
+// Handbuch im Spiel: kurze Erklärungen in Worten, ohne Formeln. Wird über das Zahnrad oder die Taste H geöffnet.
+window.BCHandbook = [
+  ['🎯', 'Worum es geht', [
+    'Du baust ein IT-Systemhaus auf: von der Garage bis zum Tech-Campus. Alle Firmen stehen in derselben Stadt und kämpfen um dieselben Kunden.',
+    'Die Stadt läuft weiter, auch wenn du nicht da bist. Du bist Chef, nicht Sachbearbeiter: Routine erledigen deine Richtlinien, die großen Entscheidungen triffst du.',
+  ]],
+  ['📋', 'Anfragen und Angebote', [
+    'Kunden suchen unter „Anfragen“ jemanden für ein Projekt. Du gibst ein verdecktes Angebot ab, also einen Preis im Verhältnis zum Budget des Kunden.',
+    'Wer gewinnt, entscheidet nicht nur der Preis. Passende Leute, freie Kapazität, Ruf und Nähe zählen mit. Im Dorf schaut man eher aufs Geld, in der Industrie eher auf Qualität.',
+    'Zu billig ist gefährlich: Hardware, Lizenzen und Gehälter kosten echtes Geld. Ein gewonnener Auftrag mit Verlust bleibt ein Verlust.',
+    'Zufriedene Stammkunden fragen manchmal zuerst nur bei dir an. Und sehr zufriedene Kunden empfehlen dich in der Nachbarschaft weiter.',
+  ]],
+  ['🛠️', 'Projekte und Team', [
+    'Gewonnene Aufträge landen unter „Projekte“. Bei Start gibt es eine Anzahlung, den Rest bei Abgabe. Wer zu spät fertig wird, bekommt weniger Geld und verliert Ruf.',
+    'Leute mit passender Rolle arbeiten schneller: Techniker für Hardware, Systemadmins für Server und Netzwerk, Security für Schutz, Berater für Microsoft 365, DATEV und Digitalisierung, der Servicedesk für Tickets.',
+    'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',
+  ]],
+  ['👥', 'Mitarbeiter', [
+    'Bewerber zeigen nur ihren Lebenslauf. Was jemand wirklich kann, zeigt sich erst nach ein paar Tagen Arbeit. Manche sind besser als gedacht, manche flunkern.',
+    'Manche haben verborgene Eigenschaften, gute wie schlechte. Die zeigen sich irgendwann von selbst. In den ersten 48 Spielstunden ist Probezeit: Kündigen kostet dann keine Abfindung.',
+    'Wer lange unzufrieden ist, kündigt oder lässt sich von der Konkurrenz abwerben. Ein Teamevent hebt die Laune aller. Wer gegangen ist, bewirbt sich manchmal später wieder.',
+  ]],
+  ['🤝', 'Wartungskunden und Preise', [
+    'Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen. Den Preis legst du selbst fest. Erhöhungen ärgern den Kunden etwas, Senkungen freuen ihn.',
+    'Ist der Preis hoch oder der Kunde unzufrieden, holt er irgendwann Vergleichsangebote ein. Dann darf die ganze Stadt bieten.',
+    'Kundenpflege hilft: Wer sich lange nicht meldet, kann den Kunden nicht mehr ganz glücklich halten. Ein Besuch, ein Gespräch oder eine kleine Aufmerksamkeit wirken Wunder.',
+    'Zu jedem Kunden kannst du Zusatzdienste anbieten, zum Beispiel Backup, Firewall oder Helpdesk. Ob er annimmt, hängt vom Preis und seinem Bedarf ab.',
+  ]],
+  ['🎫', 'Tickets und Servicedesk', [
+    'Wartungskunden melden Störungen als Tickets. Der Servicedesk kümmert sich zuerst darum, freie Leute ohne Projekt helfen auf Wunsch aus.',
+    'Bleibt ein Ticket zu lange liegen, wird der Kunde ungeduldig. Mehr Wartungskunden brauchen mehr Leute am Servicedesk.',
+  ]],
+  ['🏅', 'Zertifikate und KRITIS', [
+    'Mitarbeiter-Zertifikate machen schneller bei passenden Aufträgen und überzeugen anspruchsvolle Kunden.',
+    'Kraftwerke, Kliniken, Banken und andere Betriebe der kritischen Infrastruktur arbeiten nur mit Firmen, die nach ISO 27001 zertifiziert sind. Dafür zahlen sie mehr. Das Audit beantragst du im Bereich Firma.',
+  ]],
+  ['🏢', 'Firma ausbauen', [
+    'Mit Ruf und Erfolgen steigt deine Firmenstufe. Jede Stufe schaltet neue Stadtteile, Leistungen und den nächsten Firmensitz frei. Bauen musst du selbst, mit eigenem Geld.',
+    'Räume wie Kaffeeküche, Schulungsraum oder Serverraum wirken dauerhaft. Ab Stufe 3 kannst du Niederlassungen in anderen Stadtteilen eröffnen.',
+  ]],
+  ['🤖', 'Richtlinien und Chefsachen', [
+    'Richtlinien verteilen Leute auf Projekte, bieten auf kleine Aufträge und stellen ein, auch wenn du offline bist. Alles Automatische steht mit 🤖 unter „Neues“.',
+    'Chefsachen wie Gehaltswünsche, Headhunter oder Zusatzwünsche entscheidest nur du. Wer die Frist verpasst, bekommt die vorsichtigere Antwort. Offene Chefsachen siehst du auch im Browser-Tab.',
+  ]],
+  ['💶', 'Geld und Hausbank', [
+    'Gehälter sind der größte Kostenblock, dazu kommen Miete und Strom. Unter Firma, Finanzen siehst du, wohin das Geld fließt.',
+    'Die Hausbank gibt Kredite, solange du kreditwürdig bist. Bleibt das Konto lange im Minus, kommt die Notverwaltung: Leute müssen gehen, aber die Firma bleibt bestehen.',
+  ]],
+  ['🏙️', 'Die Stadt', [
+    'Weltereignisse wie Ransomware-Wellen, Förderprogramme oder Lieferengpässe verändern für ein paar Tage die Nachfrage. Dazu kommen Saisonzeiten: Kanzleien haben im Winter Jahresabschluss, Schulen bauen in den Sommerferien um.',
+    'Kunden wachsen, ziehen um, fusionieren oder gehen pleite. Wird in der Stadt viel gearbeitet, entstehen Neubaugebiete mit neuen Betrieben.',
+    'Konzerne, das Stadion und der Flughafen sind besondere Großkunden mit hohen Ansprüchen.',
+  ]],
+  ['🏆', 'Wettbewerb', [
+    'Jede Spielwoche gibt es Wochentitel wie Umsatzkönig oder Kundenliebling. Abzeichen gibt es für Meilensteine, manche davon sind geheim.',
+    'Wer dir am häufigsten Aufträge wegschnappt, wird dein Erzrivale. Am Ende jedes Spieljahres gibt es einen Jahresbericht, und die am stärksten gewachsene Firma holt den Jahrespokal.',
+  ]],
+  ['⌨️', 'Tastatur', [
+    'Am PC öffnen Buchstaben die Bereiche, zum Beispiel A für Anfragen oder T für Team. Die Leertaste springt zur eigenen Firma, H öffnet dieses Handbuch und ? zeigt alle Kürzel.',
+  ]],
+];
