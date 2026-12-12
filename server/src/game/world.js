@@ -805,6 +805,8 @@ function hire(C, W, a) {
   delete e.until;
   C.staff.push(e);
   e.worked = 0; e.hiredAt = W.t;
+  if (e.boom?.co === C.id) { if (e.boom.skill) e.worked = 24; if (e.boom.trait) e.traitKnown = true; }
+  delete e.boom;
   pop(W, C.x, C.y, 'hire', e.name, C);
   AW.note(C, 'hire');
   clog(C, W, `${e.name} (${ROLES[e.role]}, ${knownSkill(e).text}) ist neu im Team. In den ersten 48 Spielstunden ist Probezeit: Kündigen kostet dann keine Abfindung.${spice(FLAVOR.hire, 0.4)}`, 'ok');
@@ -841,8 +843,36 @@ function leave(C, W, e, why) {
   const a = { ...e, pid: 0, mot: 70, until: W.t + 36, traitKnown: false, worked: 0, note: cvNote(W, e.trait, e.role) };
   delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
   W.apps.push(a); // landet auf dem Arbeitsmarkt, andere Firmen können zugreifen
+  rememberAlumnus(C, W, e);
   pop(W, C.x, C.y, 'quit', e.name, C);
   clog(C, W, `${why}${spice(FLAVOR.quit, 0.35)}`, 'ko');
+}
+
+// Bumerang: Wer gegangen ist, bewirbt sich manchmal ein paar Spieltage später wieder.
+// Die alte Firma weiß dann schon, was die Person kann.
+const ALUMNI_MAX = 40;
+function rememberAlumnus(C, W, e) {
+  if (C.bot || rnd() > 0.5) return;
+  const p = { ...e };
+  for (const k of ['pid', 'sickUntil', 'trainUntil', 'trainCert', 'busyUntil', 'lowSince', 'hiredAt', 'plan', 'auto', 'ticketHold', 'askedAt', 'until', 'note', 'boom', 'worked', 'traitKnown']) delete p[k];
+  (W.alumni ||= []).push({ p, co: C.id, coName: C.name, knew: { skill: e.worked == null || e.worked >= 24, trait: !!e.traitKnown }, at: W.t + ri(96, 240) });
+  if (W.alumni.length > ALUMNI_MAX) W.alumni.splice(0, W.alumni.length - ALUMNI_MAX);
+}
+function stepAlumni(W) {
+  if (!W.alumni?.length) return;
+  const employed = (id) => Object.values(W.companies).some((F) => F.staff.some((x) => x.id === id)) || W.apps.some((x) => x.id === id);
+  for (const A of [...W.alumni]) {
+    if (W.t < A.at) continue;
+    W.alumni = W.alumni.filter((x) => x !== A);
+    if (employed(A.p.id) || !W.companies[A.co]) continue;
+    const a = { ...A.p, id: nextId(W), pid: 0, mot: 80, xp: A.p.xp || 0, worked: 0, traitKnown: false, until: W.t + ri(48, 72),
+      sal: Math.round((A.p.sal * (1 + ri(0, 15) / 100)) / 10) * 10,
+      boom: { co: A.co, skill: A.knew.skill, trait: A.knew.trait },
+      note: `War früher bei ${A.coName}. ${pick(FLAVOR.boomerang)}` };
+    W.apps.push(a);
+    const C = W.companies[A.co];
+    clog(C, W, `${a.name} hat sich wieder bei dir beworben. Schau unter Team bei den Bewerbern.`);
+  }
 }
 
 // ---------- Chefsachen: Entscheidungen mit Frist ----------
@@ -1647,6 +1677,7 @@ function stepWorld(W, h) {
   }
   // Arbeitsmarkt
   W.apps = W.apps.filter((a) => a.until > W.t);
+  stepAlumni(W);
   if (W.t >= W.nextApps && ev?.apps !== 'stop') {
     W.nextApps = W.t + 4;
     const players = Object.keys(W.companies).length;
@@ -2160,7 +2191,12 @@ export function view(W, companyId, names = {}) {
         mood: e.mot < 25 ? 'will dringend weg' : 'soll sich nach etwas Neuem umschauen',
         salHint: Math.round(e.sal / 50) * 50 }))).slice(0, 8) : [],
     // Bewerber: nur, was im Lebenslauf steht. Wahre Stufe und Eigenschaft bleiben verdeckt.
-    apps: W.apps.map((a) => { const c = a.claimed ?? a.skill; return { id: a.id, name: a.name, role: a.role, sal: a.sal, until: a.until, note: a.note, cvMin: Math.max(1, c - 1), cvMax: Math.min(10, c + 1) }; }),
+    apps: W.apps.map((a) => {
+      const c = a.claimed ?? a.skill, back = !!C && a.boom?.co === C.id, T = back && a.boom.trait && a.trait ? TRAITS[a.trait] : null;
+      return { id: a.id, name: a.name, role: a.role, sal: a.sal, until: a.until, note: a.note,
+        cvMin: back && a.boom.skill ? a.skill : Math.max(1, c - 1), cvMax: back && a.boom.skill ? a.skill : Math.min(10, c + 1),
+        ...(back ? { back: { skill: a.boom.skill, trait: T ? { name: T.name, text: T.text, good: T.good } : null } } : {}) };
+    }),
     worldLog: W.log.slice(0, 30).map((l) => ({ id: l.id ?? null, t: l.t, text: l.text,
       r: l.r ? Object.entries(l.r).filter(([, ids]) => ids.length).map(([e, ids]) => ({ e, n: ids.length, me: !!C && ids.includes(C.id), who: ids.map((i) => W.companies[i]?.name).filter(Boolean) })) : [] })),
     awards: AW.viewFor(W, C, awardHelpers),

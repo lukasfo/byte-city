@@ -712,7 +712,7 @@
     const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
       + (apps.length ? apps.map((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
-        <div class="small">Laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}${a.note ? ` · <i>${esc(a.note)}</i>` : ''}</div>
+        <div class="small">${a.back ? `🪃 Kennst du schon${a.back.skill ? `: Stufe ${a.cvMin}` : `, laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.back.trait ? ` · <b class="${a.back.trait.good ? 'ok' : 'ko'}">${esc(a.back.trait.name)}</b>` : ''}` : `Laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.note ? ` · <i>${esc(a.note)}</i>` : ''}</div>
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
         <button class="btn small" data-act="hire" data-a="${a.id}" ${full ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
         : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));

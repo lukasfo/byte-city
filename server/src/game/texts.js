@@ -2,6 +2,10 @@
 // Je mehr Varianten, desto seltener wiederholt sich etwas. Neue Zeilen einfach dazuschreiben.
 
 export const FLAVOR = {
+  // Bumerang-Bewerber: kommen zur alten Firma zurück
+  boomerang: ['„War drüben doch nicht so toll.“', '„Ich hab den Kaffee hier vermisst.“', '„Man merkt erst, was man hatte, wenn es weg ist.“',
+    'Möchte gern wieder zurück.', '„Die neue Firma hatte nicht mal eine Kaffeeküche.“', 'Sagt, die Zeit woanders war lehrreich.',
+    '„Ich hab euer Ticketsystem vermisst. Ehrlich.“', 'Hat sich ganz förmlich neu beworben. Mit Anschreiben.'],
   zeroday: ['Das Wort „kritisch“ fällt heute auffällig oft.', 'Irgendwo schreibt gerade jemand einen sehr langen Blogartikel darüber.', 'Patch-Dienstag war gestern. Heute ist Patch-Alles-Tag.'],
   // Kundenstimme nach einem fertigen Projekt
   done: [
