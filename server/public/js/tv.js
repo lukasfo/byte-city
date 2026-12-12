@@ -56,8 +56,6 @@
 
   /* ---------- Kopf: Datum, Zahlen, Stadtereignis ---------- */
   function renderHead() {
-    const day = Math.floor(S.t / 24) + 1;
-    $('date').textContent = `· Tag ${day} · ${S.calendar.month} · Woche ${S.week + 1}`;
     const humans = S.firms.filter((f) => !f.bot).length, held = S.customers.filter((c) => c.holder != null).length;
     const stat = (v, l) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`;
     $('stats').innerHTML = stat(S.firms.length, humans === S.firms.length ? 'Firmen' : `Firmen (${humans} Spieler)`)
@@ -78,7 +76,8 @@
     const t = S.t + (Date.now() - gotAt) / 1000 / (SEC_PER_HOUR[S.speed] || 3600), h = ((t % 24) + 24) % 24, m = Math.floor((h % 1) * 60);
     $('gtime').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     $('clockic').textContent = h < 5 || h >= 21 ? '🌙' : h < 8 ? '🌅' : h < 18 ? '☀️' : '🌇';
-    $('gdate').textContent = `Tag ${Math.floor(t / 24) + 1} · ${S.calendar.month}`;
+    // Datum steht nur hier (früher doppelt auch unter dem Logo); ein Spieljahr hat 12 Wochen zu 168 Stunden
+    $('gdate').textContent = `Tag ${Math.floor(t / 24) + 1} · ${S.calendar.month} · Woche ${Math.floor(t / 168) + 1} · Jahr ${Math.floor(t / (168 * 12)) + 1}`;
   }
   setInterval(tickClock, 1000);
 
