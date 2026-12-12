@@ -97,7 +97,7 @@ Jeder Spieler hat ein Konto und pro Welt genau eine Firma. Alle Firmen einer Wel
 **Welten**
 
 - **Private Welt:** Ein Spieler erstellt eine Welt, lädt per Code ein und wählt das Tempo.
-- **Admin-Verwaltung:** Der Ersteller kann Spieler einladen oder entfernen, das Tempo ändern und die Welt zurücksetzen.
+- **Admin-Verwaltung:** Eigene Seite `/admin` mit eigenem Admin-Konto ohne Firma: Spieler einladen oder entfernen, Tempo ändern, Sicherungen zurückholen, Fehlerprotokoll und Welt zurücksetzen.
 - Wer später einer laufenden Welt beitritt, bekommt einen Aufholbonus (siehe Fairness).
 
 **Die Map**

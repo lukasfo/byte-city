@@ -42,7 +42,7 @@
     } finally { setTimeout(poll, wait); }
   }
   function lock(msg) {
-    $('lockmsg').textContent = `${msg || 'Kein gültiger Link.'} Einen neuen Link gibt es im Spiel unter Admin → Infoscreen.`;
+    $('lockmsg').textContent = `${msg || 'Kein gültiger Link.'} Einen neuen Link gibt es in der Verwaltung unter /admin → Überblick → Infoscreen.`;
     $('lock').hidden = false;
   }
 

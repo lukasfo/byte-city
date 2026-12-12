@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { pool } from './db.js';
 import {
-  COOKIE, hashPassword, checkPassword, createSession, deleteSession, deleteOtherSessions, userFromToken, parseCookies, sessionCookie,
+  COOKIE, ADMIN_COOKIE, adminCookie, ADMIN_SESSION_DAYS, hashPassword, checkPassword, createSession, deleteSession, deleteOtherSessions, userFromToken, parseCookies, sessionCookie,
   tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
@@ -49,18 +49,22 @@ const ip = (req) => {
   return privateAddr(peer) && fwd.length ? fwd[fwd.length - 1] : peer;
 };
 const token = (req) => parseCookies(req.headers.cookie)[COOKIE];
+const adminToken = (req) => parseCookies(req.headers.cookie)[ADMIN_COOKIE];
 
 const SLOW = 'Zu viele Anfragen. Bitte warte kurz.';
 async function requireUser(req) {
   const u = await userFromToken(token(req));
-  if (!u) throw new HttpError(401, 'Bitte melde dich an.');
+  // Admin-Konten haben keine Firma und können nicht mitspielen
+  if (!u || u.role !== 'player') throw new HttpError(401, 'Bitte melde dich an.');
   // Pro Konto höchstens 100 Anfragen in 10 Sekunden (das Spiel selbst fragt etwa alle 2 Sekunden)
   if (hit(`user:${u.id}`, 100, 10000)) throw new HttpError(429, SLOW);
   return u;
 }
+// Die Verwaltung unter /admin: nur mit eigenem Admin-Konto und dem Admin-Cookie, nie mit einem Spielerkonto
 async function requireAdmin(req) {
-  const u = await requireUser(req);
-  if (!u.is_admin) throw new HttpError(403, 'Nur für Admins.');
+  const u = await userFromToken(adminToken(req));
+  if (!u || u.role !== 'admin') throw new HttpError(401, 'Bitte melde dich als Admin an.');
+  if (hit(`user:${u.id}`, 100, 10000)) throw new HttpError(429, SLOW);
   return u;
 }
 
@@ -77,8 +81,28 @@ const sameKey = (a, b) => {
 const newInvite = () => crypto.randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g).join('-');
 const sameInvite = (a, b) => String(a).replace(/[\s-]/g, '').toUpperCase() === String(b).replace(/[\s-]/g, '').toUpperCase();
 
-const userCount = async () => Number((await pool.query('select count(*)::int as n from users')).rows[0].n);
-const publicUser = (u) => ({ id: Number(u.id), username: u.username, displayName: u.display_name, isAdmin: u.is_admin });
+const playerCount = async () => Number((await pool.query("select count(*)::int as n from users where role = 'player'")).rows[0].n);
+const adminCount = async () => Number((await pool.query("select count(*)::int as n from users where role = 'admin'")).rows[0].n);
+const publicUser = (u) => ({ id: Number(u.id), username: u.username, displayName: u.display_name });
+
+// Einrichtungscode für das erste Admin-Konto. Gibt es noch keins, steht er beim Start im Server-Log.
+// Damit kann nur jemand mit Zugriff auf den Server das Admin-Konto anlegen.
+let setupCode = null;
+export async function announceSetup() {
+  if (await adminCount()) { setupCode = null; return; }
+  setupCode = newInvite();
+  console.log(`[admin] Es gibt noch kein Admin-Konto. Unter /admin einrichten, Einrichtungscode: ${setupCode}`);
+}
+// Wer darf das erste Admin-Konto anlegen? Auf einem leeren Server jeder (wie früher der erste Spieler),
+// auf einem bestehenden Server ein bisheriger Admin-Spieler (angemeldet im selben Browser) oder wer den Code aus dem Log hat.
+async function setupMode(req) {
+  if (await adminCount()) return null;
+  if (!(await playerCount())) return { how: 'fresh' };
+  const u = await userFromToken(token(req));
+  if (u && u.role === 'player' && u.is_admin) return { how: 'legacy', user: u };
+  return { how: 'code' };
+}
+const ADMIN_PW_MIN = 10;
 
 function validName(username) {
   return /^[\p{L}\p{N}._-]{3,24}$/u.test(username);
@@ -87,8 +111,9 @@ function validName(username) {
 const routes = {
   'GET /api/session': async (req) => {
     const u = await userFromToken(token(req));
-    const n = await userCount();
-    return { user: u ? publicUser(u) : null, firstUser: n === 0, needsInvite: n > 0 && !!(await store.getSetting('invite_code')) };
+    // Noch kein Admin-Konto und keine Spieler: Der Server muss erst unter /admin eingerichtet werden
+    const setup = !(await adminCount()) && !(await playerCount());
+    return { user: u && u.role === 'player' ? publicUser(u) : null, setup, needsInvite: !!(await store.getSetting('invite_code')) };
   },
 
   'GET /api/catalog': async () => catalog,
@@ -108,9 +133,9 @@ const routes = {
     if (password.length > PW_MAX) throw new HttpError(400, `Das Passwort darf höchstens ${PW_MAX} Zeichen haben.`);
     if (displayName.length < 2) throw new HttpError(400, 'Der Anzeigename braucht mindestens 2 Zeichen.');
     if (firmName && firmName.length < 2) throw new HttpError(400, 'Der Firmenname braucht mindestens 2 Zeichen.');
-    const first = (await userCount()) === 0;
+    if (!(await adminCount()) && !(await playerCount())) throw new HttpError(403, 'Dieser Server ist noch nicht eingerichtet. Zuerst unter /admin das Admin-Konto anlegen.');
     const invite = await store.getSetting('invite_code');
-    if (!first && invite && !sameInvite(b.invite || '', invite)) {
+    if (invite && !sameInvite(b.invite || '', invite)) {
       noteFailedAttempt(ip(req));
       throw new HttpError(403, 'Der Einladungscode stimmt nicht. Frag den Admin nach dem aktuellen Code.');
     }
@@ -120,28 +145,16 @@ const routes = {
     if (hit(`regok:${addr}`, 3, 60 * 60000)) throw new HttpError(429, 'Von hier wurden gerade schon mehrere Konten angelegt. Bitte versuch es später noch mal.');
     let row;
     const hash = await hashPassword(password);
-    const db = await pool.connect();
     try {
-      await db.query('begin');
-      await db.query('select pg_advisory_xact_lock(424242)');
-      // Ob jemand der erste Spieler ist, entscheidet erst die Datenbank unter der Sperre
-      ({ rows: [row] } = await db.query(
-        'insert into users (username, display_name, password_hash, is_admin) select $1, $2, $3, not exists (select 1 from users) returning id, username, display_name, is_admin',
+      ({ rows: [row] } = await pool.query(
+        "insert into users (username, display_name, password_hash, role) values ($1, $2, $3, 'player') returning id, username, display_name",
         [username, displayName, hash],
       ));
-      // Wer sich ohne Einladungscode als vermeintlich Erster angemeldet hat, aber nicht Erster war, kommt nicht rein
-      if (first && !row.is_admin) throw new HttpError(409, 'Gerade hat sich schon jemand als Erster angemeldet. Frag nach dem Einladungscode.');
-      await db.query('commit');
     } catch (err) {
-      await db.query('rollback').catch(() => {});
       unhit(`regok:${addr}`);
       if (err.code === '23505') throw new HttpError(409, 'Diesen Benutzernamen gibt es schon.');
       throw err;
-    } finally {
-      db.release();
     }
-    // Der erste Spieler wird Admin; für alle weiteren wird ein Einladungscode angelegt
-    if (row.is_admin) await store.setSetting('invite_code', newInvite());
     await store.loadNames();
     try {
       // Noch einmal prüfen: Während des Wartens auf die Datenbank kann jemand anderes den Namen genommen haben
@@ -171,6 +184,7 @@ const routes = {
       if (u) noteFailedLogin(name);
       throw new HttpError(401, 'Benutzername oder Passwort falsch.');
     }
+    if (u.role !== 'player') throw new HttpError(403, 'Das ist ein Admin-Konto ohne Firma. Die Verwaltung findest du unter /admin.');
     store.ensureCompany(u.id);
     const t = await createSession(u.id);
     res.setHeader('set-cookie', sessionCookie(t, req));
@@ -246,17 +260,100 @@ const routes = {
     return { ok: true };
   },
 
+  /* ---------- Verwaltung (/admin) ---------- */
+  'GET /api/admin/session': async (req) => {
+    const u = await userFromToken(adminToken(req));
+    if (u && u.role === 'admin') return { admin: publicUser(u) };
+    const m = await setupMode(req);
+    return { admin: null, setup: m ? { how: m.how, player: m.user ? m.user.display_name : null } : null };
+  },
+
+  'POST /api/admin/setup': async (req, res) => {
+    const addr = ip(req);
+    if (tooManyAttempts(addr) || hit(`setup:${addr}`, 20, 10 * 60000)) throw new HttpError(429, 'Zu viele Versuche. Bitte warte ein paar Minuten.');
+    const b = await readBody(req);
+    const m = await setupMode(req);
+    if (!m) throw new HttpError(409, 'Es gibt schon ein Admin-Konto. Bitte melde dich an.');
+    if (m.how === 'code' && (!setupCode || !sameInvite(b.code || '', setupCode))) {
+      noteFailedAttempt(addr);
+      throw new HttpError(403, 'Der Einrichtungscode stimmt nicht. Er steht im Server-Log (docker compose logs app).');
+    }
+    const username = String(b.username || '').trim();
+    const password = String(b.password || '');
+    const displayName = cleanName(b.displayName || username, 24);
+    if (!validName(username)) throw new HttpError(400, 'Der Benutzername braucht 3 bis 24 Zeichen (Buchstaben, Ziffern, Punkt, Strich).');
+    if (password.length < ADMIN_PW_MIN) throw new HttpError(400, `Das Admin-Passwort braucht mindestens ${ADMIN_PW_MIN} Zeichen.`);
+    if (password.length > PW_MAX) throw new HttpError(400, `Das Passwort darf höchstens ${PW_MAX} Zeichen haben.`);
+    const hash = await hashPassword(password);
+    const db = await pool.connect();
+    let row;
+    try {
+      await db.query('begin');
+      // Sperre: Zwei gleichzeitige Einrichtungen dürfen nicht beide durchkommen
+      await db.query('select pg_advisory_xact_lock(424243)');
+      if (Number((await db.query("select count(*)::int as n from users where role = 'admin'")).rows[0].n)) throw new HttpError(409, 'Gerade wurde schon ein Admin-Konto angelegt. Bitte melde dich an.');
+      ({ rows: [row] } = await db.query("insert into users (username, display_name, password_hash, role) values ($1, $2, $3, 'admin') returning id, username, display_name", [username, displayName, hash]));
+      // Ab jetzt sind alle Spielerkonten ganz normale Spieler
+      await db.query('update users set is_admin = false where is_admin');
+      await db.query('commit');
+    } catch (err) {
+      await db.query('rollback').catch(() => {});
+      if (err.code === '23505') throw new HttpError(409, 'Diesen Benutzernamen gibt es schon (auch Spieler zählen mit).');
+      throw err;
+    } finally {
+      db.release();
+    }
+    setupCode = null;
+    // Auf einem frischen Server gleich einen Einladungscode für die Spieler anlegen
+    if (m.how === 'fresh' && !(await store.getSetting('invite_code'))) await store.setSetting('invite_code', newInvite());
+    console.log(`[admin] Admin-Konto ${row.username} eingerichtet`);
+    const t = await createSession(row.id, ADMIN_SESSION_DAYS);
+    res.setHeader('set-cookie', adminCookie(t, req));
+    return { admin: publicUser(row) };
+  },
+
+  'POST /api/admin/login': async (req, res) => {
+    const addr = ip(req);
+    if (tooManyAttempts(addr) || hit(`login:${addr}`, 30, 10 * 60000)) throw new HttpError(429, 'Zu viele Fehlversuche. Bitte warte ein paar Minuten.');
+    const b = await readBody(req);
+    const name = String(b.username || '').trim().slice(0, 64);
+    if (accountLocked(name)) throw new HttpError(429, 'Für dieses Konto gab es zu viele falsche Passwörter. Bitte warte eine Viertelstunde.');
+    const { rows: [u] } = await pool.query('select * from users where lower(username) = lower($1)', [name]);
+    if (!u || !(await checkPassword(String(b.password || ''), u.password_hash))) {
+      noteFailedAttempt(addr);
+      if (u) noteFailedLogin(name);
+      throw new HttpError(401, 'Benutzername oder Passwort falsch.');
+    }
+    if (u.role !== 'admin') throw new HttpError(403, 'Das ist ein Spielerkonto. Die Verwaltung geht nur mit einem Admin-Konto.');
+    const t = await createSession(u.id, ADMIN_SESSION_DAYS);
+    res.setHeader('set-cookie', adminCookie(t, req));
+    return { admin: publicUser(u) };
+  },
+
+  'POST /api/admin/logout': async (req, res) => {
+    await deleteSession(adminToken(req));
+    res.setHeader('set-cookie', adminCookie(null, req));
+    return { ok: true };
+  },
+
   'GET /api/admin': async (req) => {
-    await requireAdmin(req);
-    const { rows } = await pool.query('select id, username, display_name, is_admin, created_at, last_login from users order by id');
+    const me = await requireAdmin(req);
+    const { rows } = await pool.query('select id, username, display_name, role, created_at, last_login from users order by id');
     const W = store.world();
+    const rank = store.currentRanking();
+    const place = Object.fromEntries(rank.map((f, i) => [String(f.userId), { place: i + 1, value: f.value, stage: f.stage, staff: f.staff, contracts: f.contracts, color: f.color }]));
+    const players = rows.filter((r) => r.role === 'player');
     return {
-      users: rows.map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login, firm: store.companyOf(r.id)?.name || null })),
+      me: publicUser(me),
+      users: players.map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login, firm: store.companyOf(r.id)?.name || null, ...(place[String(r.id)] || {}) })),
+      admins: rows.filter((r) => r.role === 'admin').map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login })),
       invite: await store.getSetting('invite_code'),
       tvKey: await store.getSetting('tv_key'),
       speed: W.speed,
       bots: Object.values(W.companies).filter((c) => c.bot).length,
+      firms: rank.length,
       generation: W.generation,
+      day: Math.floor((W.t || 0) / 24) + 1,
       speeds: Object.fromEntries(Object.entries(SPEEDS).map(([k, v]) => [k, v.name])),
       snapshots: await store.listSnapshots(),
       errors: await listErrors(),
@@ -267,13 +364,20 @@ const routes = {
     const me = await requireAdmin(req);
     const b = await readBody(req);
     const W = store.world();
+    const player = async (id) => {
+      if (!Number.isFinite(id)) throw new HttpError(400, 'Ungültiger Spieler');
+      const { rows: [r] } = await pool.query("select id, username from users where id = $1 and role = 'player'", [id]);
+      if (!r) throw new HttpError(400, 'Diesen Spieler gibt es nicht.');
+      return r;
+    };
     switch (b.type) {
       case 'speed':
         if (!Object.hasOwn(SPEEDS, String(b.speed))) throw new HttpError(400, 'Unbekanntes Tempo');
         W.speed = b.speed; await store.setSetting('speed', b.speed); store.markDirty();
         return { ok: true, msg: 'Tempo geändert' };
       case 'bots': {
-        const n = Math.max(0, Math.min(3, Number(b.bots) || 0));
+        if (!Number.isFinite(Number(b.bots))) throw new HttpError(400, 'Ungültige Anzahl');
+        const n = Math.max(0, Math.min(3, Math.round(Number(b.bots))));
         store.setBotCount(n); await store.setSetting('bots', n);
         return { ok: true, msg: `${n} Computer-Firmen` };
       }
@@ -281,7 +385,7 @@ const routes = {
         const code = b.code === 'neu' ? newInvite() : String(b.code || '').trim().slice(0, 32);
         if (code && code.length < 8) throw new HttpError(400, 'Ein eigener Einladungscode braucht mindestens 8 Zeichen.');
         await store.setSetting('invite_code', code);
-        return { ok: true, msg: code ? `Einladungscode: ${code}` : 'Registrierung ist jetzt ohne Code offen' };
+        return { ok: true, msg: code ? 'Neuer Einladungscode erstellt' : 'Registrierung ist jetzt ohne Code offen' };
       }
       case 'tv': {
         const key = b.on ? newTvKey() : '';
@@ -310,33 +414,64 @@ const routes = {
         await clearErrors();
         return { ok: true, msg: 'Fehlerprotokoll geleert' };
       case 'removeUser': {
-        const id = Number(b.userId);
-        if (id === Number(me.id)) throw new HttpError(400, 'Du kannst dich nicht selbst entfernen.');
-        await pool.query('delete from users where id = $1', [id]);
-        store.removeUserCompany(id);
+        const r = await player(Number(b.userId));
+        if (b.confirm !== true) throw new HttpError(400, 'Bitte bestätigen');
+        await pool.query('delete from users where id = $1', [r.id]);
+        store.removeUserCompany(r.id);
         await store.save();
+        console.log(`[admin] Spieler ${r.username} entfernt von ${me.username}`);
         return { ok: true, msg: 'Spieler entfernt' };
       }
       case 'resetCompany': {
-        const id = Number(b.userId);
-        if (!Number.isFinite(id)) throw new HttpError(400, 'Ungültiger Spieler');
-        const C = store.resetUserCompany(id);
+        const r = await player(Number(b.userId));
+        if (b.confirm !== true) throw new HttpError(400, 'Bitte bestätigen');
+        const C = store.resetUserCompany(r.id);
         if (!C) throw new HttpError(400, 'Dieser Spieler hat keine Firma.');
         await store.save();
         console.log(`[admin] Firma ${C.name} zurückgesetzt von ${me.username}`);
         return { ok: true, msg: `${C.name} startet von vorne.` };
       }
-      case 'setAdmin': {
-        const id = Number(b.userId);
-        if (id === Number(me.id) && !b.admin) throw new HttpError(400, 'Du kannst dir die Admin-Rechte nicht selbst nehmen.');
-        await pool.query('update users set is_admin = $1 where id = $2', [!!b.admin, id]);
-        return { ok: true, msg: b.admin ? 'Ist jetzt Admin' : 'Ist kein Admin mehr' };
-      }
       case 'resetPassword': {
-        const pw = crypto.randomBytes(6).toString('base64url');
-        await pool.query('update users set password_hash = $1 where id = $2', [await hashPassword(pw), Number(b.userId)]);
-        await pool.query('delete from sessions where user_id = $1', [Number(b.userId)]);
-        return { ok: true, msg: `Neues Passwort: ${pw}`, password: pw };
+        const r = await player(Number(b.userId));
+        const pw = crypto.randomBytes(9).toString('base64url');
+        await pool.query('update users set password_hash = $1 where id = $2', [await hashPassword(pw), r.id]);
+        await pool.query('delete from sessions where user_id = $1', [r.id]);
+        return { ok: true, msg: 'Neues Passwort erstellt', password: pw, for: r.username };
+      }
+      case 'addAdmin': {
+        const username = String(b.username || '').trim();
+        const password = String(b.password || '');
+        if (!validName(username)) throw new HttpError(400, 'Der Benutzername braucht 3 bis 24 Zeichen (Buchstaben, Ziffern, Punkt, Strich).');
+        if (password.length < ADMIN_PW_MIN) throw new HttpError(400, `Das Admin-Passwort braucht mindestens ${ADMIN_PW_MIN} Zeichen.`);
+        if (password.length > PW_MAX) throw new HttpError(400, `Das Passwort darf höchstens ${PW_MAX} Zeichen haben.`);
+        try {
+          await pool.query("insert into users (username, display_name, password_hash, role) values ($1, $2, $3, 'admin')", [username, cleanName(b.displayName || username, 24), await hashPassword(password)]);
+        } catch (err) {
+          if (err.code === '23505') throw new HttpError(409, 'Diesen Benutzernamen gibt es schon (auch Spieler zählen mit).');
+          throw err;
+        }
+        console.log(`[admin] Admin-Konto ${username} angelegt von ${me.username}`);
+        return { ok: true, msg: `Admin-Konto ${username} angelegt` };
+      }
+      case 'removeAdmin': {
+        const id = Number(b.userId);
+        if (!Number.isFinite(id)) throw new HttpError(400, 'Ungültiges Konto');
+        if (id === Number(me.id)) throw new HttpError(400, 'Du kannst dein eigenes Admin-Konto nicht entfernen.');
+        if (b.confirm !== true) throw new HttpError(400, 'Bitte bestätigen');
+        const r = await pool.query("delete from users where id = $1 and role = 'admin'", [id]);
+        if (!r.rowCount) throw new HttpError(400, 'Dieses Admin-Konto gibt es nicht.');
+        return { ok: true, msg: 'Admin-Konto entfernt' };
+      }
+      case 'password': {
+        if (accountLocked(me.username)) throw new HttpError(429, 'Zu viele falsche Passwörter. Bitte warte eine Viertelstunde.');
+        const { rows: [row] } = await pool.query('select password_hash from users where id = $1', [me.id]);
+        if (!(await checkPassword(String(b.old || ''), row.password_hash))) { noteFailedLogin(me.username); throw new HttpError(403, 'Das alte Passwort stimmt nicht.'); }
+        const pw = String(b.new || '');
+        if (pw.length < ADMIN_PW_MIN) throw new HttpError(400, `Das Admin-Passwort braucht mindestens ${ADMIN_PW_MIN} Zeichen.`);
+        if (pw.length > PW_MAX) throw new HttpError(400, `Das Passwort darf höchstens ${PW_MAX} Zeichen haben.`);
+        await pool.query('update users set password_hash = $1 where id = $2', [await hashPassword(pw), me.id]);
+        await deleteOtherSessions(me.id, adminToken(req));
+        return { ok: true, msg: 'Passwort geändert, andere Geräte sind abgemeldet' };
       }
       default:
         throw new HttpError(400, 'Unbekannte Admin-Aktion');

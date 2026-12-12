@@ -12,9 +12,11 @@ let timer = null;
 export const world = () => W;
 export const userNames = () => names;
 export const markDirty = () => { dirty = true; };
+export const currentRanking = () => ranking(W, names);
 
 export async function loadNames() {
-  const { rows } = await pool.query('select id, display_name from users');
+  // Nur Spieler: Admin-Konten haben keine Firma
+  const { rows } = await pool.query("select id, display_name from users where role = 'player'");
   names = Object.fromEntries(rows.map((r) => [String(r.id), r.display_name]));
 }
 

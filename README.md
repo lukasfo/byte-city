@@ -15,7 +15,7 @@ Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-System
 - **Aufbau:** von der Garage zum Tech-Campus, vier Stadtteile, Räume, Niederlassungen und Managed Services
 - **Steuern statt klicken:** Richtlinien erledigen Routine, wichtige Entscheidungen bleiben Chefsache, ein Bericht fasst die Abwesenheit zusammen
 - **Eindrücke statt Zahlen:** Fähigkeiten von Bewerbern und Stimmung der Kunden sind nur grob erkennbar
-- **Self-Hosting:** eine Welt pro Server, Registrierung per Einladungscode, Admin-Bereich für Tempo, Computer-Gegner und Reset
+- **Self-Hosting:** eine Welt pro Server, Registrierung per Einladungscode, eigene Verwaltung unter `/admin` für Spieler, Tempo, Computer-Gegner, Sicherungen und Reset
 - **Infoscreen:** schreibgeschützte Live-Ansicht unter `/tv` für einen Bildschirm, mit Kamerafahrt, Rangliste und Ereignissen
 
 <details>
@@ -38,7 +38,7 @@ docker compose up -d
 
 Compose holt dabei das fertige Image `ghcr.io/lukasfo/byte-city`, das GitHub bei jedem Update von `main` baut und vorher die Tests laufen lässt. Wer lieber selbst baut, startet mit `docker compose up -d --build`.
 
-Das Spiel ist danach unter `http://localhost:8080` erreichbar. Das erste registrierte Konto wird Admin und findet im Admin-Bereich den Einladungscode für weitere Spieler.
+Das Spiel ist danach unter `http://localhost:8080` erreichbar. Zuerst unter `http://localhost:8080/admin` das Admin-Konto anlegen. Es hat keine Firma und ist nur für die Verwaltung da. Dort steht auch der Einladungscode, mit dem sich die Spieler (du selbst eingeschlossen) im Spiel registrieren.
 
 ## Konfiguration
 
@@ -78,11 +78,17 @@ gunzip -c backups/bytecity-<datum>.sql.gz | docker compose exec -T db psql -U by
 docker compose start app
 ```
 
-Dazu sichert das Spiel selbst alle 6 Stunden die Spielwelt in der Datenbank (die letzten 28 Stände). Admins können einen Stand im Spiel unter **Admin → Sicherungen** mit einem Klick zurückholen. Darunter steht das **Fehlerprotokoll** mit Fehlern vom Server und aus den Browsern der Spieler.
+Dazu sichert das Spiel selbst alle 6 Stunden die Spielwelt in der Datenbank (die letzten 28 Stände). In der Verwaltung (`/admin`) lässt sich unter **Sicherungen** jeder Stand mit einem Klick zurückholen. Das **Fehlerprotokoll** dort sammelt Fehler vom Server und aus den Browsern der Spieler.
+
+### Verwaltung und Admin-Konten
+
+Die Verwaltung unter `/admin` braucht ein eigenes Admin-Konto. Admin-Konten haben keine Firma, können nicht mitspielen und melden sich nur dort an. Spielerkonten kommen umgekehrt nicht in die Verwaltung. Beide Anmeldungen haben getrennte Cookies, man kann also im selben Browser spielen und verwalten. Weitere Admin-Konten legt man unter **Admin-Konten** an.
+
+**Server, die vor dem Admin-Konto eingerichtet wurden:** Dort war das erste Spielerkonto Admin. Nach dem Update im selben Browser im Spiel mit diesem Konto angemeldet bleiben und `/admin` öffnen. Die Seite bietet an, das Admin-Konto anzulegen. Das Spielerkonto behält Firma und Spielstand und ist danach ein normaler Spieler. Alternativ steht beim Start ein Einrichtungscode im Log (`docker compose logs app | grep Einrichtungscode`), mit dem jeder das erste Admin-Konto anlegen kann, der ihn kennt.
 
 ### Infoscreen
 
-Im Admin-Bereich unter „Infoscreen“ einen Link erzeugen (`/tv#<schlüssel>`) und im Browser des Bildschirms öffnen. Die Seite läuft ohne Bedienung und ohne Konto, kann nur zuschauen und lädt sich alle sechs Stunden neu. Ein neuer Link macht den alten ungültig. Für schwache Rechner: `/tv?gfx=niedrig#<schlüssel>`.
+In der Verwaltung unter **Überblick → Infoscreen** einen Link erzeugen (`/tv#<schlüssel>`) und im Browser des Bildschirms öffnen. Die Seite läuft ohne Bedienung und ohne Konto, kann nur zuschauen und lädt sich alle sechs Stunden neu. Ein neuer Link macht den alten ungültig. Für schwache Rechner: `/tv?gfx=niedrig#<schlüssel>`.
 
 ## Entwicklung
 

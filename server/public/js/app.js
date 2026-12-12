@@ -101,8 +101,8 @@
   let K = null;            // Katalog: Leistungen, Stufen, Rollen …
   let S = null;            // Spielstand vom Server
   let receivedAt = 0;      // wann S ankam (für flüssige Uhr)
-  let session = null;      // { user, firstUser, needsInvite }
-  const ui = { tab: 'tenders', drawer: false, sel: null, selFirm: null, draft: {}, confirm: '', admin: null, history: null, reportShown: false, open: {}, secs: {} };
+  let session = null;      // { user, setup, needsInvite }
+  const ui = { tab: 'tenders', drawer: false, sel: null, selFirm: null, draft: {}, confirm: '', history: null, reportShown: false, open: {}, secs: {} };
   let pollTimer = null;
 
   const cust = (id) => S.customers.find((c) => c.id === id);
@@ -122,9 +122,14 @@
     renderAuth();
   }
   function renderAuth(err) {
-    const first = session?.firstUser;
-    if (first) authMode = 'register';
-    $('authtabs').innerHTML = first ? '' : [['login', 'Anmelden'], ['register', 'Registrieren']]
+    // Frischer Server ohne Admin-Konto: erst die Verwaltung einrichten
+    if (session?.setup) {
+      $('authtabs').innerHTML = '';
+      $('authform').innerHTML = `<p class="ok small" style="margin-top:12px"><b>Dieser Server ist noch ganz neu.</b> Lege zuerst in der Verwaltung das Admin-Konto an. Danach bekommst du dort den Einladungscode, mit dem du und deine Kollegen eure Firmen gründet.</p>
+        <a class="btn" style="width:100%;display:block;text-align:center;text-decoration:none" href="/admin">Zur Verwaltung</a>`;
+      return;
+    }
+    $('authtabs').innerHTML = [['login', 'Anmelden'], ['register', 'Registrieren']]
       .map(([k, n]) => `<button type="button" role="tab" data-auth="${k}" aria-selected="${authMode === k}">${n}</button>`).join('');
     const f = $('authform');
     if (authMode === 'login') {
@@ -136,7 +141,6 @@
         <p class="mute small">Passwort vergessen? Der Admin deiner Welt kann es zurücksetzen.</p>`;
     } else {
       f.innerHTML = `
-        ${first ? '<p class="ok small" style="margin-top:12px"><b>Du bist der Erste hier.</b> Dein Konto wird Admin dieser Welt: Du kannst Kollegen einladen, das Tempo einstellen und die Welt zurücksetzen.</p>' : ''}
         <label class="field">Benutzername (zum Anmelden)<input type="text" name="username" autocomplete="username" minlength="3" maxlength="24" required></label>
         <label class="field">Anzeigename<input type="text" name="displayName" maxlength="24" placeholder="z. B. Alex"></label>
         <label class="field">Name deiner Firma<input type="text" name="firmName" maxlength="28" placeholder="z. B. ByteBude GmbH"></label>
@@ -157,7 +161,7 @@
     const btn = e.target.querySelector('button.btn'); btn.disabled = true;
     try {
       const r = await api(authMode === 'login' ? '/api/login' : '/api/register', data);
-      session = { ...session, user: r.user, firstUser: false };
+      session = { ...session, user: r.user };
       await startGame();
     } catch (err) {
       renderAuth(err.message);
@@ -331,13 +335,11 @@
     ['firm', 'Firma', '🏢', ''],
     ['rank', 'Rangliste', '🏆', 'So stehen die Firmen der Stadt gerade da.'],
     ['log', 'Neues', '📰', ''],
-    ['admin', 'Admin', '⚙️', ''],
   ];
   const TAB = Object.fromEntries(TABS.map((t) => [t[0], t]));
   // Wann sich ein Bereich zeigt. Am Anfang nur das Nötigste, der Rest kommt mit dem Wachstum.
   const UNLOCK = {
     tenders: () => true, team: () => true, firm: () => true, log: () => true,
-    admin: () => session.user.isAdmin,
     projects: (m) => m.projects.length > 0 || m.done > 0,
     customers: (m) => m.contracts > 0 || m.done > 0,
     boss: (m) => m.decisions.length > 0 || m.log.some((l) => l.kind === 'ask'),
@@ -361,7 +363,7 @@
     }
     if (changed) localStorage.setItem(key, JSON.stringify([...unlocked]));
   }
-  const visibleTabs = () => TABS.filter(([k]) => unlocked?.has(k) && (k !== 'admin' || session.user.isAdmin));
+  const visibleTabs = () => TABS.filter(([k]) => unlocked?.has(k));
 
   /* ---------- Mini-Tutorial: erste Schritte als kleine Checkliste ---------- */
   // Jeder Schritt erledigt sich von selbst, sobald man es im Spiel getan hat. Reihenfolge ist egal.
@@ -1133,63 +1135,6 @@
       <div class="log">${f === 'city' ? S.worldLog.map(cityLine).join('') : list.map(logLine).join('')}</div>`;
   }
 
-  /* ---------- Admin ---------- */
-  async function loadAdmin() {
-    try { ui.admin = await api('/api/admin'); } catch (err) { toast(err.message); }
-    if (ui.tab === 'admin') renderAll(true);
-  }
-  function pAdmin() {
-    const A = ui.admin;
-    if (!A) { loadAdmin(); return '<p class="mute">Lädt …</p>'; }
-    return `<div class="card"><b>Kollegen einladen</b>
-        <p class="mute small">Schick deinen Kollegen die Adresse dieser Seite und den Einladungscode. Ohne Code kann sich jeder registrieren, der die Seite erreicht.</p>
-        <div class="row"><span style="font-size:22px;font-weight:700;letter-spacing:2px">${A.invite ? esc(A.invite) : '<span class="mute">kein Code</span>'}</span>
-        <span><button class="btn sec small" data-act="admin-invite" data-v="neu">Neuer Code</button> <button class="btn sec small" data-act="admin-invite" data-v="">Ohne Code</button></span></div></div>
-      <div class="card"><b>📺 Infoscreen</b>
-        <p class="mute small">Eine Seite für einen Bildschirm im Büro: Karte mit Kamerafahrt, Rangliste und alles, was gerade passiert. Nur zum Zuschauen, ohne Anmeldung. Wer den Link hat, sieht die Stadt, kann aber nichts tun.</p>
-        ${A.tvKey ? `<input class="tvlink" readonly value="${esc(`${location.origin}/tv#${A.tvKey}`)}" style="width:100%;font:600 13px ui-monospace,monospace;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink)">
-        <div class="row" style="margin-top:8px"><span><a class="btn sec small" href="/tv#${esc(A.tvKey)}" target="_blank" rel="noopener">Öffnen</a> <button class="btn sec small" data-act="admin-tv" data-v="1">Neuer Link</button></span> <button class="linkbtn" data-act="admin-tv" data-v="">Ausschalten</button></div>`
-        : '<button class="btn sec small" data-act="admin-tv" data-v="1">Infoscreen-Link erstellen</button>'}</div>
-      <div class="card"><label class="field">Tempo der Welt<select data-admin="speed">${Object.entries(A.speeds).map(([k, n]) => `<option value="${k}" ${A.speed === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-        <label class="field">Computer-Firmen als Lückenfüller<select data-admin="bots">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${A.bots === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
-      <div class="card"><b>Spieler</b><table class="users">${A.users.map((u) => `<tr><td><b>${esc(u.displayName)}</b>${u.isAdmin ? ' <span class="tag">Admin</span>' : ''}<div class="mute small">${esc(u.username)} · ${esc(u.firm || 'keine Firma')} · zuletzt ${u.lastLogin ? new Date(u.lastLogin).toLocaleString('de-DE') : 'nie'}</div></td>
-        <td style="text-align:right">${u.firm ? `<button class="linkbtn" style="color:var(--bad)" data-act="admin-resetfirm" data-u="${u.id}">${ui.confirm === `rf${u.id}` ? 'Wirklich von vorne?' : 'Firma zurücksetzen'}</button><br>` : ''}${u.id === session.user.id ? '' : `<button class="linkbtn" data-act="admin-admin" data-u="${u.id}" data-v="${u.isAdmin ? '' : '1'}">${u.isAdmin ? 'Admin entziehen' : 'Zum Admin machen'}</button><br>
-          <button class="linkbtn" data-act="admin-pw" data-u="${u.id}">Passwort zurücksetzen</button><br>
-          <button class="linkbtn" style="color:var(--bad)" data-act="admin-remove" data-u="${u.id}">${ui.confirm === `rm${u.id}` ? 'Wirklich entfernen?' : 'Entfernen'}</button>`}</td></tr>`).join('')}</table></div>
-      ${adminSnapshots(A)}
-      ${adminErrors(A)}
-      <div class="card"><b>Welt zurücksetzen</b><p class="mute small">Neue Stadt, alle Firmen starten bei null. Der Endstand von Welt ${A.generation} kommt in die Ruhmeshalle. Konten bleiben erhalten.</p>
-        <button class="btn warn" data-act="admin-reset">${ui.confirm === 'reset' ? 'Wirklich alles zurücksetzen?' : 'Welt zurücksetzen'}</button></div>`;
-  }
-  // Sicherungen der Welt: automatisch alle 6 Stunden, die letzten 28 bleiben
-  function adminSnapshots(A) {
-    const list = A.snapshots || [], when = (d) => new Date(d).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    const kb = (n) => (n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.round(n / 1e3) + ' KB');
-    const rows = list.slice(0, ui.open.snaps ? 28 : 6).map((x) => `<tr><td><b>${esc(when(x.at))}</b><div class="mute small">Welt ${x.generation} · Tag ${Math.floor(x.t / 24) + 1} · ${esc(x.note || 'Automatisch')} · ${kb(x.bytes)}</div></td>
-      <td style="text-align:right">${x.generation === A.generation || ui.confirm === `rs${x.id}` ? `<button class="linkbtn" ${ui.confirm === `rs${x.id}` ? 'style="color:var(--bad)"' : ''} data-act="admin-restore" data-id="${x.id}">${ui.confirm === `rs${x.id}` ? 'Wirklich zurückholen?' : 'Wiederherstellen'}</button>` : `<button class="linkbtn" data-act="admin-restore" data-id="${x.id}">Alte Welt zurückholen</button>`}</td></tr>`).join('');
-    return `<div class="card"><div class="row"><b>💾 Sicherungen</b><button class="btn sec small" data-act="admin-snap">Jetzt sichern</button></div>
-      <p class="mute small">Die Welt wird alle 6 Stunden automatisch gesichert, die letzten 28 Sicherungen bleiben (etwa eine Woche). Beim Wiederherstellen springt die ganze Welt für alle auf diesen Stand zurück. Der Stand davor wird vorher selbst gesichert, du kannst es also wieder rückgängig machen.</p>
-      ${list.length ? `<table class="users">${rows}</table>${list.length > 6 ? `<button class="linkbtn" data-act="admin-more" data-k="snaps">${ui.open.snaps ? 'Weniger zeigen' : `Alle ${list.length} zeigen`}</button>` : ''}` : '<p class="mute small">Noch keine Sicherung vorhanden.</p>'}</div>`;
-  }
-  // Fehlerprotokoll: Fehler vom Server und aus den Browsern, gleiche Fehler zusammengefasst
-  function adminErrors(A) {
-    const list = A.errors || [], when = (d) => new Date(d).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    const items = list.slice(0, ui.open.errs ? 60 : 8).map((e) => `<details class="errlog"><summary><span class="tag ${e.source === 'browser' ? '' : 'bad'}">${e.source === 'browser' ? '🌐 Browser' : '🖥️ Server'}</span> <b>${esc(e.message)}</b>
-      <div class="mute small">${esc(when(e.lastAt))}${e.count > 1 ? ` · ${e.count}× seit ${esc(when(e.firstAt))}` : ''}${e.user ? ` · bei ${esc(e.user)}` : ''}</div></summary>${e.detail ? `<pre>${esc(e.detail)}</pre>` : ''}</details>`).join('');
-    return `<div class="card"><div class="row"><b>🐞 Fehlerprotokoll</b>${list.length ? '<button class="btn sec small" data-act="admin-clearerr">Leeren</button>' : ''}</div>
-      <p class="mute small">Hier landen Fehler vom Server und aus den Browsern der Spieler. Gleiche Fehler werden zusammengefasst.</p>
-      ${list.length ? items + (list.length > 8 ? `<button class="linkbtn" data-act="admin-more" data-k="errs">${ui.open.errs ? 'Weniger zeigen' : `Alle ${list.length} zeigen`}</button>` : '') : '<p class="small">✅ Keine Fehler. Schön ruhig hier.</p>'}</div>`;
-  }
-  async function admin(body) {
-    try {
-      const r = await api('/api/admin', body);
-      if (r.password) showModal(`<h2>Neues Passwort</h2><p>Gib dieses Passwort an den Spieler weiter. Er kann es danach unter „Konto“ ändern.</p><p style="font-size:22px;font-weight:700">${esc(r.password)}</p><button class="btn" data-act="close">Fertig</button>`);
-      else toast(r.msg);
-      await loadAdmin();
-      await refresh();
-    } catch (err) { toast(err.message); }
-  }
-
   /* ---------- Fenster ---------- */
   function showModal(html) { $('modalc').innerHTML = html; $('modal').hidden = false; }
   // Kurzfassung nach längerer Abwesenheit: kleine Karte statt großem Fenster, Details stehen unter „Neues“
@@ -1248,7 +1193,6 @@
   function openTab(k) {
     ui.tab = k; ui.drawer = true; ui.fresh?.delete(k); if (ui.hint === k) ui.hint = null;
     ui.open = {}; ui.secs = {}; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; delete $('pane').dataset.tab; // beim Öffnen ist alles zugeklappt
-    if (k === 'admin') ui.admin = null;
     if (k === 'rank') ui.history = null;
     $('pane').scrollTop = 0;
   }
@@ -1265,7 +1209,7 @@
   }
 
   /* ---------- Darstellung ---------- */
-  const PANES = { boss: pBoss, tenders: pTenders, projects: pProjects, team: pTeam, customers: pCustomers, firm: pFirm, rank: pRank, log: pLog, admin: pAdmin };
+  const PANES = { boss: pBoss, tenders: pTenders, projects: pProjects, team: pTeam, customers: pCustomers, firm: pFirm, rank: pRank, log: pLog };
   let pointerDown = false;
   addEventListener('pointerdown', () => { pointerDown = true; });
   addEventListener('pointerup', () => setTimeout(() => { pointerDown = false; }, 50));
@@ -1306,7 +1250,7 @@
     if (ui.moreOpen && b?.dataset.act !== 'more' && !e.target.closest('#moremenu')) { ui.moreOpen = false; if (S) tabs(); }
     if (!b || !S && !['close', 'logout'].includes(b.dataset.act)) return;
     const a = b.dataset.act, id = Number(b.dataset.e);
-    if (!['fire', 'admin-reset', 'admin-remove', 'admin-resetfirm', 'admin-restore', 'endservice'].includes(a)) ui.confirm = '';
+    if (!['fire', 'endservice'].includes(a)) ui.confirm = '';
     switch (a) {
       case 'tab': ui.moreOpen = false; if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'more': ui.moreOpen = !ui.moreOpen; tabs(); return;
@@ -1386,17 +1330,6 @@
       case 'bfilter-reset': ui.boerse = null; break;
       case 'away-close': ui.away = null; banners(); await act({ type: 'seen' }, true); return;
       case 'away-log': ui.away = null; ui.logFilter = 'all'; openTab('log'); banners(); await act({ type: 'seen' }, true); return;
-      case 'admin-tv': await admin({ type: 'tv', on: !!b.dataset.v }); return;
-      case 'admin-invite': await admin({ type: 'invite', code: b.dataset.v }); return;
-      case 'admin-admin': await admin({ type: 'setAdmin', userId: Number(b.dataset.u), admin: !!b.dataset.v }); return;
-      case 'admin-pw': await admin({ type: 'resetPassword', userId: Number(b.dataset.u) }); return;
-      case 'admin-remove': { const k = `rm${b.dataset.u}`; if (ui.confirm === k) { ui.confirm = ''; await admin({ type: 'removeUser', userId: Number(b.dataset.u) }); return; } ui.confirm = k; break; }
-      case 'admin-resetfirm': { const k = `rf${b.dataset.u}`; if (ui.confirm === k) { ui.confirm = ''; await admin({ type: 'resetCompany', userId: Number(b.dataset.u) }); return; } ui.confirm = k; break; }
-      case 'admin-restore': { const k = `rs${b.dataset.id}`; if (ui.confirm === k) { ui.confirm = ''; await admin({ type: 'restore', id: Number(b.dataset.id), confirm: true }); return; } ui.confirm = k; break; }
-      case 'admin-snap': await admin({ type: 'snapshot' }); return;
-      case 'admin-clearerr': await admin({ type: 'clearErrors' }); return;
-      case 'admin-more': ui.open[b.dataset.k] = !ui.open[b.dataset.k]; break;
-      case 'admin-reset': if (ui.confirm === 'reset') { ui.confirm = ''; ui.history = null; await admin({ type: 'reset', confirm: true }); return; } ui.confirm = 'reset'; break;
       default: return;
     }
     renderAll(true);
@@ -1459,8 +1392,6 @@
       const v = t.type === 'checkbox' ? t.checked : Number(t.value);
       await act({ type: 'policy', policy: { [k]: v } }, true);
     }
-    if (t.dataset.admin === 'speed') await admin({ type: 'speed', speed: t.value });
-    if (t.dataset.admin === 'bots') await admin({ type: 'bots', bots: Number(t.value) });
   });
 
   /* ---------- Start ---------- */

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { config, weakDbPassword } from './config.js';
 import { pool, redis, waitForServices } from './db.js';
 import { migrate } from './migrate.js';
-import { handleApi } from './api.js';
+import { handleApi, announceSetup } from './api.js';
 import * as store from './game/store.js';
 import { cleanupSessions } from './auth.js';
 import { logError } from './errlog.js';
@@ -51,6 +51,7 @@ async function serveStatic(req, res) {
   const url = new URL(`http://localhost${req.url}`); // so führt auch „//“ nicht zu einem Fehler 500
   let rel;
   if (url.pathname === '/tv') url.pathname = '/tv.html'; // Infoscreen
+  if (url.pathname === '/admin') url.pathname = '/admin.html'; // Verwaltung
   try { rel = decodeURIComponent(url.pathname); } catch { return json(res, 400, { error: 'Ungültiger Pfad' }); }
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(config.publicDir, rel));
@@ -109,6 +110,7 @@ async function main() {
   await waitForServices();
   await migrate();
   await store.loadWorld();
+  await announceSetup();
   store.start();
   setInterval(() => cleanupSessions().catch(() => {}), 6 * 3600 * 1000).unref();
   server.listen(config.port, () => console.log(`[start] Byte City ${config.version} läuft auf Port ${config.port}`));

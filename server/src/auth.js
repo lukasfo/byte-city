@@ -7,6 +7,10 @@ import { config } from './config.js';
 const scrypt = promisify(crypto.scrypt);
 const SESSION_DAYS = 60;
 export const COOKIE = 'bc_session';
+// Admin-Sitzungen haben ein eigenes Cookie, das der Browser nur an /api/admin schickt. So kann man im selben
+// Browser gleichzeitig als Spieler spielen und als Admin verwalten, und das Spiel bekommt das Admin-Cookie nie zu sehen.
+export const ADMIN_COOKIE = 'bc_admin';
+const ADMIN_DAYS = 7;
 
 export async function hashPassword(pw) {
   const salt = crypto.randomBytes(16);
@@ -26,9 +30,9 @@ export async function checkPassword(pw, stored) {
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
-export async function createSession(userId) {
+export async function createSession(userId, days = SESSION_DAYS) {
   const token = crypto.randomBytes(32).toString('base64url');
-  await pool.query("insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3 * interval '1 day')", [sha(token), userId, SESSION_DAYS]);
+  await pool.query("insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3 * interval '1 day')", [sha(token), userId, days]);
   await pool.query('update users set last_login = now() where id = $1', [userId]);
   return token;
 }
@@ -44,7 +48,7 @@ export async function deleteSession(token) {
 export async function userFromToken(token) {
   if (!token) return null;
   const { rows } = await pool.query(
-    'select u.id, u.username, u.display_name, u.is_admin from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()',
+    'select u.id, u.username, u.display_name, u.is_admin, u.role from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()',
     [sha(token)],
   );
   return rows[0] || null;
@@ -65,6 +69,13 @@ export function sessionCookie(token, req) {
   const secure = config.cookieSecure || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
   if (!token) return `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
   return `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure}`;
+}
+
+export const ADMIN_SESSION_DAYS = ADMIN_DAYS;
+export function adminCookie(token, req) {
+  const secure = config.cookieSecure || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+  const base = `${ADMIN_COOKIE}=${token ? encodeURIComponent(token) : ''}; Path=/api/admin; HttpOnly; SameSite=Strict`;
+  return `${base}; Max-Age=${token ? ADMIN_DAYS * 86400 : 0}${secure}`;
 }
 
 // Zähler pro Zeitfenster gegen Spam und Passwort-Raten. Liegen im Speicher, das reicht für einen Server.
