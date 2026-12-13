@@ -704,12 +704,9 @@
     const list = m.projects.map((P) => [P, risk(P)]).sort((a, b) => b[1] - a[1] || a[0].due - b[0].due);
     return `<p class="intro">${TAB.projects[3]}</p>` + list.map(([P, r]) => {
       const sv = svc(P.s), team = m.staff.filter((e) => e.pid === P.id), t = now();
-      // Servicedesk nur vorschlagen, wenn er zum Auftrag passt; Passende zuerst
-      const all = freeStaff(), free = all.filter((e) => e.role !== 'desk' || sv.roles.includes('desk')).sort((x, y) => sv.roles.includes(y.role) - sv.roles.includes(x.role));
-      // Kurz sagen, warum niemand angeboten wird (sonst wirkt es wie ein Fehler)
-      const deskOnly = !free.length && all.length ? all.map((e) => esc(e.name)).join(', ') : '';
-      const why = free.length ? '' : deskOnly ? `<div class="mute small" style="margin-top:6px">Frei ist nur der Servicedesk (${deskOnly}). Der bleibt bei Tickets und Aufträgen wie Störungen oder Headsets, für diesen hier passt er nicht.</div>`
-        : !team.length ? '<div class="mute small" style="margin-top:6px">Gerade ist niemand frei.</div>' : '';
+      // Alle Freien anbieten, Passende zuerst (Fachfremde, auch der Servicedesk, arbeiten halb so schnell)
+      const free = freeStaff().sort((x, y) => sv.roles.includes(y.role) - sv.roles.includes(x.role));
+      const why = !free.length && !team.length ? '<div class="mute small" style="margin-top:6px">Gerade ist niemand frei.</div>' : '';
       const pc = Math.min(100, (P.done / P.work) * 100), [cls, dot, txt] = AMPEL[r];
       return `<div class="card${r === 2 ? ' risk' : ''}"><div class="row"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}</span></span></span><b>${eur(P.price)}</b></div>
         <div class="bar"><i style="width:${pc}%"></i></div>
