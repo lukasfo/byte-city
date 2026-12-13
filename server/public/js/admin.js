@@ -112,12 +112,14 @@
     if (focus && $(focus)) { const el = $(focus); el.focus(); if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); }
   }
 
+  const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const gdate = (t) => `${Math.floor((t % 168) / 24) + 1}. ${MONTHS[Math.floor(t / 168) % 12]}, Jahr ${Math.floor(t / (168 * 12)) + 1}`;
   const head = (title, lead) => `<h1>${title}</h1><p class="lead">${lead}</p>`;
 
   function pStart() {
     const last = A.snapshots[0];
     const tiles = [
-      ['Welt', `Nr. ${A.generation} · Tag ${A.day}`], ['Spieler', A.users.length], ['Firmen auf der Karte', A.firms],
+      ['Welt', `Nr. ${A.generation}`], [A.date ? `Spieldatum · Jahr ${A.date.year}` : 'Spieltag', A.date ? `${A.date.day}. ${A.date.month}` : `Tag ${A.day}`], ['Spieler', A.users.length],
       ['Tempo', String(A.speeds[A.speed] || A.speed).split(':')[0]], ['Letzte Sicherung', last ? ago(last.at) : 'keine'], ['Fehler', A.errors.length, A.errors.length ? 'alert' : ''],
     ].map(([k, v, c]) => `<div class="tile ${c || ''}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
     return `${head('Überblick', 'Alles Wichtige über deine Welt auf einen Blick. Einladen, Infoscreen und Tempo stellst du hier ein, ohne selbst mitzuspielen.')}
@@ -183,7 +185,7 @@
     const rows = list.map((x) => {
       const old = x.generation !== A.generation;
       return `<tr><td><b>${esc(when(x.at, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</b><div class="mute small">${esc(ago(x.at))}</div></td>
-        <td>Welt ${x.generation} · Tag ${Math.floor(x.t / 24) + 1}${old ? ' <span class="tag">alte Welt</span>' : ''}</td>
+        <td>Welt ${x.generation} · ${esc(gdate(x.t))}${old ? ' <span class="tag">alte Welt</span>' : ''}</td>
         <td class="hide-m"><span class="tag ${x.note === 'Von Hand' ? 'you' : ''}">${esc(x.note || 'Automatisch')}</span></td>
         <td class="num hide-m mute small">${kb(x.bytes)}</td>
         <td class="act">${dangerBtn(`rs${x.id}`, 'restore', old ? 'Alte Welt zurückholen' : 'Wiederherstellen', 'Wirklich zurückholen?', `data-id="${x.id}"`)}</td></tr>`;

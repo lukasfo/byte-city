@@ -8,7 +8,7 @@ import {
 } from './auth.js';
 import * as store from './game/store.js';
 import { act, view, tvView, financeView, catalog, GameError, cleanName } from './game/world.js';
-import { SPEEDS } from './game/data.js';
+import { SPEEDS, MONTHS } from './game/data.js';
 import { logError, listErrors, clearErrors } from './errlog.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -358,6 +358,8 @@ const routes = {
       ranking: rank.map((f, i) => ({ place: i + 1, name: f.name, owner: f.owner, bot: !!f.bot, value: f.value, color: f.color })),
       generation: W.generation,
       day: Math.floor((W.t || 0) / 24) + 1,
+      // Spieldatum wie im Spiel: ein Monat dauert eine Spielwoche, ein Jahr zwölf Monate
+      date: { day: Math.floor(((W.t || 0) % 168) / 24) + 1, month: MONTHS[Math.floor((W.t || 0) / 168) % 12], year: Math.floor((W.t || 0) / (168 * 12)) + 1 },
       speeds: Object.fromEntries(Object.entries(SPEEDS).map(([k, v]) => [k, v.name])),
       snapshots: await store.listSnapshots(),
       errors: await listErrors(),
