@@ -131,7 +131,10 @@
           <p class="mute">Eine Seite für einen Bildschirm im Büro: Karte mit Kamerafahrt, Rangliste und alles, was gerade passiert. Wer den Link hat, kann nur zuschauen.</p>
           ${A.tvKey ? `<input class="mono" id="tvlink" readonly value="${esc(`${location.origin}/tv#${A.tvKey}`)}">
             <div class="row" style="margin-top:10px;justify-content:flex-start"><button class="btn sec small" data-act="copy" data-v="tv">Kopieren</button><a class="btn sec small" href="/tv#${esc(A.tvKey)}" target="_blank" rel="noopener">Öffnen</a><button class="btn sec small" data-act="tv" data-v="1">Neuer Link</button><button class="linkbtn" data-act="tv" data-v="">Ausschalten</button></div>`
-          : '<button class="btn sec small" data-act="tv" data-v="1">Infoscreen-Link erstellen</button>'}</div>
+          : '<button class="btn sec small" data-act="tv" data-v="1">Infoscreen-Link erstellen</button>'}
+          <details class="tvown" style="margin-top:8px"><summary class="linkbtn" style="list-style:none">Eigenen Link festlegen</summary>
+            <form id="tvform"><label class="field">Alter Link oder Schlüssel<input type="text" id="tvkey" name="key" autocomplete="off" placeholder="https://…/tv#… oder nur der Teil nach #" required></label>
+            <button class="btn sec small">Übernehmen</button></form></details></div>
         <div class="card"><h2>🏆 Rangliste</h2>${miniRank()}</div>
         <div class="card"><h2>🐞 Zuletzt</h2>${A.errors.length ? `<p class="mute">${A.errors.length} ${A.errors.length === 1 ? 'Fehler' : 'Fehler'} im Protokoll, der neueste ${ago(A.errors[0].lastAt)}:</p><p style="margin:0"><b>${esc(A.errors[0].message)}</b></p><button class="linkbtn" data-tab="fehler">Zum Fehlerprotokoll</button>` : '<p class="ok" style="margin:6px 0 0">✅ Keine Fehler. Schön ruhig hier.</p>'}</div>
       </div>`;
@@ -294,6 +297,7 @@
     const f = e.target, data = Object.fromEntries(new FormData(f));
     if (f.id === 'addadmin' && await send({ type: 'addAdmin', ...data })) f.reset();
     if (f.id === 'pwform' && await send({ type: 'password', ...data })) f.reset();
+    if (f.id === 'tvform') await send({ type: 'tv', key: data.key });
   });
 
   /* ---------- Start ---------- */
@@ -307,7 +311,7 @@
     // Alle 20 Sekunden auffrischen, aber nicht, während ein Menü offen ist oder jemand tippt
     timer = setInterval(() => {
       if (document.hidden || $('app').hidden || !$('modal').hidden || armed) return;
-      if (document.querySelector('details.menu[open]') || document.activeElement?.matches('input,select')) return;
+      if (document.querySelector('details.menu[open], details.tvown[open]') || document.activeElement?.matches('input,select')) return;
       load(true);
     }, 20000);
   }

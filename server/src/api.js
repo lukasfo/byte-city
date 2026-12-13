@@ -392,6 +392,13 @@ const routes = {
         return { ok: true, msg: code ? 'Neuer Einladungscode erstellt' : 'Registrierung ist jetzt ohne Code offen' };
       }
       case 'tv': {
+        // Eigener Schlüssel (z. B. den alten Link wiederherstellen): ganze Adresse oder nur der Teil nach # geht beide
+        if (b.key != null) {
+          const key = String(b.key).trim().split('#').pop();
+          if (!/^[A-Za-z0-9_-]{16,100}$/.test(key)) throw new HttpError(400, 'Der Schlüssel braucht 16 bis 100 Zeichen aus Buchstaben, Ziffern, - und _. Du kannst auch den ganzen alten Link einfügen.');
+          await store.setSetting('tv_key', key);
+          return { ok: true, msg: 'Infoscreen-Link gesetzt. Der vorherige gilt nicht mehr.' };
+        }
         const key = b.on ? newTvKey() : '';
         await store.setSetting('tv_key', key);
         return { ok: true, msg: key ? 'Neuer Infoscreen-Link erstellt. Der alte gilt nicht mehr.' : 'Infoscreen ausgeschaltet' };
