@@ -149,7 +149,7 @@
         <td>${u.firm ? `<span class="dot" style="background:${esc(u.color || '#999')}"></span>${esc(u.firm)}` : '<span class="mute">keine Firma</span>'}</td>
         <td class="num hide-m">${u.place ? `${u.place}.` : '–'}</td>
         <td class="num hide-m">${u.value != null ? eur(u.value) : '–'}</td>
-        <td class="hide-m small mute" title="${esc(when(u.lastLogin))}">${esc(ago(u.lastLogin))}</td>
+        <td class="hide-m small mute" title="${esc(`Zuletzt aktiv ${when(u.lastSeen)}, zuletzt angemeldet ${when(u.lastLogin)}`)}">${esc(ago(u.lastSeen))}</td>
         <td class="act"><details class="menu"><summary aria-label="Aktionen für ${esc(u.displayName)}">⋯</summary><div>
           <button data-act="pw" data-u="${u.id}">🔑 Passwort zurücksetzen</button>
           ${u.firm ? `<button class="danger ${armed === `rf${u.id}` ? 'armed' : ''}" data-act="resetfirm" data-arm="rf${u.id}" data-u="${u.id}">${armed === `rf${u.id}` ? 'Wirklich von vorne?' : '↺ Firma zurücksetzen'}</button>` : ''}
@@ -205,7 +205,7 @@
   function pAccounts() {
     const rows = A.admins.map((a) => `<tr><td><b>${esc(a.displayName)}</b>${a.id === A.me.id ? ' <span class="tag you">Du</span>' : ''}<div class="mute small">${esc(a.username)}</div></td>
       <td class="small mute hide-m">angelegt ${esc(when(a.createdAt, { day: '2-digit', month: '2-digit', year: 'numeric' }))}</td>
-      <td class="small mute">zuletzt ${esc(ago(a.lastLogin))}</td>
+      <td class="small mute">zuletzt ${esc(ago(a.lastSeen))}</td>
       <td class="act">${a.id === A.me.id ? '' : dangerBtn(`ra${a.id}`, 'rmadmin', 'Entfernen', 'Wirklich entfernen?', `data-u="${a.id}"`)}</td></tr>`).join('');
     return `${head('Admin-Konten', 'Admin-Konten haben keine Firma und können nur die Verwaltung öffnen. Zum Mitspielen nutzt du ein normales Spielerkonto.')}
       <div class="stack">

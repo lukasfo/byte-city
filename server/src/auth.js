@@ -33,7 +33,8 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 export async function createSession(userId, days = SESSION_DAYS) {
   const token = crypto.randomBytes(32).toString('base64url');
   await pool.query("insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3 * interval '1 day')", [sha(token), userId, days]);
-  await pool.query('update users set last_login = now() where id = $1', [userId]);
+  await pool.query('update users set last_login = now(), last_seen = now() where id = $1', [userId]);
+  seen.set(String(userId), Date.now());
   return token;
 }
 
@@ -43,6 +44,15 @@ export async function deleteOtherSessions(userId, token) {
 
 export async function deleteSession(token) {
   if (token) await pool.query('delete from sessions where token_hash = $1', [sha(token)]);
+}
+
+// "Zuletzt aktiv" höchstens jede Minute pro Konto in die Datenbank schreiben (das Spiel fragt alle 2 Sekunden)
+const seen = new Map();
+export function touchUser(userId) {
+  const k = String(userId), now = Date.now();
+  if (now - (seen.get(k) || 0) < 60000) return;
+  seen.set(k, now);
+  pool.query('update users set last_seen = now() where id = $1', [userId]).catch(() => {});
 }
 
 export async function userFromToken(token) {

@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { pool } from './db.js';
 import {
   COOKIE, ADMIN_COOKIE, adminCookie, ADMIN_SESSION_DAYS, hashPassword, checkPassword, createSession, deleteSession, deleteOtherSessions, userFromToken, parseCookies, sessionCookie,
-  tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
+  touchUser, tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
 import { act, view, tvView, financeView, catalog, GameError, cleanName } from './game/world.js';
@@ -58,6 +58,7 @@ async function requireUser(req) {
   if (!u || u.role !== 'player') throw new HttpError(401, 'Bitte melde dich an.');
   // Pro Konto höchstens 100 Anfragen in 10 Sekunden (das Spiel selbst fragt etwa alle 2 Sekunden)
   if (hit(`user:${u.id}`, 100, 10000)) throw new HttpError(429, SLOW);
+  touchUser(u.id);
   return u;
 }
 // Die Verwaltung unter /admin: nur mit eigenem Admin-Konto und dem Admin-Cookie, nie mit einem Spielerkonto
@@ -65,6 +66,7 @@ async function requireAdmin(req) {
   const u = await userFromToken(adminToken(req));
   if (!u || u.role !== 'admin') throw new HttpError(401, 'Bitte melde dich als Admin an.');
   if (hit(`user:${u.id}`, 100, 10000)) throw new HttpError(429, SLOW);
+  touchUser(u.id);
   return u;
 }
 
@@ -338,15 +340,15 @@ const routes = {
 
   'GET /api/admin': async (req) => {
     const me = await requireAdmin(req);
-    const { rows } = await pool.query('select id, username, display_name, role, created_at, last_login from users order by id');
+    const { rows } = await pool.query('select id, username, display_name, role, created_at, last_login, coalesce(last_seen, last_login) as last_seen from users order by id');
     const W = store.world();
     const rank = store.currentRanking();
     const place = Object.fromEntries(rank.map((f, i) => [String(f.userId), { place: i + 1, value: f.value, stage: f.stage, staff: f.staff, contracts: f.contracts, color: f.color }]));
     const players = rows.filter((r) => r.role === 'player');
     return {
       me: publicUser(me),
-      users: players.map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login, firm: store.companyOf(r.id)?.name || null, ...(place[String(r.id)] || {}) })),
-      admins: rows.filter((r) => r.role === 'admin').map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login })),
+      users: players.map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login, lastSeen: r.last_seen, firm: store.companyOf(r.id)?.name || null, ...(place[String(r.id)] || {}) })),
+      admins: rows.filter((r) => r.role === 'admin').map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login, lastSeen: r.last_seen })),
       invite: await store.getSetting('invite_code'),
       tvKey: await store.getSetting('tv_key'),
       speed: W.speed,
