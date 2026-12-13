@@ -278,7 +278,7 @@ const B = {
     if (r(6) < .6) chimney(F, w / 4, h + rh * .4, z0 - d * .2, h + rh + .07);
     roofExtras(F, w, z0, d, h, rh, roof, r, o);
     // Vorgarten: Hecke und Weg
-    F.box(.05, 0, .3, .58, .05, .05, '#4e9e3f'); F.box(-w / 4, 0, .27, .1, .012, .2, '#e6dfcf');
+    { const px = -w / 4, l = px - .07, rr0 = px + .07; F.box((-.3 + l) / 2, 0, .3, l + .3, .05, .05, '#4e9e3f'); F.box((rr0 + .34) / 2, 0, .3, .34 - rr0, .05, .05, '#4e9e3f'); F.box(px, 0, .29, .1, .012, .2, '#e6dfcf'); }
     if (r(7) < .5) F.blob(.3, .07, .25, .06, pick(P.leaf, r(8)), r(9) * 1e3);
     return { w, d, h, z0, rh };
   },
@@ -823,7 +823,7 @@ const B = {
     windows(sub(F, -.2, zf, 1), 0, 0, .17, 1, 'f', { w: .07 }); door(F, -.06, zf, pick(P.doors, r(7)), .08, .16, shade(roof, .9));
     windows(S, w, d, .17, 3, 'b'); windows(S, w, d, .17, 1, 'l'); windows(S, w, d, h + .05, 1, 'l', { w: .05, h: .055, sill: false });
     windows(sub(F, wx, wz1, 1), 0, 0, .13, 1, 'f', { w: .09 }); windows(sub(F, wx, wzc + .04, 1), ww, wl - .08, .13, 1, 'r', { w: .07 });
-    windows(sub(F, wx, wz1, 1), 0, 0, wh + .035, 1, 'f', { w: .045, h: .045, sill: false });
+    windows(sub(F, wx, wz1, 1), 0, 0, wh + .018, 1, 'f', { w: .04, h: .038, sill: false });
     if (r(3) < .7) chimney(F, -.18, h + .05, z0 - .06, h + rh + .07);
     F.box(-.06, 0, .27, .1, .006, .22, '#e6dfcf'); F.blob(-.3, .06, .27, .06, '#5aa63f', r(4) * 99, 1); if (r(5) < .5) F.blob(.33, .05, .3, .05, pick(P.leaf, r(6)), r(8) * 99, 1);
   },
