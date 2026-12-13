@@ -458,7 +458,7 @@
   let lastCash = null, lastHud = '', lastBanner = '', lastDock = '';
   function stats() {
     const m = me(), fixNet = m.contractIncome - m.dailyCost, net = m.avgNet ?? fixNet;
-    $('worldname').textContent = `Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name} · Welt ${S.generation}`;
+    $('worldname').textContent = `Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}`;
     $('firmname-hud').textContent = m.name;
     $('userbtn').textContent = (session.user.displayName || '?').slice(0, 1).toUpperCase();
     $('userbtn').title = `Konto: ${session.user.displayName}`;
