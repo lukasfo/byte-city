@@ -27,6 +27,7 @@ const P = {
   brick: ['#e08a5c', '#d0704f', '#f0aa6e', '#f2c27e', '#c66a4c'],
   shop: ['#f6bd4e', '#7fd0cf', '#f29572', '#a8d06d', '#f7e3bf', '#f4a3b8'],
   awn: [['#e8473f', '#fff'], ['#2f6fd6', '#fff'], ['#2b9a43', '#fff'], ['#f2a531', '#fff'], ['#7a4fd1', '#fff']],
+  doors: ['#7a5236', '#6b4a33', '#3f5a6b', '#3f8a6a', '#8e3331', '#4d5f7a'],
   glass: '#3f86a8', glass2: '#78c2dc', win: '#3d6788', frame: '#ffffff',
   tower: ['#f6e6cc', '#dcebf0', '#f2d7b0', '#fbefdc', '#cfe6dc', '#f0c9a0'],
   leaf: ['#7cc24a', '#69b444', '#97cf52', '#5aa63f', '#b0d45a', '#e0b84a'], pine: ['#3f9450', '#348648', '#4fa257'], trunk: '#8a5a38',
@@ -139,24 +140,35 @@ function frame(M, ox, oz, rot = 0, s = 1) {
   const T = (x, y, z) => [ox + (x * c + z * sn) * s, y * s, oz + (-x * sn + z * c) * s];
   const F = {
     M, T, s, rot,
-    box(x, y, z, sx, sy, sz, col, top) {
+    // skip: Seite, die an einer Wand anliegt und nie zu sehen ist ('f' = +z, 'b' = -z, 'r' = +x, 'l' = -x)
+    box(x, y, z, sx, sy, sz, col, top, skip) {
       const x0 = x - sx / 2, x1 = x + sx / 2, z0 = z - sz / 2, z1 = z + sz / 2, y1 = y + sy;
       const a = T(x0, y, z1), b = T(x1, y, z1), cc = T(x1, y, z0), d = T(x0, y, z0), e = T(x0, y1, z1), f = T(x1, y1, z1), g = T(x1, y1, z0), h = T(x0, y1, z0);
-      M.quad(e, f, g, h, top || col); M.quad(a, b, f, e, col); M.quad(b, cc, g, f, col); M.quad(cc, d, h, g, col); M.quad(d, a, e, h, col);
+      M.quad(e, f, g, h, top || col); if (skip !== 'f') M.quad(a, b, f, e, col); if (skip !== 'r') M.quad(b, cc, g, f, col); if (skip !== 'b') M.quad(cc, d, h, g, col); if (skip !== 'l') M.quad(d, a, e, h, col);
     },
-    // Satteldach, First entlang x, mit Überstand
-    gable(x, y, z, sx, sz, h, col, side) {
-      const x0 = x - sx / 2, x1 = x + sx / 2, z0 = z - sz / 2, z1 = z + sz / 2;
-      const a = T(x0, y, z1), b = T(x1, y, z1), cc = T(x1, y, z0), d = T(x0, y, z0), r0 = T(x0, y + h, z), r1 = T(x1, y + h, z);
-      M.quad(a, b, r1, r0, col); M.quad(cc, d, r0, r1, shade(col, .92)); M.tri(b, cc, r1, side || col); M.tri(d, a, r0, side || col);
+    // Satteldach, First entlang x. sx/sz sind die Außenmaße mit Überstand; die Giebelwand sitzt um den Überstand
+    // eingerückt auf der Hauswand, die Traufe liegt tiefer als die Wandkrone (kein Spalt), Dachkante mit Stirnbrett und First
+    gable(x, y, z, sx, sz, h, col, side, o = {}) {
+      const ox = o.ox ?? Math.min(.035, sx * .07), oz = o.oz ?? Math.min(.02, sz * .045), hz = sz / 2 - oz, k = h / hz, ye = y - k * oz, t = o.t ?? .016, yr = y + h;
+      const x0 = x - sx / 2, x1 = x + sx / 2, z0 = z - sz / 2, z1 = z + sz / 2, edge = shade(col, .72);
+      M.quad(T(x0, ye, z1), T(x1, ye, z1), T(x1, yr, z), T(x0, yr, z), col); M.quad(T(x1, ye, z0), T(x0, ye, z0), T(x0, yr, z), T(x1, yr, z), shade(col, .92));
+      if (!LOW && !o.flat) {
+        M.quad(T(x0, ye - t, z1), T(x1, ye - t, z1), T(x1, ye, z1), T(x0, ye, z1), edge); M.quad(T(x1, ye - t, z0), T(x0, ye - t, z0), T(x0, ye, z0), T(x1, ye, z0), edge);
+        M.quad(T(x1, ye - t, z1), T(x1, yr - t, z), T(x1, yr, z), T(x1, ye, z1), edge); M.quad(T(x1, yr - t, z), T(x1, ye - t, z0), T(x1, ye, z0), T(x1, yr, z), edge);
+        M.quad(T(x0, yr - t, z), T(x0, ye - t, z1), T(x0, ye, z1), T(x0, yr, z), edge); M.quad(T(x0, ye - t, z0), T(x0, yr - t, z), T(x0, yr, z), T(x0, ye, z0), edge);
+        if (!o.noRidge) F.box(x, yr - .012, z, sx + .006, .02, .024, shade(col, .78));
+      }
+      const xa = x0 + ox, xb = x1 - ox, s2 = side || col;
+      M.tri(T(xb, y, z + hz), T(xb, y, z - hz), T(xb, yr, z), s2); M.tri(T(xa, y, z - hz), T(xa, y, z + hz), T(xa, yr, z), s2);
     },
-    // Walmdach
+    // Walmdach mit Stirnbrett
     hip(x, y, z, sx, sz, h, col) {
       const x0 = x - sx / 2, x1 = x + sx / 2, z0 = z - sz / 2, z1 = z + sz / 2, k = Math.min(sx, sz) / 2;
       const a = T(x0, y, z1), b = T(x1, y, z1), cc = T(x1, y, z0), d = T(x0, y, z0);
       const r0 = T(sx >= sz ? x0 + k : x, y + h, sx >= sz ? z : z0 + k), r1 = T(sx >= sz ? x1 - k : x, y + h, sx >= sz ? z : z1 - k);
-      if (sx >= sz) { M.quad(a, b, r1, r0, col); M.quad(cc, d, r0, r1, col); M.tri(b, cc, r1, col); M.tri(d, a, r0, col); }
-      else { M.tri(a, b, r1, col); M.quad(b, cc, r0, r1, col); M.tri(cc, d, r0, col); M.quad(d, a, r1, r0, col); }
+      if (sx >= sz) { M.quad(a, b, r1, r0, col); M.quad(cc, d, r0, r1, shade(col, .92)); M.tri(b, cc, r1, col); M.tri(d, a, r0, shade(col, .96)); }
+      else { M.tri(a, b, r1, col); M.quad(b, cc, r0, r1, col); M.tri(cc, d, r0, shade(col, .92)); M.quad(d, a, r1, r0, shade(col, .96)); }
+      if (!LOW) { const t = .016, e = shade(col, .72), a2 = T(x0, y - t, z1), b2 = T(x1, y - t, z1), c2 = T(x1, y - t, z0), d2 = T(x0, y - t, z0); M.quad(a2, b2, b, a, e); M.quad(b2, c2, cc, b, e); M.quad(c2, d2, d, cc, e); M.quad(d2, a2, a, d, e); }
     },
     cyl(x, y, z, r, h, col, seg = 8, top, r2) {
       const rt = r2 ?? r;
@@ -194,19 +206,34 @@ function frame(M, ox, oz, rot = 0, s = 1) {
 let winSeed = 0;
 function windows(F, w, d, y, n, face, o = {}) {
   const ww = o.w || .07, wh = o.h || .09, col = o.col || P.win, fr = o.frame || P.frame;
-  const len = face === 'f' || face === 'b' ? w : d;
+  const len = face === 'f' || face === 'b' ? w : d, back = { f: 'b', b: 'f', r: 'l', l: 'r' }[face];
   for (let i = 0; i < n; i++) {
     if (o.skip && o.skip(i)) continue;
     const t = -len / 2 + len * (i + .5) / n;
     const [x, z, sx, sz] = face === 'f' ? [t, d / 2, ww, .015] : face === 'b' ? [t, -d / 2, ww, .015] : face === 'r' ? [w / 2, t, .015, ww] : [-w / 2, t, .015, ww];
-    F.box(x, y - .012, z, sx + (sx > .02 ? .024 : 0), wh + .024, sz + (sz > .02 ? .024 : 0), fr);
+    F.box(x, y - .012, z, sx + (sx > .02 ? .024 : 0), wh + .024, sz + (sz > .02 ? .024 : 0), fr, null, back);
     GLOW = .04 + hxy(++winSeed, 0, 77) * .95;
-    F.box(x + (face === 'r' ? .004 : face === 'l' ? -.004 : 0), y, z + (face === 'f' ? .004 : face === 'b' ? -.004 : 0), sx, wh, sz, col);
+    F.box(x + (face === 'r' ? .004 : face === 'l' ? -.004 : 0), y, z + (face === 'f' ? .004 : face === 'b' ? -.004 : 0), sx, wh, sz, col, null, back);
     GLOW = 0;
+    // Fensterbank und Sprosse (nicht bei Grafik niedrig, nicht bei Glasfassaden)
+    if (!LOW && o.sill !== false) {
+      const out = face === 'f' ? [0, .012] : face === 'b' ? [0, -.012] : face === 'r' ? [.012, 0] : [-.012, 0];
+      F.box(x + out[0], y - .022, z + out[1], sx > .02 ? ww + .03 : .026, .01, sz > .02 ? ww + .03 : .026, o.sillCol || '#e7e2d8', null, back);
+      if (o.cross !== false && wh >= .08) { F.box(x + out[0] * 1.1, y, z + out[1] * 1.1, sx > .02 ? .008 : .006, wh, sz > .02 ? .008 : .006, fr, null, back); }
+    }
     if (o.balcony) { const bx = face === 'f' ? [x, z + .04, ww + .06, .07] : [x + .04, z, .07, ww + .06]; F.box(bx[0], y - .03, bx[1], bx[2], .015, bx[3], '#d9d4c8'); F.box(bx[0] + (face === 'f' ? 0 : .035), y - .015, bx[1] + (face === 'f' ? .035 : 0), face === 'f' ? ww + .06 : .01, .045, face === 'f' ? .01 : ww + .06, o.balcony); }
   }
 }
-function door(F, x, z, col = '#7a5236', w = .09, h = .16) { F.box(x, 0, z + .006, w + .02, h + .02, .014, '#ffffff'); F.box(x, 0, z + .012, w, h, .012, col); }
+function door(F, x, z, col = '#7a5236', w = .09, h = .16, canopy) {
+  F.box(x, 0, z + .006, w + .02, h + .02, .014, '#ffffff', null, 'b'); F.box(x, 0, z + .012, w, h, .012, col, null, 'b');
+  if (LOW) return;
+  F.box(x, 0, z + .032, w + .05, .014, .045, '#d6d0c4'); // Stufe
+  if (canopy) F.box(x, h + .035, z + .04, w + .07, .014, .065, canopy); // Vordach
+}
+// Schornstein mit Kopf; steht im Dach (y0 unter der Dachhaut), top = Oberkante
+function chimney(F, x, y0, z, top, col = '#9e5a45') { F.box(x, y0, z, .055, top - y0, .055, col); if (!LOW) F.box(x, top, z, .072, .014, .072, shade(col, .7)); }
+// Hauswand mit dunklerem Sockel
+function walls(F, x, z, w, h, d, col, top) { F.box(x, 0, z, w, h, d, col, top); if (!LOW) F.box(x, 0, z, w + .012, .035, d + .012, shade(col, .78)); }
 function awning(F, x, y, z, w, cols) {
   const n = Math.max(3, Math.round(w / .07));
   for (let i = 0; i < n; i++) { const a = F.T(x - w / 2 + i * w / n, y, z), b = F.T(x - w / 2 + (i + 1) * w / n, y, z), c = F.T(x - w / 2 + (i + 1) * w / n, y - .07, z + .11), d = F.T(x - w / 2 + i * w / n, y - .07, z + .11); F.M.quad(a, b, c, d, cols[i % 2]); }
@@ -219,21 +246,49 @@ function roofUnits(F, w, d, y, seed) { const r = (k) => hxy(seed, k, 3); for (le
 function parapet(F, w, d, y, col) { const t = .025; F.box(0, y, d / 2 - t / 2, w, .04, t, col); F.box(0, y, -d / 2 + t / 2, w, .04, t, col); F.box(w / 2 - t / 2, y, 0, t, .04, d, col); F.box(-w / 2 + t / 2, y, 0, t, .04, d, col); }
 
 /* ---------- Gebäude (lokal: vorn = +z, Grundstück -0.5..0.5) ---------- */
+// Dachaufbauten auf der vorderen Dachfläche eines Satteldachs (First entlang x bei z0): Gaube oder Solarmodule
+function roofExtras(F, w, z0, d, h, rh, roof, r, o = {}) {
+  if (LOW || o.plain) return;
+  const at = (u) => [z0 + u * d / 2, h + rh * (1 - u)]; // u = 0 am First, 1 an der Wand
+  const k = r(12);
+  if (k < .22 && w > .5) { // Solarmodule
+    const [za, ya] = at(.2), [zb, yb] = at(.85), x0 = -w * .38, x1 = w * .12, lift = .012;
+    F.M.quad(F.T(x0, yb + lift, zb), F.T(x1, yb + lift, zb), F.T(x1, ya + lift, za), F.T(x0, ya + lift, za), '#2a4f7a');
+    F.M.quad(F.T(x0, yb, zb + .004), F.T(x1, yb, zb + .004), F.T(x1, yb + lift, zb), F.T(x0, yb + lift, zb), '#c9cdd2');
+    for (let i = 1; i < 3; i++) { const xm = x0 + (x1 - x0) * i / 3; F.M.quad(F.T(xm - .003, yb + lift + .001, zb), F.T(xm + .003, yb + lift + .001, zb), F.T(xm + .003, ya + lift + .001, za), F.T(xm - .003, ya + lift + .001, za), '#6f8fb0'); }
+  } else if (k < .5 && h > .3 && rh > .18) { // Gaube
+    const xd = -w * .12, [zf, yf] = at(.78), [zb] = at(.2), dw = .12, top = yf + .085, wall = o.wall || '#f4f0e8';
+    F.box(xd, yf - .03, (zf + zb) / 2, dw, top - yf + .03, zf - zb, wall);
+    const q = F.T(xd, 0, (zf + zb) / 2), G = frame(F.M, q[0], q[2], F.rot + Math.PI / 2, F.s);
+    G.gable(0, top, 0, zf - zb + .03, dw + .04, .05, roof, wall, { noRidge: true });
+    GLOW = .04 + hxy(++winSeed, 0, 77) * .95; F.box(xd, yf + .012, zf + .004, .06, .055, .01, P.win); GLOW = 0;
+  }
+}
 const B = {
   house(F, r, o = {}) {
     const w = .5 + r(1) * .12, d = .38 + r(2) * .06, h = o.h || (r(3) < .5 ? .26 : .36), wall = o.wall || pick(P.walls, r(4)), roof = o.roof || pick(P.roofs, r(5));
-    F.box(0, 0, -.02, w, h, d, wall);
-    F.gable(0, h, -.02, w + .08, d + .1, .2, roof, wall);
-    windows(F, w, d, h * .55, 2, 'f', { skip: (i) => i === 0 && h < .3 });
-    windows(F, w, d, h * .55, 2, 'r'); windows(F, w, d, h * .55, 2, 'b'); windows(F, w, d, h * .55, 1, 'l');
-    if (h > .3) windows(F, w, d, h * .55 - .14, 1, 'r');
-    door(F, -w / 4, d / 2 - .02);
-    if (r(6) < .6) F.box(w / 4, h + .05, -.08, .06, .2, .06, '#9e5a45');
+    const z0 = -.02, rh = .17 + r(10) * .07, S = sub(F, 0, z0, 1);
+    walls(F, 0, z0, w, h, d, wall);
+    F.gable(0, h, z0, w + .08, d + .1, rh, roof, wall);
+    windows(S, w, d, h * .55, 2, 'f', { skip: (i) => i === 0 && h < .3 });
+    windows(S, w, d, h * .55, 2, 'r'); windows(S, w, d, h * .55, 2, 'b'); windows(S, w, d, h * .55, 1, 'l');
+    if (h > .3) windows(S, w, d, h * .55 - .14, 1, 'r');
+    windows(S, w, d, h + rh * .3, 1, 'l', { w: .05, h: .055, sill: false }); // Giebelfenster unterm Dach
+    door(F, -w / 4, z0 + d / 2, pick(P.doors, r(11)), .09, .16, shade(roof, .9));
+    if (r(6) < .6) chimney(F, w / 4, h + rh * .4, z0 - d * .2, h + rh + .07);
+    roofExtras(F, w, z0, d, h, rh, roof, r, o);
     // Vorgarten: Hecke und Weg
-    F.box(.05, 0, .3, .58, .05, .05, '#4e9e3f'); F.box(-w / 4, 0, .27, .1, .012, .22, '#e6dfcf');
-    if (r(7) < .5) F.blob(.3, .09, .17, .07, pick(P.leaf, r(8)), r(9) * 1e3);
+    F.box(.05, 0, .3, .58, .05, .05, '#4e9e3f'); F.box(-w / 4, 0, .27, .1, .012, .2, '#e6dfcf');
+    if (r(7) < .5) F.blob(.3, .07, .25, .06, pick(P.leaf, r(8)), r(9) * 1e3);
+    return { w, d, h, z0, rh };
   },
-  timber(F, r) { B.house(F, r, { h: .36, wall: '#f4ead8', roof: pick(['#8e3331', '#4d5f7a', '#5c6670'], r(5)) }); F.box(0, .18, .17, .5, .02, .01, '#6b4a33'); F.box(.25, .18, -.02, .01, .02, .38, '#6b4a33'); },
+  timber(F, r) { // Fachwerkhaus: Balken auf Vorder- und Giebelseite
+    const { w, d, h, z0 } = B.house(F, r, { h: .36, wall: '#f4ead8', roof: pick(['#8e3331', '#4d5f7a', '#5c6670'], r(5)), plain: true });
+    const beam = '#6b4a33', zf = z0 + d / 2 + .004, xr = w / 2 + .004;
+    for (const y of [.035, .18, h - .012]) { F.box(0, y, zf, w, .016, .008, beam); F.box(xr, y, z0, .008, .016, d, beam); }
+    for (const x of [-w / 2 + .008, -w / 8, w / 8, w / 2 - .008]) F.box(x, .035, zf, .016, h - .035, .008, beam);
+    for (const z of [-d / 2 + .008, 0, d / 2 - .008]) F.box(xr, .035, z0 + z, .008, h - .035, .016, beam);
+  },
   shop(F, r, o = {}) {
     const w = .62, d = .5, h = .3, col = o.col || pick(P.shop, r(1)), aw = o.awn || pick(P.awn, r(2));
     F.box(0, 0, 0, w, h, d, col, shade(col, 1.08));
@@ -265,7 +320,7 @@ const B = {
       for (let i = 1; i < 4; i++) { F.box(-w / 2 + i * w / 4, .1, d / 2 + .003, .02, h - .1, .006, col); F.box(w / 2 + .003, .1, -d / 2 + i * d / 4, .006, h - .1, .02, col); }
     } else {
       F.box(0, .1, 0, w, h - .1, d, col, shade(col, 1.08));
-      for (let f = 0; f < floors; f++) for (const fc of ['f', 'r', 'b', 'l']) windows(F, w, d, .16 + f * fh, 4, fc, { w: .1, h: .09, col: P.glass });
+      for (let f = 0; f < floors; f++) for (const fc of ['f', 'r', 'b', 'l']) windows(F, w, d, .16 + f * fh, 4, fc, { w: .1, h: .09, col: P.glass, sill: false });
     }
     F.box(0, .01, d / 2 + .02, .26, .12, .03, P.glass2);
     parapet(F, w, d, h, shade(col, .8));
@@ -277,7 +332,7 @@ const B = {
     F.box(-.05, 0, 0, w, h, d, col);
     F.gable(-.05, h, 0, w + .06, d + .08, .1, roof, col);
     F.box(-.12, 0, d / 2 + .006, .28, .2, .012, '#9aa3ab'); for (let i = 1; i < 6; i++) F.box(-.12, i * .034, d / 2 + .014, .28, .006, .004, '#7f878e');
-    F.box(.21, 0, d / 2 + .006, .1, .15, .012, '#7a5236'); windows(F, w, d, .19, 2, 'r');
+    F.box(.21, 0, d / 2 + .006, .1, .15, .012, '#7a5236'); windows(sub(F, -.05, 0, 1), w, d, .19, 2, 'r');
     sign(F, .1, .2, d / 2 + .01, .2, pick(['#2f6fd6', '#e8473f', '#2b9a43', '#f2a531'], r(3)));
     F.box(0, 0, .32, .7, .008, .16, '#cfcac0');
     if (r(4) < .7) van(F, -.2, .33, pick(P.car, r(5)));
@@ -336,7 +391,7 @@ const B = {
   },
   lumber(F, r) { // Schreinerei / Sägewerk
     const wood = pick(['#a8714e', '#b98257', '#8b5e3c'], r(1));
-    F.box(-.12, 0, -.15, .52, .24, .38, wood); F.gable(-.12, .24, -.15, .58, .44, .12, pick(['#5c5f66', '#8e3331', '#4d5f7a'], r(2)), wood);
+    walls(F, -.12, -.15, .52, .24, .38, wood); F.gable(-.12, .24, -.15, .58, .44, .12, pick(['#5c5f66', '#8e3331', '#4d5f7a'], r(2)), wood);
     for (let i = 0; i < 5; i++) F.box(-.36 + i * .12, 0, .04 + .002, .006, .24, .004, shade(wood, .85));
     F.box(-.12, 0, .04 + .006, .18, .16, .012, '#6b4a33');
     for (let l = 0; l < 3; l++) for (let i = 0; i < 4 - l; i++) { const x = .14 + (i + l * .5) * .065, y = .03 + l * .052; F.box(x, y - .026, .25, .05, .05, .3, '#9b6a44', '#e0b98a'); }
@@ -383,7 +438,7 @@ const B = {
   },
   baustoff(F, r) {
     F.box(0, 0, 0, .94, .006, .94, '#c9c2b4');
-    F.box(-.25, 0, -.25, .34, .18, .3, '#e9e1cf'); F.gable(-.25, .18, -.25, .38, .34, .08, '#e0874a', '#e9e1cf'); sign(F, -.25, .1, -.1, .2, '#e0874a');
+    walls(F, -.25, -.25, .34, .18, .3, '#e9e1cf'); F.gable(-.25, .18, -.25, .38, .34, .08, '#e0874a', '#e9e1cf'); sign(F, -.25, .1, -.1, .2, '#e0874a');
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { pallets(F, .05 + i * .14, -.25 + j * .18, r(i * 2 + j)); F.box(.05 + i * .14, .03, -.25 + j * .18, .1, .08, .1, pick(['#b8432f', '#c96f4a', '#d9d4c8', '#9aa3ab'], r(10 + i * 2 + j))); }
     F.cone(-.2, 0, .25, .16, .1, '#d9c79a', 8); F.cone(.15, 0, .26, .14, .09, '#9aa3ab', 8);
   },
@@ -391,23 +446,24 @@ const B = {
     const col = pick(['#f2e2c4', '#e8d1c0', '#e9eef2'], r(1));
     F.box(-.08, 0, -.05, .7, .36, .42, col); F.box(.24, 0, .12, .3, .28, .5, shade(col, .95));
     parapet(F, .7, .42, .36, shade(col, .8));
-    windows(F, .7, .42, .24, 4, 'f'); windows(F, .7, .42, .1, 4, 'f', { skip: (i) => i === 1 });
+    { const S = sub(F, -.08, -.05, 1); windows(S, .7, .42, .24, 4, 'f'); windows(S, .7, .42, .1, 4, 'f', { skip: (i) => i === 1 }); }
     F.box(-.08, .3, .17, .5, .02, .01, '#c0503f');
     F.cyl(-.38, 0, .38, .008, .5, '#999', 4); F.box(-.33, .42, .38, .1, .06, .005, '#e8473f');
     F.box(0, 0, .33, .7, .008, .14, '#d9b48a');
   },
   bungalow(F, r) {
     const wall = pick(['#fbefd9', '#e3eef4', '#fde7cf', '#f4f0e8'], r(1)), roof = pick(['#5c6670', '#c9663c', '#4f74a8', '#8e3331'], r(2));
-    F.box(-.06, 0, -.04, .56, .17, .36, wall); F.hip(-.06, .17, -.04, .64, .44, .09, roof);
+    walls(F, -.06, -.04, .56, .17, .36, wall); F.hip(-.06, .17, -.04, .64, .44, .09, roof); if (r(4) < .5) chimney(F, -.22, .2, -.1, .32);
     F.box(-.12, .03, .14 + .004, .2, .1, .012, P.glass2); door(F, .1, .14, '#5c6670', .07, .13);
     F.box(.32, 0, .02, .2, .14, .26, '#d2c5aa'); F.box(.32, .14, .02, .24, .015, .3, '#9a9fa6'); car(F, .32, .04, pick(P.car, r(3)));
     F.box(-.06, 0, .3, .6, .006, .12, '#e6dfcf');
   },
   villa(F, r) {
     const wall = pick(['#fbefd9', '#f4f0e8', '#f9e3c6', '#e9f0d8'], r(1)), roof = pick(['#b8432f', '#4f5a66', '#c9663c'], r(2));
-    F.box(-.08, 0, -.08, .46, .34, .36, wall); F.hip(-.08, .34, -.08, .54, .44, .14, roof);
-    F.box(.2, 0, .06, .26, .24, .3, shade(wall, .96)); F.hip(.2, .24, .06, .32, .36, .1, roof);
-    windows(F, .46, .36, .2, 2, 'f', { w: .08, h: .1 }); windows(F, .46, .36, .06, 2, 'f', { skip: (i) => i === 1, w: .08, h: .1 });
+    walls(F, -.08, -.08, .46, .34, .36, wall); F.hip(-.08, .34, -.08, .54, .44, .14, roof);
+    walls(F, .2, .06, .26, .24, .3, shade(wall, .96)); F.hip(.2, .24, .06, .32, .36, .1, roof);
+    { const S = sub(F, -.08, -.08, 1); windows(S, .46, .36, .24, 2, 'f', { w: .08, h: .1 }); windows(S, .46, .36, .07, 2, 'f', { skip: (i) => i === 1, w: .08, h: .1 }); windows(S, .46, .36, .24, 2, 'l', { w: .08, h: .1 }); windows(S, .46, .36, .07, 2, 'l', { w: .08, h: .1 }); }
+    windows(sub(F, .2, .06, 1), .26, .3, .1, 1, 'r', { w: .08, h: .1 }); chimney(F, -.2, .4, -.16, .56);
     F.box(-.08, .17, .12, .3, .012, .08, '#ffffff'); F.box(-.08, .182, .155, .3, .04, .008, '#ffffff');
     door(F, .2, .21, '#6b4a33', .08, .15);
     if (r(3) < .5) { F.box(-.26, 0, .3, .2, .012, .12, '#ffffff'); F.box(-.26, .004, .3, .17, .012, .09, '#5fd0f2'); }
@@ -422,14 +478,18 @@ const B = {
     if (r(2) < .6) F.box(.25, 0, .28, .16, .012, .1, '#5fd0f2');
   },
   rowhouses(F, r) {
+    const roof = pick(['#b8432f', '#5c6670', '#c9663c'], r(9));
     for (let i = 0; i < 3; i++) {
-      const x = -.24 + i * .24, wall = pick(P.walls, r(1 + i));
-      F.box(x, 0, -.04, .24, .3, .36, wall);
-      windows(F, .24, .36, .2, 1, 'f', { w: .06 }); door(F, x, .14, pick(['#6b4a33', '#2f6fd6', '#3f8a6a', '#b8432f'], r(5 + i)), .06, .13);
+      const x = -.24 + i * .24, wall = pick(P.walls, r(1 + i)), S = sub(F, x, -.04, 1);
+      walls(F, x, -.04, .24, .3, .36, wall);
+      windows(S, .24, .36, .2, 1, 'f', { w: .07 }); windows(sub(F, x + .055, .14, 1), 0, 0, .06, 1, 'f', { w: .06, h: .07 });
+      door(F, x - .05, .14, pick(['#6b4a33', '#2f6fd6', '#3f8a6a', '#b8432f'], r(5 + i)), .06, .13, shade(roof, .9));
       F.box(x, 0, .27, .2, .03, .14, '#4e9e3f');
+      if (r(12 + i) < .5) chimney(F, x + .06, .36, -.14, .5);
     }
-    for (let i = 0; i < 3; i++) F.box(-.24 + i * .24 + .0, .2, .14 + .004, .07, .08, .012, P.win);
-    F.gable(0, .3, -.04, .78, .44, .16, pick(['#b8432f', '#5c6670', '#c9663c'], r(9)), '#f4ead8');
+    windows(sub(F, -.24, -.04, 1), .24, .36, .2, 1, 'l', { w: .07 }); windows(sub(F, .24, -.04, 1), .24, .36, .2, 1, 'r', { w: .07 });
+    F.gable(0, .3, -.04, .78, .46, .16, roof, '#f4ead8');
+    for (const x of [-.12, .12]) F.gable(x, .312, -.04, .022, .46, .16, shade(roof, .8), '#e6e1d6', { flat: true });
   },
   altbau(F, r) {
     const col = pick(['#f2d7b0', '#f7e3bf', '#e9c8a8', '#dfe8d5', '#f4c9b5'], r(1)), w = .66, d = .5, h = .64;
@@ -454,9 +514,9 @@ const B = {
   },
   farmhouse(F, r) {
     const wall = pick(['#fbefd9', '#f7dfb8', '#f4f0e8'], r(1)), roof = pick(['#b8432f', '#8e3331', '#5c6670'], r(2));
-    F.box(-.14, 0, 0, .36, .3, .34, wall); F.gable(-.14, .3, 0, .42, .42, .18, roof, wall);
-    windows(F, .36, .34, .17, 2, 'f'); door(F, -.14, .17);
-    F.box(.22, 0, -.04, .36, .26, .3, '#a0522d'); F.gable(.22, .26, -.04, .4, .38, .14, '#5c5f66', '#a0522d');
+    walls(F, -.14, 0, .36, .3, .34, wall); F.gable(-.14, .3, 0, .42, .42, .18, roof, wall);
+    { const S = sub(F, -.14, 0, 1); windows(S, .36, .34, .17, 2, 'f', { skip: (i) => i === 1 }); windows(S, .36, .34, .17, 2, 'l'); windows(S, .36, .34, .33, 1, 'l', { w: .05, h: .055, sill: false }); } door(F, -.06, .17, pick(P.doors, r(5)), .08, .15, shade(roof, .9)); chimney(F, -.22, .38, -.06, .55);
+    walls(F, .22, -.04, .36, .26, .3, '#a0522d'); F.gable(.22, .26, -.04, .4, .38, .14, '#5c5f66', '#a0522d');
     F.box(.22, 0, .11 + .004, .16, .18, .012, '#f4ead8');
     for (let i = 0; i < 2; i++) F.cyl(.32 - i * .12, 0, .34, .05, .06, '#e9c46a', 8);
   },
@@ -510,11 +570,11 @@ const B = {
     F.box(0, .48, .14, .05, .05, .05, '#6b4a33'); door(F, 0, .17, '#6b4a33', .07, .13);
   },
   greenhouse(F, r) {
-    for (let i = 0; i < 2; i++) { const z = -.2 + i * .38; F.box(0, 0, z, .8, .12, .3, '#cfeef6'); F.gable(0, .12, z, .8, .3, .1, '#bfe6f2', '#cfeef6'); for (let j = 0; j < 5; j++) F.box(-.36 + j * .18, 0, z + .152, .012, .2, .004, '#ffffff'); }
+    for (let i = 0; i < 2; i++) { const z = -.2 + i * .38; walls(F, 0, z, .8, .12, .3, '#cfeef6'); F.gable(0, .12, z, .8, .3, .1, '#bfe6f2', '#cfeef6', { ox: 0, oz: 0, flat: true }); for (let j = 0; j < 5; j++) F.box(-.36 + j * .18, 0, z + .152, .012, .2, .004, '#ffffff'); }
     for (let j = 0; j < 6; j++) F.box(-.3 + j * .12, 0, .42, .06, .04, .06, pick(['#e8473f', '#f2c14e', '#c58bf0', '#ff9fc0'], r(j)));
   },
   stable(F, r) {
-    F.box(-.12, 0, -.2, .6, .24, .3, '#a0522d'); F.gable(-.12, .24, -.2, .66, .38, .12, '#5c5f66', '#a0522d');
+    walls(F, -.12, -.2, .6, .24, .3, '#a0522d'); F.gable(-.12, .24, -.2, .66, .38, .12, '#5c5f66', '#a0522d');
     for (let i = 0; i < 4; i++) F.box(-.36 + i * .16, 0, -.05 + .004, .1, .14, .01, '#6b4a33');
     for (let i = 0; i < 6; i++) { F.box(-.42 + i * .17, 0, .42, .015, .08, .015, '#ffffff'); F.box(.44, 0, -.0 + i * .08, .015, .08, .015, '#ffffff'); }
     F.box(0, .05, .42, .86, .012, .008, '#ffffff'); F.box(.44, .05, .2, .008, .012, .42, '#ffffff');
@@ -557,7 +617,7 @@ const B = {
   kita(F, r) {
     const cols = ['#f6bd4e', '#7fd0cf', '#f4a3b8', '#a8d06d'];
     F.box(-.1, 0, -.18, .6, .22, .3, cols[Math.floor(r(1) * 4)]); F.gable(-.1, .22, -.18, .66, .38, .12, '#e8473f', '#fff');
-    windows(F, .6, .3, .12, 3, 'f', { w: .08, h: .08 }); door(F, .1, -.03, '#2f6fd6', .07, .13);
+    windows(sub(F, -.1, -.18, 1), .6, .3, .12, 3, 'f', { w: .08, h: .08 }); door(F, .1, -.03, '#2f6fd6', .07, .13);
     F.box(0, 0, .26, .9, .006, .4, '#e9c98f'); F.box(-.25, 0, .25, .2, .03, .2, '#d9b070');
     F.box(.2, 0, .25, .08, .14, .08, '#2f6fd6'); { const a = F.T(.16, .14, .29), b = F.T(.24, .14, .29), c = F.T(.24, 0, .44), d = F.T(.16, 0, .44); F.M.quad(a, b, c, d, '#f2c14e'); }
     for (let i = 0; i < 8; i++) F.box(-.44 + i * .125, 0, .46, .012, .07, .012, '#ffffff');
@@ -574,7 +634,7 @@ const B = {
   camping(F, r) { for (let i = 0; i < 4; i++) { const tx = -.3 + (i % 2) * .5, tz = -.2 + Math.floor(i / 2) * .4, col = pick(['#e8473f', '#2f6fd6', '#f2a531', '#3aa365'], r(i)); F.cone(tx, 0, tz, .12, .14, col, 4); } F.box(.25, 0, .3, .26, .12, .12, '#ffffff'); F.box(.25, .02, .36 + .002, .1, .05, .004, P.glass2); F.cyl(-.05, 0, .05, .04, .02, '#6b4a33', 6); },
   boathouse(F, r) {
     const col = pick(['#cfa77a', '#e9e1cf', '#b9d3e6'], r(1));
-    F.box(0, 0, -.15, .52, .24, .34, col); F.gable(0, .24, -.15, .58, .42, .12, pick(['#3f5a6b', '#8e3331', '#4f6b8a'], r(2)), col);
+    walls(F, 0, -.15, .52, .24, .34, col); F.gable(0, .24, -.15, .58, .42, .12, pick(['#3f5a6b', '#8e3331', '#4f6b8a'], r(2)), col);
     F.box(0, 0, .02 + .004, .24, .16, .01, '#6b4a33'); F.box(0, 0, .26, .7, .02, .28, '#a8714e');
     for (let i = 0; i < 3; i++) { F.box(-.2 + i * .2, .02, .32, .07, .04, .16, pick(['#ffffff', '#e8473f', '#2f6fd6'], r(3 + i))); }
     F.cyl(.3, 0, -.38, .006, .4, '#999', 4); F.box(.33, .34, -.38, .06, .04, .005, '#2f6fd6');
@@ -617,19 +677,19 @@ const B = {
   // ---------- noch mehr Branchen ----------
   shipyard(F, r) { // Bootswerft
     const col = pick(['#c9d6df', '#e9e1cf', '#b7c4cf'], r(1));
-    F.box(0, 0, -.2, .7, .32, .4, col); F.gable(0, .32, -.2, .76, .46, .12, pick(['#4d5f7a', '#8e3331'], r(2)), col); F.box(0, 0, 0 + .004, .4, .28, .012, '#353b45');
+    walls(F, 0, -.2, .7, .32, .4, col); F.gable(0, .32, -.2, .76, .46, .12, pick(['#4d5f7a', '#8e3331'], r(2)), col); F.box(0, 0, 0 + .004, .4, .28, .012, '#353b45');
     F.box(0, 0, .26, .3, .015, .44, '#a8714e'); F.box(0, .04, .22, .14, .1, .34, '#ffffff', '#e9e1cf'); F.box(0, .14, .18, .08, .06, .12, '#f4f4f4'); F.cyl(0, .14, .26, .006, .3, '#999', 4);
     for (const dx of [-.09, .09]) F.box(dx, 0, .22, .02, .05, .3, '#6b4a33');
   },
   fishery(F, r) {
     F.box(0, 0, 0, .94, .006, .94, P.sand);
     for (let i = 0; i < 3; i++) { const x = -.28 + i * .28; F.box(x, 0, .12, .22, .012, .5, '#c9b27e'); F.box(x, .008, .12, .18, .008, .46, '#3fb6f2'); }
-    F.box(-.1, 0, -.32, .4, .2, .2, '#a8714e'); F.gable(-.1, .2, -.32, .44, .26, .08, '#3f5a6b', '#a8714e'); F.box(.3, 0, -.32, .14, .1, .12, '#e9eef2');
+    walls(F, -.1, -.32, .4, .2, .2, '#a8714e'); F.gable(-.1, .2, -.32, .44, .26, .08, '#3f5a6b', '#a8714e'); F.box(.3, 0, -.32, .14, .1, .12, '#e9eef2');
     F.box(.3, .1, -.32, .1, .004, .02, '#2f6fd6');
   },
   steelworks(F, r) { // Stahlwerk
     F.box(0, 0, 0, .94, .006, .94, '#9a958a');
-    F.box(.12, 0, -.2, .6, .32, .36, '#7d868f'); F.gable(.12, .32, -.2, .64, .4, .08, '#5c6670', '#7d868f');
+    walls(F, .12, -.2, .6, .32, .36, '#7d868f'); F.gable(.12, .32, -.2, .64, .4, .08, '#5c6670', '#7d868f');
     F.cyl(-.28, 0, -.12, .12, .62, '#5c5f66', 10, '#444', .08); F.cyl(-.28, .62, -.12, .05, .12, '#b5654a', 8);
     F.box(-.28, .1, .06, .03, .03, .3, '#353b45');
     for (let i = 0; i < 2; i++) { F.cyl(.3 - i * .18, .32, -.32, .035, .4, '#b5654a', 8); F.cyl(.3 - i * .18, .62, -.32, .042, .04, '#f4f4f4', 8); }
@@ -670,8 +730,8 @@ const B = {
   },
   townhall(F, r) { // Rathaus
     const wall = pick(['#f4ead8', '#f7dfb8', '#efe0c8'], r(1)), roof = pick(['#8e3331', '#5c6670', '#b8432f'], r(2));
-    F.box(0, 0, -.1, .76, .34, .4, wall); F.gable(0, .34, -.1, .82, .48, .16, roof, wall);
-    windows(F, .76, .4, .24, 6, 'f', { w: .06, h: .08 }); windows(F, .76, .4, .1, 6, 'f', { w: .06, h: .07, skip: (i) => i === 2 || i === 3 });
+    walls(F, 0, -.1, .76, .34, .4, wall); F.gable(0, .34, -.1, .82, .48, .16, roof, wall);
+    { const S = sub(F, 0, -.1, 1); windows(S, .76, .4, .24, 6, 'f', { w: .06, h: .08 }); } windows(sub(F, 0, -.1, 1), .76, .4, .1, 6, 'f', { w: .06, h: .07, skip: (i) => i === 2 || i === 3 });
     F.box(0, 0, .1 + .002, .2, .2, .02, '#d9d4c8'); door(F, 0, .1, '#6b4a33', .1, .16);
     F.box(0, .34, -.02, .16, .36, .16, wall); F.box(0, .58, .061, .09, .09, .005, '#ffffff'); F.box(0, .62, .064, .006, .04, .003, '#353b45');
     F.cone(0, .7, -.02, .12, .22, roof, 4); F.cyl(.26, 0, .32, .008, .5, '#999', 4); F.box(.29, .42, .32, .07, .05, .005, '#2f6fd6');
@@ -681,7 +741,7 @@ const B = {
     const wall = o.wall || pick(P.shop.concat(['#f4f0e8', '#e3eef4']), r(1)), aw = o.awn || pick(P.awn, r(2));
     F.box(0, 0, -.06, .5, .44, .4, wall); F.box(0, .44, -.06, .52, .03, .42, shade(wall, .85));
     F.box(0, .02, .14 + .004, .36, .16, .01, P.glass2); F.box(0, .2, .2, .42, .015, .1, aw[0]); for (let i = 0; i < 4; i++) F.box(-.16 + i * .1, .2, .2, .05, .016, .101, aw[1]);
-    windows(F, .5, .4, .32, 2, 'f'); windows(F, .5, .4, .32, 2, 'r'); sign(F, 0, .24, .15, .3, o.sign || pick(['#353b45', '#c9a24a', '#e8473f', '#2f6fd6', '#8d4bd1'], r(3)));
+    windows(sub(F, 0, -.06, 1), .5, .4, .32, 2, 'f'); windows(sub(F, 0, -.06, 1), .5, .4, .32, 2, 'r'); sign(F, 0, .24, .15, .3, o.sign || pick(['#353b45', '#c9a24a', '#e8473f', '#2f6fd6', '#8d4bd1'], r(3)));
     if (r(4) < .6) for (let i = 0; i < 2; i++) F.blob(-.2 + i * .4, .05, .3, .045, '#5aa63f', i * 9, 1);
   },
   dairy(F, r) { // Hofkäserei, Molkerei
@@ -694,7 +754,7 @@ const B = {
   },
   forge(F, r) { // Schmiede
     const stone = pick(['#bdb7a8', '#a9a59c', '#c9c2b4'], r(1));
-    F.box(-.06, 0, -.08, .48, .26, .36, stone); F.gable(-.06, .26, -.08, .54, .42, .12, '#5c5f66', stone);
+    walls(F, -.06, -.08, .48, .26, .36, stone); F.gable(-.06, .26, -.08, .54, .42, .12, '#5c5f66', stone);
     F.box(-.06, 0, .1 + .006, .16, .16, .012, '#e86a2a'); F.box(.12, .1, .1 + .004, .08, .06, .01, P.win);
     F.box(.12, .26, -.18, .08, .26, .08, '#8e8a80'); smoke(F, .12, .53, -.18, .045, () => F.blob(.12, .58, -.18, .05, '#d9d9d9', 5, .8), '#d9d9d9');
     F.box(.3, 0, .26, .12, .08, .06, '#353b45'); F.box(.3, .08, .26, .16, .02, .05, '#353b45');
@@ -727,7 +787,7 @@ const B = {
   },
   restaurant(F, r) { // Seerestaurant mit Terrasse
     const wall = pick(['#f4ead8', '#e3eef4', '#cfa77a'], r(1));
-    F.box(-.1, 0, -.18, .5, .26, .34, wall); F.gable(-.1, .26, -.18, .56, .42, .12, pick(['#3f5a6b', '#8e3331', '#3f8a6a'], r(2)), wall);
+    walls(F, -.1, -.18, .5, .26, .34, wall); F.gable(-.1, .26, -.18, .56, .42, .12, pick(['#3f5a6b', '#8e3331', '#3f8a6a'], r(2)), wall);
     F.box(-.1, .04, -.01 + .004, .4, .14, .01, P.glass2);
     F.box(0, 0, .24, .9, .03, .4, '#a8714e'); for (let i = 0; i < 3; i++) { const x = -.3 + i * .3; F.box(x, .03, .24, .1, .05, .1, '#ffffff'); F.cyl(x, .03, .24, .006, .18, '#999', 4); F.cone(x, .2, .24, .1, .04, pick(['#e8473f', '#f2a531', '#2f6fd6', '#ffffff'], r(3 + i)), 8); }
     for (let i = 0; i < 9; i++) F.box(-.44 + i * .11, .03, .44, .012, .06, .012, '#ffffff');
@@ -752,17 +812,27 @@ const B = {
       F.box(x, 0, z, .2, .14, .2, wood); F.gable(x, .14, z, .24, .24, .1, pick(['#3f5a6b', '#8e3331', '#3f8a6a'], r(5 + i)), wood); F.box(x, 0, z + .1 + .004, .06, .1, .01, '#6b4a33'); F.box(x, 0, z + .16, .2, .02, .1, '#a8714e'); }
     F.cyl(.3, 0, .34, .1, .012, '#e9eef2', 12, '#5fd0f2'); tree(F, -.38, .34, (k) => r(20 + k), 'round');
   },
-  lhouse(F, r) { // Haus mit Anbau
-    const wall = pick(P.walls, r(1)), roof = pick(P.roofs, r(2));
-    F.box(-.08, 0, -.08, .44, .3, .3, wall); F.gable(-.08, .3, -.08, .5, .38, .16, roof, wall);
-    const q2 = F.T(.2, 0, .05), S2 = frame(F.M, q2[0], q2[2], F.rot + Math.PI / 2, F.s); S2.box(0, 0, 0, .34, .24, .22, wall); S2.gable(0, .24, 0, .38, .3, .12, roof, wall);
-    windows(F, .44, .3, .17, 2, 'f', { w: .06 }); windows(F, .44, .3, .17, 2, 'b'); door(F, -.2, .07);
-    F.box(-.1, 0, .32, .3, .006, .16, '#e6dfcf'); F.blob(-.35, .06, .3, .06, '#5aa63f', r(4) * 99, 1); if (r(5) < .5) car(F, .3, .36, pick(P.car, r(6)));
+  lhouse(F, r) { // Haus mit Anbau: der Anbau steht vorn quer vor dem Haupthaus, sein Dach läuft unter dem Hauptdach aus
+    const wall = pick(P.walls, r(1)), roof = pick(P.roofs, r(2)), h = .3, w = .6, d = .3, z0 = -.13, rh = .17;
+    walls(F, 0, z0, w, h, d, wall); F.gable(0, h, z0, w + .07, d + .1, rh, roof, wall);
+    const wx = .14, ww = .22, wz0 = z0 - .02, wz1 = .2, wl = wz1 - wz0, wzc = (wz0 + wz1) / 2, wh = .24;
+    walls(F, wx, wzc, ww, wh, wl, wall);
+    const q = F.T(wx, 0, wzc), S2 = frame(F.M, q[0], q[2], F.rot + Math.PI / 2, F.s);
+    S2.gable(0, wh, 0, wl + .05, ww + .08, .12, roof, wall);
+    const S = sub(F, 0, z0, 1), zf = z0 + d / 2;
+    windows(sub(F, -.2, zf, 1), 0, 0, .17, 1, 'f', { w: .07 }); door(F, -.06, zf, pick(P.doors, r(7)), .08, .16, shade(roof, .9));
+    windows(S, w, d, .17, 3, 'b'); windows(S, w, d, .17, 1, 'l'); windows(S, w, d, h + .05, 1, 'l', { w: .05, h: .055, sill: false });
+    windows(sub(F, wx, wz1, 1), 0, 0, .13, 1, 'f', { w: .09 }); windows(sub(F, wx, wzc + .04, 1), ww, wl - .08, .13, 1, 'r', { w: .07 });
+    windows(sub(F, wx, wz1, 1), 0, 0, wh + .035, 1, 'f', { w: .045, h: .045, sill: false });
+    if (r(3) < .7) chimney(F, -.18, h + .05, z0 - .06, h + rh + .07);
+    F.box(-.06, 0, .27, .1, .006, .22, '#e6dfcf'); F.blob(-.3, .06, .27, .06, '#5aa63f', r(4) * 99, 1); if (r(5) < .5) F.blob(.33, .05, .3, .05, pick(P.leaf, r(6)), r(8) * 99, 1);
   },
-  duplex(F, r) { // Doppelhaus, zwei Farben
+  duplex(F, r) { // Doppelhaus, zwei Farben, Brandwand auf dem First
     const roof = pick(P.roofs, r(1));
-    for (const sx of [-1, 1]) { const wall = pick(P.walls, r(sx + 3)); F.box(sx * .15, 0, -.04, .3, .32, .38, wall); windows(sub(F, sx * .15, -.04, 1), .3, .38, .2, 2, 'f', { w: .06 }); door(F, sx * .2, .15); F.box(sx * .2, 0, .3, .08, .006, .2, '#e6dfcf'); }
-    F.gable(0, .32, -.04, .66, .46, .18, roof, '#f4f0e8'); F.box(0, .32, -.04, .01, .17, .4, shade(roof, .8));
+    for (const sx of [-1, 1]) { const wall = pick(P.walls, r(sx + 3)); walls(F, sx * .15, -.04, .3, .32, .38, wall); const S = sub(F, sx * .15, -.04, 1); windows(S, .3, .38, .2, 2, 'f', { w: .06 }); windows(S, .3, .38, .2, 1, sx > 0 ? 'r' : 'l', { w: .06 }); door(F, sx * .2, .15, pick(P.doors, r(sx + 7)), .08, .15, shade(roof, .9)); F.box(sx * .2, 0, .3, .08, .006, .2, '#e6dfcf'); }
+    F.gable(0, .32, -.04, .66, .46, .18, roof, '#f4f0e8');
+    F.gable(0, .335, -.04, .03, .46, .18, shade(roof, .8), '#e6e1d6', { flat: true });
+    chimney(F, -.22, .38, -.12, .56); if (r(2) < .6) chimney(F, .22, .38, -.12, .56);
     F.box(-.38, 0, .38, .01, .05, .14, '#4e9e3f'); F.box(0, 0, .38, .01, .05, .14, '#4e9e3f'); F.box(.38, 0, .38, .01, .05, .14, '#4e9e3f');
   },
   branch(F, r, col) { // Niederlassung: kleines Bürohaus in Firmenfarbe
@@ -775,7 +845,7 @@ const B = {
   clinic(F, r, o = {}) {
     const wall = o.wall || pick(['#f7f8fa', '#f4f0e8', '#eef6ef'], r(1)), cross = o.cross || '#2f9e5b';
     F.box(0, 0, -.04, .56, .3, .4, wall); parapet(F, .56, .4, .3, '#d9dde2');
-    windows(F, .56, .4, .19, 3, 'f', { skip: (i) => i === 1 }); windows(F, .56, .4, .19, 2, 'r'); windows(F, .56, .4, .19, 2, 'l');
+    { const S = sub(F, 0, -.04, 1); windows(S, .56, .4, .19, 3, 'f', { skip: (i) => i === 1 }); windows(S, .56, .4, .19, 2, 'r'); windows(S, .56, .4, .19, 2, 'l'); }
     F.box(0, .02, .16 + .004, .14, .15, .012, P.glass2); F.box(0, .17, .2, .22, .014, .1, '#ffffff');
     // Kreuz an der Fassade
     F.box(.19, .2, .165, .1, .03, .02, cross); F.box(.19, .2 - .035, .165, .03, .1, .02, cross);
@@ -784,10 +854,10 @@ const B = {
   kanzlei(F, r) { B.villa(F, r); F.box(.33, .02, .2, .1, .07, .012, '#c9a24a'); F.box(.33, .02, .207, .07, .045, .004, '#3b3020'); },
   inn(F, r) {
     const wall = '#fbefd9', roof = pick(['#8e3331', '#b8432f'], r(1));
-    F.box(-.06, 0, -.06, .6, .36, .38, wall); F.gable(-.06, .36, -.06, .68, .48, .22, roof, wall);
+    walls(F, -.06, -.06, .6, .36, .38, wall); F.gable(-.06, .36, -.06, .68, .48, .22, roof, wall);
     F.box(-.06, .17, .13 + .004, .6, .014, .01, '#6b4a33'); F.box(-.36 + .004, .17, -.06, .01, .014, .38, '#6b4a33');
     for (let i = 0; i < 4; i++) { F.box(-.33 + i * .18, .17, .13 + .004, .012, .19, .01, '#6b4a33'); }
-    windows(F, .6, .38, .25, 3, 'f', { col: '#3d6788' }); windows(F, .6, .38, .08, 3, 'f', { skip: (i) => i === 1 }); door(F, -.06, .13, '#6b4a33');
+    { const S = sub(F, -.06, -.06, 1); windows(S, .6, .38, .25, 3, 'f', { col: '#3d6788' }); windows(S, .6, .38, .08, 3, 'f', { skip: (i) => i === 1 }); windows(S, .6, .38, .25, 2, 'l'); } door(F, -.06, .13, '#6b4a33', .09, .16, shade(roof, .9)); chimney(F, .12, .45, -.14, .66);
     F.cyl(.3, .25, .14, .006, .1, '#4a4f58', 4); F.box(.33, .25, .14, .06, .07, .01, '#c9a24a');
     // Biergarten mit Kastanie
     F.box(.05, 0, .3, .82, .006, .18, '#e6d6b8');
@@ -812,7 +882,7 @@ const B = {
   },
   hospital(F, r) {
     F.box(-.05, 0, -.05, .7, .5, .5, '#f7f8fa'); F.box(.22, 0, .18, .28, .26, .22, '#eef3f6');
-    for (let f = 0; f < 3; f++) for (const fc of ['f', 'r', 'l', 'b']) windows(F, .7, .5, .1 + f * .14, 4, fc, { w: .08, h: .07, col: P.glass });
+    for (let f = 0; f < 3; f++) for (const fc of ['f', 'r', 'l', 'b']) windows(sub(F, -.05, -.05, 1), .7, .5, .1 + f * .14, 4, fc, { w: .08, h: .07, col: P.glass, sill: false });
     parapet(F, .7, .5, .5, '#d9dde2'); F.cyl(-.05, .5, -.05, .18, .01, '#5c6670', 12, '#5c6670'); F.box(-.05, .512, -.05, .14, .003, .03, '#ffffff'); F.box(-.05, .512, -.05, .03, .003, .14, '#ffffff');
     F.box(.22, .2, .295, .1, .03, .01, '#e8473f'); F.box(.22, .2 - .035, .295, .03, .1, .01, '#e8473f');
   },
@@ -1552,7 +1622,7 @@ function firm(M, G, f) {
   T.box(0, 0, 0, .98, .014, .98, shade(col, 1.5));
   if (f.branch) { B.branch(F, r, col); F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Niederlassung)' }); labels.push({ x: f.x, y: f.y, h: .55, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
   if (st <= 1) { // Garage
-    F.box(-.12, 0, -.06, .36, .26, .34, '#fbefd9'); F.gable(-.12, .26, -.06, .42, .42, .16, col, '#fbefd9'); door(F, -.18, .11); windows(F, .36, .34, .14, 1, 'r');
+    walls(F, -.12, -.06, .36, .26, .34, '#fbefd9'); F.gable(-.12, .26, -.06, .42, .42, .16, col, '#fbefd9'); door(F, -.18, .11); windows(sub(F, -.12, -.06, 1), .36, .34, .14, 1, 'l');
     F.box(.22, 0, -.02, .3, .22, .38, '#e6e1d6'); F.box(.22, .22, -.02, .32, .03, .4, shade(col, .8)); F.box(.22, 0, .17 + .004, .24, .17, .012, col);
     for (let i = 1; i < 5; i++) F.box(.22, i * .034, .17 + .01, .24, .005, .004, shade(col, .8));
   } else if (st === 2) B.shop(F, r, { col: '#fbefd9', awn: [col, '#ffffff'] });
