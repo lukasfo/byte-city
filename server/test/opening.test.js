@@ -60,3 +60,13 @@ test('Ankündigung der Verwaltung kommt bei den Spielern an', async () => {
   assert.equal(v.announce.text, 'Heute Abend gibt es ein Update.');
   assert.ok(v.worldLog[0].text.includes('Heute Abend'));
 });
+
+test('Ankündigung lässt sich wieder löschen', async () => {
+  const { announce, unannounce } = await import('../src/game/world.js');
+  const { W, C } = freshWorld({ bots: 0 });
+  announce(W, 'Falsch geschrieben');
+  unannounce(W, W.announces[0].id);
+  const v = view(W, C.id);
+  assert.equal(v.announce, null);
+  assert.ok(!v.worldLog.some((l) => l.text.includes('Falsch geschrieben')));
+});

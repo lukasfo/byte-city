@@ -387,9 +387,21 @@ export function announce(W, text) {
   const t = cleanName(text, 200);
   if (t.length < 3) throw new GameError('Die Ankündigung ist zu kurz.');
   worldLog(W, `📢 Stadtverwaltung: ${t}`);
-  W.announce = { id: nextId(W), at: Date.now(), text: t }; // jeder Spieler sieht sie einmal als Fenster
+  W.announce = { id: W.log[0].id, at: Date.now(), text: t }; // jeder Spieler sieht sie einmal als Fenster
+  (W.announces ||= []).unshift({ id: W.log[0].id, at: W.announce.at, t: W.t, text: t });
+  if (W.announces.length > 20) W.announces.length = 20;
   adm(W, 'neu', `Ankündigung an alle: ${t}`);
   return t;
+}
+// Ankündigung zurücknehmen: verschwindet aus Fenster, Stadtmeldungen und Infoscreen
+export function unannounce(W, id) {
+  const a = (W.announces || []).find((x) => x.id === Number(id));
+  if (!a) throw new GameError('Diese Ankündigung gibt es nicht mehr.');
+  W.announces = W.announces.filter((x) => x !== a);
+  W.log = W.log.filter((l) => l.id !== a.id);
+  if (W.announce?.id === a.id) W.announce = null;
+  adm(W, 'neu', `Ankündigung gelöscht: ${a.text}`);
+  return a.text;
 }
 export function renameFirm(W, C, name) {
   const n = cleanName(name, 28);

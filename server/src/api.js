@@ -8,7 +8,7 @@ import {
   touchUser, tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
-import { act, view, tvView, financeView, catalog, GameError, cleanName, adminInsight, announce, renameFirm, grantMoney, currentEvent, seasonsAt } from './game/world.js';
+import { act, view, tvView, financeView, catalog, GameError, cleanName, adminInsight, announce, unannounce, renameFirm, grantMoney, currentEvent, seasonsAt } from './game/world.js';
 import { SPEEDS, MONTHS } from './game/data.js';
 import { logError, listErrors, clearErrors } from './errlog.js';
 
@@ -374,6 +374,7 @@ const routes = {
       errors: await listErrors(),
       // Was gerade in der Welt los ist
       event: (() => { const ev = currentEvent(W); return ev ? { name: ev.name, text: ev.text, good: !!ev.good } : null; })(),
+      announces: (W.announces || []).map((a) => ({ id: a.id, at: new Date(a.at).toISOString(), text: a.text, live: W.announce?.id === a.id && Date.now() - a.at < 3 * 86400000 })),
       seasons: seasonsAt(W.t || 0).map((S) => ({ name: S.name, icon: S.icon })),
       server: await serverStats(),
     };
@@ -446,6 +447,11 @@ const routes = {
         const t = announce(W, b.text); store.markDirty();
         console.log(`[admin] Ankündigung von ${me.username}: ${t}`);
         return { ok: true, msg: 'Ankündigung gesendet. Alle Spieler sehen sie einmal als Fenster und danach in den Stadtmeldungen.' };
+      }
+      case 'unannounce': {
+        const t = unannounce(W, b.id); store.markDirty();
+        console.log(`[admin] Ankündigung gelöscht von ${me.username}: ${t}`);
+        return { ok: true, msg: 'Ankündigung gelöscht' };
       }
       case 'renameFirm': {
         const r = await player(Number(b.userId));
