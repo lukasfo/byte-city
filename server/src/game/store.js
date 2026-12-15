@@ -67,20 +67,29 @@ export function ensureCompany(userId, firmName) {
 
 export async function save() {
   if (!W) return;
+  const state = JSON.stringify(W);
+  perf.bytes = state.length; perf.savedAt = new Date().toISOString();
   await pool.query(
     'insert into world (id, generation, state, saved_at) values (1, $1, $2, now()) on conflict (id) do update set generation = excluded.generation, state = excluded.state, saved_at = now()',
-    [W.generation, JSON.stringify(W)],
+    [W.generation, state],
   );
   dirty = false;
 }
+
+// Laufzeitwerte für die Verwaltung: gleitender Mittelwert von Takt und Speichern
+const perf = { tickMs: 0, tickMax: 0, saveMs: 0, bytes: 0, savedAt: null, startedAt: new Date().toISOString() };
+export const perfStats = () => ({ ...perf, tickMs: Math.round(perf.tickMs * 10) / 10, saveMs: Math.round(perf.saveMs) });
 
 export function start() {
   let n = 0;
   timer = setInterval(async () => {
     try {
+      const t0 = performance.now();
       tick(W);
+      const dt = performance.now() - t0;
+      perf.tickMs = perf.tickMs ? perf.tickMs * 0.95 + dt * 0.05 : dt; perf.tickMax = Math.max(perf.tickMax * 0.999, dt);
       // Alle 15 Sekunden sichern, oder sofort, wenn ein Spieler etwas geändert hat (höchstens jede Sekunde)
-      if (dirty || ++n % 15 === 0) await save();
+      if (dirty || ++n % 15 === 0) { const s0 = performance.now(); await save(); perf.saveMs = perf.saveMs ? perf.saveMs * 0.9 + (performance.now() - s0) * 0.1 : performance.now() - s0; }
       if (Date.now() - lastSnap > SNAP_EVERY && !snapping) { snapping = true; snapshot('Automatisch').catch((e) => logError('server', e)).finally(() => { snapping = false; }); }
     } catch (err) {
       console.error('[welt] Fehler im Takt:', err);

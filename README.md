@@ -15,7 +15,7 @@ Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-System
 - **Aufbau:** von der Garage zum Tech-Campus, vier Stadtteile, Räume, Niederlassungen und Managed Services
 - **Steuern statt klicken:** Richtlinien erledigen Routine, wichtige Entscheidungen bleiben Chefsache, ein Bericht fasst die Abwesenheit zusammen
 - **Eindrücke statt Zahlen:** Fähigkeiten von Bewerbern und Stimmung der Kunden sind nur grob erkennbar
-- **Self-Hosting:** eine Welt pro Server, Registrierung per Einladungscode, eigene Verwaltung unter `/admin` für Spieler, Tempo, Computer-Gegner, Sicherungen und Reset
+- **Self-Hosting:** eine Welt pro Server, Registrierung per Einladungscode, eigene Verwaltung unter `/admin` für Spieler, Tempo, Computer-Gegner, Ankündigungen, Sicherungen, Serverstatus und Reset, mit Einblick in die Spiellogik im Hintergrund
 - **Infoscreen:** schreibgeschützte Live-Ansicht unter `/tv` für einen Bildschirm, mit Kamerafahrt, Rangliste und Ereignissen
 
 <details>
@@ -84,11 +84,13 @@ Dazu sichert das Spiel selbst alle 6 Stunden die Spielwelt in der Datenbank (die
 
 Die Verwaltung unter `/admin` braucht ein eigenes Admin-Konto. Admin-Konten haben keine Firma, können nicht mitspielen und melden sich nur dort an. Spielerkonten kommen umgekehrt nicht in die Verwaltung. Beide Anmeldungen haben getrennte Cookies, man kann also im selben Browser spielen und verwalten. Weitere Admin-Konten legt man unter **Admin-Konten** an.
 
+Bereiche der Verwaltung: **Überblick** (Hinweise, was Aufmerksamkeit braucht, und was gerade passiert), **Spieler** (Details je Firma, Umbenennen, Ausgleichszahlung, Passwort, Zurücksetzen), **Hintergrund** (Protokoll der Spiellogik mit verdeckten Werten), **Welt** (Tempo, Computer-Firmen, Ankündigung an alle, Infoscreen, Reset), **Sicherungen**, **Fehler**, **Server** (Version, Laufzeit, Takt, Speicher) und **Admin-Konten**.
+
 **Server, die vor dem Admin-Konto eingerichtet wurden:** Dort war das erste Spielerkonto Admin. Nach dem Update im selben Browser im Spiel mit diesem Konto angemeldet bleiben und `/admin` öffnen. Die Seite bietet an, das Admin-Konto anzulegen. Das Spielerkonto behält Firma und Spielstand und ist danach ein normaler Spieler. Alternativ steht beim Start ein Einrichtungscode im Log (`docker compose logs app | grep Einrichtungscode`), mit dem jeder das erste Admin-Konto anlegen kann, der ihn kennt.
 
 ### Infoscreen
 
-In der Verwaltung unter **Überblick → Infoscreen** einen Link erzeugen (`/tv#<schlüssel>`) und im Browser des Bildschirms öffnen. Die Seite läuft ohne Bedienung und ohne Konto, kann nur zuschauen und lädt sich alle sechs Stunden neu. Ein neuer Link macht den alten ungültig. Für schwache Rechner: `/tv?gfx=niedrig#<schlüssel>`.
+In der Verwaltung unter **Welt → Infoscreen** einen Link erzeugen (`/tv#<schlüssel>`) und im Browser des Bildschirms öffnen. Die Seite läuft ohne Bedienung und ohne Konto, kann nur zuschauen und lädt sich alle sechs Stunden neu. Ein neuer Link macht den alten ungültig. Für schwache Rechner: `/tv?gfx=niedrig#<schlüssel>`.
 
 ## Entwicklung
 

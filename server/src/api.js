@@ -2,12 +2,13 @@
 import crypto from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { pool } from './db.js';
+import { config } from './config.js';
 import {
   COOKIE, ADMIN_COOKIE, adminCookie, ADMIN_SESSION_DAYS, hashPassword, checkPassword, createSession, deleteSession, deleteOtherSessions, userFromToken, parseCookies, sessionCookie,
   touchUser, tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
-import { act, view, tvView, financeView, catalog, GameError, cleanName, adminInsight } from './game/world.js';
+import { act, view, tvView, financeView, catalog, GameError, cleanName, adminInsight, announce, renameFirm, grantMoney, currentEvent, seasonsAt } from './game/world.js';
 import { SPEEDS, MONTHS } from './game/data.js';
 import { logError, listErrors, clearErrors } from './errlog.js';
 
@@ -108,6 +109,14 @@ const ADMIN_PW_MIN = 10;
 
 function validName(username) {
   return /^[\p{L}\p{N}._-]{3,24}$/u.test(username);
+}
+
+// Zustand des Servers für die Verwaltung
+async function serverStats() {
+  const m = process.memoryUsage();
+  let dbBytes = null;
+  try { dbBytes = Number((await pool.query('select pg_database_size(current_database()) as n')).rows[0].n); } catch { /* nicht so wichtig */ }
+  return { version: config.version, node: process.version, uptime: Math.round(process.uptime()), rss: m.rss, heap: m.heapUsed, dbBytes, ...store.perfStats() };
 }
 
 const routes = {
@@ -363,6 +372,10 @@ const routes = {
       speeds: Object.fromEntries(Object.entries(SPEEDS).map(([k, v]) => [k, v.name])),
       snapshots: await store.listSnapshots(),
       errors: await listErrors(),
+      // Was gerade in der Welt los ist
+      event: (() => { const ev = currentEvent(W); return ev ? { name: ev.name, text: ev.text, good: !!ev.good } : null; })(),
+      seasons: seasonsAt(W.t || 0).map((S) => ({ name: S.name, icon: S.icon })),
+      server: await serverStats(),
     };
   },
 
@@ -428,6 +441,27 @@ const routes = {
         if (r.error) throw new HttpError(400, r.error);
         console.log(`[admin] Sicherung ${id} wiederhergestellt von ${me.username}`);
         return { ok: true, msg: 'Sicherung wiederhergestellt. Der Stand davor ist ebenfalls gesichert.' };
+      }
+      case 'announce': {
+        const t = announce(W, b.text); store.markDirty();
+        console.log(`[admin] Ankündigung von ${me.username}: ${t}`);
+        return { ok: true, msg: 'Ankündigung steht jetzt in den Stadtmeldungen' };
+      }
+      case 'renameFirm': {
+        const r = await player(Number(b.userId));
+        const C = store.companyOf(r.id);
+        if (!C) throw new HttpError(400, 'Dieser Spieler hat keine Firma.');
+        const old = renameFirm(W, C, b.name); store.markDirty();
+        console.log(`[admin] Firma ${old} umbenannt in ${C.name} von ${me.username}`);
+        return { ok: true, msg: `${old} heißt jetzt ${C.name}` };
+      }
+      case 'grant': {
+        const r = await player(Number(b.userId));
+        const C = store.companyOf(r.id);
+        if (!C) throw new HttpError(400, 'Dieser Spieler hat keine Firma.');
+        const a = grantMoney(W, C, b.amount, b.reason); store.markDirty();
+        console.log(`[admin] ${a > 0 ? 'Gutschrift' : 'Abzug'} ${a} € für ${C.name} von ${me.username}`);
+        return { ok: true, msg: a > 0 ? `${C.name} hat die Gutschrift erhalten` : `Betrag bei ${C.name} abgebucht` };
       }
       case 'clearErrors':
         await clearErrors();
