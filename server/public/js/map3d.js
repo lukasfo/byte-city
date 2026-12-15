@@ -905,6 +905,24 @@ function tree(F, x, z, r, kind) {
   else { F.cyl(x, 0, z, .025 * s, .16 * s, P.trunk, 5); F.blob(x, .25 * s, z, .14 * s, pick(P.leaf, r(2)), r(3) * 1e3, 1.1); }
 }
 
+/* Füll-Bäume dürfen nicht ineinander wachsen: jeder gesetzte Baum (und Hindernisse wie Brunnen, Bänke) merkt sich
+   Platz und Kronenradius in Weltkoordinaten. plantTree nimmt den ersten freien Platz aus einer Kandidatenliste,
+   ist keiner frei, fällt der Baum weg. Wird bei jedem build() geleert. */
+let treeGrid = new Map();
+function blockSpot(F, x, z, rad) { const p = F.T(x, 0, z), k = Math.floor(p[0]) + ',' + Math.floor(p[2]); let l = treeGrid.get(k); if (!l) treeGrid.set(k, l = []); l.push([p[0], p[2], rad * F.s]); }
+function spotFree(F, x, z, rad) {
+  const p = F.T(x, 0, z), cx = Math.floor(p[0]), cz = Math.floor(p[2]); rad *= F.s;
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const q of treeGrid.get((cx + dx) + ',' + (cz + dz)) || []) if (Math.hypot(p[0] - q[0], p[2] - q[1]) < (rad + q[2]) * .9) return false;
+  return true;
+}
+function plantTree(F, cands, r, kind) {
+  const rad = (kind === 'bush' ? .07 : .14) * (.75 + r(1) * .5);
+  for (const [x, z] of cands) if (spotFree(F, x, z, rad)) { blockSpot(F, x, z, rad); tree(F, x, z, r, kind); return true; }
+  return false;
+}
+// Kandidaten: a = 0 ist der ursprüngliche Platz, danach Ausweichplätze
+const tries = (f, n = 6) => Array.from({ length: n }, (_, a) => f(a));
+
 /* ---------- Bewegte Kleinigkeiten: Rotoren, Rauch, Glitzern auf dem Wasser ----------
    Beim Bauen merken wir uns nur, wo sie sind. Gezeichnet werden sie in der bewegten Ebene, je Art ein Netz
    mit vielen Kopien (ein Zeichenaufruf). Bei Grafik „niedrig“ bleibt alles wie früher stehen. */
@@ -1217,7 +1235,7 @@ let staticGroup = null, dynGroup = null, labels = [], picks = [];
 
 function build() {
   const S = new Mesher(true), G = new Mesher(true, true), M = (x, y, rot, s) => frame(S, x, y, rot, s);
-  winSeed = 0; lampSpots = []; anims = [];
+  winSeed = 0; lampSpots = []; anims = []; treeGrid = new Map();
   const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.max(W, H) / 2) + 1; // Rand um die Karte
   const g = frame(G, 0, 0);
   island(G);
@@ -1230,7 +1248,7 @@ function build() {
     if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y)) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
       // vereinzelt Höfe und Häuschen auch außerhalb, damit die Bebauung ausfranst
       if (out <= 3 && rr(40) < .07 - out * .015) { const st = styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))), kind = st === 'industry' ? 'warehouse' : st === 'city' ? 'apartment' : pick(['house', 'farmhouse', 'barn', 'bungalow', 'timber'], rr(41)); T.box(0, 0, 0, .94, .008, .94, shade(grassAt(x, y), 1.05)); B[kind](M(x, y, rr(42) < .5 ? 0 : Math.PI / 2, SC), (k) => rr(43 + k)); continue; }
-      if (rr(6) < .7 - out * .07 + .2 * Math.sin(x * .4 + y * .3)) tree(M(x, y), (rr(13) - .5) * .7, (rr(14) - .5) * .7, (k) => rr(30 + k), rr(15) < .3 ? 'pine' : rr(15) < .45 ? 'bush' : 'round'); if (rr(2) < .5 - out * .05) tree(M(x, y), (rr(3) - .5) * .6, (rr(4) - .5) * .6, (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
+      if (rr(6) < .7 - out * .07 + .2 * Math.sin(x * .4 + y * .3)) plantTree(M(x, y), tries((a) => a ? [(rr(300 + a) - .5) * .7, (rr(310 + a) - .5) * .7] : [(rr(13) - .5) * .7, (rr(14) - .5) * .7]), (k) => rr(30 + k), rr(15) < .3 ? 'pine' : rr(15) < .45 ? 'bush' : 'round'); if (rr(2) < .5 - out * .05) plantTree(M(x, y), tries((a) => a ? [(rr(320 + a) - .5) * .7, (rr(330 + a) - .5) * .7] : [(rr(3) - .5) * .6, (rr(4) - .5) * .6]), (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
     if (isWater(x, y)) {
       waterTile(T, x, y);
       if (rr(2) < .25) T.box((rr(3) - .5) * .5, -.049, (rr(4) - .5) * .5, .14 + rr(5) * .1, .002, .012, '#bfe6f7');
@@ -1399,12 +1417,17 @@ function lot(T, M, x, y, type, style, rr) {
       for (let i = 0; i < 2; i++) { const sx = (rr(5 + i) - .5) * .5, sz = (rr(7 + i) - .5) * .5; T.box(sx, .04, sz, .12, .07, .07, '#f4f4f4'); T.box(sx + .07, .07, sz, .04, .04, .04, '#353b45'); }
       return;
     }
-    case 'grove': base(grass); for (let i = 0; i < 4; i++) tree(M(x, y), (rr(10 + i) - .5) * .7, (rr(20 + i) - .5) * .7, (k) => rr(40 + i * 5 + k), rr(50 + i) < (style === 'rural' ? .45 : .2) ? 'pine' : 'round'); return;
+    case 'grove': base(grass); for (let i = 0; i < 4; i++) plantTree(M(x, y), tries((a) => a ? [(rr(300 + i * 10 + a) - .5) * .7, (rr(350 + i * 10 + a) - .5) * .7] : [(rr(10 + i) - .5) * .7, (rr(20 + i) - .5) * .7]), (k) => rr(40 + i * 5 + k), rr(50 + i) < (style === 'rural' ? .45 : .2) ? 'pine' : 'round'); return;
     case 'park': {
       base(grass);
       const ax = rr(3) < .5, F2 = M(x, y, ax ? 0 : Math.PI / 2);
       F2.box(0, 0, 0, .16, .006, 1, '#e6dfcf');
-      for (let i = 0; i < 2 + Math.floor(rr(4) * 2); i++) tree(M(x, y), (rr(10 + i) < .5 ? -1 : 1) * (.22 + rr(15 + i) * .15) * (ax ? 1 : 0) + (ax ? 0 : (rr(25 + i) - .5) * .7), (rr(20 + i) < .5 ? -1 : 1) * (.22 + rr(17 + i) * .15) * (ax ? 0 : 1) + (ax ? (rr(25 + i) - .5) * .7 : 0), (k) => rr(40 + i * 5 + k), rr(30 + i) < .2 ? 'pine' : 'round');
+      // Bank und Brunnen/Beet freihalten, Bäume links und rechts vom Weg
+      blockSpot(F2, .14, .1, .09); blockSpot(F2, -.22, -.2, .1);
+      for (let i = 0; i < 2 + Math.floor(rr(4) * 2); i++) {
+        const spot = (side, off, along) => { const a = side * (.22 + off * .15), b = (along - .5) * .7; return ax ? [a, b] : [b, a]; };
+        plantTree(M(x, y), tries((a) => a ? spot(rr(400 + i * 10 + a) < .5 ? -1 : 1, rr(450 + i * 10 + a), rr(500 + i * 10 + a)) : spot(rr((ax ? 10 : 20) + i) < .5 ? -1 : 1, rr((ax ? 15 : 17) + i), rr(25 + i))), (k) => rr(40 + i * 5 + k), rr(30 + i) < .2 ? 'pine' : 'round');
+      }
       F2.box(.14, 0, .1, .04, .045, .14, '#7a5236'); F2.box(.15, .045, .1, .06, .012, .16, '#a8714e');
       if (rr(5) < .35) { F2.cyl(-.22, 0, -.2, .1, .035, '#d9d4c8', 10, '#5cc0ec'); F2.cyl(-.22, .035, -.2, .012, .07, '#d9d4c8', 5); }
       else if (rr(5) < .7) { F2.cyl(-.22, 0, -.2, .1, .03, '#7a5236', 8); for (let i = 0; i < 5; i++) F2.box(-.22 + (rr(60 + i) - .5) * .12, .03, -.2 + (rr(65 + i) - .5) * .12, .025, .02, .025, pick(['#e8473f', '#f2c14e', '#fff', '#c58bf0'], rr(70 + i))); }
@@ -1415,7 +1438,7 @@ function lot(T, M, x, y, type, style, rr) {
       T.box(-.2, 0, -.2, .26, .03, .26, '#d9b070'); T.box(-.2, .03, -.2, .22, .005, .22, '#f2dc9e'); // Sandkasten
       for (const dx of [-.06, .2]) { F.cyl(dx + .1, 0, .15, .01, .22, '#e8473f', 4); } F.box(.18, .22, .15, .3, .015, .015, '#e8473f'); F.box(.12, .08, .15, .06, .008, .03, '#2f6fd6'); F.box(.24, .08, .15, .06, .008, .03, '#f2c14e');
       F.box(.22, 0, -.22, .08, .16, .08, '#2f6fd6'); { const a = F.T(.18, .16, -.18), b2 = F.T(.26, .16, -.18), c = F.T(.26, 0, .02), d = F.T(.18, 0, .02); F.M.quad(a, b2, c, d, '#f2c14e'); }
-      tree(M(x, y), -.36, .34, (k) => rr(60 + k), 'round');
+      plantTree(M(x, y), [[-.36, .34], [-.38, .1]], (k) => rr(60 + k), 'round');
       return;
     }
     case 'orchard': base(shade(grass, .97)); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const R2 = (k) => rr(80 + i * 3 + j + k); const tx = -.3 + i * .3, tz = -.3 + j * .3; F.cyl(tx, 0, tz, .015, .08, P.trunk, 5); F.blob(tx, .13, tz, .08, pick(['#7cc24a', '#69b444', '#97cf52'], R2(1)), R2(2) * 99); if (R2(3) < .6) F.box(tx + .04, .14, tz + .05, .02, .02, .02, pick(['#e8473f', '#f2c14e'], R2(4))); } return;
@@ -1429,7 +1452,7 @@ function lot(T, M, x, y, type, style, rr) {
     case 'square': {
       base('#e6d6b8'); for (let i = 0; i < 4; i++) T.box(-.375 + i * .25, 0, 0, .23, .006, .96, i % 2 ? '#eadcc0' : '#dcc9a6');
       T.cyl(0, 0, 0, .16, .05, '#d2c5aa', 12, '#6cc7ee'); T.cyl(0, .05, 0, .02, .1, '#d2c5aa', 6); T.cyl(0, .15, 0, .05, .015, '#d2c5aa', 8, '#6cc7ee');
-      for (const [tx, tz] of [[-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]]) { if (rr(40 + tx * 10 + tz) < .55) { T.cyl(tx, 0, tz, .05, .04, '#ffffff', 8); T.cyl(tx, .04, tz, .005, .1, '#999', 4); T.cone(tx, .14, tz, .1, .04, pick(['#e8473f', '#f2a531', '#2f6fd6', '#3aa365'], rr(50 + tx + tz)), 8); } else tree(M(x, y), tx, tz, (k) => rr(60 + tx * 7 + tz * 3 + k), 'round'); }
+      for (const [tx, tz] of [[-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]]) { if (rr(40 + tx * 10 + tz) < .55) { T.cyl(tx, 0, tz, .05, .04, '#ffffff', 8); T.cyl(tx, .04, tz, .005, .1, '#999', 4); T.cone(tx, .14, tz, .1, .04, pick(['#e8473f', '#f2a531', '#2f6fd6', '#3aa365'], rr(50 + tx + tz)), 8); } else plantTree(M(x, y), [[tx, tz]], (k) => rr(60 + tx * 7 + tz * 3 + k), 'round'); }
       return;
     }
     case 'containers': base('#c9c2b4'); for (let i = 0; i < 5; i++) for (let l = 0; l < (rr(30 + i) < .5 ? 2 : 1); l++) T.box(-.3 + (i % 3) * .3, l * .1, i < 3 ? -.18 : .18, .26, .1, .12, pick(['#e8473f', '#2f6fd6', '#f2a531', '#3aa365', '#e0e0e0'], rr(40 + i * 2 + l))); return;
@@ -1448,10 +1471,10 @@ function lot(T, M, x, y, type, style, rr) {
     case 'meadow': {
       base(grass);
       meadowDetail(T, x, y, grass, rr);
-      if (rr(5) < .55) tree(M(x, y), (rr(6) - .5) * .6, (rr(7) - .5) * .6, (k) => rr(60 + k), 'bush');
+      if (rr(5) < .55) plantTree(M(x, y), tries((a) => a ? [(rr(300 + a) - .5) * .6, (rr(310 + a) - .5) * .6] : [(rr(6) - .5) * .6, (rr(7) - .5) * .6]), (k) => rr(60 + k), 'bush');
       if (rr(14) < .3 * BLOOM()) { const fx = (rr(15) - .5) * .5, fz = (rr(16) - .5) * .5; for (let i = 0; i < 6; i++) T.box(fx + (rr(90 + i) - .5) * .18, 0, fz + (rr(96 + i) - .5) * .18, .025, .025, .025, pick(['#fff', '#f2c14e', '#e8473f', '#c58bf0', '#ff9fc0'], rr(102 + i))); }
       if (rr(17) < .08) T.blob((rr(18) - .5) * .6, .02, (rr(19) - .5) * .6, .04, '#a9a59c', rr(20) * 99, .6);
-      if (rr(8) < .3) tree(M(x, y), (rr(9) - .5) * .6, (rr(10) - .5) * .6, (k) => rr(70 + k), rr(11) < .4 ? 'pine' : 'round');
+      if (rr(8) < .3) plantTree(M(x, y), tries((a) => a ? [(rr(320 + a) - .5) * .6, (rr(330 + a) - .5) * .6] : [(rr(9) - .5) * .6, (rr(10) - .5) * .6]), (k) => rr(70 + k), rr(11) < .4 ? 'pine' : 'round');
       if (rr(12) < .4 * BLOOM()) for (let i = 0; i < 3; i++) T.box((rr(13 + i) - .5) * .7, 0, (rr(16 + i) - .5) * .7, .03, .02, .03, pick(['#fff', '#f2c14e', '#e8473f', '#c58bf0'], rr(19 + i)));
       return;
     }
