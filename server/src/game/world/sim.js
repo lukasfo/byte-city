@@ -17,7 +17,7 @@ import {
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm
 } from './core.js';
 import {
-  msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, careCap, resolveTender, placeBid
+  msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, QUICK_HOURS, careCap, resolveTender, placeBid
 } from './market.js';
 import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf } from './boss.js';
@@ -287,6 +287,16 @@ function stepWorld(W, h) {
     for (const O of W.msOffers || []) if (O.s === 'monitor') O.s = 'patch';
     W.msOffers = (W.msOffers || []).filter((O, i, a) => a.findIndex((x) => x.c === O.c && x.s === O.s && x.co === O.co) === i);
     for (const ct of Object.values(W.contracts)) if (ct.hint === 'monitor') ct.hint = 'patch';
+  }
+  // 2026-12-15: Schon offene erste Eröffnungs-Anfragen bekommen nachträglich das schnelle Verhalten (kurze Frist, sofortige Zusage)
+  if (!W.quickFirst) {
+    W.quickFirst = true;
+    for (const T of W.tenders) {
+      const H = T.opening && !T.quick && W.companies[T.direct];
+      if (!H || H.done > 0 || W.tenders.some((x) => x.quick && x.direct === H.id)) continue; // nur eine pro Firma, nur ohne fertigen Auftrag
+      T.quick = true; T.end = Math.min(T.end, W.t + QUICK_HOURS);
+      clog(H, W, `🎉 ${customer(W, T.c).name} braucht schnell Hilfe und sagt bei einem fairen Angebot sofort zu. Die Anfrage läuft jetzt nur noch ${QUICK_HOURS} Stunden.`, 'ask');
+    }
   }
   // Konzerne: 4 Stück pro Welt, als großer Bau über 3×3 Kacheln
   if (!W.corps) { W.corps = true; placeCorps(W); }

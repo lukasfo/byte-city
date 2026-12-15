@@ -85,3 +85,13 @@ test('Erste Anfrage: sofortige Zusage und schnell erledigt', async () => {
   advance(W, 3);
   assert.ok(C.done >= 1, 'erster Auftrag nach 3 Spielstunden nicht fertig');
 });
+
+test('Schon offene erste Anfrage wird nachträglich schnell', () => {
+  const { W, C } = freshWorld({ bots: 0 });
+  advance(W, 0.1);
+  const T = W.tenders.find((x) => x.opening && x.direct === C.id);
+  delete T.quick; T.end = W.t + 9; delete W.quickFirst;
+  advance(W, 0.1);
+  assert.ok(T.quick);
+  assert.ok(T.end <= W.t + 4);
+});

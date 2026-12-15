@@ -180,7 +180,7 @@ export function newTender(W, cu, s, opener) {
   if (opener) {
     // Eröffnungs-Anfrage: Der Kunde will die neue Firma ausprobieren
     T.direct = opener.id; T.opening = true; T.end = W.t + ri(10, 16);
-    if (!opener.openStat?.sent) T.quick = true; // erste Anfrage: Zusage sofort beim Angebot, kurzer Einsatz
+    if (!opener.openStat?.sent) { T.quick = true; T.end = W.t + QUICK_HOURS; } // erste Anfrage: kurze Frist, Zusage sofort beim Angebot, kurzer Einsatz
     clog(opener, W, T.quick
       ? `🎉 Dein erster Kunde! ${cu.name} hat gehört, dass ${opener.name} neu in der Stadt ist, und braucht schnell Hilfe: ${sv.name}. Gib unter Anfragen ein Angebot ab, der Kunde sagt bei einem fairen Preis sofort zu.`
       : `🎉 ${cu.name} hat gehört, dass ${opener.name} neu in der Stadt ist, und fragt direkt bei dir an: ${sv.name}. Mit einem fairen Preis ist das so gut wie sicher.${spice(FLAVOR.opening, 0.6)}`, 'ask');
@@ -209,6 +209,7 @@ export function newTender(W, cu, s, opener) {
 
 // Eröffnungs-Anfragen: Jede neue Spielerfirma bekommt in den ersten Tagen garantiert 2 bis 3 Direktanfragen.
 // Bevorzugt Kunden ohne Dienstleister in der Nähe, sonst auch Kunden, die schon bei der Konkurrenz sind.
+export const QUICK_HOURS = 4; // Frist der allerersten Anfrage einer neuen Firma
 export function openingTender(W, C) {
   const cands = W.customers.filter((cu) => !special(cu) && !W.tenders.some((T) => T.c === cu.id) && W.contracts[cu.id]?.co !== C.id
     && !C.projects.some((P) => P.c === cu.id) && DISTRICTS[cu.d].lvl <= C.lvl);
