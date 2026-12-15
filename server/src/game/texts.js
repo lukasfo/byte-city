@@ -9,6 +9,9 @@ export const FLAVOR = {
     bowling: ['Ein Strike nach dem anderen, zumindest bei einer Person.', 'Die Bande blieb oben. Für alle.', 'Das Team hat sich „Die Neustarter“ genannt.', 'Am Ende hat der Servicedesk gewonnen. Wie immer.'],
     escape: ['Nach 58 Minuten draußen. Knapp, aber gemeinsam.', 'Das letzte Rätsel war ein Passwort. Natürlich wusste es die Security.', 'Raus nach 41 Minuten. Rekord des Monats.', 'Am Ende hat jemand einfach den Code am Schloss ausprobiert. 1234.'],
   },
+  // Eröffnungs-Anfragen für neue Firmen
+  opening: ['Neue Besen kehren gut, sagt man im Dorf.', 'Ein bisschen Neugier ist auch dabei.', 'Der alte Dienstleister geht seit Wochen nicht ans Telefon.',
+    'Wer neu ist, gibt sich noch Mühe. Hofft der Kunde.', 'Den Flyer im Briefkasten hat tatsächlich jemand gelesen.'],
   // Mundpropaganda ({c} der Kunde, der dich empfohlen hat)
   referral: ['Beim Bäcker hat {c} wohl ziemlich von dir geschwärmt.', 'Gute Arbeit spricht sich rum.', '{c} hat deine Nummer einfach weitergegeben.',
     'Angeblich fiel der Satz „Die sind wirklich gut.“', 'Am Gartenzaun wird eben auch über IT geredet.'],

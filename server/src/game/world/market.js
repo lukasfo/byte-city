@@ -156,7 +156,7 @@ export function retender(W, cu, ct) {
   news(W, 'seek', { c: cu.name });
 }
 
-export function newTender(W, cu, s) {
+export function newTender(W, cu, s, opener) {
   // Meist kleinere Aufträge, die zur Freischaltstufe des Stadtteils passen, ab und zu größere
   const basic = cu.services.filter((x) => SERVICES[x].lvl <= DISTRICTS[cu.d].lvl);
   s = s || (basic.length && rnd() < 0.65 ? pick(basic) : pick(cu.services));
@@ -172,7 +172,12 @@ export function newTender(W, cu, s) {
   if (cu.kind === 'airport') worldLog(W, `${AIRPORT.icon} ${fill(variant(W, 'airport', AIRPORT.lines), { s: sv.name })}`);
   // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
   const ct = W.contracts[cu.id], H = ct && W.companies[ct.co];
-  if (H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000) {
+  if (opener) {
+    // Eröffnungs-Anfrage: Der Kunde will die neue Firma ausprobieren
+    T.direct = opener.id; T.opening = true; T.end = W.t + ri(10, 16);
+    clog(opener, W, `🎉 ${cu.name} hat gehört, dass ${opener.name} neu in der Stadt ist, und fragt direkt bei dir an: ${sv.name}. Mit einem fairen Preis ist das so gut wie sicher.${spice(FLAVOR.opening, 0.6)}`, 'ask');
+    pop(W, cu.x, cu.y, 'bid', 'Will euch ausprobieren', opener, true);
+  } else if (H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000) {
     T.direct = H.id; T.end = W.t + ri(6, 12);
     if (!H.bot) clog(H, W, `Stammkunde ${cu.name} fragt direkt bei dir an: ${sv.name}. Die Konkurrenz bekommt davon nichts mit, solange dein Angebot fair ist.${spice(FLAVOR.direct, 0.35)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Fragt direkt an', H, true);
@@ -189,6 +194,21 @@ export function newTender(W, cu, s) {
   }
   W.tenders.push(T);
   return T;
+}
+
+// Eröffnungs-Anfragen: Jede neue Spielerfirma bekommt in den ersten Tagen garantiert 2 bis 3 Direktanfragen.
+// Bevorzugt Kunden ohne Dienstleister in der Nähe, sonst auch Kunden, die schon bei der Konkurrenz sind.
+export function openingTender(W, C) {
+  const cands = W.customers.filter((cu) => !special(cu) && !W.tenders.some((T) => T.c === cu.id) && W.contracts[cu.id]?.co !== C.id
+    && !C.projects.some((P) => P.c === cu.id) && DISTRICTS[cu.d].lvl <= C.lvl);
+  const rank = (cu) => (W.contracts[cu.id] ? 100 : 0) + ((W.busyUntil[cu.id] || 0) > W.t ? 50 : 0) + (cu.d === C.d ? 0 : 20) + Math.abs(cu.x - C.x) + Math.abs(cu.y - C.y) + rnd() * 6;
+  for (const cu of cands.sort((a, b) => rank(a) - rank(b))) {
+    const ok = cu.services.filter((s) => !SERVICES[s].contract && !lockReason(C, W, { c: cu.id, s }));
+    if (!ok.length) continue;
+    const small = ok.filter((s) => SERVICES[s].lvl <= 1);
+    return newTender(W, cu, pick(small.length ? small : ok), C);
+  }
+  return null;
 }
 
 // Nachbar in der Nähe (gleicher Stadtteil, höchstens 5 Felder) mit sehr zufriedenem Wartungsvertrag
@@ -278,12 +298,12 @@ const fairPct = (sat) => 100 + Math.max(0, sat - DIRECT_SAT) / 3;
 // Direktanfrage am Fristende: fairer Preis wird fast immer angenommen, sonst fragt der Kunde alle
 function resolveDirect(W, T) {
   const cu = customer(W, T.c), H = W.companies[T.direct], ct = W.contracts[T.c], b = H && T.bids[H.id];
-  const sat = ct && ct.co === H?.id ? ct.sat : T.tip ? TIP_SAT : 0, fair = fairPct(sat);
+  const sat = ct && ct.co === H?.id ? ct.sat : T.tip || T.opening ? TIP_SAT : 0, fair = fairPct(sat);
   const yes = b && sat >= DIRECT_SAT - 10 && rnd() < (b.pct <= fair ? 0.95 : clamp(0.95 - (b.pct - fair) / 12, 0.05, 0.9));
   if (yes) { T.bids = { [H.id]: b }; T.direct = null; T.wasDirect = H.id; return resolveTender(W, T); }
   T.direct = null; T.wasDirect = H?.id ?? null; T.end = W.t + ri(4, 8);
   if (H && !H.bot) clog(H, W, b ? `${cu.name} findet dein Angebot zu teuer und fragt jetzt auch bei der Konkurrenz an. Dein Angebot bleibt im Rennen.` : `${cu.name} hat von dir kein Angebot bekommen und fragt jetzt überall an.`, 'ko');
-  if (ct) ct.sat = Math.max(0, ct.sat - (b ? 3 : 6));
+  if (ct && ct.co === H?.id) ct.sat = Math.max(0, ct.sat - (b ? 3 : 6));
   news(W, 'job', { c: cu.name, s: SERVICES[T.s].name });
 }
 

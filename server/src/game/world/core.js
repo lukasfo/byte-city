@@ -150,6 +150,7 @@ export function addCompany(W, { userId = null, bot = false, name, color }) {
       ? { autoAssign: true, autoBid: true, pct: ri(17, 19) * 5, onlyFree: true, areas: [], autoHire: true, hireRoles: [], maxPayroll: 99999 }
       : { autoAssign: true, autoBid: false, pct: 90, onlyFree: true, areas: [], autoHire: false, hireRoles: [], maxPayroll: 1500 },
   };
+  if (!bot) C.opening = { left: ri(2, 3), next: W.t + ri(1, 3) }; // garantierte Eröffnungs-Anfragen in den ersten Tagen
   W.companies[id] = C;
   chron(C, W, '🚀', `Gegründet in einer Garage im Stadtteil ${DISTRICTS[C.d].name}`);
   if (!bot) {

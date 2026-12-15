@@ -17,7 +17,7 @@ import {
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee
 } from './core.js';
 import {
-  msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, careCap, resolveTender, placeBid
+  msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, careCap, resolveTender, placeBid
 } from './market.js';
 import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf } from './boss.js';
@@ -323,6 +323,12 @@ function stepWorld(W, h) {
     if (s) (W.msOffers ||= []).push({ c: cu.id, s, co: C.id, pct: ri(19, 21) * 5, at: W.t + ri(3, 8) });
   }
 
+  // Eröffnungs-Anfragen für neue Spielerfirmen
+  for (const C of Object.values(W.companies)) {
+    if (C.bot || !C.opening || W.t < C.opening.next) continue;
+    if (openingTender(W, C)) { C.opening.left--; C.opening.next = W.t + ri(12, 20); } else C.opening.next = W.t + 2;
+    if (C.opening.left <= 0) delete C.opening;
+  }
   // Neue Anfragen
   const ev = currentEvent(W);
   // Mehr Firmen in der Stadt = etwas mehr Nachfrage, damit am Anfang alle eine Chance haben
