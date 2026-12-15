@@ -1,7 +1,7 @@
 // Eröffnungs-Anfragen: neue Spielerfirmen bekommen in den ersten Tagen garantiert 2 bis 3 Direktanfragen
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { advance, view } from '../src/game/world.js';
+import { advance, view, adminInsight } from '../src/game/world.js';
 import { freshWorld } from './helpers.js';
 
 test('Neue Firma bekommt Eröffnungs-Anfragen, auch wenn alle Kunden schon vergeben sind', () => {
@@ -32,4 +32,16 @@ test('Eröffnungs-Anfrage ist mit fairem Preis so gut wie sicher', () => {
     if (C.projects.length > before) wins++;
   }
   assert.ok(wins >= 7, `gewonnen: ${wins} von 10`);
+});
+
+test('Verwaltung sieht Eröffnungs-Anfragen und Vergaben im Hintergrund-Protokoll', () => {
+  const { W, C } = freshWorld({ bots: 2 });
+  advance(W, 72);
+  const I = adminInsight(W, { 1: 'Tester' });
+  const me = I.firms.find((f) => f.id === C.id);
+  assert.equal(me.owner, 'Tester');
+  assert.ok(I.log.some((l) => l.k === 'neu' && l.f.includes(C.id)));
+  assert.ok(I.log.some((l) => l.k === 'start' && l.f[0] === C.id && l.text.includes('Eröffnungs-Anfrage an')));
+  assert.ok(I.log.some((l) => l.k === 'auftrag'));
+  assert.ok(me.openStat?.sent >= 2);
 });

@@ -6,7 +6,7 @@ import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, clamp, eur, SAL_BASE, SAL_STEP, nextId, shownLevel, clog, fx, baseFor, pop, freeStaff, customer, q9,
-  contractsOf, value
+  contractsOf, value, adm
 } from './core.js';
 import { msBy, msHas } from './market.js';
 import { leave } from './staff.js';
@@ -172,6 +172,7 @@ export function stepBank(C, W, h) {
     const room = creditRoom(C, W), need = Math.ceil((-C.cash + 2000) / 500) * 500, amount = Math.min(room, need);
     if (amount >= 500) {
       book(C, 'kred', amount); C.loan = (C.loan || 0) + Math.round(amount * (1 + BRIDGE_FEE)); C.bridge = true;
+      adm(W, 'geld', `${C.name}: Überbrückungskredit ${eur(amount)} (Konto lag bei ${eur(C.cash - amount)})`, C.id);
       if (!C.bot) clog(C, W, `Die Hausbank springt ein: Überbrückungskredit über ${eur(amount)}. Zurückgezahlt wird automatisch, sobald wieder Geld da ist (Gebühr ${Math.round(BRIDGE_FEE * 100)} %).`, 'ko');
     }
   }

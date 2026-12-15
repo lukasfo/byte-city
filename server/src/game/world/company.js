@@ -6,7 +6,7 @@ import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
   rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
-  freeStaff, customer, sz, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, value, seasonFor, currentEvent
+  freeStaff, customer, sz, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, value, seasonFor, currentEvent, adm
 } from './core.js';
 import { tkRecent, msHas } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
@@ -81,11 +81,11 @@ export function stepCompany(C, W, h) {
   }
   // Notverwaltung: Gibt die Bank nichts mehr und bleibt das Konto im Minus, gehen Mitarbeiter. Die Firma bleibt bestehen.
   if (C.cash < -2000 || (C.cash < -500 && creditRoom(C, W) < 500)) {
-    if (C.negSince == null) { C.negSince = W.t; clog(C, W, 'Achtung: Dein Konto ist im Minus und die Bank gibt nichts mehr. Bleibt es so, müssen Mitarbeiter gehen (Notverwaltung). Entlass selbst jemanden oder bring Projekte zu Ende.', 'ko'); }
+    if (C.negSince == null) { C.negSince = W.t; adm(W, 'geld', `${C.name} rutscht in die Notverwaltung (Konto ${eur(C.cash)})`, C.id); clog(C, W, 'Achtung: Dein Konto ist im Minus und die Bank gibt nichts mehr. Bleibt es so, müssen Mitarbeiter gehen (Notverwaltung). Entlass selbst jemanden oder bring Projekte zu Ende.', 'ko'); }
     else if (W.t - C.negSince >= 24) {
       C.negSince = W.t;
       const e = C.staff.filter((x) => !x.founder).sort((a, b) => b.sal - a.sal)[0];
-      if (e) { e.pid = 0; leave(C, W, e, `Notverwaltung: ${e.name} musste gehen, weil die Gehälter nicht mehr bezahlt werden konnten.`); }
+      if (e) { adm(W, 'geld', `${C.name}: Notverwaltung entlässt ${e.name}`, C.id); e.pid = 0; leave(C, W, e, `Notverwaltung: ${e.name} musste gehen, weil die Gehälter nicht mehr bezahlt werden konnten.`); }
     }
   } else C.negSince = null;
 

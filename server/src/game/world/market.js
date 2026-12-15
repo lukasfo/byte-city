@@ -7,7 +7,7 @@ import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, clamp, own, eur, DIRECT_SAT, CARE_GRACE, CARE_DROP, CARE_MIN, special, WORK_FACTOR, nextId, chron, clog,
   worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, kritisLock, certPower, certMs, kursGroups, stageOf,
-  eventFor, lockReason, marketFee
+  eventFor, lockReason, marketFee, adm
 } from './core.js';
 import { planStaff } from './staff.js';
 
@@ -151,6 +151,7 @@ export function retender(W, cu, ct) {
   T.bids[ct.co] = { pct: clamp(Math.round((ct.fee / mf) * 20) * 5, 60, 150), keep: true };
   W.tenders.push(T);
   ct.reviewAfter = W.t + 72;
+  adm(W, 'wartung', `${cu.name} holt Vergleichsangebote ein (Kunde von ${H?.name}, Zufriedenheit ${Math.round(ct.sat)}, Preis ${Math.round((ct.fee / mf) * 100)} % vom Marktpreis)`, H?.id);
   clog(H, W, `${cu.name} holt Vergleichsangebote für die Wartung ein. Du bist mit deinem aktuellen Preis dabei. Unter Anfragen kannst du nachbessern.`, 'ask');
   pop(W, cu.x, cu.y, 'warn', 'Sucht Angebote', H);
   news(W, 'seek', { c: cu.name });
@@ -177,10 +178,12 @@ export function newTender(W, cu, s, opener) {
     T.direct = opener.id; T.opening = true; T.end = W.t + ri(10, 16);
     clog(opener, W, `🎉 ${cu.name} hat gehört, dass ${opener.name} neu in der Stadt ist, und fragt direkt bei dir an: ${sv.name}. Mit einem fairen Preis ist das so gut wie sicher.${spice(FLAVOR.opening, 0.6)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Will euch ausprobieren', opener, true);
+    adm(W, 'start', `Eröffnungs-Anfrage an ${opener.name}: ${cu.name} (${H ? `Kunde von ${H.name}` : 'ohne Dienstleister'}), ${sv.name}, Budget ${eur(T.bud)}`, opener.id, H?.id);
   } else if (H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000) {
     T.direct = H.id; T.end = W.t + ri(6, 12);
     if (!H.bot) clog(H, W, `Stammkunde ${cu.name} fragt direkt bei dir an: ${sv.name}. Die Konkurrenz bekommt davon nichts mit, solange dein Angebot fair ist.${spice(FLAVOR.direct, 0.35)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Fragt direkt an', H, true);
+    adm(W, 'direkt', `Stammkunde ${cu.name} fragt nur bei ${H.name} an: ${sv.name}, Budget ${eur(T.bud)}`, H.id);
   } else if (!ct && cu.corp == null && !special(cu)) {
     // Mundpropaganda: Ein sehr zufriedener Nachbar empfiehlt seinen Dienstleister
     const tip = referral(W, cu, T);
@@ -190,6 +193,7 @@ export function newTender(W, cu, s, opener) {
       if (!R.bot) clog(R, W, `${N.name} hat dich bei ${cu.name} empfohlen. ${cu.name} fragt direkt bei dir an: ${sv.name}.${spice(FLAVOR.referral, 0.5, { c: N.name })}`, 'ask');
       fx(W, { type: 'pop', x: N.x, y: N.y, to: [cu.x, cu.y], icon: 'tip', text: 'Empfiehlt dich', color: R.color, firm: R.id });
       AW.note(R, 'tip');
+      adm(W, 'direkt', `Empfehlung: ${N.name} empfiehlt ${R.name} an ${cu.name}, Direktanfrage ${sv.name}`, R.id);
     }
   }
   W.tenders.push(T);
@@ -300,6 +304,9 @@ function resolveDirect(W, T) {
   const cu = customer(W, T.c), H = W.companies[T.direct], ct = W.contracts[T.c], b = H && T.bids[H.id];
   const sat = ct && ct.co === H?.id ? ct.sat : T.tip || T.opening ? TIP_SAT : 0, fair = fairPct(sat);
   const yes = b && sat >= DIRECT_SAT - 10 && rnd() < (b.pct <= fair ? 0.95 : clamp(0.95 - (b.pct - fair) / 12, 0.05, 0.9));
+  const what = T.opening ? 'Eröffnungs-Anfrage' : T.tip ? 'Empfehlung' : 'Direktanfrage';
+  if (H) adm(W, T.opening ? 'start' : 'direkt', `${what} ${cu.name} bei ${H.name}: ${!b ? 'kein Angebot abgegeben, geht in die offene Börse' : yes ? `angenommen (${b.pct} %, fair bis ${Math.round(fair)} %)` : `abgelehnt, zu teuer (${b.pct} %, fair bis ${Math.round(fair)} %), geht in die offene Börse`}`, H.id);
+  if (yes && T.opening) (H.openStat ||= { sent: 0, won: 0 }).won++;
   if (yes) { T.bids = { [H.id]: b }; T.direct = null; T.wasDirect = H.id; return resolveTender(W, T); }
   T.direct = null; T.wasDirect = H?.id ?? null; T.end = W.t + ri(4, 8);
   if (H && !H.bot) clog(H, W, b ? `${cu.name} findet dein Angebot zu teuer und fragt jetzt auch bei der Konkurrenz an. Dein Angebot bleibt im Rennen.` : `${cu.name} hat von dir kein Angebot bekommen und fragt jetzt überall an.`, 'ko');
@@ -318,17 +325,19 @@ export function resolveTender(W, T) {
     if (why && !F.bot) clog(F, W, `Dein Angebot für ${cu.name} zählt nicht mehr: ${why}`, 'ko');
     return !why;
   });
-  if (!ids.length) return;
+  if (!ids.length) { adm(W, 'leer', `${cu.name}: ${sv.name} ohne Angebot verfallen (Budget ${eur(T.bud)})`); return; }
   const sc = ids.map((id) => score(W, W.companies[id], T)).sort((a, b) => b.total - a.total);
+  const bidders = sc.map((x) => `${W.companies[x.id].name} ${T.bids[x.id].pct} % (Wertung ${x.total.toFixed(2).replace(".", ",")})`).join(', ');
   const win = sc[0], WC = W.companies[win.id];
   AW.note(WC, 'won'); for (const x of sc.slice(1)) AW.note(W.companies[x.id], 'lost');
   noteRivals(W, WC, sc.slice(1).map((x) => W.companies[x.id]), cu);
-  if (SERVICES[T.s].contract) return resolveContractTender(W, T, sc);
+  if (SERVICES[T.s].contract) { adm(W, 'wartung', `Wartung ${cu.name}: ${WC.name} gewinnt. Angebote: ${bidders}`, ...sc.map((x) => x.id)); return resolveContractTender(W, T, sc); }
   const price = Math.round((T.bud * T.bids[win.id].pct) / 1000) * 10;
   const ev = eventFor(W, T.s, cu.d);
   const work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1);
   const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + work * 1.4 + 4, late: false, start: W.t, ...(T.big ? { big: T.big } : {}) };
   WC.projects.push(P);
+  adm(W, 'auftrag', `${sv.name} für ${cu.name} an ${WC.name} (${eur(price)}${T.wasDirect === WC.id && sc.length === 1 ? ', Direktvergabe' : ''}). Angebote: ${bidders}`, ...sc.map((x) => x.id));
   if (!WC.firstWin) { WC.firstWin = true; chron(WC, W, '🤝', `Erster Auftrag: ${sv.name} für ${cu.name}`); }
   else if (price > (WC.bestJob || 0) && price >= 5000) chron(WC, W, '💰', `Größter Auftrag bisher: ${sv.name} für ${cu.name} (${eur(price)})`);
   WC.bestJob = Math.max(WC.bestJob || 0, price);

@@ -14,7 +14,7 @@ import { book } from '../finance.js';
 import {
   rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, chron, clog,
   worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, msLoad, hasCert, q9, contractsOf, value, monthOf,
-  seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee
+  seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm
 } from './core.js';
 import {
   msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, careCap, resolveTender, placeBid
@@ -326,7 +326,10 @@ function stepWorld(W, h) {
   // Eröffnungs-Anfragen für neue Spielerfirmen
   for (const C of Object.values(W.companies)) {
     if (C.bot || !C.opening || W.t < C.opening.next) continue;
-    if (openingTender(W, C)) { C.opening.left--; C.opening.next = W.t + ri(12, 20); } else C.opening.next = W.t + 2;
+    if (openingTender(W, C)) { C.opening.left--; C.opening.next = W.t + ri(12, 20); C.opening.miss = 0; (C.openStat ||= { sent: 0, won: 0 }).sent++; } else {
+      C.opening.next = W.t + 2;
+      if (!C.opening.miss++) adm(W, 'start', `Eröffnungs-Anfrage für ${C.name}: gerade kein passender Kunde frei, neuer Versuch alle 2 Spielstunden`, C.id);
+    }
     if (C.opening.left <= 0) delete C.opening;
   }
   // Neue Anfragen

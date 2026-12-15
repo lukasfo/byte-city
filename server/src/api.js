@@ -7,7 +7,7 @@ import {
   touchUser, tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
-import { act, view, tvView, financeView, catalog, GameError, cleanName } from './game/world.js';
+import { act, view, tvView, financeView, catalog, GameError, cleanName, adminInsight } from './game/world.js';
 import { SPEEDS, MONTHS } from './game/data.js';
 import { logError, listErrors, clearErrors } from './errlog.js';
 
@@ -364,6 +364,12 @@ const routes = {
       snapshots: await store.listSnapshots(),
       errors: await listErrors(),
     };
+  },
+
+  // Hintergrund: was die Spiellogik entschieden hat (eigener Abruf, nur wenn der Bereich offen ist)
+  'GET /api/admin/insight': async (req) => {
+    await requireAdmin(req);
+    return adminInsight(store.world(), store.userNames());
   },
 
   'POST /api/admin': async (req) => {

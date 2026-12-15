@@ -158,6 +158,7 @@ export function addCompany(W, { userId = null, bot = false, name, color }) {
     if (cash > START_CASH) clog(C, W, `Aufholbonus für Späteinsteiger: ${eur(cash - START_CASH)} extra Startkapital.`, 'ok');
   }
   news(W, 'settle', { f: C.name, d: DISTRICTS[C.d].name });
+  adm(W, 'neu', `${C.name} gegründet in ${DISTRICTS[C.d].name}${bot ? ' (Computer-Firma)' : `, Startkapital ${eur(cash)}${C.opening ? `, ${C.opening.left} Eröffnungs-Anfragen geplant` : ''}`}`, C.id);
   return C;
 }
 
@@ -171,6 +172,7 @@ export function removeCompany(W, id) {
   for (const F of Object.values(W.companies)) if (F.riv) delete F.riv[id];
   delete W.companies[id];
   worldLog(W, `${C.name} hat die Stadt verlassen.`);
+  adm(W, 'neu', `${C.name} hat die Stadt verlassen (Firma entfernt)`);
 }
 
 export function setBots(W, n) {
@@ -194,6 +196,13 @@ export function chron(C, W, icon, text) {
 export function clog(C, W, text, kind = '') {
   C.log.unshift({ t: W.t, text, kind });
   if (C.log.length > 150) C.log.length = 150;
+}
+// Hintergrund-Protokoll nur für die Verwaltung (/admin): was die Spiellogik entschieden hat und warum.
+// k: neu, start, direkt, auftrag, wartung, leer (ohne Angebot verfallen), stufe, geld. f: beteiligte Firmen-IDs (für den Filter)
+export const ADMIN_LOG_MAX = 600;
+export function adm(W, k, text, ...f) {
+  (W.adminLog ||= []).unshift({ t: Math.round(W.t * 100) / 100, k, text, f: f.filter((x) => x != null) });
+  if (W.adminLog.length > ADMIN_LOG_MAX) W.adminLog.length = ADMIN_LOG_MAX;
 }
 export function worldLog(W, text) {
   W.log.unshift({ id: nextId(W), t: W.t, text });

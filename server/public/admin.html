@@ -81,6 +81,11 @@ main>.lead{color:var(--mute);margin:0 0 18px;max-width:680px}
 .stack{display:grid;gap:14px}
 
 /* Kennzahlen */
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 12px}
+.chip{font:700 13px Nunito,sans-serif;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.logrow{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.logrow:last-of-type{border-bottom:0}.logrow .ic{flex:none;width:22px;text-align:center}
+.helps{display:flex;flex-wrap:wrap;gap:4px}.helps .tag{white-space:normal}.show-m{display:none}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:2px}
 .tile small{font-weight:800;font-size:12px;color:var(--mute)}
@@ -133,6 +138,7 @@ details.errlog pre{margin:8px 0 0;padding:10px 12px;border-radius:10px;backgroun
   main{padding:16px 14px 40px}
   .grid{grid-template-columns:minmax(0,1fr)}
   table.list .hide-m{display:none}
+  .helps.show-m{display:flex;margin-top:6px}
 }
 </style>
 </head>

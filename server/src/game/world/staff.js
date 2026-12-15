@@ -7,7 +7,7 @@ import { FLAVOR, INCIDENTS } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, eur, CORP_FEE, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
-  holdsTicket, pop, customer, hasCert, q9, certPower, maxStaff, contractsOf, value
+  holdsTicket, pop, customer, hasCert, q9, adm, certPower, maxStaff, contractsOf, value
 } from './core.js';
 import { msFee } from './market.js';
 
@@ -134,6 +134,7 @@ export function checkLevel(C, W) {
   else if (C.lvl === 3 && C.rep >= 1200 && fees >= 8) nl = 4;
   else if (C.lvl === 4 && C.rep >= 3000 && value(C, W) >= 1000000) nl = 5;
   if (nl > C.lvl) {
+    adm(W, 'stufe', `${C.name} steigt auf Stufe ${nl}`, C.id);
     C.lvl = nl;
     const unlocked = Object.values(DISTRICTS).filter((d) => d.lvl === nl).map((d) => d.name);
     const sv = Object.values(SERVICES).filter((s) => s.lvl === nl && !s.venue && !s.corp).map((s) => s.name);

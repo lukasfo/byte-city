@@ -79,6 +79,7 @@
   const TABS = [
     ['start', 'Überblick', '🏠'],
     ['spieler', 'Spieler', '👥'],
+    ['hintergrund', 'Hintergrund', '🔎'],
     ['welt', 'Welt', '🌍'],
     ['sicherungen', 'Sicherungen', '💾'],
     ['fehler', 'Fehlerprotokoll', '🐞'],
@@ -87,13 +88,14 @@
   let A = null, tab = 'start', filter = '';
   let armed = '', armTimer = null; // Gefährliche Knöpfe brauchen einen zweiten Klick
   const openErr = new Set();          // aufgeklappte Einträge im Fehlerprotokoll bleiben beim Neuzeichnen offen
-  const openMore = { snaps: false, errs: false };
+  const openMore = { snaps: false, errs: false, log: false };
+  let I = null, logKind = '', logFirm = ''; // Hintergrund: Daten, Filter nach Art und Firma
 
   function arm(key) { armed = key; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = ''; render(); }, 5000); }
   const dangerBtn = (key, act, label, sure, extra = '', cls = 'btn sec small') => `<button class="${armed === key ? cls.replace('sec', '') + ' armed' : cls}" data-act="${act}" data-arm="${key}" ${extra}>${armed === key ? sure : label}</button>`;
 
   async function load(quiet) {
-    try { A = await api('/api/admin'); } catch (err) {
+    try { A = await api('/api/admin'); if (tab === 'hintergrund') I = await api('/api/admin/insight'); } catch (err) {
       if (err.status === 401) { sess = await api('/api/admin/session'); return gate(); }
       if (!quiet) toast(err.message, 'bad');
       return;
@@ -108,7 +110,7 @@
     const errs = A.errors.length;
     $('nav').innerHTML = TABS.map(([k, n, ic]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${n}${k === 'fehler' && errs ? `<span class="cnt">${errs}</span>` : ''}</button>${k === 'welt' ? '<hr>' : ''}`).join('');
     const focus = document.activeElement?.id;
-    $('main').innerHTML = ({ start: pStart, spieler: pPlayers, welt: pWorld, sicherungen: pSnaps, fehler: pErrors, konten: pAccounts }[tab] || pStart)();
+    $('main').innerHTML = ({ start: pStart, spieler: pPlayers, hintergrund: pInsight, welt: pWorld, sicherungen: pSnaps, fehler: pErrors, konten: pAccounts }[tab] || pStart)();
     if (focus && $(focus)) { const el = $(focus); el.focus(); if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); }
   }
 
@@ -164,6 +166,52 @@
       <div class="searchbar"><input type="text" id="filter" placeholder="Suchen nach Name oder Firma" value="${esc(filter)}" aria-label="Spieler suchen"></div>
       <div class="card">${A.users.length ? `<table class="list"><thead><tr><th>Spieler</th><th>Firma</th><th class="hide-m" style="text-align:right">Platz</th><th class="hide-m" style="text-align:right">Firmenwert</th><th class="hide-m">Zuletzt da</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="mute">Niemand gefunden.</td></tr>'}</tbody></table>`
         : '<div class="empty"><span class="big">👋</span>Noch keine Spieler. Schick den Einladungscode aus dem Überblick an deine Kollegen.</div>'}</div>`;
+  }
+
+  // ---------- Hintergrund ----------
+  const LOG_KINDS = [['', 'Alles außer ohne Angebot'], ['start', '🎉 Eröffnung'], ['direkt', '⭐ Direkt'], ['auftrag', '📋 Aufträge'], ['wartung', '🔧 Wartung'], ['stufe', '⬆️ Stufen'], ['geld', '💶 Geld'], ['neu', '🏠 Firmen'], ['leer', '🕳️ Ohne Angebot']];
+  const KIND_IC = Object.fromEntries(LOG_KINDS.slice(1).map(([k, n]) => [k, n.split(' ')[0]]));
+  const gtime = (t) => `${gdate(t)}, ${String(Math.floor(t % 24)).padStart(2, '0')}:${String(Math.floor((t % 1) * 60)).padStart(2, '0')}`;
+  const gago = (t) => { const h = I.t - t; return h < 1 ? 'gerade' : h < 48 ? `vor ${Math.round(h)} Std.` : `vor ${Math.round(h / 24)} Tagen`; };
+  function firmHelps(f) {
+    const t = [];
+    if (f.opening) t.push(`<span class="tag ok" title="Garantierte Direktanfragen für neue Firmen">🎉 Eröffnung: noch ${f.opening.left}, nächste in ${String(f.opening.inH).replace(".", ",")} Std.</span>`);
+    if (f.openStat) t.push(`<span class="tag" title="Eröffnungs-Anfragen bekommen und gewonnen">🎉 ${f.openStat.won} von ${f.openStat.sent} gewonnen</span>`);
+    if (!f.bot && f.newbie) t.push('<span class="tag ok" title="Kleiner Bonus bei der Vergabe bis 3 erledigte Aufträge">🌱 Neulingsbonus</span>');
+    if (f.protect) t.push('<span class="tag" title="48 Stunden kein Abwerben">🛡️ Abwerbeschutz</span>');
+    if (f.bot && f.push > 1) t.push(`<span class="tag" title="Computer-Firma liegt weit hinten und strengt sich mehr an">🤖 Schub ×${String(f.push).replace(".", ",")}</span>`);
+    if (f.neg) t.push('<span class="tag bad">🚨 Notverwaltung</span>');
+    if (f.loan) t.push(`<span class="tag" title="Offener Kredit bei der Hausbank">🏦 ${eur(f.loan)}</span>`);
+    if (f.directNow) t.push(`<span class="tag ok">⭐ ${f.directNow} Direktanfrage${f.directNow > 1 ? 'n' : ''} offen</span>`);
+    if (!f.bot && f.autoBid) t.push('<span class="tag" title="Bietet per Richtlinie automatisch">🤖 Auto-Angebote</span>');
+    return t.join(' ') || '<span class="mute small">–</span>';
+  }
+  function pInsight() {
+    const lead = head('Hintergrund', 'Was die Spiellogik im Hintergrund entscheidet, mit Werten, die Spieler nicht sehen. So lässt sich nachvollziehen, wer welche Aufträge bekommt und warum.');
+    if (!I) return `${lead}<div class="card"><p class="mute">Lädt …</p></div>`;
+    const m = I.market;
+    const tiles = [['Offene Anfragen', m.open], ['davon Direktanfragen', m.direct], ['Eröffnungs-Anfragen offen', m.opening], ['noch ohne Angebot', m.noBids], ['Kunden ohne Dienstleister', `${m.free} von ${m.customers}`]]
+      .map(([k, v]) => `<div class="tile"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
+    const rows = I.firms.map((f) => `<tr>
+        <td><span class="dot" style="background:${esc(f.color || '#999')}"></span><b>${esc(f.name)}</b><div class="mute small">${f.bot ? '🤖 Computer-Firma' : esc(f.owner)} · Stufe ${f.lvl} · seit ${f.age < 48 ? `${f.age} Std.` : `${Math.round(f.age / 24)} Tagen`}</div><div class="helps show-m">${firmHelps(f)}</div></td>
+        <td class="num">${eur(f.cash)}</td>
+        <td class="num hide-m">${f.done}</td>
+        <td class="num hide-m">${f.contracts}</td>
+        <td class="num hide-m">${f.projects}</td>
+        <td class="num" title="Gewonnen von Ausschreibungen mit Angebot, letzte 7 Spieltage">${f.wins7} / ${f.bids7}</td>
+        <td class="hide-m"><div class="helps">${firmHelps(f)}</div></td></tr>`).join('');
+    const list = I.log.filter((l) => (logKind ? l.k === logKind : l.k !== 'leer') && (!logFirm || l.f.includes(Number(logFirm))));
+    const shown = list.slice(0, openMore.log ? 600 : 80);
+    const items = shown.map((l) => `<div class="logrow"><span class="ic" aria-hidden="true">${KIND_IC[l.k] || '•'}</span><div><div>${esc(l.text)}</div><div class="mute small" title="${esc(gtime(l.t))}">${esc(gago(l.t))} · ${esc(gtime(l.t))}</div></div></div>`).join('');
+    return `${lead}
+      <div class="tiles">${tiles}</div>
+      <div class="card"><h2>🏢 Firmen</h2><div style="overflow-x:auto"><table class="list"><thead><tr><th>Firma</th><th style="text-align:right">Konto</th><th class="hide-m" style="text-align:right">Erledigt</th><th class="hide-m" style="text-align:right">Verträge</th><th class="hide-m" style="text-align:right">Laufend</th><th style="text-align:right" title="Gewonnen / mitgeboten, letzte 7 Spieltage">7 Tage</th><th class="hide-m">Hilfen und Zustand</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="mute small" style="margin:10px 0 0">7 Tage: gewonnene Ausschreibungen von denen, bei denen die Firma mitgeboten hat. Direkt angenommene Anfragen zählen mit.</p></div>
+      <div class="card"><h2>📜 Protokoll</h2>
+        <div class="chips">${LOG_KINDS.map(([k, n]) => `<button class="chip" data-act="logkind" data-v="${k}" ${logKind === k ? 'aria-pressed="true"' : ''}>${n}</button>`).join('')}
+          <select data-set="logfirm" aria-label="Nach Firma filtern" style="width:auto;min-height:36px"><option value="">Alle Firmen</option>${I.firms.map((f) => `<option value="${f.id}" ${String(f.id) === logFirm ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>
+        ${items || '<div class="empty"><span class="big">🔎</span>Noch nichts protokolliert. Das Protokoll füllt sich ab jetzt, während die Welt läuft.</div>'}
+        ${list.length > 80 ? `<button class="linkbtn" data-act="more" data-k="log">${openMore.log ? 'Weniger zeigen' : `Alle ${list.length} zeigen`}</button>` : ''}</div>`;
   }
 
   function pWorld() {
@@ -251,7 +299,7 @@
   document.addEventListener('click', async (e) => {
     if (e.target.id === 'modal') return closeModal();
     const t = e.target.closest('[data-tab]');
-    if (t) { tab = t.dataset.tab; armed = ''; history.replaceState(null, '', `#${tab}`); render(); scrollTo(0, 0); return; }
+    if (t) { tab = t.dataset.tab; armed = ''; history.replaceState(null, '', `#${tab}`); render(); scrollTo(0, 0); if (tab === 'hintergrund') load(true); return; }
     // offene Menüs schließen, wenn woanders geklickt wird
     for (const m of document.querySelectorAll('details.menu[open]')) if (!m.contains(e.target)) m.open = false;
     const b = e.target.closest('[data-act]');
@@ -270,6 +318,7 @@
       case 'snap': b.disabled = true; send({ type: 'snapshot' }); return;
       case 'clearerr': openErr.clear(); send({ type: 'clearErrors' }); return;
       case 'more': openMore[b.dataset.k] = !openMore[b.dataset.k]; render(); return;
+      case 'logkind': logKind = b.dataset.v; openMore.log = false; render(); return;
       case 'pw': send({ type: 'resetPassword', userId: id }); return;
       case 'resetfirm': send({ type: 'resetCompany', userId: id, confirm: true }); return;
       case 'remove': send({ type: 'removeUser', userId: id, confirm: true }); return;
@@ -290,6 +339,7 @@
     const s = e.target.dataset.set;
     if (s === 'speed') send({ type: 'speed', speed: e.target.value });
     if (s === 'bots') send({ type: 'bots', bots: Number(e.target.value) });
+    if (s === 'logfirm') { logFirm = e.target.value; openMore.log = false; render(); }
   });
   document.addEventListener('input', (e) => { if (e.target.id === 'filter') { filter = e.target.value; render(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });

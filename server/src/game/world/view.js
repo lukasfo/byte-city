@@ -19,7 +19,7 @@ import {
   msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, CARE, careText,
   fairText
 } from './market.js';
-import { REACTIONS, creditRoom } from './boss.js';
+import { REACTIONS, creditRoom, pushOf } from './boss.js';
 import { avgNet, ticketBill, patience, ticketOrder } from './company.js';
 import { awardHelpers, goalHelpers } from './sim.js';
 
@@ -207,3 +207,28 @@ export function tvView(W, names = {}) {
 
 export const CARE_KINDS = Object.fromEntries(Object.entries(CARE).map(([k, v]) => [k, { name: v.name, trip: v.trip }]));
 export const catalog = { TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
+
+// ---------- Hintergrund für die Verwaltung (/admin) ----------
+// Zeigt, was sonst verdeckt bleibt: Neulingshilfen, Eröffnungs-Anfragen, Bot-Schub, Angebote und das Hintergrund-Protokoll.
+export function adminInsight(W, names = {}) {
+  const log = W.adminLog || [], week = W.t - 168;
+  const recent = log.filter((l) => l.t >= week && (l.k === 'auftrag' || l.k === 'wartung') && l.f.length);
+  const firms = Object.values(W.companies).map((C) => {
+    const age = W.t - (C.created || 0);
+    return {
+      id: C.id, name: C.name, color: C.color, bot: !!C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C),
+      cash: Math.round(C.cash), loan: Math.round(C.loan || 0), value: value(C, W), rep: Math.round(C.rep), done: C.done, staff: C.staff.length,
+      contracts: contractsOf(W, C.id).length, projects: C.projects.length, age: Math.round(age),
+      newbie: C.done < 3, protect: age < PROTECT_HOURS, neg: C.negSince != null,
+      opening: C.opening ? { left: C.opening.left, inH: Math.max(0, Math.round((C.opening.next - W.t) * 10) / 10) } : null,
+      openStat: C.openStat || null, push: C.bot ? Math.round(pushOf(C) * 100) / 100 : null, autoBid: !!C.pol?.autoBid,
+      bids7: recent.filter((l) => l.f.includes(C.id)).length, wins7: recent.filter((l) => l.f[0] === C.id).length,
+      openBids: W.tenders.filter((T) => T.bids[C.id]).length, directNow: W.tenders.filter((T) => T.direct === C.id).length,
+    };
+  }).sort((a, b) => b.value - a.value);
+  return {
+    t: W.t, firms, log,
+    market: { open: W.tenders.length, direct: W.tenders.filter((T) => T.direct).length, opening: W.tenders.filter((T) => T.opening && T.direct).length, noBids: W.tenders.filter((T) => !Object.keys(T.bids).length).length,
+      customers: W.customers.length, free: W.customers.filter((c) => !W.contracts[c.id]).length },
+  };
+}
