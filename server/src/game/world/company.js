@@ -179,7 +179,7 @@ export function newTicket(W, C, cu, text) {
 }
 // Wer passt am besten zu einem Ticket? Grob aus dem Betreff abgeleitet.
 const TICKET_FIT = [
-  [/webseite|webshop|formular|app |app\b|portal|schnittstelle|knopf|bestellung|warenkorb|anmeldung klappt/i, ['dev', 'desk']],
+  [/webseite|webshop|formular|app |app\b|portal|schnittstelle|knopf|bestellung|warenkorb|anmeldung klappt|newsletter|dashboard|intranet|datenbank|buchung/i, ['dev', 'desk']],
   [/vpn|netz|wlan|router|internet|leitstand|erp|server|datenbank|steuerung|scanner verbinden/i, ['admin', 'tech']],
   [/e-mail angeklickt|verdächtig|virus|phishing|gehackt/i, ['sec', 'admin']],
   [/passwort|konto|lizenz|outlook|teams|e-mails|excel|handy|datev|akte|software|warenwirtschaft/i, ['desk', 'admin']],

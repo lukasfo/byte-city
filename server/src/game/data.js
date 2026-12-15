@@ -86,6 +86,15 @@ export const SERVICES = {
   api: { name: 'Schnittstelle Warenwirtschaft zu Buchhaltung', lvl: 3, work: 18, bud: [4000, 7500], roles: ['dev'], rep: 15, mat: 0, soft: true, kinds: ['factory', 'office', 'townhouse'] },
   app: { name: 'Kunden-App fürs Handy', lvl: 3, work: 36, bud: [9000, 16000], roles: ['dev'], rep: 26, mat: 0, soft: true, kinds: ['shop', 'office', 'factory'] },
   portal: { name: 'Kundenportal für Großkunden', lvl: 4, work: 60, bud: [20000, 35000], roles: ['dev'], rep: 42, mat: 0, soft: true, kinds: ['office', 'factory'] },
+  newsletter: { name: 'Newsletter und Kundenkonto einrichten', lvl: 1, work: 8, bud: [900, 2000], roles: ['dev'], rep: 6, mat: 0, soft: true, kinds: ['shop', 'workshop', 'house'] },
+  oldprog: { name: 'Altes Programm wieder flottmachen', lvl: 1, work: 8, bud: [1000, 2200], roles: ['dev'], rep: 6, mat: 0, soft: true, kinds: ['workshop', 'farm', 'shop', 'factory'] },
+  booking: { name: 'Onlinebuchung für Gäste', lvl: 1, work: 12, bud: [1800, 3500], roles: ['dev'], rep: 8, mat: 0, soft: true, kinds: ['shop', 'house', 'farm'] },
+  barrierefrei: { name: 'Webseite barrierefrei machen', lvl: 2, work: 10, bud: [2000, 4000], roles: ['dev'], rep: 9, mat: 0, soft: true, kinds: ['townhouse', 'school', 'office', 'house'] },
+  dbmove: { name: 'Alte Datenbank umziehen', lvl: 2, work: 16, bud: [3000, 6000], roles: ['dev'], rep: 11, mat: 0, soft: true, kinds: ['office', 'factory', 'townhouse'] },
+  schulapp: { name: 'Vertretungsplan-App für die Schule', lvl: 2, work: 14, bud: [2500, 5000], roles: ['dev'], rep: 10, mat: 0, soft: true, kinds: ['school'] },
+  dashboard: { name: 'Kennzahlen-Dashboard für die Chefetage', lvl: 3, work: 22, bud: [5500, 9500], roles: ['dev'], rep: 16, mat: 0, soft: true, kinds: ['factory', 'office'] },
+  intranet: { name: 'Intranet für die Belegschaft', lvl: 3, work: 28, bud: [7000, 12000], roles: ['dev'], rep: 20, mat: 0, soft: true, kinds: ['office', 'factory', 'school'] },
+  maschinen: { name: 'Maschinendaten auswerten', lvl: 4, work: 40, bud: [14000, 24000], roles: ['dev'], rep: 30, mat: 0, soft: true, kinds: ['factory'] },
   // Neuvergabe eines Wartungsvertrags (kein Projekt, nur der laufende Vertrag)
   wartung: { name: 'Wartungsvertrag', lvl: 1, work: 0, bud: [0, 0], roles: ['desk', 'tech', 'admin'], rep: 0, mat: 0, contract: true },
 };
@@ -244,7 +253,7 @@ export const SOFT = [
   { name: 'Entwicklerhaus', lvl: 3, price: 20000, hours: 12, rent: 300, max: 4, text: 'Ein eigenes Gebäude im Technologiepark für ein ganzes Entwicklerteam. Hier baust du ein eigenes Software-Produkt, das Kunden im Abo nutzen.' },
 ];
 export const SOFT_DISTRICT = 'technologiepark';
-export const SOFT_SHARE = 0.1; // Anteil der Anfragen, die Software betreffen, sobald es in der Stadt eine Softwarebude gibt
+export const SOFT_SHARE = 0.18; // Anteil der Anfragen, die Software betreffen, sobald es in der Stadt eine Softwarebude gibt
 // Eigene Produkte: who = Zielgruppe (passt eins davon: svc = hat diese Leistung im Bedarf, kind = Gebäudearten, name = Teil des Namens), fee = Marktpreis pro Spieltag
 // für einen kleinen Kunden (wächst mit der Größe), months = Monate mit mehr Interesse, busy = Saisonzeit mit doppelt so vielen Fehlermeldungen
 export const PRODUCTS = {
@@ -459,7 +468,7 @@ export const CERTS = {
   datev2: { name: 'DATEV-Experte', icon: '🧾', roles: ['admin', 'berater'], cost: 1300, hours: 18, need: 'datev', topics: ['datev', 'archiv', 'dsgvo', 'kursdatev'], ms: ['docu'] },
   praxis: { name: 'Praxis-IT-Spezialist', icon: '💳', roles: ['admin', 'tech'], cost: 800, hours: 14, topics: ['praxis', 'kasse'], ms: ['backup', 'helpdesk'] },
   tel1: { name: 'Telefonie-Spezialist', icon: '☎️', roles: ['tech', 'admin'], cost: 500, hours: 10, topics: ['telefon', 'headsets', 'video'], ms: [] },
-  secdev: { name: 'Sichere Entwicklung', icon: '🔒', roles: ['dev'], cost: 900, hours: 14, topics: ['web', 'webshop', 'flow', 'api', 'app', 'portal'], ms: [] },
+  secdev: { name: 'Sichere Entwicklung', icon: '🔒', roles: ['dev'], cost: 900, hours: 14, topics: ['web', 'webshop', 'flow', 'api', 'app', 'portal', 'newsletter', 'oldprog', 'booking', 'barrierefrei', 'dbmove', 'schulapp', 'dashboard', 'intranet', 'maschinen'], ms: [] },
   schule: { name: 'Schul-IT-Spezialist', icon: '🏫', roles: ['tech', 'admin'], cost: 800, hours: 14, topics: ['tafeln', 'schulnetz', 'mdm', 'kurstafel'], ms: ['network'] },
 };
 // Firmenzertifikate: bekommt die ganze Firma über ein Audit (Bereich Firma). has/run = Felder im Firmenzustand.
@@ -542,6 +551,6 @@ export const AREAS = {
   druck: { name: 'Drucken', icon: '🖨️', services: ['drucker', 'proddruck'] },
   beratung: { name: 'Schulungen und Beratung', icon: '🎓', services: ['digital', 'dsgvo', 'kurs365', 'kursphish', 'kursdsgvo', 'kursazubi', 'kursdatev', 'kurstafel'] },
   branche: { name: 'Branchen-IT (Kanzlei, Schule, Praxis)', icon: '🏫', services: ['datev', 'praxis', 'tafeln', 'schulnetz'] },
-  software: { name: 'Softwareentwicklung', icon: '🧑‍💻', services: ['web', 'webshop', 'flow', 'api', 'app', 'portal'] },
+  software: { name: 'Softwareentwicklung', icon: '🧑‍💻', services: ['web', 'webshop', 'flow', 'api', 'app', 'portal', 'newsletter', 'oldprog', 'booking', 'barrierefrei', 'dbmove', 'schulapp', 'dashboard', 'intranet', 'maschinen'] },
 };
 export const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, x]) => x.services.map((s) => [s, a])));
