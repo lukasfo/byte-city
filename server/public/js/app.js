@@ -796,13 +796,13 @@
     }).join('');
     let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
     const apps = [...S.apps].sort((a, b) => b.cvMax - a.cvMax);
-    const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : '')
+    const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? '<div class="card small"><b>Im Büro ist kein Platz mehr.</b> Die freien Plätze in der Softwarebude sind nur für Entwickler. Für alle anderen Rollen bau deinen Firmensitz aus.</div>' : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
       + (apps.length ? apps.map((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
         <div class="small">${a.back ? `🪃 Kennst du schon${a.back.skill ? `: Stufe ${a.cvMin}` : `, laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.back.trait ? ` · <b class="${a.back.trait.good ? 'ok' : 'ko'}">${esc(a.back.trait.name)}</b>` : ''}` : `Laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.note ? ` · <i>${esc(a.note)}</i>` : ''}</div>
         ${a.role === 'dev' && !m.soft?.lvl ? '<div class="small mute" style="margin-top:4px">🔒 Entwickler brauchen einen Platz in einer Softwarebude (Bereich Firma, Firmensitz).</div>' : ''}
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
-        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || (a.role === 'dev' && !m.soft?.lvl) ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
+        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || (a.role !== 'dev' && m.officeFull) || (a.role === 'dev' && !m.soft?.lvl) ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
         : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
     h += sec('apps', '📮 Bewerber', market, true, apps.length ? `${apps.length}` : '');
     if (m.lvl >= 2 || S.rumors.length) {

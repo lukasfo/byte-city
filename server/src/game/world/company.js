@@ -6,7 +6,7 @@ import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
   rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
-  freeStaff, customer, sz, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, value, seasonFor, currentEvent, adm, softLvl
+  freeStaff, customer, sz, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl
 } from './core.js';
 import { tkRecent, msHas } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
@@ -136,11 +136,11 @@ export function stepCompany(C, W, h) {
   if (C.pol.autoHire && C.staff.length < maxStaff(C)) {
     if (!C.bot && C.cash > 0 && !C.bridge) {
       const roles = (C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES)).filter((r) => r !== 'dev' || softLvl(C));
-      const a = W.apps.filter((x) => roles.includes(x.role) && payroll(C) + x.sal <= C.pol.maxPayroll).sort((x, y) => (y.claimed ?? y.skill) - (x.claimed ?? x.skill) || x.sal - y.sal)[0];
+      const a = W.apps.filter((x) => roles.includes(x.role) && seatFree(C, x.role) && payroll(C) + x.sal <= C.pol.maxPayroll).sort((x, y) => (y.claimed ?? y.skill) - (x.claimed ?? x.skill) || x.sal - y.sal)[0];
       if (a) { const e = hire(C, W, a); clog(C, W, `Richtlinie: ${e.name} automatisch eingestellt (${ROLES[e.role]}, ${eur(e.sal)} pro Tag).`, 'auto'); }
     } else if (C.bot && !C.bridge && C.cash > 4000 + payroll(C) * 5 && C.projects.length >= freeStaff(C, W).length + C.staff.length / 2 && rnd() < 0.01 * h * pushOf(C)) {
       // Computer-Firmen stellen langsam ein und lassen Spitzenkräfte den Spielern
-      const a = W.apps.filter((x) => (x.claimed ?? x.skill) <= (pushOf(C) > 1.2 ? 5 : 4) && x.role !== 'dev').sort((x, y) => x.sal - y.sal)[0];
+      const a = W.apps.filter((x) => (x.claimed ?? x.skill) <= (pushOf(C) > 1.2 ? 5 : 4) && x.role !== 'dev' && seatFree(C, x.role)).sort((x, y) => x.sal - y.sal)[0];
       if (a) hire(C, W, a);
     }
   }

@@ -12,7 +12,7 @@ import { districtRects } from '../city.js';
 import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
-  autoBidCap, poachMot, customer, ctLoad, msLoad, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, contractsOf, value, monthOf, seasonsAt,
+  autoBidCap, poachMot, customer, ctLoad, msLoad, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
   currentEvent, lockReason, marketFee, softLvl, prodIncome, subsOf
 } from './core.js';
 import {
@@ -126,7 +126,7 @@ export function view(W, companyId, names = {}) {
     out.me = {
       id: C.id, name: C.name, color: C.color, d: C.d, x: C.x, y: C.y, cash: C.cash, rep: C.rep, lvl: C.lvl, done: C.done, earned: C.earned,
       rooms: C.rooms, teamEventNext: (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
-      dailyCost: dailyCost(C), avgNet: avgNet(C, W), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
+      dailyCost: dailyCost(C), avgNet: avgNet(C, W), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), officeFull: !seatFree(C, 'tech'), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
       tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
         const cu = customer(W, t.c), e = t.who && C.staff.find((x) => x.id === t.who), left = t.due - W.t;
         return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, wid: e ? e.id : null, sla: t.sla, flat: msHas(W, t.c, 'helpdesk'), bill: ticketBill(W, t), prog: t.work ? clamp(1 - t.left / t.work, 0, 1) : null,

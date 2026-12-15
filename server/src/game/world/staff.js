@@ -7,7 +7,7 @@ import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, eur, CORP_FEE, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
-  holdsTicket, pop, customer, hasCert, q9, adm, certPower, maxStaff, contractsOf, value, softLvl
+  holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl
 } from './core.js';
 import { newTicket } from './company.js';
 import { msFee } from './market.js';
@@ -160,7 +160,7 @@ export function checkLevel(C, W) {
 }
 
 export function hire(C, W, a) {
-  if (C.staff.length >= maxStaff(C)) throw new GameError('Dein Büro ist voll. Bau deinen Firmensitz aus, um mehr Leute einzustellen.');
+  if (!seatFree(C, a.role)) throw new GameError(fullText(C, a.role));
   if (C.cash < 0) throw new GameError('Mit negativem Kontostand kannst du niemanden einstellen.');
   if (C.bridge) throw new GameError('Solange der Überbrückungskredit läuft, stellt die Bank keine neuen Gehälter frei.');
   if (a.role === 'dev' && !softLvl(C)) throw new GameError('Für Entwickler brauchst du erst eine Softwarebude (Bereich Firma).');

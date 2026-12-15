@@ -193,3 +193,17 @@ test('Immer mindestens ein Entwickler unter den Bewerbern', () => {
     assert.ok(W.apps.some((a) => a.role === 'dev'));
   }
 });
+
+test('Plätze in der Softwarebude nur für Entwickler', () => {
+  const { W, C } = freshWorld();
+  C.soft = { lvl: 1 }; C.cash = 1e6;
+  const office = maxStaff(C) - 2;
+  let id = 999300;
+  const app = (role) => { const a = { id: id++, name: `P ${id}`, role, skill: 3, claimed: 3, sal: 300, mot: 85, xp: 0, pid: 0, until: W.t + 50 }; W.apps.push(a); return a; };
+  while (C.staff.length < office) act(W, C.id, { type: 'hire', appId: app('admin').id });
+  assert.throws(() => act(W, C.id, { type: 'hire', appId: app('admin').id }), /nur für Entwickler/);
+  act(W, C.id, { type: 'hire', appId: app('dev').id });
+  act(W, C.id, { type: 'hire', appId: app('dev').id });
+  assert.throws(() => act(W, C.id, { type: 'hire', appId: app('dev').id }), /voll/);
+  assert.equal(view(W, C.id).me.officeFull, true);
+});

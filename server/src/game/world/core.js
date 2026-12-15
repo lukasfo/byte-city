@@ -323,6 +323,14 @@ export const payroll = (C) => C.staff.reduce((a, e) => a + e.sal, 0);
 export const stageOf = (C) => C.stage || 1;
 export const dailyCost = (C) => payroll(C) + BUILDINGS[stageOf(C)].rent + (C.branches?.length || 0) * BRANCH.rent + (SOFT[softLvl(C)]?.rent || 0);
 export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max + (SOFT[softLvl(C)]?.max || 0);
+// Plätze in der Softwarebude bzw. im Entwicklerhaus sind nur für Entwickler. Entwickler dürfen auch ins normale Büro.
+export function seatFree(C, role) {
+  if (C.staff.length >= maxStaff(C)) return false;
+  if (role === 'dev') return true;
+  const devs = C.staff.filter((e) => e.role === 'dev').length, office = maxStaff(C) - (SOFT[softLvl(C)]?.max || 0);
+  return C.staff.length - devs + Math.max(0, devs - (SOFT[softLvl(C)]?.max || 0)) < office;
+}
+export const fullText = (C, role) => (role !== 'dev' && C.staff.length < maxStaff(C) ? 'Im Büro ist kein Platz mehr. Die freien Plätze in der Softwarebude sind nur für Entwickler.' : 'Dein Büro ist voll. Bau deinen Firmensitz aus, um mehr Leute einzustellen.');
 export const contractsOf = (W, id) => Object.entries(W.contracts).filter(([, ct]) => ct.co === id);
 
 export function value(C, W) {
