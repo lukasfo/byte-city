@@ -45,3 +45,9 @@ test('Verwaltung sieht Eröffnungs-Anfragen und Vergaben im Hintergrund-Protokol
   assert.ok(I.log.some((l) => l.k === 'auftrag'));
   assert.ok(me.openStat?.sent >= 2);
 });
+
+test('Erste Eröffnungs-Anfrage kommt sofort nach der Gründung', () => {
+  const { W, C } = freshWorld({ bots: 3 });
+  advance(W, 0.1);
+  assert.ok(W.tenders.some((T) => T.opening && T.direct === C.id));
+});

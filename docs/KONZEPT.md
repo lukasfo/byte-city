@@ -369,7 +369,7 @@ Wer 15 Minuten am Tag spielt, soll realistisch unter die besten drei kommen kön
 - **Aufholbonus:** Firmen unter dem Median bekommen mehr Know-how und günstigere Kredite. Späteinsteiger bekommen passendes Startkapital.
 - **Schutz für Neue:** 48 Stunden kein Abwerben.
 - **Dorf-Kontingent:** Kleine Aufträge im Dorf sind ab Stufe 3 gesperrt.
-- **Eröffnungs-Anfragen:** Jede neue Spielerfirma bekommt in den ersten Tagen garantiert 2 bis 3 Direktanfragen. Bevorzugt Kunden ohne Dienstleister in der Nähe, notfalls auch Kunden der Konkurrenz. Mit fairem Preis sagt der Kunde fast sicher ja.
+- **Eröffnungs-Anfragen:** Jede neue Spielerfirma bekommt garantiert 2 bis 3 Direktanfragen, die erste sofort nach der Gründung. Bevorzugt Kunden ohne Dienstleister in der Nähe, notfalls auch Kunden der Konkurrenz. Mit fairem Preis sagt der Kunde fast sicher ja.
 - **Mehrere Ranglisten:** Firmenwert, bester Ruf, zufriedenste Kunden, bester Neueinsteiger.
 - **Kein Pay-to-Win.** Zusätzlich steigen die Fixkosten großer Firmen überproportional, damit Führende nicht uneinholbar davonziehen.
 

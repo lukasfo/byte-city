@@ -150,7 +150,7 @@ export function addCompany(W, { userId = null, bot = false, name, color }) {
       ? { autoAssign: true, autoBid: true, pct: ri(17, 19) * 5, onlyFree: true, areas: [], autoHire: true, hireRoles: [], maxPayroll: 99999 }
       : { autoAssign: true, autoBid: false, pct: 90, onlyFree: true, areas: [], autoHire: false, hireRoles: [], maxPayroll: 1500 },
   };
-  if (!bot) C.opening = { left: ri(2, 3), next: W.t + ri(1, 3) }; // garantierte Eröffnungs-Anfragen in den ersten Tagen
+  if (!bot) C.opening = { left: ri(2, 3), next: W.t }; // garantierte Eröffnungs-Anfragen: die erste sofort beim nächsten Takt, weitere in den ersten Tagen
   W.companies[id] = C;
   chron(C, W, '🚀', `Gegründet in einer Garage im Stadtteil ${DISTRICTS[C.d].name}`);
   if (!bot) {
@@ -379,4 +379,33 @@ export function marketFee(cu) {
   const svs = cu.services.map((s) => SERVICES[s]).filter((x) => !x.contract && !x.kurs); // Schulungen sind einmalig, kein Maßstab für die Wartung
   const mid = svs.reduce((a, x) => a + (x.bud[0] + x.bud[1]) / 2, 0) / Math.max(1, svs.length);
   return Math.max(10, Math.round((mid * (cu.corp != null ? CORP_FEE : 0.04) * (1 + (sz(cu) - 1) * 0.25) * (kritisOf(cu) ? KRITIS.fee : 1)) / 5) * 5);
+}
+
+// ---------- Eingriffe aus der Verwaltung ----------
+// Ankündigung an alle: erscheint in den Stadtmeldungen und auf dem Infoscreen
+export function announce(W, text) {
+  const t = cleanName(text, 200);
+  if (t.length < 3) throw new GameError('Die Ankündigung ist zu kurz.');
+  worldLog(W, `📢 Stadtverwaltung: ${t}`);
+  adm(W, 'neu', `Ankündigung an alle: ${t}`);
+  return t;
+}
+export function renameFirm(W, C, name) {
+  const n = cleanName(name, 28);
+  if (n.length < 2) throw new GameError('Der Firmenname braucht mindestens 2 Zeichen.');
+  const old = C.name;
+  C.name = n;
+  clog(C, W, `Die Stadtverwaltung hat deine Firma umbenannt: ${old} heißt jetzt ${n}.`, 'ko');
+  adm(W, 'neu', `Verwaltung benennt ${old} um in ${n}`, C.id);
+  return old;
+}
+// Ausgleichszahlung, z. B. nach einem Fehler im Spiel. Positiv = Gutschrift, negativ = Abzug
+export function grantMoney(W, C, amount, reason) {
+  const a = Math.round(Number(amount));
+  if (!Number.isFinite(a) || !a || Math.abs(a) > 100000) throw new GameError('Betrag zwischen 1 und 100.000 € (mit Minus für einen Abzug).');
+  const why = cleanName(reason, 120);
+  book(C, 'amt', a);
+  clog(C, W, `🏛️ Die Stadtverwaltung ${a > 0 ? `überweist dir ${eur(a)}` : `bucht ${eur(-a)} ab`}${why ? `: ${why}` : '.'}`, a > 0 ? 'ok' : 'ko');
+  adm(W, 'geld', `Verwaltung: ${a > 0 ? 'Gutschrift' : 'Abzug'} ${eur(Math.abs(a))} für ${C.name}${why ? ` (${why})` : ''}`, C.id);
+  return a;
 }
