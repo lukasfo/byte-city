@@ -184,3 +184,12 @@ test('Produkt verkaufen: kein Interesse bei schlechtem Produkt, sonst Angebot un
   act(W, C.id, { type: 'prodStart', k: 'gastro' });
   assert.throws(() => act(W, C.id, { type: 'prodSell' }), GameError);
 });
+
+test('Immer mindestens ein Entwickler unter den Bewerbern', () => {
+  const { W } = freshWorld();
+  for (let i = 0; i < 100; i++) {
+    W.apps = W.apps.filter((a) => a.role !== 'dev');
+    advance(W, 1);
+    assert.ok(W.apps.some((a) => a.role === 'dev'));
+  }
+});

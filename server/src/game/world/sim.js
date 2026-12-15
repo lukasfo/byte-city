@@ -380,6 +380,8 @@ function stepWorld(W, h) {
   }
   // Arbeitsmarkt
   W.apps = W.apps.filter((a) => a.until > W.t);
+  // Immer mindestens ein Entwickler auf der Liste (Softwaresparte)
+  if (!W.apps.some((a) => a.role === 'dev')) W.apps.push(applicant(W, 'dev'));
   stepAlumni(W);
   if (W.t >= W.nextApps && ev?.apps !== 'stop') {
     W.nextApps = W.t + 4;
