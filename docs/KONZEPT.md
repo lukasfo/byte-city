@@ -368,7 +368,7 @@ Wer 15 Minuten am Tag spielt, soll realistisch unter die besten drei kommen kön
 - **Abnehmender Ertrag:** Je mehr Aufträge eine Firma gleichzeitig in einem Stadtteil hat, desto schlechter ihr Score dort.
 - **Aufholbonus:** Firmen unter dem Median bekommen mehr Know-how und günstigere Kredite. Späteinsteiger bekommen passendes Startkapital.
 - **Schutz für Neue:** 48 Stunden kein Abwerben.
-- **Dorf-Kontingent:** Kleine Aufträge im Dorf sind ab Stufe 4 gesperrt.
+- **Dorf-Kontingent:** Kleine Aufträge im Dorf sind ab Stufe 3 gesperrt.
 - **Mehrere Ranglisten:** Firmenwert, bester Ruf, zufriedenste Kunden, bester Neueinsteiger.
 - **Kein Pay-to-Win.** Zusätzlich steigen die Fixkosten großer Firmen überproportional, damit Führende nicht uneinholbar davonziehen.
 

@@ -351,7 +351,7 @@ export function lockReason(C, W, T) {
   if (sv.room && !C.rooms[sv.room]) return `Dafür brauchst du einen ${ROOMS[sv.room].name}.`;
   const kl = kritisLock(C, cu);
   if (kl) return kl;
-  if (cu.d === 'dorf' && sv.lvl === 1 && C.lvl >= 4) return 'Kleine Aufträge im Dorf bleiben ab Stufe 4 den kleineren Firmen vorbehalten.';
+  if (cu.d === 'dorf' && sv.lvl === 1 && C.lvl >= 3) return 'Kleine Aufträge im Dorf bleiben ab Stufe 3 den kleineren Firmen vorbehalten.';
   if (sv.contract) return '';
   const ref = REF_FROM[cu.d], have = C.refs?.[ref] || 0;
   if (ref && have < REF_NEED) return `Der Kunde will Referenzen aus dem Stadtteil ${DISTRICTS[ref].name} sehen (${have} von ${REF_NEED} Projekten).`;
