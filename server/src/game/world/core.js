@@ -387,6 +387,7 @@ export function announce(W, text) {
   const t = cleanName(text, 200);
   if (t.length < 3) throw new GameError('Die Ankündigung ist zu kurz.');
   worldLog(W, `📢 Stadtverwaltung: ${t}`);
+  W.announce = { id: nextId(W), at: Date.now(), text: t }; // jeder Spieler sieht sie einmal als Fenster
   adm(W, 'neu', `Ankündigung an alle: ${t}`);
   return t;
 }

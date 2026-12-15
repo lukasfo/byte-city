@@ -51,3 +51,12 @@ test('Erste Eröffnungs-Anfrage kommt sofort nach der Gründung', () => {
   advance(W, 0.1);
   assert.ok(W.tenders.some((T) => T.opening && T.direct === C.id));
 });
+
+test('Ankündigung der Verwaltung kommt bei den Spielern an', async () => {
+  const { announce } = await import('../src/game/world.js');
+  const { W, C } = freshWorld({ bots: 0 });
+  announce(W, 'Heute Abend gibt es ein Update.');
+  const v = view(W, C.id);
+  assert.equal(v.announce.text, 'Heute Abend gibt es ein Update.');
+  assert.ok(v.worldLog[0].text.includes('Heute Abend'));
+});

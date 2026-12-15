@@ -101,6 +101,8 @@ export function view(W, companyId, names = {}) {
         cvMin: back && a.boom.skill ? a.skill : Math.max(1, c - 1), cvMax: back && a.boom.skill ? a.skill : Math.min(10, c + 1),
         ...(back ? { back: { skill: a.boom.skill, trait: T ? { name: T.name, text: T.text, good: T.good } : null } } : {}) };
     }),
+    // Ankündigung der Verwaltung, 3 Tage lang (echte Zeit)
+    announce: W.announce && Date.now() - W.announce.at < 3 * 86400000 ? { id: W.announce.id, text: W.announce.text } : null,
     worldLog: W.log.slice(0, 30).map((l) => ({ id: l.id ?? null, t: l.t, text: l.text,
       r: l.r ? Object.entries(l.r).filter(([, ids]) => ids.length).map(([e, ids]) => ({ e, n: ids.length, me: !!C && ids.includes(C.id), who: ids.map((i) => W.companies[i]?.name).filter(Boolean) })) : [] })),
     awards: AW.viewFor(W, C, awardHelpers),

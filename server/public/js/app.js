@@ -218,6 +218,12 @@
     const yr = S.year?.years?.[0];
     if (yr && !firstLoad && Number(localStorage.getItem('bc.yearSeen') || 0) < yr.year && $('modal').hidden) { localStorage.setItem('bc.yearSeen', String(yr.year)); showModal(yearReport(yr, true)); }
     else if (yr && firstLoad && Number(localStorage.getItem('bc.yearSeen') || 0) < yr.year) setTimeout(() => { if ($('modal').hidden) { localStorage.setItem('bc.yearSeen', String(yr.year)); showModal(yearReport(yr, true)); } }, 1500);
+    // Ankündigung der Stadtverwaltung: einmal als Fenster, sobald gerade kein anderes offen ist
+    const an = S.announce;
+    if (an && localStorage.getItem('bc.announceSeen') !== String(an.id) && $('modal').hidden && localStorage.getItem('bc_intro')) {
+      localStorage.setItem('bc.announceSeen', String(an.id));
+      showModal(`<h2>📢 Ankündigung</h2><p class="mute small" style="margin-top:-4px">von der Stadtverwaltung</p><p style="font-size:17px">${esc(an.text)}</p><button class="btn" data-act="close">Alles klar</button>`);
+    }
   }
   // Offene Chefsachen im Browser-Tab: Zahl im Titel und ein roter Punkt am Symbol
   let tabN = -1, iconImg = null;

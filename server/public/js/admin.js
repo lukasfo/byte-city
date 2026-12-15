@@ -317,7 +317,7 @@
           <label class="field">Computer-Firmen als Lückenfüller<select data-set="bots">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${A.bots === n ? 'selected' : ''}>${n === 0 ? 'keine' : n}</option>`).join('')}</select>
             <span class="hint">Beleben eine kleine Welt. Kommen mehr Kollegen dazu, kannst du sie wieder herausnehmen.</span></label></div>
         <form class="card" id="announceform"><h2>📢 Ankündigung an alle</h2>
-          <p class="mute">Erscheint in den Stadtmeldungen aller Spieler und auf dem Infoscreen, zum Beispiel vor einem Update.</p>
+          <p class="mute">Jeder Spieler sieht sie einmal als Fenster im Spiel (3 Tage lang), danach steht sie in den Stadtmeldungen und auf dem Infoscreen.</p>
           <label class="field">Text<textarea name="text" maxlength="200" minlength="3" required placeholder="Heute um 20 Uhr gibt es ein Update, das Spiel ist kurz weg."></textarea></label>
           <div class="row end"><button class="btn small">Senden</button></div></form>
         <div class="card"><h2>🌦️ Gerade in der Stadt</h2>

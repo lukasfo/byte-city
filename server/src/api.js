@@ -445,7 +445,7 @@ const routes = {
       case 'announce': {
         const t = announce(W, b.text); store.markDirty();
         console.log(`[admin] Ankündigung von ${me.username}: ${t}`);
-        return { ok: true, msg: 'Ankündigung steht jetzt in den Stadtmeldungen' };
+        return { ok: true, msg: 'Ankündigung gesendet. Alle Spieler sehen sie einmal als Fenster und danach in den Stadtmeldungen.' };
       }
       case 'renameFirm': {
         const r = await player(Number(b.userId));
