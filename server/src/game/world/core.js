@@ -366,7 +366,7 @@ export function lockReason(C, W, T) {
 
 // Marktüblicher Wartungspreis pro Tag für einen Kunden (Vergleichsmaßstab, wird nie als Zahl angezeigt)
 export function marketFee(cu) {
-  const svs = cu.services.map((s) => SERVICES[s]).filter((x) => !x.contract);
+  const svs = cu.services.map((s) => SERVICES[s]).filter((x) => !x.contract && !x.kurs); // Schulungen sind einmalig, kein Maßstab für die Wartung
   const mid = svs.reduce((a, x) => a + (x.bud[0] + x.bud[1]) / 2, 0) / Math.max(1, svs.length);
   return Math.max(10, Math.round((mid * (cu.corp != null ? CORP_FEE : 0.04) * (1 + (sz(cu) - 1) * 0.25) * (kritisOf(cu) ? KRITIS.fee : 1)) / 5) * 5);
 }

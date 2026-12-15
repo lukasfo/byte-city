@@ -5,7 +5,7 @@ import { SERVICES, SCALE, DISTRICTS } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtAt, seatsFor, customerName, MAP_W, MAP_H } from '../city.js';
 import { book } from '../finance.js';
-import { rnd, pick, eur, special, clog, news, pop } from './core.js';
+import { rnd, pick, eur, special, clog, news, pop, marketFee } from './core.js';
 import { msFee, newTender } from './market.js';
 
 // ---------- Kunden verändern sich: wachsen, ziehen um, fusionieren, gehen pleite ----------
@@ -73,17 +73,20 @@ export function addCourse(cu) {
     : pick(['kurs365', 'kursphish', 'kursdsgvo']);
   cu.services.push(k);
 }
+// Wartungspreis bleibt im gleichen Verhältnis zum Marktpreis, wenn sich der Kunde verändert (wächst, fusioniert, zieht um).
+// Sonst rutscht der Preisregler von selbst nach oben oder unten.
+const priceRatio = (W, cu) => (W.contracts[cu.id] ? W.contracts[cu.id].fee / marketFee(cu) : null);
+function keepRatio(W, cu, r) { const ct = W.contracts[cu.id]; if (ct && r != null) ct.fee = Math.max(1, Math.round(r * marketFee(cu))); }
 function cuGrow(W, cu) {
   const top = SCALE[cu.d][SCALE[cu.d].length - 1], H = holderOf(W, cu);
   if (cu.scale >= top + 0.5) return MOVE_TO[cu.d] && DISTRICTS[MOVE_TO[cu.d]] ? cuMove(W, cu, MOVE_TO[cu.d]) : false;
-  const old = cu.seats, before = Object.fromEntries(Object.keys(W.managed?.[cu.id] || {}).map((s) => [s, msFee(cu, s)]));
+  const old = cu.seats, ratio = priceRatio(W, cu), before = Object.fromEntries(Object.keys(W.managed?.[cu.id] || {}).map((s) => [s, msFee(cu, s)]));
   cu.scale = Math.round((cu.scale + 0.5) * 2) / 2; cu.seats = Math.max(old + 2, seatsFor(cu.scale, rnd()));
   for (const [s, x] of Object.entries(W.managed?.[cu.id] || {})) x.fee = Math.round(x.fee * msFee(cu, s) / before[s]); // mehr Arbeitsplätze, mehr zu betreuen
   const extra = DISTRICTS[cu.d].services.filter((s) => !cu.services.includes(s));
   const add = extra.length && rnd() < 0.6 ? pick(extra) : null;
   if (add) cu.services.push(add);
-  const ct = W.contracts[cu.id];
-  if (ct) ct.fee = Math.round(ct.fee * (1 + 0.25 * (cu.seats - old) / Math.max(1, old)));
+  keepRatio(W, cu, ratio);
   pop(W, cu.x, cu.y, 'star', 'Wächst', H || undefined);
   news(W, 'grow', { c: cu.name, n: cu.seats });
   if (H && !H.bot) clog(H, W, `📈 ${cu.name} wächst: jetzt rund ${cu.seats} Arbeitsplätze. Wartungsvertrag und Managed Services wachsen mit, es gibt aber auch mehr Tickets.${add ? ` Neu im Gespräch: ${SERVICES[add].name}.` : ''}`, 'ok');
@@ -92,9 +95,10 @@ function cuGrow(W, cu) {
 function cuMove(W, cu, d) {
   if (cuBusy(W, cu)) return false;
   const lot = freeLot(W, d); if (!lot) return false;
-  const from = DISTRICTS[cu.d].name, H = holderOf(W, cu), oldX = cu.x, oldY = cu.y, oldD = cu.d;
+  const from = DISTRICTS[cu.d].name, ratio = priceRatio(W, cu), H = holderOf(W, cu), oldX = cu.x, oldY = cu.y, oldD = cu.d;
   W.tenders = W.tenders.filter((x) => x.c !== cu.id);
   cu.x = lot[0]; cu.y = lot[1]; cu.d = d; cu.size = CU_SIZE[d] || cu.size; cu.scale = Math.max(cu.scale, SCALE[d][0]); cu.seats = Math.max(cu.seats, seatsFor(cu.scale, rnd()));
+  keepRatio(W, cu, ratio);
   const N = newBusiness(W, oldD, oldX, oldY); W.customers.push(N);
   pop(W, cu.x, cu.y, 'star', 'Neu hier', H || undefined);
   news(W, 'move', { c: cu.name, o: from, d: DISTRICTS[d].name, x: N.name });
@@ -104,12 +108,11 @@ function cuMove(W, cu, d) {
 }
 function cuMerge(W, a, b) {
   if (cuBusy(W, a) || cuBusy(W, b)) return false;
-  const Ha = holderOf(W, a), Hb = holderOf(W, b), ctB = W.contracts[b.id];
+  const Ha = holderOf(W, a), Hb = holderOf(W, b), ratio = priceRatio(W, a);
   a.scale = Math.min(SCALE[a.d][SCALE[a.d].length - 1] + 0.5, a.scale + 0.5); a.seats += Math.round(b.seats * 0.7);
-  if (W.contracts[a.id] && ctB && Ha === Hb) W.contracts[a.id].fee += Math.round(ctB.fee * 0.6);
+  keepRatio(W, a, ratio); // größerer Kunde, größerer Vertrag, aber zum gleichen Preisniveau
   if (Hb && Hb !== Ha && !Hb.bot) clog(Hb, W, `🤝 ${b.name} wurde von ${a.name} übernommen. Der Wartungsvertrag läuft aus${Ha ? `, die IT macht künftig ${Ha.name}` : ''}.`, 'ko');
   if (Ha && !Ha.bot) clog(Ha, W, `🤝 ${a.name} übernimmt ${b.name}. Mehr Arbeitsplätze, ${Ha === Hb ? 'beide Verträge laufen jetzt bei einem Kunden zusammen' : 'mehr Geld im Vertrag, aber auch mehr Arbeit'}.`, 'ok');
-  if (W.contracts[a.id] && ctB && Ha !== Hb) W.contracts[a.id].fee += Math.round(ctB.fee * 0.4);
   const oldName = b.name; forgetCustomer(W, b);
   const N = newBusiness(W, b.d, b.x, b.y); Object.assign(b, N);
   news(W, 'merge', { c: a.name, o: oldName, x: b.name });
