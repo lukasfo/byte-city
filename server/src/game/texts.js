@@ -498,6 +498,8 @@ export const CV_NOTES = {
   perfektionist: ['Der Lebenslauf ist makellos formatiert. Auf den Millimeter.', 'Hat im Gespräch nach der Namenskonvention für Server gefragt.', 'Zeugnis: „äußerst gründlich“.'],
   nachteule: ['Hat das Gespräch gern auf den Nachmittag verlegt.', 'Antwortet auf Mails meistens nach Mitternacht.', 'Hobby: Sterne beobachten.'],
   plaudertasche: ['Hat im Gespräch viel über den alten Arbeitgeber erzählt. Sehr viel.', 'Kennt alle Gerüchte der Branche.', 'Ist auf jedem IT-Stammtisch der Region.'],
+  frickler: ['Hat die Probeaufgabe in zwanzig Minuten gelöst. Irgendwie.', 'Sagt oft „Das passt schon“.', 'Hat über hundert angefangene Projekte im Netz.'],
+  aufraeumer: ['Hat in der Probeaufgabe erst mal die Variablen umbenannt.', 'Zeugnis: „hinterließ jeden Code ordentlicher, als er ihn vorfand“.', 'Hat nach den Tests gefragt, bevor es um das Gehalt ging.'],
   none: ['Unauffälliger Lebenslauf.', 'Solides Zeugnis.', 'Wirkt freundlich und interessiert.', 'Sehr selbstbewusst im Gespräch.', 'Ein paar Lücken im Lebenslauf.',
     'Zeugnis: „stets zu unserer vollsten Zufriedenheit“.', 'Hat im Gespräch dreimal nach dem Firmenwagen gefragt.', 'Hobby laut Lebenslauf: Kabel sortieren.',
     'Hat ein Foto im Lebenslauf. Mit Sonnenbrille.', 'Bringt den Hund zum Gespräch mit.', 'Bewerbung kam als PDF mit 48 MB.', 'Hat sich per Fax beworben.',
@@ -571,6 +573,14 @@ export const CV_TRAIT_MORE = {
     'Erzählt Firmeninterna vom alten Arbeitgeber. Ungefragt.', 'Hat über 2.000 Kontakte im Karrierenetzwerk.',
     'Fragt, ob man im Büro auch telefonieren darf. Privat. Viel.', 'Weiß, was die Konkurrenz zahlt.',
   ],
+  frickler: [
+    'Kommentare im Code findet er oder sie überbewertet.', 'Hat im Gespräch „Läuft doch“ gesagt, bevor die Frage zu Ende war.',
+    'Das Lieblingswerkzeug ist Klebeband. Im übertragenen Sinn.', 'Hat einen Hackathon gewonnen. Das Programm lief genau einmal.',
+  ],
+  aufraeumer: [
+    'Hat den Code der Probeaufgabe kürzer zurückgegeben, als er war.', 'Liest gern alten Code. Freiwillig.',
+    'Hat im Gespräch das Wort „Testabdeckung“ benutzt. Mehrmals.', 'Der alte Chef schreibt: „Seit sie oder er da war, klingelt das Telefon seltener.“',
+  ],
   katastrophe: [
     'Hat im Gespräch dreimal „Das mach ich eben schnell“ gesagt.', 'Lebenslauf: „Experte für alles“.',
     'Kann zu jeder Frage etwas sagen. Ob es stimmt, ist eine andere Frage.', 'Hat die Probeaufgabe sehr kreativ gelöst. Zu kreativ.',
@@ -614,6 +624,12 @@ export const CV_ROLE = {
     'War vorher Projektleitung bei einem kleinen Softwarehaus.', 'Hat Prozesse in einer Verwaltung papierlos gemacht.',
     'Kommt aus der Buchhaltung und ist dann in die IT gewechselt.', 'Hat Workshops mit Geschäftsführern moderiert.',
     'Spricht fließend Kunde und fließend Technik.', 'Hat Schulen bei Medienentwicklungsplänen unterstützt.',
+  ],
+  dev: [
+    'Fachinformatiker für Anwendungsentwicklung.', 'Hat Webseiten für Handwerksbetriebe gebaut.', 'Kennt sich mit Datenbanken und Schnittstellen aus.',
+    'Hat bei einer Agentur Webshops programmiert.', 'Hat eine eigene App im Store, mit stolzen 4,1 Sternen.', 'Hat Informatik studiert und es fast zu Ende gebracht.',
+    'Bringt Erfahrung mit Kundenportalen mit.', 'Hat Abläufe in einer Verwaltung mit kleinen Programmen automatisiert.', 'Schreibt Tests, bevor jemand danach fragt.',
+    'Hat vorher bei einem Softwarehaus Fehlermeldungen abgearbeitet.', 'Kann erklären, warum es auf dem eigenen Rechner läuft.', 'Hat schon eine Kassensoftware angebunden.',
   ],
   desk: [
     'Hat drei Jahre in einer Telefon-Hotline gearbeitet.', 'Bleibt freundlich, auch beim fünften Anruf zum selben Drucker.',
@@ -907,4 +923,18 @@ export const NEWS = {
     '📉 Aus für {o}. Bald zieht {x} ein.',
     '📉 {o} schließt. Die Schilder für {x} hängen schon.',
   ],
+};
+
+// Fehler, die Kunden nach der Abgabe eines Software-Auftrags melden (landen als Ticket beim Servicedesk oder bei Entwicklern)
+export const SOFT_BUGS = ['Das Kontaktformular schickt alles doppelt', 'Im Webshop verschwindet der Warenkorb', 'Die App stürzt beim Öffnen ab', 'Der Knopf „Absenden“ macht nichts',
+  'Die Schnittstelle überträgt die Rechnungen nicht mehr', 'Im Kundenportal klappt die Anmeldung nicht', 'Die Webseite zeigt auf dem Handy nur die Hälfte an',
+  'Eine Bestellung kam dreimal an', 'Das Formular verlangt eine Postleitzahl mit sechs Stellen'];
+
+// Texte rund um das eigene Software-Produkt
+export const PROD_TEXT = {
+  users: ['{c} nutzt jetzt {p}.', '{c} hat {p} abonniert.', '{c} probiert {p} aus.'],
+  userLines: ['Der Chef dort hat es angeblich selbst eingerichtet.', 'Ein Nachbar hatte es empfohlen.', 'Das Telefon klingelt dort jetzt weniger.', ''],
+  cancel: ['{c} hat {p} gekündigt.', '{c} nutzt {p} nicht mehr.'],
+  release: ['„Bei mir läuft’s“, sagt {n}. Diesmal stimmt es sogar.', 'Die Entwickler haben Kuchen mitgebracht.', 'Im Entwicklerhaus knallt ein Sektkorken.', ''],
+  report: ['Bei {c} ist ein Fehler in {p} aufgetaucht.', '{c} meldet einen Fehler in {p}.'],
 };

@@ -128,7 +128,7 @@
   const players = () => I.firms.filter((f) => !f.bot);
   const firmOfUser = (uid) => I?.firms.find((f) => f.userId === uid) || null;
   const initial = (s) => esc(String(s || '?').trim().slice(0, 1).toUpperCase());
-  const LOG_KINDS = [['', 'Alles'], ['start', '🎉 Eröffnung'], ['direkt', '⭐ Direkt'], ['auftrag', '📋 Aufträge'], ['wartung', '🔧 Wartung'], ['stufe', '⬆️ Stufen'], ['geld', '💶 Geld'], ['neu', '🏠 Firmen'], ['leer', '🕳️ Ohne Angebot']];
+  const LOG_KINDS = [['', 'Alles'], ['start', '🎉 Eröffnung'], ['direkt', '⭐ Direkt'], ['auftrag', '📋 Aufträge'], ['wartung', '🔧 Wartung'], ['stufe', '⬆️ Stufen'], ['geld', '💶 Geld'], ['neu', '🏠 Firmen'], ['soft', '🧑‍💻 Software'], ['leer', '🕳️ Ohne Angebot']];
   const KIND_IC = Object.fromEntries(LOG_KINDS.slice(1).map(([k, n]) => [k, n.split(' ')[0]]));
   const logRow = (l) => `<div class="logrow"><span class="ic" aria-hidden="true">${KIND_IC[l.k] || '•'}</span><div><div>${esc(l.text)}</div><div class="when" title="${esc(gtime(l.t))}">${esc(gago(l.t))} · ${esc(gtime(l.t))}</div></div></div>`;
 

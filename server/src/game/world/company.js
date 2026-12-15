@@ -6,7 +6,7 @@ import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
   rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
-  freeStaff, customer, sz, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, value, seasonFor, currentEvent, adm
+  freeStaff, customer, sz, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, value, seasonFor, currentEvent, adm, softLvl
 } from './core.js';
 import { tkRecent, msHas } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
@@ -29,6 +29,27 @@ export function avgNet(C, W) {
   return Math.round(((C.earned - o[1]) - ((C.matSpent || 0) - o[2])) / hrs * 24 - dailyCost(C));
 }
 
+// Arbeitstempo einer Person (ohne Fach und Zertifikate): Können, Laune und verdeckte Eigenschaft
+export function workPace(e, W) {
+  const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? 0.7 : e.trait === 'perfektionist' ? 0.85 : e.trait === 'nachteule' ? owlPace(Math.floor(W.t) % 24)
+    : e.trait === 'frickler' ? 1.3 : e.trait === 'aufraeumer' ? 0.85 : 1;
+  return (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed;
+}
+// Was eine Arbeitsstunde mit einer Person macht: Laune sinkt, Erfahrung wächst, Können und Eigenschaft zeigen sich
+export function staffWork(C, W, e, h, mentor, drain = 1) {
+  e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1) * drain);
+  YR.noteWork(C, e, h);
+  e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentor ? 1.3 : 1);
+  if (e.worked != null) {
+    const before = e.worked;
+    e.worked += h;
+    if (before < 24 && e.worked >= 24) clog(C, W, `Nach den ersten Arbeitstagen weißt du jetzt, was ${e.name} kann: ${ROLES[e.role]} Stufe ${e.skill}${e.claimed != null && e.claimed > e.skill + 1 ? ' (der Lebenslauf hat geflunkert)' : e.claimed != null && e.claimed < e.skill - 1 ? ' (besser als gedacht!)' : ''}.`, e.claimed != null && e.claimed > e.skill + 1 ? 'ko' : 'ok');
+    const T = e.trait && TRAITS[e.trait];
+    if (T && !e.traitKnown && T.reveal != null && e.worked >= T.reveal) { e.traitKnown = true; clog(C, W, `${e.name} ${T.text} (${T.name}).`, T.good ? 'ok' : 'ko'); }
+  }
+  if (e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
+}
+
 export function stepCompany(C, W, h) {
   noteFlow(C, W);
   noteFin(C, W, value);
@@ -41,20 +62,9 @@ export function stepCompany(C, W, h) {
     let rate = 0;
     for (const e of C.staff) {
       if (e.pid !== P.id || e.sickUntil > W.t) continue;
-      const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? 0.7 : e.trait === 'perfektionist' ? 0.85 : e.trait === 'nachteule' ? owlPace(Math.floor(W.t) % 24) : 1;
-      rate += (sv.roles.includes(e.role) ? 1 : 0.5) * (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed * (1 + 0.1 * certPower(e, P.s));
-      e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1));
-      YR.noteWork(C, e, h);
-      e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentorIn(C, W, P, e) ? 1.3 : 1);
-      if (e.worked != null) {
-        const before = e.worked;
-        e.worked += h;
-        if (before < 24 && e.worked >= 24) clog(C, W, `Nach den ersten Arbeitstagen weißt du jetzt, was ${e.name} kann: ${ROLES[e.role]} Stufe ${e.skill}${e.claimed != null && e.claimed > e.skill + 1 ? ' (der Lebenslauf hat geflunkert)' : e.claimed != null && e.claimed < e.skill - 1 ? ' (besser als gedacht!)' : ''}.`, e.claimed != null && e.claimed > e.skill + 1 ? 'ko' : 'ok');
-        const T = e.trait && TRAITS[e.trait];
-        if (T && !e.traitKnown && T.reveal != null && e.worked >= T.reveal) { e.traitKnown = true; clog(C, W, `${e.name} ${T.text} (${T.name}).`, T.good ? 'ok' : 'ko'); }
-      }
+      rate += (sv.roles.includes(e.role) ? 1 : 0.5) * workPace(e, W) * (1 + 0.1 * certPower(e, P.s));
+      staffWork(C, W, e, h, mentorIn(C, W, P, e));
       if (e.trait === 'katastrophe' && rnd() < 0.025 * h) incident(C, W, e, P);
-      if (e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
     }
     P.done += rate * h;
     if (!P.late && W.t > P.due) { P.late = true; C.rep = Math.max(0, C.rep - 6); YR.noteFlop(C, W, P.price * 0.3, `Das Projekt bei ${customer(W, P.c).name} wurde nicht rechtzeitig fertig.`); clog(C, W, `Verspätung bei ${customer(W, P.c).name}: Der Termin ist überschritten, dein Ruf leidet. Weise mehr Leute zu.${spice(FLAVOR.late, 0.5, { c: customer(W, P.c).name })}`, 'ko'); }
@@ -125,12 +135,12 @@ export function stepCompany(C, W, h) {
 
   if (C.pol.autoHire && C.staff.length < maxStaff(C)) {
     if (!C.bot && C.cash > 0 && !C.bridge) {
-      const roles = C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES);
+      const roles = (C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES)).filter((r) => r !== 'dev' || softLvl(C));
       const a = W.apps.filter((x) => roles.includes(x.role) && payroll(C) + x.sal <= C.pol.maxPayroll).sort((x, y) => (y.claimed ?? y.skill) - (x.claimed ?? x.skill) || x.sal - y.sal)[0];
       if (a) { const e = hire(C, W, a); clog(C, W, `Richtlinie: ${e.name} automatisch eingestellt (${ROLES[e.role]}, ${eur(e.sal)} pro Tag).`, 'auto'); }
     } else if (C.bot && !C.bridge && C.cash > 4000 + payroll(C) * 5 && C.projects.length >= freeStaff(C, W).length + C.staff.length / 2 && rnd() < 0.01 * h * pushOf(C)) {
       // Computer-Firmen stellen langsam ein und lassen Spitzenkräfte den Spielern
-      const a = W.apps.filter((x) => (x.claimed ?? x.skill) <= (pushOf(C) > 1.2 ? 5 : 4)).sort((x, y) => x.sal - y.sal)[0];
+      const a = W.apps.filter((x) => (x.claimed ?? x.skill) <= (pushOf(C) > 1.2 ? 5 : 4) && x.role !== 'dev').sort((x, y) => x.sal - y.sal)[0];
       if (a) hire(C, W, a);
     }
   }
@@ -169,6 +179,7 @@ export function newTicket(W, C, cu, text) {
 }
 // Wer passt am besten zu einem Ticket? Grob aus dem Betreff abgeleitet.
 const TICKET_FIT = [
+  [/webseite|webshop|formular|app |app\b|portal|schnittstelle|knopf|bestellung|warenkorb|anmeldung klappt/i, ['dev', 'desk']],
   [/vpn|netz|wlan|router|internet|leitstand|erp|server|datenbank|steuerung|scanner verbinden/i, ['admin', 'tech']],
   [/e-mail angeklickt|verdächtig|virus|phishing|gehackt/i, ['sec', 'admin']],
   [/passwort|konto|lizenz|outlook|teams|e-mails|excel|handy|datev|akte|software|warenwirtschaft/i, ['desk', 'admin']],

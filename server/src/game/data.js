@@ -14,6 +14,7 @@ export const ROLES = {
   sec: 'Security',
   berater: 'Berater',
   desk: 'Servicedesk',
+  dev: 'Entwickler',
 };
 
 // mat = Anteil Hardware/Lizenzen am Budget (Einkauf beim Großhändler, wird bei Auftragsstart fällig)
@@ -78,6 +79,13 @@ export const SERVICES = {
   fids: { name: 'Anzeigetafeln für Abflug und Ankunft', lvl: 3, work: 16, bud: [5000, 9500], roles: ['tech', 'admin'], rep: 16, mat: 0.45, venue: true, ms: ['network'] },
   gepaeck: { name: 'Netz für die Gepäckscanner', lvl: 3, work: 20, bud: [7000, 12000], roles: ['admin', 'sec'], rep: 20, mat: 0.35, venue: true, ms: ['firewall'] },
   towerleitung: { name: 'Ausfallsichere Leitung zum Tower', lvl: 3, work: 14, bud: [6000, 10000], roles: ['admin', 'sec'], rep: 16, mat: 0.3, venue: true, ms: ['firewall'] },
+  // Softwareentwicklung: nur für Firmen mit Softwarebude (soft), kinds = welche Kundenarten so etwas anfragen
+  web: { name: 'Firmen-Webseite mit Kontaktformular', lvl: 1, work: 10, bud: [1200, 2500], roles: ['dev'], rep: 7, mat: 0, soft: true, kinds: ['workshop', 'shop', 'farm', 'house', 'townhouse', 'school'] },
+  webshop: { name: 'Kleiner Webshop', lvl: 2, work: 20, bud: [3000, 6000], roles: ['dev'], rep: 12, mat: 0, soft: true, kinds: ['shop', 'farm'] },
+  flow: { name: 'Abläufe automatisieren (Formulare, Freigaben)', lvl: 2, work: 14, bud: [2500, 5000], roles: ['dev'], rep: 10, mat: 0, soft: true, kinds: ['townhouse', 'house', 'office', 'school'] },
+  api: { name: 'Schnittstelle Warenwirtschaft zu Buchhaltung', lvl: 3, work: 18, bud: [4000, 7500], roles: ['dev'], rep: 15, mat: 0, soft: true, kinds: ['factory', 'office', 'townhouse'] },
+  app: { name: 'Kunden-App fürs Handy', lvl: 3, work: 36, bud: [9000, 16000], roles: ['dev'], rep: 26, mat: 0, soft: true, kinds: ['shop', 'office', 'factory'] },
+  portal: { name: 'Kundenportal für Großkunden', lvl: 4, work: 60, bud: [20000, 35000], roles: ['dev'], rep: 42, mat: 0, soft: true, kinds: ['office', 'factory'] },
   // Neuvergabe eines Wartungsvertrags (kein Projekt, nur der laufende Vertrag)
   wartung: { name: 'Wartungsvertrag', lvl: 1, work: 0, bud: [0, 0], roles: ['desk', 'tech', 'admin'], rep: 0, mat: 0, contract: true },
 };
@@ -209,6 +217,9 @@ export const TRAITS = {
   perfektionist: { name: 'Perfektionist', text: 'arbeitet langsamer, aber Kunden sind begeistert', good: true, reveal: 20, chance: 0.04 },
   nachteule: { name: 'Nachteule', text: 'ist abends und nachts kaum zu bremsen, morgens eher nicht', good: true, reveal: 24, chance: 0.04 },
   plaudertasche: { name: 'Plaudertasche', text: 'erzählt gern von der Arbeit, auch der Konkurrenz', good: false, reveal: 30, chance: 0.04 },
+  // Nur bei Entwicklern (roles): wirken auf Tempo und versteckte Fehler in der Software
+  frickler: { name: 'Frickler', text: 'programmiert rasend schnell, hinterlässt aber Baustellen im Code', good: false, reveal: 20, chance: 0.1, roles: ['dev'] },
+  aufraeumer: { name: 'Aufräumer', text: 'räumt im Code auf, wo er oder sie hinkommt. Etwas langsamer, aber danach läuft es', good: true, reveal: 20, chance: 0.1, roles: ['dev'] },
 };
 // Nachteule: Tempo je Uhrzeit (Spielstunde 0 bis 23)
 export const owlPace = (hour) => (hour >= 20 || hour < 4 ? 1.3 : hour >= 6 && hour < 11 ? 0.8 : 1);
@@ -223,6 +234,39 @@ export const ROOMS = {
   serverraum: { name: 'Serverraum', price: 12000, lvl: 3, text: 'Voraussetzung für Cloud-Server, Security-Monitoring und Rechenzentrum.' },
   lounge: { name: 'Lounge', price: 15000, lvl: 3, text: 'Mitarbeiter verlieren bei Projekten weniger Motivation.' },
 };
+
+// ---------- Softwaresparte ----------
+// Stufe 1: Softwarebude (Bauwagen am Firmensitz), nur Auftragsentwicklung. Stufe 2: Entwicklerhaus im Technologiepark, eigenes Produkt.
+// max = zusätzliche Arbeitsplätze, rent = laufende Kosten pro Tag, hours = Bauzeit in Spielstunden
+export const SOFT = [
+  null,
+  { name: 'Softwarebude', lvl: 1, price: 5000, hours: 4, rent: 100, max: 2, text: 'Ein Bauwagen auf dem Firmengelände: zwei Schreibtische, viel Kabel und eine Kaffeemaschine. Hier entstehen Webseiten, Shops und Apps für Kunden.' },
+  { name: 'Entwicklerhaus', lvl: 3, price: 20000, hours: 12, rent: 300, max: 4, text: 'Ein eigenes Gebäude im Technologiepark für ein ganzes Entwicklerteam. Hier baust du ein eigenes Software-Produkt, das Kunden im Abo nutzen.' },
+];
+export const SOFT_DISTRICT = 'technologiepark';
+export const SOFT_SHARE = 0.1; // Anteil der Anfragen, die Software betreffen, sobald es in der Stadt eine Softwarebude gibt
+// Eigene Produkte: who = Zielgruppe (passt eins davon: svc = hat diese Leistung im Bedarf, kind = Gebäudearten, name = Teil des Namens), fee = Marktpreis pro Spieltag
+// für einen kleinen Kunden (wächst mit der Größe), months = Monate mit mehr Interesse, busy = Saisonzeit mit doppelt so vielen Fehlermeldungen
+export const PRODUCTS = {
+  kanzlei: { name: 'Kanzlei- und Büro-Portal', icon: '🧾', who: { svc: 'datev', kind: ['townhouse'], name: ['kanzlei', 'notariat', 'versicherung', 'verwaltung', 'agentur', 'verlag', 'ingenieur', 'immobilien', 'bankhaus', 'sparkasse', 'prüfer'] }, fee: 120, busy: 'abschluss',
+    text: 'Mandanten und Kunden laden Unterlagen hoch, das Büro hat alles an einem Ort. Zahlt gut, ist aber empfindlich, vor allem im Jahresabschluss.' },
+  termin: { name: 'Online-Terminbuchung', icon: '📅', who: { kind: ['house'], name: ['praxis', 'zahnarzt', 'tierarzt', 'physio', 'arzt', 'optiker', 'hörakustik', 'kosmetik', 'friseur', 'augenzentrum', 'klinik', 'yoga', 'fitness', 'pflegedienst'] }, fee: 80,
+    text: 'Patienten und Kunden buchen selbst, das Telefon klingelt weniger. Viele Kunden zu einem mittleren Preis.' },
+  schule: { name: 'Lernplattform', icon: '🎒', who: { kind: ['school'], name: ['schule', 'bücherei', 'hochschul', 'institut'] }, fee: 100, months: [8, 9],
+    text: 'Aufgaben, Noten und Elternbriefe an einem Ort, für Schulen und alles, wo gelernt wird. Nach den Sommerferien ist der Andrang groß.' },
+  handwerk: { name: 'Handwerker-App', icon: '🔨', who: { kind: ['workshop', 'farm'] }, fee: 50,
+    text: 'Aufträge, Arbeitszeiten und Fotos von der Baustelle aufs Handy, für Werkstätten und Höfe. Viele kleine Kunden, die genau auf den Preis schauen.' },
+  gastro: { name: 'Kasse und Reservierung', icon: '🍽️', who: { kind: ['shop'], name: ['gasthof', 'hotel', 'seeterrassen', 'brauerei', 'kurhaus', 'camping'] }, fee: 65, months: [4, 5, 6, 7, 8],
+    text: 'Kasse, Reservierung und Lager in einem, für Läden, Cafés und Gastronomie. Im Sommer brummt es, im Winter ist es ruhiger.' },
+};
+// Arbeit in Stunden (eine Person Stufe 3 schafft rund 1 Stunde pro Spielstunde), host = Hosting je Nutzer und Tag (mit Serverraum günstiger)
+export const PROD = { v1: 150, minor: 40, major: 120, host: 4, hostRoom: 2.5, maxShare: 0.5, protect: 48, patience: 30 };
+export const TEMPO = {
+  fast: { name: 'Schnell raus', pace: 1.35, bugs: 1.6, text: 'Geht schneller, aber es bleiben mehr Fehler drin.' },
+  normal: { name: 'Normal', pace: 1, bugs: 1, text: 'Ein guter Mittelweg.' },
+  careful: { name: 'Gründlich', pace: 0.75, bugs: 0.55, text: 'Dauert länger, dafür läuft es danach ruhiger.' },
+};
+export const PROD_NAMES = ['Klickwerk', 'Wolkenkuckuck', 'FixFertig', 'Taktgeber', 'Blitzblank', 'Einfach.App', 'Zackzack', 'Kompass'];
 
 // Teamevents: einmal pro Spielwoche, Kosten pro Person, Motivation für alle
 export const TEAM_EVENTS = {
@@ -346,6 +390,7 @@ export const CERTS = {
   datev2: { name: 'DATEV-Experte', icon: '🧾', roles: ['admin', 'berater'], cost: 1300, hours: 18, need: 'datev', topics: ['datev', 'archiv', 'dsgvo', 'kursdatev'], ms: ['docu'] },
   praxis: { name: 'Praxis-IT-Spezialist', icon: '💳', roles: ['admin', 'tech'], cost: 800, hours: 14, topics: ['praxis', 'kasse'], ms: ['backup', 'helpdesk'] },
   tel1: { name: 'Telefonie-Spezialist', icon: '☎️', roles: ['tech', 'admin'], cost: 500, hours: 10, topics: ['telefon', 'headsets', 'video'], ms: [] },
+  secdev: { name: 'Sichere Entwicklung', icon: '🔒', roles: ['dev'], cost: 900, hours: 14, topics: ['web', 'webshop', 'flow', 'api', 'app', 'portal'], ms: [] },
   schule: { name: 'Schul-IT-Spezialist', icon: '🏫', roles: ['tech', 'admin'], cost: 800, hours: 14, topics: ['tafeln', 'schulnetz', 'mdm', 'kurstafel'], ms: ['network'] },
 };
 // Firmenzertifikate: bekommt die ganze Firma über ein Audit (Bereich Firma). has/run = Felder im Firmenzustand.
@@ -428,5 +473,6 @@ export const AREAS = {
   druck: { name: 'Drucken', icon: '🖨️', services: ['drucker', 'proddruck'] },
   beratung: { name: 'Schulungen und Beratung', icon: '🎓', services: ['digital', 'dsgvo', 'kurs365', 'kursphish', 'kursdsgvo', 'kursazubi', 'kursdatev', 'kurstafel'] },
   branche: { name: 'Branchen-IT (Kanzlei, Schule, Praxis)', icon: '🏫', services: ['datev', 'praxis', 'tafeln', 'schulnetz'] },
+  software: { name: 'Softwareentwicklung', icon: '🧑‍💻', services: ['web', 'webshop', 'flow', 'api', 'app', 'portal'] },
 };
 export const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, x]) => x.services.map((s) => [s, a])));

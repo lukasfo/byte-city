@@ -312,10 +312,12 @@
         const T = S.tenders.find((t) => t.c === c.id);
         return {
           id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, scale: c.scale,
-          holderColor: colorOf(c.holder) || null, holder: c.holder || null,
+          holderColor: colorOf(c.holder) || null, holder: c.holder || null, app: c.app?.color || null,
           it: c.holder ? 1 + (c.ms?.length || 0) : 0, // sichtbare IT am Gebäude
           tender: null, // Aufträge stehen unter Anfragen, nicht auf der Karte
           flag: c.holder === me().id ? (c.mood && /unzufrieden|kündigen/.test(c.mood.text) ? 'angry' : me().tickets.some((x) => x.c === c.id) ? 'ticket' : null) : null,
+          // Eigene Software-Nutzer, die unzufrieden sind, bekommen einen Käfer
+          ...(!(c.holder === me().id) && c.app?.mood && /unzufrieden|kündigen/.test(c.app.mood.text) ? { flag: 'bug' } : {}),
           selected: ui.sel === c.id || ui.mapHl === c.id,
         };
       }),
@@ -323,7 +325,9 @@
       activity: S.activity,
       firms: S.firms.flatMap((f) => [
         { id: f.id, name: f.name, color: f.color, x: f.x, y: f.y, level: f.lvl, stage: f.stage, rooms: f.rooms, construction: f.construction, mine: f.mine,
-          logo: f.logo, slogan: f.slogan, titles: [...(f.cups ? ['🏆'] : []), ...(f.titles || []).map(titleIcon).filter(Boolean)] },
+          logo: f.logo, slogan: f.slogan, titles: [...(f.cups ? ['🏆'] : []), ...(f.titles || []).map(titleIcon).filter(Boolean)], bude: f.soft ? (f.soft.lvl === 1 ? 1 : f.soft.lvl === 0 && f.soft.building === 1 ? 2 : 0) : 0 },
+        ...(f.soft?.x != null ? [{ id: f.id, name: f.name, color: f.color, x: f.soft.x, y: f.soft.y, level: f.lvl, stage: 1, rooms: [], dev: true, logo: f.logo, slogan: f.slogan,
+          construction: f.soft.building === 2 ? { stage: 1, progress: 0.5 } : null, mine: f.mine, app: f.prod?.name || null }] : []),
         ...f.branches.map((b) => ({ id: f.id, name: f.name, color: f.color, x: b.x, y: b.y, level: f.lvl, stage: 1, rooms: [], branch: true, logo: f.logo, slogan: f.slogan,
           construction: b.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine })),
       ]),
@@ -338,6 +342,7 @@
     ['projects', 'Projekte', '🛠️', 'Gewonnene Aufträge. Wer daran arbeitet, entscheidest du (oder deine Richtlinie).'],
     ['team', 'Team', '👥', 'Deine Leute und wer gerade einen Job sucht.'],
     ['customers', 'Kunden', '🤝', 'Deine Wartungskunden bringen jeden Tag Geld, solange sie zufrieden sind.'],
+    ['soft', 'Software', '🧑‍💻', 'Deine Softwaresparte: Entwickler, Software-Aufträge und dein eigenes Produkt.'],
     ['firm', 'Firma', '🏢', ''],
     ['rank', 'Rangliste', '🏆', 'So stehen die Firmen der Stadt gerade da.'],
     ['log', 'Neues', '📰', ''],
@@ -350,12 +355,14 @@
     customers: (m) => m.contracts > 0 || m.done > 0,
     boss: (m) => m.decisions.length > 0 || m.log.some((l) => l.kind === 'ask'),
     rank: (m) => now() >= 24 || m.done > 0,
+    soft: (m) => !!(m.soft && (m.soft.lvl || m.soft.build)),
   };
   const UNLOCK_TEXT = {
     projects: 'Du hast deinen ersten Auftrag! Im Bereich „Projekte“ verteilst du dein Team darauf.',
     customers: 'Erster Wartungskunde: Im Bereich „Kunden“ siehst du, wie zufrieden er ist, und legst den Preis fest.',
     boss: 'Die erste Chefsache wartet. Solche Entscheidungen nimmt dir keine Automatik ab.',
     rank: 'Die Rangliste ist da: Schau, wie du gegen die Konkurrenz dastehst.',
+    soft: 'Neu: der Bereich „Software“. Hier siehst du deine Entwickler und später dein eigenes Produkt.',
   };
   let unlocked = null, unlockKey = '';
   function checkUnlocks(silent) {
@@ -561,6 +568,7 @@
       if (c.poachable) h += poachButton(c);
       h += careBox(c) + msBox(c);
     } else h += '<div class="mute small" style="margin-top:8px">Noch kein Wartungsvertrag. Wer hier einen Auftrag erledigt, bekommt ihn.</div>';
+    if (c.app) h += `<div class="small" style="margin-top:8px">📱 Nutzt <b>${esc(c.app.name)}</b> von <b style="color:${c.app.color}">${esc(c.app.firm)}</b>${c.app.mood ? ` · ${c.app.mood.icon} ${esc(c.app.mood.text)}` : ''}</div>`;
     const open = S.tenders.find((T) => T.c === c.id);
     if (open) h += `<button class="btn small wide" style="margin-top:10px" data-act="opentender" data-t="${open.id}">📋 Offene Anfrage: ${esc(svc(open.s).name)}</button>`;
     return `${h}</div>`;
@@ -763,6 +771,7 @@
       if (e.training) return e.trainCert ? `🎓 lernt für ${esc(K.CERTS[e.trainCert].name)}, noch ${dur(e.trainUntil - t)}` : `📚 in der Schulung, noch ${dur(e.trainUntil - t)}`;
       const P = m.projects.find((p) => p.id === e.pid);
       if (P) return `🛠️ bei ${esc(cust(P.c).name)}`;
+      if (e.pid === -1) return `🧑‍💻 am eigenen Produkt${m.soft?.prod ? ` (${esc(m.soft.prod.name)})` : ''}`;
       const T = (m.tickets || []).find((x) => x.wid === e.id);
       if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
       if (e.away) return '🏖️ hat gerade frei';
@@ -897,6 +906,7 @@
         <button class="btn" style="margin-top:8px" data-act="upgrade" ${ok && money ? '' : 'disabled'}>${ok && !money ? `Noch ${eur(next.price - m.cash)} sparen` : 'Ausbauen'}</button></div>`;
     } else h += '<div class="ok small" style="margin-top:6px">Ganz ausgebaut. Mehr geht nicht.</div>';
     h += '</div>';
+    h += softCard(m);
     const br = K.BRANCH, maxBr = Math.max(0, m.lvl - 2);
     h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. Kosten ${eur(br.price)}, ${eur(br.rent)} pro Tag. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}.`}</div>`;
     h += m.branches.map((b) => `<div class="small" style="margin-top:6px">${esc(K.DISTRICTS[b.d].name)}${b.until ? ` · im Bau, fertig in ${dur(b.until - t)}` : ' · geöffnet'}</div>`).join('');
@@ -907,6 +917,83 @@
     return `${h}</div>`;
   }
 
+  /* ---------- Software ---------- */
+  // Softwarebude am Firmensitz (ab Stufe 1), Ausbau zum Entwicklerhaus im Technologiepark (ab Stufe 3)
+  function softCard(m) {
+    const s = m.soft || { lvl: 0 }, t = now(), cur = K.SOFT[s.lvl], nx = s.next ? K.SOFT[s.next] : null;
+    let h = `<div class="card"><div class="row"><b>🧑‍💻 ${cur ? esc(cur.name) : 'Softwaresparte'}</b>${cur ? `<span class="tag ok">${cur.max} Plätze für Entwickler</span>` : '<span class="tag">optional</span>'}</div>
+      <div class="mute small">${cur ? `${esc(cur.text)} Kosten ${eur(cur.rent)} pro Tag.` : 'Ein zweites Standbein: Webseiten, Shops und Apps für Kunden bauen. Dafür brauchst du Entwickler und einen Platz für sie.'}</div>`;
+    if (s.build) {
+      const p = Math.min(1, (t - s.build.start) / (s.build.end - s.build.start));
+      h += `<div class="small" style="margin-top:8px"><b>Im Bau: ${esc(K.SOFT[s.build.lvl].name)}</b> · fertig in ${dur(s.build.end - t)}</div><div class="bar"><i style="width:${p * 100}%"></i></div>`;
+    } else if (nx) {
+      const ok = nx.lvl <= m.lvl, money = m.cash >= nx.price;
+      h += `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div class="row"><b>${s.lvl ? 'Ausbau' : 'Gründen'}: ${esc(nx.name)}</b><span>${eur(nx.price)}</span></div>
+        <div class="mute small">${esc(nx.text)} ${nx.max} Plätze, ${eur(nx.rent)} pro Tag, Bauzeit ${nx.hours} Spielstunden.</div>
+        ${ok ? '' : `<div class="small ko">Ab Firmenstufe ${nx.lvl} (${esc(K.LEVELS[nx.lvl].name)}).</div>`}
+        <button class="btn${s.lvl ? '' : ' sec'}" style="margin-top:8px" data-act="softbuild" ${ok && money ? '' : 'disabled'}>${ok && !money ? `Noch ${eur(nx.price - m.cash)} sparen` : s.lvl ? 'Ausbauen' : 'Softwarebude aufstellen'}</button></div>`;
+    }
+    return `${h}</div>`;
+  }
+  function prodCard(m, P) {
+    const t = now(), T = K.TEMPO;
+    let h = `<div class="card"><div class="row"><h3>${P.icon} ${esc(P.name)}</h3><span class="tag ${P.launched ? 'ok' : ''}">${P.launched ? `Version ${esc(P.ver)}` : 'in Entwicklung'}</span></div>
+      <div class="mute small">${esc(P.kind)} · ${P.targets} mögliche Kunden in der Stadt${P.rivals.length ? ` · Konkurrenz: ${P.rivals.map((r) => `<b style="color:${r.color}">${esc(r.name)}</b> (${esc(r.firm)})`).join(', ')}` : ''}</div>`;
+    if (P.job) {
+      const what = P.job.kind === 'v1' ? 'Erste Version 1.0' : P.job.kind === 'minor' ? `Fehlerbehebung ${P.job.next}` : `Großes Update ${P.job.next}`;
+      h += `<div class="small" style="margin-top:8px"><b>🛠️ ${what}</b> · ${P.job.hours ? `noch rund ${dur(P.job.hours)}` : '<span class="ko">niemand arbeitet daran</span>'}</div><div class="bar"><i style="width:${P.job.prog * 100}%"></i></div>`;
+    } else if (P.launched) {
+      h += `<div class="row" style="margin-top:8px;gap:6px;justify-content:flex-start"><button class="btn sec small" data-act="prodver" data-k="minor" title="Räumt Fehler auf">🧹 Version mit Fehlerbehebungen (${K.PROD.minor} h)</button>
+        <button class="btn sec small" data-act="prodver" data-k="major" title="Neue Funktionen, macht das Produkt attraktiver">✨ Großes Update (${K.PROD.major} h)</button></div>`;
+    }
+    h += `<div class="mute small" style="margin-top:8px">Arbeitsweise:</div><div class="chips">${Object.entries(T).map(([k, x]) => `<button class="chip" data-act="prodtempo" data-k="${k}" aria-pressed="${P.tempo === k}" title="${esc(x.text)}">${esc(x.name)}</button>`).join('')}</div>
+      <div class="mute small">${esc(T[P.tempo]?.text || '')}</div>`;
+    if (P.launched) {
+      const mood = P.mood ? `${P.mood.icon || ''} ${esc(P.mood.text || P.mood)}` : '–';
+      h += `<div class="fintiles" style="margin-top:10px"><div><span class="mute small">Nutzer</span><b>${P.users}</b></div><div><span class="mute small">Abo-Einnahmen</span><b class="ok">${eur(P.income)} / Tag</b></div><div><span class="mute small">Hosting</span><b class="ko">${eur(P.host)} / Tag</b></div></div>
+        <div class="small">Stimmung: ${mood}${P.interest ? ` · Interesse in der Stadt: ${esc(P.interest)}` : ''}${P.own ? ` · ${P.own} davon auch deine Wartungskunden` : ''}</div>
+        <div class="small">🐞 ${esc(P.bugs)} ${esc(P.reps)}</div>
+        ${P.viral ? `<div class="small ok">🔥 In ${esc(P.viral)} spricht man gerade über dein Produkt.</div>` : ''}
+        ${P.sec ? `<div class="small ko">🔓 Jemand hat eine Sicherheitslücke gemeldet.${P.sec.due ? ` Wird sie nicht bis ${gt(P.sec.due)} mit einer neuen Version behoben, macht der Melder sie öffentlich.` : ''}</div>` : ''}`;
+    } else h += `<div class="small" style="margin-top:8px">${esc(P.bugs)}</div>`;
+    const pct = ui.prodPct ?? P.pct;
+    h += `<div class="mute small" style="margin-top:10px">Abo-Preis (Marktpreis rund ${eur(P.market)} pro Kunde und Tag, große Kunden zahlen mehr):</div>
+      <div class="bidrow"><input type="range" min="60" max="150" step="5" value="${pct}" data-prodpct="${P.market}" aria-label="Abo-Preis"><output>${pct} % · rund ${eur((P.market * pct) / 100)} pro Kunde und Tag</output></div>
+      ${ui.prodPct != null && ui.prodPct !== P.pct ? '<button class="btn small" data-act="prodprice">Preis übernehmen</button>' : ''}`;
+    return `${h}</div>`;
+  }
+  function pSoft() {
+    const m = me(), s = m.soft || { lvl: 0 }, t = now();
+    let h = `<p class="intro">${TAB.soft[3]}</p>`;
+    if (!s.lvl) return `${h}${softCard(m)}`;
+    // Eigenes Produkt
+    if (s.prod) h += prodCard(m, s.prod);
+    else if (s.ideas) {
+      const pick = ui.prodPick && s.ideas.find((i) => i.k === ui.prodPick);
+      h += `<div class="card"><b>💡 Eigenes Produkt starten</b><div class="mute small">Ein Produkt pro Firma. Es kostet erst einmal nur Zeit deiner Entwickler, danach zahlen Kunden jeden Tag dafür, auch die der Konkurrenz.</div>
+        ${s.ideas.map((i) => `<button class="card tender" style="width:100%;text-align:left;margin-top:8px" data-act="prodpick" data-k="${i.k}" aria-pressed="${ui.prodPick === i.k}">
+          <div class="row"><b>${i.icon} ${esc(i.name)}</b><span class="tag">${i.targets} mögliche Kunden</span></div><div class="mute small">${esc(i.text)}${i.rivals.length ? ` Gibt es schon von: ${i.rivals.map((r) => esc(r.firm)).join(', ')}.` : ''}</div></button>`).join('')}
+        ${pick ? `<label class="field" style="margin-top:8px">Name für ${esc(pick.name)}<input id="prodname" maxlength="24" placeholder="leer lassen für einen Vorschlag"></label>
+        <button class="btn" data-act="prodstart">Entwicklung starten (${K.PROD.v1} h Arbeit)</button>` : ''}</div>`;
+    } else if (s.lvl < 2) h += `<div class="card"><b>💡 Eigenes Produkt</b><div class="mute small">Mit dem Entwicklerhaus (ab Firmenstufe 3) kannst du ein eigenes Produkt bauen, das Kunden im Abo nutzen. Bis dahin baut deine Bude Software im Auftrag.</div></div>`;
+    // Entwickler
+    const devs = m.staff.filter((e) => e.role === 'dev');
+    h += `<div class="card"><div class="row"><b>👩‍💻 Entwickler</b><span class="tag">${devs.length} von ${K.SOFT[s.lvl].max}</span></div>`;
+    if (!devs.length) h += '<div class="mute small">Noch niemand. Entwickler findest du unter „Team“ bei den Bewerbern.</div>';
+    h += devs.map((e) => {
+      const P = m.projects.find((p) => p.id === e.pid);
+      const st = e.sick ? `🤒 krank, noch ${dur(e.sickUntil - t)}` : e.training ? '📚 in der Schulung' : e.pid === -1 ? '🧑‍💻 am eigenen Produkt' : P ? `🛠️ bei ${esc(cust(P.c).name)}` : '😎 frei';
+      const btn = !s.prod || e.sick || e.training ? '' : e.pid === -1 ? `<button class="btn sec small" data-act="prodoff" data-e="${e.id}">Abziehen</button>` : P ? '' : `<button class="btn sec small" data-act="prodon" data-e="${e.id}">Ans Produkt</button>`;
+      return `<div class="row small" style="margin-top:6px"><span><b>${esc(e.name)}</b> · ${st}</span>${btn}</div>`;
+    }).join('');
+    h += '</div>';
+    // Software-Aufträge
+    const sp = m.projects.filter((p) => K.SERVICES[p.s]?.soft);
+    if (sp.length) h += `<div class="card"><b>📦 Software-Aufträge</b>${sp.map((p) => `<div class="small" style="margin-top:6px">${esc(K.SERVICES[p.s].name)} für ${esc(cust(p.c).name)}</div>`).join('')}</div>`;
+    h += softCard(m);
+    return h;
+  }
+
   /* ---------- Finanzen ---------- */
   // Kategorien aus dem Finanzbuch des Servers. fix = fällt regelmäßig an.
   const FIN_CAT = {
@@ -914,6 +1001,7 @@
     geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
     ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], team: ['🎉', 'Teamevents'], vert: ['🤝', 'Kundenpflege und Abwerben'],
     amt: ['🏛️', 'Stadtverwaltung (Ausgleich)'], zins: ['🏦', 'Überziehungszinsen'], kred: ['🏦', 'Kredit aufgenommen'], tilg: ['🏦', 'Kredit getilgt'],
+    soft: ['📱', 'Software-Abos', 1], host: ['🗄️', 'Hosting', 1],
   };
     const keur = (v) => (Math.abs(v) < 1000 ? `${nf.format(Math.round(v))} €` : Math.abs(v) < 1e6 ? `${nf.format(Math.round(v / 100) / 10)} Tsd.` : `${nf.format(Math.round(v / 1e5) / 10)} Mio.`);
   const sgn = (v) => (v > 0 ? `+${eur(v)}` : v < 0 ? `−${eur(-v)}` : eur(0));
@@ -964,7 +1052,7 @@
     const F = ui.fin;
     if (!F || Date.now() - (ui.finAt || 0) > 30000) loadFin();
     if (!F) return '<p class="mute">Lädt …</p>';
-    const fx = F.fix, fixIn = fx.wart + fx.ms, fixOut = fx.geh + fx.miete + fx.filiale, cover = fixOut ? fixIn / fixOut : 1;
+    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.soft || 0), fixOut = fx.geh + fx.miete + fx.filiale + (fx.softRent || 0) + (fx.host || 0), cover = fixOut ? fixIn / fixOut : 1;
     let h = `<div class="fintiles"><div><span class="mute small">Kontostand</span><b class="${m.cash < 0 ? 'ko' : ''}">${eur(m.cash)}</b></div>
       <div><span class="mute small">Firmenwert</span><b>${eur(m.value)}</b></div>
       <div><span class="mute small">Schnitt pro Tag</span><b class="${m.avgNet < 0 ? 'ko' : m.avgNet > 0 ? 'ok' : ''}">${m.avgNet == null ? '–' : sgn(m.avgNet)}</b></div>
@@ -977,6 +1065,8 @@
     const fin = [['wart', fx.wart, `${fx.wartN} ${fx.wartN === 1 ? 'Vertrag' : 'Verträge'}`], ['ms', fx.ms, `${fx.msN} ${fx.msN === 1 ? 'Dienst' : 'Dienste'}`]];
     const fout = [['geh', fx.geh, `${fx.gehN} ${fx.gehN === 1 ? 'Person' : 'Leute'}`], ['miete', fx.miete, 'Firmensitz']];
     if (fx.filialeN) fout.push(['miete', fx.filiale, `${fx.filialeN} ${fx.filialeN === 1 ? 'Niederlassung' : 'Niederlassungen'}`]);
+    if (fx.softRent) fout.push(['miete', fx.softRent, fx.softName || 'Softwarebude']);
+    if (fx.softN) { fin.push(['soft', fx.soft, `${fx.softN} ${fx.softN === 1 ? 'Nutzer' : 'Nutzer'}`]); fout.push(['host', fx.host, `${fx.softN} Nutzer`]); }
     const li = (arr, s) => arr.map(([k, v, n]) => `<div class="finfix"><span>${FIN_CAT[k][0]} ${esc(FIN_CAT[k][1])}<span class="mute small"> · ${esc(n)}</span></span><b class="${s < 0 ? 'ko' : 'ok'}">${s < 0 ? '−' : '+'}${eur(v)}</b></div>`).join('');
     h += `<div class="card"><b>🔁 Feste Posten pro Tag</b>
       <div class="mute small finh">Fixe Einnahmen</div>${li(fin, 1)}<div class="mute small finh">Fixe Ausgaben</div>${li(fout, -1)}
@@ -1235,7 +1325,7 @@
   }
 
   /* ---------- Darstellung ---------- */
-  const PANES = { boss: pBoss, tenders: pTenders, projects: pProjects, team: pTeam, customers: pCustomers, firm: pFirm, rank: pRank, log: pLog };
+  const PANES = { boss: pBoss, tenders: pTenders, projects: pProjects, team: pTeam, customers: pCustomers, soft: pSoft, firm: pFirm, rank: pRank, log: pLog };
   let pointerDown = false;
   addEventListener('pointerdown', () => { pointerDown = true; });
   addEventListener('pointerup', () => setTimeout(() => { pointerDown = false; }, 50));
@@ -1324,6 +1414,14 @@
       case 'upgrade': await act({ type: 'upgrade' }); return;
       case 'audit': await act({ type: 'audit', cert: b.dataset.k }); return;
       case 'branch': await act({ type: 'branch', d: b.dataset.d }); return;
+      case 'softbuild': await act({ type: 'softBuild' }); return;
+      case 'prodpick': ui.prodPick = b.dataset.k; break;
+      case 'prodstart': await act({ type: 'prodStart', k: ui.prodPick, name: $('prodname')?.value || '' }); return;
+      case 'prodver': await act({ type: 'prodVersion', kind: b.dataset.k }); return;
+      case 'prodtempo': await act({ type: 'prodTempo', tempo: b.dataset.k }, true); return;
+      case 'prodprice': await act({ type: 'prodPrice', pct: ui.prodPct ?? me().soft?.prod?.pct }); ui.prodPct = null; return;
+      case 'prodon': await act({ type: 'prodAssign', employeeId: id, on: true }, true); return;
+      case 'prodoff': await act({ type: 'prodAssign', employeeId: id, on: false }, true); return;
       case 'certify': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'certify', employeeId: id, cert: b.dataset.k || sel?.value }); return; }
       case 'finrange': ui.finRange = b.dataset.v; ui.finHover = null; renderAll(true); return;
       case 'finper': ui.finPer = Number(b.dataset.v); renderAll(true); return;
@@ -1364,7 +1462,7 @@
   // Aufklappzustand von Abschnitten merken (toggle blubbert nicht, daher capture)
   document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset?.sec) { ui.secs[d.dataset.sec] = d.open; if (d.dataset.sec === 'pol' && d.open) tutMark('pol'); if (d.dataset.sec === 'fin' && d.open) { ui.fin ? renderAll(true) : loadFin(); } } }, true);
   // Tastaturkürzel am PC: Buchstabe öffnet den Bereich, nochmal drücken schließt ihn
-  const KEYS = { a: 'tenders', p: 'projects', t: 'team', k: 'customers', f: 'firm', r: 'rank', n: 'log', c: 'boss' };
+  const KEYS = { a: 'tenders', p: 'projects', t: 'team', k: 'customers', s: 'soft', f: 'firm', r: 'rank', n: 'log', c: 'boss' };
   function keyHelp() {
     const rows = [...Object.entries(KEYS).filter(([, k]) => unlocked?.has(k)).map(([key, k]) => [key.toUpperCase(), `${TAB[k][2]} ${TAB[k][1]}`]),
       ['Leertaste', '🏠 Zur eigenen Firma auf der Karte'], ['+ / −', '🔍 Hinein- und herauszoomen'], ['V', '🗺️ Revier-Ansicht: wer betreut welchen Kunden'], ['H', '📖 Handbuch'], ['Esc', 'Fenster oder Bereich schließen'], ['?', 'Diese Übersicht']];
@@ -1408,6 +1506,7 @@
       if (T) { const price = Math.round((T.bud * v) / 1000) * 10; t.nextElementSibling.textContent = `${v} % = ${eur(price)}${T.mat ? ` (Marge ${eur(price - T.mat)})` : ''}`; }
     }
     if (t.dataset.pol === 'pct') $('polpct').textContent = `${t.value} % vom Budget`;
+    if (t.dataset.prodpct) { ui.prodPct = Number(t.value); t.nextElementSibling.textContent = `${t.value} % · rund ${eur((Number(t.dataset.prodpct) * Number(t.value)) / 100)} pro Kunde und Tag`; }
   });
   document.addEventListener('change', async (e) => {
     const t = e.target;

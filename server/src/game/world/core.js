@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import {
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS
+  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -79,18 +79,23 @@ export function freePlotList(W) {
   for (const c of Object.values(W.companies)) {
     used.add(`${c.x},${c.y}`);
     for (const b of c.branches || []) used.add(`${b.x},${b.y}`);
+    if (c.soft?.x != null) used.add(`${c.soft.x},${c.soft.y}`);
   }
   return W.plots.filter((p) => !used.has(`${p.x},${p.y}`));
 }
 
+// Softwaresparte: Stufe der fertigen Bude (0 = keine, 1 = Softwarebude, 2 = Entwicklerhaus)
+export const softLvl = (C) => C?.soft?.lvl || 0;
+// Entwickler kommen erst auf den Arbeitsmarkt, wenn jemand in der Stadt eine Softwarebude hat oder baut
+export const devMarket = (W) => Object.values(W.companies).some((C) => softLvl(C) || C.soft?.build);
 export function applicant(W) {
-  const role = pick(Object.keys(ROLES));
+  const role = pick(Object.keys(ROLES).filter((r) => r !== 'dev' || devMarket(W)));
   let skill = ri(1, 3) + (rnd() < 0.35 ? ri(1, 3) : 0);
   if (rnd() < 0.06) skill = ri(6, 8); // seltene Fachkraft
   skill = Math.min(8, skill);
   // Verdeckte Eigenschaft würfeln
   let trait = null, roll = rnd();
-  for (const [k, t] of Object.entries(TRAITS)) { if (roll < t.chance) { trait = k; break; } roll -= t.chance; }
+  for (const [k, t] of Object.entries(TRAITS)) { if (t.roles && !t.roles.includes(role)) continue; if (roll < t.chance) { trait = k; break; } roll -= t.chance; }
   // Der Lebenslauf schätzt die Stufe nur ungefähr; Blender übertreiben gern
   let claimed = skill + ri(-1, 1) + (rnd() < 0.2 ? ri(-1, 1) : 0);
   if (trait === 'katastrophe') claimed = skill + ri(1, 3);
@@ -313,15 +318,33 @@ export const kursGroups = (cu) => Math.max(1, Math.min(10, Math.ceil((cu.seats ?
 const minTeam = (cu) => (sz(cu) >= 3 ? Math.floor(sz(cu)) - 1 : 0);
 export const payroll = (C) => C.staff.reduce((a, e) => a + e.sal, 0);
 export const stageOf = (C) => C.stage || 1;
-export const dailyCost = (C) => payroll(C) + BUILDINGS[stageOf(C)].rent + (C.branches?.length || 0) * BRANCH.rent;
-export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max;
+export const dailyCost = (C) => payroll(C) + BUILDINGS[stageOf(C)].rent + (C.branches?.length || 0) * BRANCH.rent + (SOFT[softLvl(C)]?.rent || 0);
+export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max + (SOFT[softLvl(C)]?.max || 0);
 export const contractsOf = (W, id) => Object.entries(W.contracts).filter(([, ct]) => ct.co === id);
 
 export function value(C, W) {
   const rooms = Object.keys(C.rooms).reduce((a, r) => a + ROOMS[r].price * 0.5, 0)
-    + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (C.branches?.length || 0) * BRANCH.price * 0.6;
-  const fees = W ? contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0) : 0;
+    + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (C.branches?.length || 0) * BRANCH.price * 0.6
+    + SOFT.slice(1, softLvl(C) + 1).reduce((a, b) => a + b.price * 0.6, 0);
+  const fees = W ? contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0) + prodIncome(W, C) : 0;
   return Math.round(C.cash - (C.loan || 0) + rooms + C.rep * 20 + fees * 30);
+}
+
+// Eigenes Software-Produkt: Kunden der Zielgruppe, Preis je Kunde und Einnahmen pro Tag
+export function prodTarget(k, cu) {
+  const w = PRODUCTS[k]?.who;
+  if (!w || !cu || special(cu)) return false;
+  if (w.svc && cu.services.includes(w.svc)) return true;
+  if (w.kind?.includes(cu.kind)) return true;
+  const n = String(cu.name || '').toLowerCase();
+  return !!w.name?.some((x) => n.includes(x));
+}
+export const prodMarket = (k, cu) => Math.max(5, Math.round(PRODUCTS[k].fee * Math.max(0.7, Math.pow((cu.seats ?? 6) / 6, 0.45))));
+export const prodFee = (C, cu) => Math.round((prodMarket(C.prod.k, cu) * (C.prod.pct || 100)) / 100);
+export const subsOf = (W, coId) => Object.entries(W.subs || {}).filter(([, x]) => x.co === coId);
+export function prodIncome(W, C) {
+  if (!C.prod?.launched) return 0;
+  return subsOf(W, C.id).reduce((a, [cid]) => { const cu = customer(W, Number(cid)); return a + (cu ? prodFee(C, cu) : 0); }, 0);
 }
 
 // Spielkalender und Saisonzeiten
@@ -359,6 +382,7 @@ export function lockReason(C, W, T) {
   if (dd.lvl > C.lvl) return `Den Stadtteil ${dd.name} schaltest du mit Stufe ${dd.lvl} frei.`;
   if (sv.lvl > C.lvl) return `${sv.name} schaltest du mit Stufe ${sv.lvl} frei.`;
   if (sv.room && !C.rooms[sv.room]) return `Dafür brauchst du einen ${ROOMS[sv.room].name}.`;
+  if (sv.soft && !softLvl(C)) return 'Software-Aufträge gehen nur an Firmen mit einer Softwarebude (Bereich Firma).';
   const kl = kritisLock(C, cu);
   if (kl) return kl;
   if (cu.d === 'dorf' && sv.lvl === 1 && C.lvl >= 3) return 'Kleine Aufträge im Dorf bleiben ab Stufe 3 den kleineren Firmen vorbehalten.';

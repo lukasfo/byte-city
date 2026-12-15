@@ -6,12 +6,13 @@ import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, maxStaff, marketFee
+  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, maxStaff, marketFee, softLvl
 } from './core.js';
 import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
 import { hire, certLoss, leave } from './staff.js';
 import { REACTIONS, decide, LOAN_FEE, creditRoom } from './boss.js';
 import { ticketFit } from './company.js';
+import { softAct } from './software.js';
 
 // ---------- Aktionen der Spieler ----------
 
@@ -281,6 +282,7 @@ export function act(W, companyId, a) {
       if (C.staff.length >= maxStaff(C)) throw new GameError('Dein Büro ist voll.');
       if (C.cash < 0) throw new GameError('Mit negativem Kontostand kann man niemanden locken.');
       if (C.bridge) throw new GameError('Solange der Überbrückungskredit läuft, stellt die Bank keine neuen Gehälter frei.');
+      if (e.role === 'dev' && !softLvl(C)) throw new GameError('Für Entwickler brauchst du erst eine Softwarebude (Bereich Firma).');
       const offer = Math.round(Number(a.offer) / 10) * 10;
       if (!(offer > 0) || offer > 5000) throw new GameError('Ungültiges Gehaltsangebot');
       const key = `e${e.id}:${C.id}`;
@@ -405,7 +407,10 @@ export function act(W, companyId, a) {
     case 'seen':
       C.seen = { t: W.t, cash: C.cash, rep: C.rep };
       return null;
-    default:
+    default: {
+      const r = typeof a?.type === 'string' ? softAct(W, C, a) : undefined;
+      if (r !== undefined) return r;
       throw new GameError('Unbekannte Aktion');
+    }
   }
 }

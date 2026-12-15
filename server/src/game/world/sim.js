@@ -23,6 +23,7 @@ import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf } from './boss.js';
 import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder } from './company.js';
 import { newBusiness, addNeeds, addCourse, stepCustomerLife } from './customers.js';
+import { stepSoftware } from './software.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
 function newBigJob(W) {
@@ -300,6 +301,7 @@ function stepWorld(W, h) {
   }
   updateBotPush(W);
   for (const C of Object.values(W.companies)) stepCompany(C, W, h);
+  stepSoftware(W, h);
   stepContracts(W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
   if (W.msOffers?.length) { const due = W.msOffers.filter((O) => O.at <= W.t); W.msOffers = W.msOffers.filter((O) => O.at > W.t); due.forEach((O) => msResolve(W, O)); }

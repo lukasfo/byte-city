@@ -835,6 +835,13 @@ const B = {
     chimney(F, -.22, .38, -.12, .56); if (r(2) < .6) chimney(F, .22, .38, -.12, .56);
     F.box(-.38, 0, .38, .01, .05, .14, '#4e9e3f'); F.box(0, 0, .38, .01, .05, .14, '#4e9e3f'); F.box(.38, 0, .38, .01, .05, .14, '#4e9e3f');
   },
+  devhouse(F, r, col) { // Entwicklerhaus im Technologiepark: Glaswürfel mit Dachterrasse und Code-Klammern an der Fassade
+    F.box(0, 0, -.06, .56, .4, .42, P.glass2, '#f4f4f4'); F.box(0, .4, -.06, .58, .025, .44, col);
+    for (let i = 1; i < 3; i++) F.box(0, i * .13, -.06, .565, .012, .425, '#ffffff');
+    F.box(-.1, .2, .15 + .006, .05, .012, .006, '#ffffff'); F.box(.1, .2, .15 + .006, .05, .012, .006, '#ffffff'); F.box(0, .2, .15 + .006, .012, .07, .006, col);
+    F.box(.15, .425, -.15, .14, .05, .14, '#e6e1d6'); F.blob(-.15, .45, -.1, .05, '#5aa63f', 7, .9);
+    door(F, -.18, .15, col, .08, .14); F.box(0, 0, .33, .6, .006, .22, '#d9d4c8'); car(F, .17, .34, col);
+  },
   branch(F, r, col) { // Niederlassung: kleines Bürohaus in Firmenfarbe
     F.box(0, 0, -.06, .52, .34, .38, '#f4f4f4'); F.box(0, .34, -.06, .54, .03, .4, col);
     for (let i = 0; i < 2; i++) F.box(0, .08 + i * .12, .13 + .004, .52, .06, .006, P.glass2);
@@ -1561,6 +1568,8 @@ function customer(M, G, c) {
   // Markierung: Fahne in der Farbe des Vertragspartners
   if (c.holderColor) { F.cyl(.36, 0, .36, .008, .45, '#9aa3ab', 4); F.box(.4, .38, .36, .08, .06, .008, c.holderColor); }
   if (c.it && c.kind !== 'corp' && c.kind !== 'stadium') itGear(F, c.it);
+  // Nutzt ein Software-Produkt: kleines Handy-Schild am Weg, Bildschirm in der Farbe der Herstellerfirma
+  if (c.app && c.kind !== 'corp' && c.kind !== 'stadium') { F.cyl(.24, 0, .42, .008, .2, '#9aa3ab', 4); F.box(.24, .17, .42, .1, .16, .014, '#2a2f36'); F.box(.24, .19, .428, .08, .12, .004, c.app); }
   picks.push({ kind: 'customer', id: c.id, x: c.x, y: c.y, h: c.kind === 'corp' || c.kind === 'stadium' ? 1 : .3, big: c.kind === 'corp' || c.kind === 'stadium', name: c.name });
 }
 
@@ -1644,6 +1653,7 @@ function firm(M, G, f) {
   const T = frame(G, f.x, f.y); T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0');
   T.box(0, 0, 0, .98, .014, .98, shade(col, 1.5));
   if (f.branch) { B.branch(F, r, col); F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Niederlassung)' }); labels.push({ x: f.x, y: f.y, h: .55, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
+  if (f.dev) { B.devhouse(F, r, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Entwicklerhaus)' }); labels.push({ x: f.x, y: f.y, h: .6, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
   if (st <= 1) { // Garage
     walls(F, -.12, -.06, .36, .26, .34, '#fbefd9'); F.gable(-.12, .26, -.06, .42, .42, .16, col, '#fbefd9'); door(F, -.18, .11); windows(sub(F, -.12, -.06, 1), .36, .34, .14, 1, 'l');
     F.box(.22, 0, -.02, .3, .22, .38, '#e6e1d6'); F.box(.22, .22, -.02, .32, .03, .4, shade(col, .8)); F.box(.22, 0, .17 + .004, .24, .17, .012, col);
@@ -1654,6 +1664,11 @@ function firm(M, G, f) {
   else { F.box(0, 0, 0, .96, .01, .96, '#8dcf55'); for (const [x, z, w, d, h] of [[-.18, -.18, .5, .4, .42], [.24, -.12, .3, .5, .3], [-.12, .26, .5, .22, .22]]) { F.box(x, 0, z, w, h, d, P.glass2, '#f4f4f4'); F.box(x, h, z, w + .02, .02, d + .02, col); } F.cyl(.28, 0, .3, .1, .01, '#d9d4c8', 12, '#5fd0f2'); }
   if (st > 1) F.box(0, 0, .44, .5, .012, .06, col);
   F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col);
+  if (f.bude) { // Softwarebude: Bauwagen hinterm Haus, im Bau mit Pylonen
+    F.box(.28, .04, -.36, .3, .13, .13, '#f2c14e'); F.box(.28, .17, -.36, .32, .015, .15, shade(col, .8)); F.box(.2, .08, -.29 + .004, .06, .05, .006, P.glass2); F.box(.34, .08, -.29 + .004, .06, .05, .006, P.glass2);
+    for (const dx of [.18, .38]) F.cyl(.28 + dx - .28, 0, -.36, .03, .04, '#333', 8);
+    if (f.bude === 2) for (const dx of [.08, .48]) F.cyl(dx, 0, -.22, .018, .06, '#ff7a1a', 6);
+  }
   if (f.construction) scaffold(F, r);
   picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .35, name: f.name });
   labels.push({ x: f.x, y: f.y, h: st >= 4 ? 1.3 : .8, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: f.titles || [] });
@@ -2157,7 +2172,7 @@ function renderLegend() {
   const n = new Map(); let free = 0;
   for (const c of view.customers) if (c.holderColor) { const k = c.holder ?? c.holderColor; n.set(k, (n.get(k) || 0) + 1); } else if (districts.find((d) => d.id === c.district)?.unlocked !== false) free++;
   const firms = []; const seen = new Set();
-  for (const f of view.firms) if (!f.branch && !seen.has(f.id)) { seen.add(f.id); firms.push({ name: f.name, col: f.color || '#2f6fd6', mine: f.mine, n: n.get(f.id) ?? n.get(f.color) ?? 0 }); }
+  for (const f of view.firms) if (!f.branch && !f.dev && !seen.has(f.id)) { seen.add(f.id); firms.push({ name: f.name, col: f.color || '#2f6fd6', mine: f.mine, n: n.get(f.id) ?? n.get(f.color) ?? 0 }); }
   firms.sort((a, b) => b.mine - a.mine || b.n - a.n);
   const total = view.customers.length || 1, row = (col, name, k, mine) => `<li${mine ? ' class="me"' : ''}><i style="background:${esc(col)}"></i><span>${esc(name)}</span><b>${k}</b><u style="--w:${Math.round(k / total * 100)}%;--c:${esc(col)}"></u></li>`;
   revLegend.innerHTML = '<h4>🗺️ Reviere</h4><ul>' + firms.slice(0, 8).map((f) => row(f.col, f.name, f.n, f.mine)).join('')
@@ -2240,7 +2255,7 @@ function turnBack(sh) {
   sh.pts = sh.pts.slice().reverse(); sh.merged = false; sh.i = n - 2 - i; sh.d = Math.max(0, L - sh.d); sh.done = false; sh.v = 0; sh.state = 'back';
 }
 function syncShuttles(list) {
-  const keep = new Set(), perCust = new Map(), firmBy = new Map(view.firms.filter((f) => !f.branch).map((f) => [f.id, f]));
+  const keep = new Set(), perCust = new Map(), firmBy = new Map(view.firms.filter((f) => !f.branch && !f.dev).map((f) => [f.id, f]));
   for (const t of list || []) {
     if (!t || !t.from || !t.to) continue;
     const k = t.firmId + '|' + t.from.join(',') + '|' + t.to.join(',') + '|' + t.kind; keep.add(k);
@@ -2290,7 +2305,7 @@ function addEvents(list, now) {
     if (!e || e.id == null || seenEv.has(e.id)) continue; seenEv.add(e.id);
     if (firstEv) continue;
     if (e.type === 'trip' && e.from && e.to) {
-      const f = view.firms.find((x) => x.id === e.firm && !x.branch), R = routeOf(e.from, e.to, 0);
+      const f = view.firms.find((x) => x.id === e.firm && !x.branch && !x.dev), R = routeOf(e.from, e.to, 0);
       // das Symbol erscheint, sobald der Wagen ankommt (er wartet unterwegs auch mal an Ampeln)
       const pop = e.icon ? { x: e.to[0], y: e.to[1], icon: e.icon, text: e.text || '', color: e.color, mine: e.mine } : null;
       // Fährt für diese Fahrt ohnehin ein Wagen los (Projekt beim Kunden), keinen zweiten schicken: das Symbol hängt dann an ihm
@@ -2814,7 +2829,7 @@ function camTarget(x, z, zoom, offX, look = null) {
 }
 function followTrip(t, o = {}) {
   if (!cv || !renderer || !view || !t || !t.from || !t.to) return 0;
-  const f = view.firms.find((x) => x.id === t.firmId && !x.branch), R = routeOf(t.from, t.to, 0);
+  const f = view.firms.find((x) => x.id === t.firmId && !x.branch && !x.dev), R = routeOf(t.from, t.to, 0);
   if (R.len < 2) return 0;
   // Infoscreen: Wagen startet im Hof des Firmensitzes und parkt sichtbar aus, sobald die Kamera da ist
   const d0 = TV ? 0 : Math.max(0, R.len - (o.dist || 20)), key = 'tv' + performance.now();
@@ -2885,13 +2900,13 @@ function init(canvas, pickHandler, opts = {}) {
   requestAnimationFrame(loop);
 }
 let cflags = [], sigFlag = '';
-const FLAG = { ticket: ['🎫', '#2f6fd6'], tip: ['💬', '#2b9a43'], grill: ['🍖', '#e8590c'], angry: ['😠', '#d64545'] };
+const FLAG = { ticket: ['🎫', '#2f6fd6'], tip: ['💬', '#2b9a43'], grill: ['🍖', '#e8590c'], angry: ['😠', '#d64545'], bug: ['🐞', '#d64545'] };
 function update(v) {
   if (!renderer || !v || !v.map) return;
   if (v.clock && (!clock || v.clock.t !== clock.t)) clock = { t: v.clock.t, speed: v.clock.speed, at: performance.now() };
   setSeason(monthNow(), dayNow());
   const sStatic = SEASON + SEASON_K + JSON.stringify([v.map.w, v.map.h, v.map.roads || '', v.map.water || '', (v.map.districts || []).map((d) => [d.x0, d.y0, d.x1, d.y1, d.style]), v.map.trees ? v.map.trees.length : 0, v.map.sites || [], v.customers.map((c) => c.x + ',' + c.y), v.firms.map((f) => f.x + ',' + f.y)]);
-  const sDyn = SEASON + SEASON_K + JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale, c.it]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, !!f.construction, f.mine, f.logo, f.titles]), v.map.sites || []]);
+  const sDyn = SEASON + SEASON_K + JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale, c.it, c.app]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, f.dev, f.bude, !!f.construction, f.mine, f.logo, f.titles]), v.map.sites || []]);
   const sLock = (v.map.districts || []).map((d) => (d.unlocked === false ? 0 : 1)).join('');
   const sSel = v.customers.filter((c) => c.selected).map((c) => c.id).join(',');
   // Kleine Hinweise über eigenen Kunden (offenes Ticket, verärgert), bleiben stehen bis das Problem weg ist
@@ -2919,7 +2934,7 @@ function update(v) {
   if (sSel !== sigSel) { sigSel = sSel; buildRings(); }
   if (v.events) addEvents(v.events, performance.now());
   // Firmensitz ausgebaut: kurz feiern
-  const ps = new Map(v.firms.map((f) => [f.id + (f.branch ? '@' + f.x + ',' + f.y : ''), [f.stage || 1, !!f.construction, f]]));
+  const ps = new Map(v.firms.map((f) => [f.id + (f.branch || f.dev ? '@' + f.x + ',' + f.y : ''), [f.stage || 1, !!f.construction, f]]));
   if (prevStage) for (const [k, cur] of ps) { const old = prevStage.get(k); if (old && cur[0] > old[0]) { pops.push({ x: cur[2].x, y: cur[2].y, icon: 'party', text: cur[2].mine ? 'Ausgebaut!' : '', t0: performance.now(), mine: cur[2].mine }); if (cur[2].mine) sfx('build'); } else if (old && cur[1] && !old[1] && cur[2].mine) { pops.push({ x: cur[2].x, y: cur[2].y, icon: 'crane', text: '', t0: performance.now(), mine: true }); sfx('notify'); } }
   prevStage = ps;
   if (v.activity) syncShuttles(v.activity.trips);
@@ -2927,7 +2942,7 @@ function update(v) {
 }
 function focusMine() {
   pendingFocus = false; resize();
-  const me = view.firms.find((f) => f.mine && !f.branch); if (me) goTo(me.x, me.y + 1, Math.max(fitZoom, .7) * 4); else fit();
+  const me = view.firms.find((f) => f.mine && !f.branch && !f.dev); if (me) goTo(me.x, me.y + 1, Math.max(fitZoom, .7) * 4); else fit();
 }
 window.BCMap = {
   init, update,

@@ -13,7 +13,7 @@ export function cleanSlogan(s) {
 }
 
 // ---------- Zähler ----------
-const ZERO = { won: 0, lost: 0, poachC: 0, poachE: 0, incident: 0, hire: 0 };
+const ZERO = { won: 0, lost: 0, poachC: 0, poachE: 0, incident: 0, hire: 0, appNew: 0 };
 export function stats(C) { if (!C.st) C.st = { ...ZERO }; else for (const k in ZERO) if (C.st[k] == null) C.st[k] = 0; return C.st; }
 export function note(C, key, n = 1) { if (C) stats(C)[key] = (stats(C)[key] || 0) + n; }
 
@@ -54,6 +54,8 @@ export const BADGES = [
   { id: 'ct100', icon: '📚', name: 'Hundert Handschläge', text: 'Insgesamt 100 Wartungsverträge abgeschlossen.', test: (C, s) => (s.ctNew || 0) >= 100 },
   { id: 'ms10', icon: '📦', name: 'Rundum-sorglos', text: '10 Managed Services an den Kunden gebracht.', test: (C, s) => (s.msSold || 0) >= 10 },
   { id: 'big1', icon: '🏛️', name: 'Großkaliber', text: 'Einen Großauftrag gewonnen.', test: (C, s) => (s.bigWon || 0) >= 1 },
+  { id: 'hello', icon: '🧑‍💻', name: 'Hallo Welt', text: 'Die Softwarebude eröffnet.', test: (C) => (C.soft?.lvl || 0) >= 1 },
+  { id: 'release', icon: '📱', name: 'Version 1.0', text: 'Ein eigenes Software-Produkt veröffentlicht.', test: (C) => !!C.prod?.launched },
   { id: 'zeroday', icon: '🏄', name: 'Wellenreiter', text: 'Eine Zero-Day-Welle ohne eine einzige Beschwerde überstanden.', test: (C, s) => (s.zdClean || 0) >= 1 },
   // Geheime Erfolge: erst sichtbar, wenn man sie hat
   { id: 'printer', icon: '🖨️', name: 'Druckerflüsterer', text: 'Einen Drucker repariert, der nie kaputt war.', secret: true, test: (C, s) => (s.printer || 0) >= 1 },
@@ -75,12 +77,13 @@ export const TITLES = [
   { id: 'abwerbe', icon: '🦊', name: 'Abwerbe-Profi', text: 'hat der Konkurrenz die meisten Kunden und Leute weggeschnappt.', m: (d) => d.poachC * 2 + d.poachE, min: 1 },
   { id: 'magnet', icon: '🧲', name: 'Personalmagnet', text: 'hat die meisten neuen Leute an Bord geholt.', m: (d) => d.hire + d.poachE, min: 2 },
   { id: 'star', icon: '🌟', name: 'Shootingstar', text: 'ist neu in der Stadt und legt richtig los.', m: (d, C, x) => (x.age < WEEK * 2 ? d.earned + 1 : 0), min: 2 },
+  { id: 'app', icon: '📱', name: 'App der Woche', text: 'hat mit der eigenen Software die meisten neuen Nutzer gewonnen.', m: (d) => d.appNew, min: 2 },
   { id: 'pech', icon: '🐦', name: 'Pechvogel', text: 'hatte diese Woche einfach kein Glück. Kopf hoch!', m: (d) => d.lost + d.incident * 3, min: 4 },
 ];
 
 function snapshot(C) {
   const s = stats(C);
-  return { earned: C.earned, rep: C.rep, done: C.done, won: s.won, lost: s.lost, poachC: s.poachC, poachE: s.poachE, incident: s.incident, hire: s.hire };
+  return { earned: C.earned, rep: C.rep, done: C.done, won: s.won, lost: s.lost, poachC: s.poachC, poachE: s.poachE, incident: s.incident, hire: s.hire, appNew: s.appNew };
 }
 function delta(C, snap) {
   const now = snapshot(C), d = {};

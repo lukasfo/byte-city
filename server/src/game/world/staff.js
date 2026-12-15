@@ -3,12 +3,13 @@
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
 import { ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS } from '../data.js';
-import { FLAVOR, INCIDENTS } from '../texts.js';
+import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, eur, CORP_FEE, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
-  holdsTicket, pop, customer, hasCert, q9, adm, certPower, maxStaff, contractsOf, value
+  holdsTicket, pop, customer, hasCert, q9, adm, certPower, maxStaff, contractsOf, value, softLvl
 } from './core.js';
+import { newTicket } from './company.js';
 import { msFee } from './market.js';
 
 // ---------- Projekte und Mitarbeiter ----------
@@ -27,7 +28,9 @@ export function planStaff(C, W, quiet) {
   const team = (P) => C.staff.filter((e) => e.pid === P.id && !(e.sickUntil > W.t));
   const rate = (P) => team(P).reduce((a, e) => a + pace(e, P), 0);
   // Wer gerade an einem Ticket sitzt, macht es erst fertig
-  const free = () => C.staff.filter((e) => autoFree(e, W) && e.role !== 'desk' && !onTicketHold(e, C, W) && !holdsTicket(e, W));
+  // Entwickler, die von der Automatik ans eigene Produkt gesetzt wurden, gelten als frei: Kundenprojekte gehen vor
+  const onProd = (e) => e.pid === -1 && e.auto && !(e.sickUntil > W.t) && !e.plan;
+  const free = () => C.staff.filter((e) => (autoFree(e, W) || onProd(e)) && e.role !== 'desk' && !onTicketHold(e, C, W) && !holdsTicket(e, W));
   const best = (list, P) => list.sort((a, b) => pace(b, P) - pace(a, P))[0];
   const notes = [];
   const put = (e, P, out) => { e.pid = P.id; e.auto = true; notes.push(out ? `${e.name} löst ${out.name} bei ${customer(W, P.c).name} ab` : `${e.name} arbeitet jetzt an ${customer(W, P.c).name}`); };
@@ -106,6 +109,11 @@ export function finishProject(C, W, P) {
   }
   pop(W, cu.x, cu.y, 'done', 'Fertig', C);
   pop(W, C.x, C.y, 'money', `+${eur(rest)}`, C, true);
+  // Software: Manchmal zeigt sich nach der Abgabe noch ein Fehler, der Kunde meldet ihn als Ticket
+  if (sv.soft) {
+    const fr = team.some((e) => e.trait === 'frickler'), au = team.some((e) => e.trait === 'aufraeumer');
+    if (rnd() < 0.3 + (fr ? 0.25 : 0) - (au ? 0.15 : 0) - qual * 0.15) newTicket(W, C, cu, pick(SOFT_BUGS));
+  }
   msFromProject(C, W, cu, sv);
   clog(C, W, `Fertig: ${sv.name} für ${cu.name}. Restzahlung ${eur(rest)}${P.late ? ' (der Kunde behält wegen der Verspätung etwas ein)' : ''}, der Ruf steigt${P.late ? ' nur ein bisschen' : ''}.${spice(FLAVOR.done, 0.55)}`, 'ok');
 }
@@ -137,7 +145,7 @@ export function checkLevel(C, W) {
     adm(W, 'stufe', `${C.name} steigt auf Stufe ${nl}`, C.id);
     C.lvl = nl;
     const unlocked = Object.values(DISTRICTS).filter((d) => d.lvl === nl).map((d) => d.name);
-    const sv = Object.values(SERVICES).filter((s) => s.lvl === nl && !s.venue && !s.corp).map((s) => s.name);
+    const sv = Object.values(SERVICES).filter((s) => s.lvl === nl && !s.venue && !s.corp && (!s.soft || softLvl(C))).map((s) => s.name);
     const nb = BUILDINGS.find((b) => b && b.lvl === nl);
     const parts = [];
     if (unlocked.length) parts.push(`Neuer Stadtteil: ${unlocked.join(', ')}.`);
@@ -155,6 +163,7 @@ export function hire(C, W, a) {
   if (C.staff.length >= maxStaff(C)) throw new GameError('Dein Büro ist voll. Bau deinen Firmensitz aus, um mehr Leute einzustellen.');
   if (C.cash < 0) throw new GameError('Mit negativem Kontostand kannst du niemanden einstellen.');
   if (C.bridge) throw new GameError('Solange der Überbrückungskredit läuft, stellt die Bank keine neuen Gehälter frei.');
+  if (a.role === 'dev' && !softLvl(C)) throw new GameError('Für Entwickler brauchst du erst eine Softwarebude (Bereich Firma).');
   W.apps = W.apps.filter((x) => x !== a);
   const e = { ...a, pid: 0, mot: 85 };
   delete e.until;

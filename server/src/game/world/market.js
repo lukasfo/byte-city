@@ -1,13 +1,13 @@
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, KRITIS, AIRPORT } from '../data.js';
+import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, KRITIS, AIRPORT, SOFT_SHARE } from '../data.js';
 import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, clamp, own, eur, DIRECT_SAT, CARE_GRACE, CARE_DROP, CARE_MIN, special, WORK_FACTOR, nextId, chron, clog,
   worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, kritisLock, certPower, certMs, kursGroups, stageOf,
-  eventFor, lockReason, marketFee, adm
+  eventFor, lockReason, marketFee, adm, softLvl
 } from './core.js';
 import { planStaff } from './staff.js';
 
@@ -157,7 +157,11 @@ export function retender(W, cu, ct) {
   news(W, 'seek', { c: cu.name });
 }
 
+// Software-Aufträge, die zu diesem Kunden passen (Gebäudeart, höchstens eine Stufe über dem Stadtteil)
+export const softFor = (cu) => (special(cu) ? [] : Object.keys(SERVICES).filter((k) => SERVICES[k].soft && SERVICES[k].kinds.includes(cu.kind) && SERVICES[k].lvl <= DISTRICTS[cu.d].lvl + 1));
 export function newTender(W, cu, s, opener) {
+  // Gibt es in der Stadt eine Softwarebude, fragen Kunden ab und zu auch Software an
+  if (!s && !opener && rnd() < SOFT_SHARE && Object.values(W.companies).some((C) => softLvl(C))) { const soft = softFor(cu); if (soft.length) s = pick(soft); }
   // Meist kleinere Aufträge, die zur Freischaltstufe des Stadtteils passen, ab und zu größere
   const basic = cu.services.filter((x) => SERVICES[x].lvl <= DISTRICTS[cu.d].lvl);
   s = s || (basic.length && rnd() < 0.65 ? pick(basic) : pick(cu.services));

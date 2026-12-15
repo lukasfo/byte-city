@@ -38,6 +38,11 @@ window.BCHandbook = [
     'Mit Ruf und Erfolgen steigt deine Firmenstufe. Jede Stufe schaltet neue Stadtteile, Leistungen und den nächsten Firmensitz frei. Bauen musst du selbst, mit eigenem Geld.',
     'Räume wie Kaffeeküche, Schulungsraum oder Serverraum wirken dauerhaft. Ab Stufe 3 kannst du Niederlassungen in anderen Stadtteilen eröffnen.',
   ]],
+  ['🧑‍💻', 'Software (zweites Standbein)', [
+    'Ab Stufe 1 kannst du im Bereich „Firma“ eine Softwarebude aufstellen. Dann kannst du Entwickler einstellen und Software-Aufträge annehmen: Webseiten, Shops, Apps und Schnittstellen.',
+    'Ab Stufe 3 baust du sie zum Entwicklerhaus im Technologiepark aus. Dort entsteht ein eigenes Produkt, das Kunden im Abo nutzen, auch die Kunden der Konkurrenz. Wie viele Fehler drinstecken, siehst du nicht, nur was die Nutzer melden.',
+    'Neue Versionen räumen Fehler auf oder bringen neue Funktionen. Schnell rausbringen spart Zeit, gründlich arbeiten spart Ärger. Eine gemeldete Sicherheitslücke solltest du rechtzeitig schließen.',
+  ]],
   ['🤖', 'Richtlinien und Chefsachen', [
     'Richtlinien verteilen Leute auf Projekte, bieten auf kleine Aufträge und stellen ein, auch wenn du offline bist. Alles Automatische steht mit 🤖 unter „Neues“.',
     'Chefsachen wie Gehaltswünsche, Headhunter oder Zusatzwünsche entscheidest nur du. Wer die Frist verpasst, bekommt die vorsichtigere Antwort. Offene Chefsachen siehst du auch im Browser-Tab.',

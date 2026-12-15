@@ -5,7 +5,7 @@ import * as GL from '../goals.js';
 import * as YR from '../year.js';
 import {
   AREAS, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, TRAITS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS,
-  FIRM_COLORS, MONTHS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT
+  FIRM_COLORS, MONTHS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT, SOFT, PRODUCTS, TEMPO, PROD
 } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtRects } from '../city.js';
@@ -13,7 +13,7 @@ import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
   autoBidCap, poachMot, customer, ctLoad, msLoad, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, contractsOf, value, monthOf, seasonsAt,
-  currentEvent, lockReason, marketFee
+  currentEvent, lockReason, marketFee, softLvl, prodIncome, subsOf
 } from './core.js';
 import {
   msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, CARE, careText,
@@ -22,6 +22,7 @@ import {
 import { REACTIONS, creditRoom, pushOf } from './boss.js';
 import { avgNet, ticketBill, patience, ticketOrder } from './company.js';
 import { awardHelpers, goalHelpers } from './sim.js';
+import { softView, subOf, verText } from './software.js';
 
 // ---------- Ansicht für einen Spieler ----------
 
@@ -52,7 +53,7 @@ export function view(W, companyId, names = {}) {
         stadium: cu.kind === 'stadium' ? { icon: STADIUM.icon, hint: STADIUM.hint } : null,
         kritis: kritisOf(cu) ? { name: KRITIS.sectors[kritisOf(cu)].name, icon: KRITIS.sectors[kritisOf(cu)].icon } : null,
         airport: cu.kind === 'airport' ? { icon: AIRPORT.icon, hint: AIRPORT.hint } : null,
-        holder: ct ? ct.co : null, lastWinner: W.lastWinner[cu.id] || null,
+        holder: ct ? ct.co : null, lastWinner: W.lastWinner[cu.id] || null, app: subOf(W, cu, C),
         // Nur Eindrücke: eigene Kunden mit Stimmung und Preisgefühl, fremde nur, wenn sie sichtbar unzufrieden sind
         fee: ct && mine ? ct.fee : null, mood: ct && mine ? moodOf(ct.sat) : null,
         priceFeel: ct && mine ? priceFeel(ct.fee / marketFee(cu)) : null, pricePct: ct && mine ? Math.round((ct.fee / marketFee(cu)) * 20) * 5 : null,
@@ -78,6 +79,7 @@ export function view(W, companyId, names = {}) {
         chron: (F.chron || []).slice(-12),
         construction: F.build ? { stage: F.build.stage, progress: clamp((W.t - F.build.start) / (F.build.end - F.build.start), 0, 1) } : null,
         branches: (F.branches || []).map((b) => ({ x: b.x, y: b.y, d: b.d, building: !!b.until })),
+        soft: softMap(F), prod: F.prod?.launched ? { name: F.prod.name, icon: PRODUCTS[F.prod.k].icon, ver: verText(F.prod), users: subsOf(W, F.id).length } : null,
       };
     }),
     tenders: W.tenders.filter((T) => !T.direct || T.direct === companyId).map((T) => ({
@@ -154,6 +156,7 @@ export function view(W, companyId, names = {}) {
       projects: C.projects, log: C.log.slice(0, 80), certs: Object.keys(CERTS).filter((k) => hasCert(C, k)), refs: C.refs || {},
       decisions: (C.decisions || []).map(({ id, kind, text, options, until, def }) => ({ id, kind, text, options, until, def })),
       autoBidCap: autoBidCap(C), autoBidMax: AUTO_BID_CAP[C.lvl],
+      soft: softView(W, C),
       fcerts: Object.fromEntries(Object.entries(FIRM_CERTS).map(([k, A]) => [k, { has: !!C[A.has], active: !!C[A.has] && (!A.staff || hasCert(C, A.staff)), audit: C[A.run] ? { end: C[A.run].end, redo: !!C[A.run].redo } : null }])),
     };
     if (W.t - C.seen.t >= 0.5) {
@@ -178,6 +181,8 @@ export function financeView(W, companyId) {
       ms: ms.reduce((a, [, , x]) => a + x.fee, 0), msN: ms.length,
       geh: payroll(C), gehN: C.staff.length,
       miete: BUILDINGS[stageOf(C)].rent, filiale: br * BRANCH.rent, filialeN: br,
+      soft: prodIncome(W, C), softN: subsOf(W, C.id).length, softRent: SOFT[softLvl(C)]?.rent || 0, softName: SOFT[softLvl(C)]?.name || null,
+      host: Math.round(subsOf(W, C.id).length * (C.rooms.serverraum ? PROD.hostRoom : PROD.host)),
     },
     ...finHistory(C),
   };
@@ -187,9 +192,9 @@ export function tvView(W, names = {}) {
   const v = view(W, null, names);
   return {
     t: v.t, speed: v.speed, generation: v.generation, calendar: v.calendar, event: v.event && { id: v.event.id, name: v.event.name, text: v.event.text, good: v.event.good, icon: v.event.icon, until: v.event.until, district: v.event.district, districtName: v.event.districtName }, map: v.map,
-    customers: v.customers.map((c) => ({ id: c.id, name: c.name, d: c.d, x: c.x, y: c.y, kind: c.kind, look: c.look, seats: c.seats, holder: c.holder, corp: c.corp ? { icon: c.corp.icon } : null, ms: c.ms.length })),
+    customers: v.customers.map((c) => ({ id: c.id, name: c.name, d: c.d, x: c.x, y: c.y, kind: c.kind, look: c.look, seats: c.seats, holder: c.holder, corp: c.corp ? { icon: c.corp.icon } : null, ms: c.ms.length, app: c.app ? { color: c.app.color } : null })),
     firms: v.firms.map((f) => ({ id: f.id, name: f.name, color: f.color, bot: f.bot, owner: f.owner, lvl: f.lvl, stage: f.stage, rep: f.rep, value: f.value, contracts: f.contracts, staff: f.staff,
-      logo: f.logo, slogan: f.slogan, titles: f.titles, x: f.x, y: f.y, d: f.d, rooms: f.rooms, construction: f.construction, branches: f.branches })),
+      logo: f.logo, slogan: f.slogan, titles: f.titles, x: f.x, y: f.y, d: f.d, rooms: f.rooms, construction: f.construction, branches: f.branches, soft: f.soft })),
     tenders: v.tenders.filter((T) => !T.direct).length,
     titles: v.awards.titles.map((t) => ({ id: t.id, icon: t.icon, name: t.name })),
     week: v.awards.week, weekEnd: v.awards.weekEnd,
@@ -208,7 +213,13 @@ export function tvView(W, names = {}) {
 }
 
 export const CARE_KINDS = Object.fromEntries(Object.entries(CARE).map(([k, v]) => [k, { name: v.name, trip: v.trip }]));
-export const catalog = { TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
+// Softwaresparte auf der Karte: Bude am Firmensitz (Stufe 1) oder Entwicklerhaus auf eigenem Grundstück
+function softMap(F) {
+  const lvl = softLvl(F), b = F.soft?.build;
+  if (!lvl && !b) return null;
+  return { lvl, building: b ? b.lvl : 0, x: F.soft.x ?? null, y: F.soft.y ?? null };
+}
+export const catalog = { SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
 
 // ---------- Hintergrund für die Verwaltung (/admin) ----------
 // Zeigt, was sonst verdeckt bleibt: Neulingshilfen, Eröffnungs-Anfragen, Bot-Schub, Angebote und das Hintergrund-Protokoll.
@@ -226,6 +237,7 @@ export function adminInsight(W, names = {}) {
       openStat: C.openStat || null, push: C.bot ? Math.round(pushOf(C) * 100) / 100 : null, autoBid: !!C.pol?.autoBid,
       bids7: recent.filter((l) => l.f.includes(C.id)).length, wins7: recent.filter((l) => l.f[0] === C.id).length,
       openBids: W.tenders.filter((T) => T.bids[C.id]).length, directNow: W.tenders.filter((T) => T.direct === C.id).length,
+      prod: C.prod ? { name: C.prod.name, k: C.prod.k, ver: verText(C.prod), users: subsOf(W, C.id).length, bugs: Math.round(C.prod.bugs), reps: C.prod.reps?.length || 0, pct: C.prod.pct } : null,
     };
   }).sort((a, b) => b.value - a.value);
   return {
