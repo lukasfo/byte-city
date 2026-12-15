@@ -574,11 +574,14 @@
   }
   // Größe des Kunden nur als grober Eindruck
   const seatsText = (n) => (n == null ? '' : n < 10 ? 'eine Handvoll Arbeitsplätze' : n < 25 ? `rund ${Math.round(n / 5) * 5} Arbeitsplätze` : n < 100 ? `rund ${Math.round(n / 10) * 10} Arbeitsplätze` : `über ${Math.floor(n / 50) * 50} Arbeitsplätze`);
+  const narrow = () => innerWidth <= 760;
   // Kundenpflege: kurzer Eindruck plus drei Aktionen
   const CARE_ICON = { visit: '☕', talk: '🗓️', gift: '🎁' };
   function careBox(c) {
     if (!c.care) return '';
     const btns = Object.entries(K.CARE || {}).map(([k, v]) => `<button class="chip" data-act="care" data-c="${c.id}" data-k="${k}"${c.care.ready ? '' : ' disabled'}>${CARE_ICON[k] || '🤝'} ${esc(v.name)}</button>`).join('');
+    // Handy: solange nichts geht, nur eine Zeile statt drei grauer Knöpfe
+    if (!c.care.ready && narrow()) return `<div class="msbox small"><b>Kundenpflege</b> · <span class="mute">${c.care.text ? `${esc(c.care.text)} ` : ''}Du warst gerade erst da.</span></div>`;
     return `<div class="msbox"><div class="small"><b>Kundenpflege</b>${c.care.text ? ` · <span class="mute">${esc(c.care.text)}</span>` : ''}</div><div class="chips">${btns}</div>${c.care.ready ? '' : '<div class="small mute" style="margin-top:4px">Du warst gerade erst da.</div>'}</div>`;
   }
   // Managed Services: gebuchte Dienste als Chips, dazu Angebote mit grobem Interesse-Eindruck
@@ -587,13 +590,19 @@
     const M = K.MANAGED || {}, booked = c.ms || [], offers = c.msOffer || [];
     if (!booked.length && !offers.length) return '';
     let h = '<div class="msbox"><div class="small"><b>Managed Services</b></div><div class="chips">';
+    // Handy: viele eigene Dienste zu einer Zeile zusammenfassen, Antippen klappt die Liste auf
+    const mine = booked.filter((x) => x.mine && M[x.s]);
+    const fold = narrow() && mine.length >= 3 && !ui.msFold?.[c.id];
+    if (fold) h += `<button class="chip ms on" data-act="msfold" data-c="${c.id}" aria-expanded="false">${mine.map((x) => M[x.s].icon).join('')} ${mine.length} gebucht · ${eur(mine.reduce((t, x) => t + (x.fee || 0), 0))} pro Tag ▸</button>`;
     for (const x of booked) {
+      if (fold && x.mine) continue;
       const d = M[x.s]; if (!d) continue;
       if (x.mine) {
         const k = `ms${c.id}:${x.s}`;
         h += `<span class="chip ms on" title="${esc(d.text)}">${d.icon} ${esc(d.name)} · ${eur(x.fee)} ${x.mood?.icon || ''}<button class="msx" data-act="endservice" data-c="${c.id}" data-s="${x.s}" aria-label="${esc(d.name)} kündigen">${ui.confirm === k ? 'Wirklich?' : '✕'}</button></span>`;
       } else { const f = firm(x.co); h += `<span class="chip ms" title="Bei ${esc(f?.name || 'Konkurrenz')}" style="box-shadow:inset 0 0 0 2px ${f?.color || '#999'}">${d.icon} ${esc(d.name)} <small class="mute">bei ${esc(f?.name || 'Konkurrenz')}</small></span>`; }
     }
+    if (narrow() && mine.length >= 3 && ui.msFold?.[c.id]) h += `<button class="chip" data-act="msfold" data-c="${c.id}" aria-expanded="true">▴ Zuklappen</button>`;
     h += '</div>';
     if (offers.length) {
       const sel = ui.msSel?.[c.id];
@@ -1169,6 +1178,7 @@
   function inspector() {
     const box = $('inspector');
     const c = ui.sel != null && cust(ui.sel), f = ui.selFirm != null && firm(ui.selFirm);
+    document.body.classList.toggle('insp-open', !!(c || f));
     if (!c && !f) { box.hidden = true; box.innerHTML = ''; return; }
     const html = `<button class="x" data-act="close-insp" aria-label="Schließen">✕</button>${c ? customerCard(c) : firmCard(f)}`;
     const a = document.activeElement;
@@ -1180,7 +1190,15 @@
   // Platz bis knapp unter das unterste Element oben links, sonst scrollt die Karte selbst.
   function fitInspector() {
     const box = $('inspector');
-    if (box.hidden || innerWidth <= 760) { box.style.maxHeight = ''; box.classList.remove('over'); return; }
+    if (box.hidden) { box.style.maxHeight = ''; box.classList.remove('over'); return; }
+    if (narrow()) {
+      // Handy: Karte bleibt unter der Kopfzeile (sonst verschwindet der Schließen-Knopf) und nimmt höchstens gut die halbe Höhe ein
+      box.classList.remove('over');
+      const hudBottom = $('hud').getBoundingClientRect().bottom || 64;
+      const bottom = innerHeight - box.getBoundingClientRect().bottom;
+      box.style.maxHeight = `${Math.round(Math.max(160, Math.min(innerHeight * 0.58, innerHeight - bottom - hudBottom - 10)))}px`;
+      return;
+    }
     let top = 0;
     for (const id of ['hud', 'tutorial']) { const el = $(id); if (el && !el.hidden) { const r = el.getBoundingClientRect(); if (r.left < box.getBoundingClientRect().right) top = Math.max(top, id === 'hud' ? (el.firstElementChild?.getBoundingClientRect().bottom || r.bottom) : r.bottom); } }
     const room = innerHeight - 22 - top - 12;
@@ -1307,6 +1325,7 @@
       case 'ticket': await act({ type: 'ticket', ticketId: Number(b.dataset.id) }); return;
       case 'tkhelp': await act({ type: 'policy', policy: { ticketHelp: !me().ticketHelp } }, true); return;
       case 'care': await act({ type: 'care', customerId: Number(b.dataset.c), kind: b.dataset.k }); return;
+      case 'msfold': { ui.msFold ||= {}; const c = b.dataset.c; ui.msFold[c] = !ui.msFold[c]; if (!$('inspector').hidden) inspector(); break; }
       case 'mssel': { ui.msSel ||= {}; const c = b.dataset.c; ui.msSel[c] = ui.msSel[c] === b.dataset.s ? null : b.dataset.s; if (!$('inspector').hidden) inspector(); break; }
       case 'offerservice': { const c = Number(b.dataset.c), s = b.dataset.s, k = `${c}:${s}`; await act({ type: 'offerService', customerId: c, service: s, pct: ui.msDraft?.[k] ?? 100 }); if (ui.msDraft) delete ui.msDraft[k]; return; }
       case 'endservice': { const k = `ms${b.dataset.c}:${b.dataset.s}`; if (ui.confirm === k) { ui.confirm = ''; await act({ type: 'endService', customerId: Number(b.dataset.c), service: b.dataset.s }); return; } ui.confirm = k; if (!$('inspector').hidden) inspector(); break; }
