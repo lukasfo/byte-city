@@ -70,3 +70,18 @@ test('Ankündigung lässt sich wieder löschen', async () => {
   assert.equal(v.announce, null);
   assert.ok(!v.worldLog.some((l) => l.text.includes('Falsch geschrieben')));
 });
+
+test('Erste Anfrage: sofortige Zusage und schnell erledigt', async () => {
+  const { act } = await import('../src/game/world.js');
+  const { W, C } = freshWorld({ bots: 3 });
+  advance(W, 0.1);
+  const T = W.tenders.find((x) => x.quick && x.direct === C.id);
+  assert.ok(T, 'keine erste Anfrage');
+  assert.throws(() => act(W, C.id, { type: 'bid', tenderId: T.id, pct: 120 }));
+  act(W, C.id, { type: 'bid', tenderId: T.id, pct: 100 });
+  assert.ok(!W.tenders.includes(T), 'Anfrage noch offen');
+  const P = C.projects.find((p) => p.c === T.c);
+  assert.ok(P && P.work <= 1.5);
+  advance(W, 3);
+  assert.ok(C.done >= 1, 'erster Auftrag nach 3 Spielstunden nicht fertig');
+});

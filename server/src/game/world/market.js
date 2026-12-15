@@ -180,7 +180,10 @@ export function newTender(W, cu, s, opener) {
   if (opener) {
     // Eröffnungs-Anfrage: Der Kunde will die neue Firma ausprobieren
     T.direct = opener.id; T.opening = true; T.end = W.t + ri(10, 16);
-    clog(opener, W, `🎉 ${cu.name} hat gehört, dass ${opener.name} neu in der Stadt ist, und fragt direkt bei dir an: ${sv.name}. Mit einem fairen Preis ist das so gut wie sicher.${spice(FLAVOR.opening, 0.6)}`, 'ask');
+    if (!opener.openStat?.sent) T.quick = true; // erste Anfrage: Zusage sofort beim Angebot, kurzer Einsatz
+    clog(opener, W, T.quick
+      ? `🎉 Dein erster Kunde! ${cu.name} hat gehört, dass ${opener.name} neu in der Stadt ist, und braucht schnell Hilfe: ${sv.name}. Gib unter Anfragen ein Angebot ab, der Kunde sagt bei einem fairen Preis sofort zu.`
+      : `🎉 ${cu.name} hat gehört, dass ${opener.name} neu in der Stadt ist, und fragt direkt bei dir an: ${sv.name}. Mit einem fairen Preis ist das so gut wie sicher.${spice(FLAVOR.opening, 0.6)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Will euch ausprobieren', opener, true);
     adm(W, 'start', `Eröffnungs-Anfrage an ${opener.name}: ${cu.name} (${H ? `Kunde von ${H.name}` : 'ohne Dienstleister'}), ${sv.name}, Budget ${eur(T.bud)}`, opener.id, H?.id);
   } else if (H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000) {
@@ -214,6 +217,8 @@ export function openingTender(W, C) {
     const ok = cu.services.filter((s) => !SERVICES[s].contract && !lockReason(C, W, { c: cu.id, s }));
     if (!ok.length) continue;
     const small = ok.filter((s) => SERVICES[s].lvl <= 1);
+    // Die allererste Anfrage: kleinster Auftrag, schnell erledigt, damit die erste Sitzung ein Erfolgserlebnis hat
+    if (!C.openStat?.sent) return newTender(W, cu, (small.length ? small : ok).sort((a, b) => SERVICES[a].work - SERVICES[b].work)[0], C);
     return newTender(W, cu, pick(small.length ? small : ok), C);
   }
   return null;
@@ -307,7 +312,7 @@ const fairPct = (sat) => 100 + Math.max(0, sat - DIRECT_SAT) / 3;
 function resolveDirect(W, T) {
   const cu = customer(W, T.c), H = W.companies[T.direct], ct = W.contracts[T.c], b = H && T.bids[H.id];
   const sat = ct && ct.co === H?.id ? ct.sat : T.tip || T.opening ? TIP_SAT : 0, fair = fairPct(sat);
-  const yes = b && sat >= DIRECT_SAT - 10 && rnd() < (b.pct <= fair ? 0.95 : clamp(0.95 - (b.pct - fair) / 12, 0.05, 0.9));
+  const yes = b && (T.quick ? b.pct <= fair + 10 : sat >= DIRECT_SAT - 10 && rnd() < (b.pct <= fair ? 0.95 : clamp(0.95 - (b.pct - fair) / 12, 0.05, 0.9)));
   const what = T.opening ? 'Eröffnungs-Anfrage' : T.tip ? 'Empfehlung' : 'Direktanfrage';
   if (H) adm(W, T.opening ? 'start' : 'direkt', `${what} ${cu.name} bei ${H.name}: ${!b ? 'kein Angebot abgegeben, geht in die offene Börse' : yes ? `angenommen (${b.pct} %, fair bis ${Math.round(fair)} %)` : `abgelehnt, zu teuer (${b.pct} %, fair bis ${Math.round(fair)} %), geht in die offene Börse`}`, H.id);
   if (yes && T.opening) (H.openStat ||= { sent: 0, won: 0 }).won++;
@@ -338,7 +343,8 @@ export function resolveTender(W, T) {
   if (SERVICES[T.s].contract) { adm(W, 'wartung', `Wartung ${cu.name}: ${WC.name} gewinnt. Angebote: ${bidders}`, ...sc.map((x) => x.id)); return resolveContractTender(W, T, sc); }
   const price = Math.round((T.bud * T.bids[win.id].pct) / 1000) * 10;
   const ev = eventFor(W, T.s, cu.d);
-  const work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1);
+  let work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1);
+  if (T.quick) work = Math.min(work, 1.5); // erster Auftrag einer neuen Firma: in gut einer Spielstunde erledigt
   const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + work * 1.4 + 4, late: false, start: W.t, ...(T.big ? { big: T.big } : {}) };
   WC.projects.push(P);
   adm(W, 'auftrag', `${sv.name} für ${cu.name} an ${WC.name} (${eur(price)}${T.wasDirect === WC.id && sc.length === 1 ? ', Direktvergabe' : ''}). Angebote: ${bidders}`, ...sc.map((x) => x.id));
@@ -390,7 +396,11 @@ export function placeBid(W, C, T, pct) {
   if (C.cash < -2000) throw new GameError('In der Notverwaltung kannst du keine Angebote abgeben.');
   pct = clamp(Math.round(Number(pct) / 5) * 5, 60, SERVICES[T.s].contract ? 150 : 120);
   if (!Number.isFinite(pct)) throw new GameError('Ungültiger Preis');
+  const quick = T.quick && T.direct === C.id;
+  if (quick && pct > fairPct(TIP_SAT) + 10) throw new GameError(`Das ist dem Kunden zu teuer. Bis etwa ${Math.floor((fairPct(TIP_SAT) + 10) / 5) * 5} % sagt er sofort zu.`);
   const isNew = !T.bids[C.id];
   T.bids[C.id] = { pct };
   if (isNew) { const cu = customer(W, T.c); pop(W, cu.x, cu.y, 'bid', `Angebot ${pct} %`, C, true); }
+  // Erste Anfrage einer neuen Firma: Der Kunde entscheidet sofort
+  if (quick) resolveTender(W, T);
 }

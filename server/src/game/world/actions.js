@@ -24,8 +24,9 @@ export function act(W, companyId, a) {
     case 'bid': {
       const T = W.tenders.find((x) => x.id === Number(a.tenderId));
       if (!T) throw new GameError('Diese Anfrage ist schon vorbei.');
+      const quick = T.quick && T.direct === C.id;
       placeBid(W, C, T, a.pct);
-      return `Angebot abgegeben: ${customer(W, T.c).name}`;
+      return quick ? `Zugesagt! ${customer(W, T.c).name} ist dein erster Kunde.` : `Angebot abgegeben: ${customer(W, T.c).name}`;
     }
     case 'withdraw': {
       const T = W.tenders.find((x) => x.id === Number(a.tenderId));
