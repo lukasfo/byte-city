@@ -161,7 +161,7 @@ export function retender(W, cu, ct) {
 export const softFor = (cu) => (special(cu) ? [] : Object.keys(SERVICES).filter((k) => SERVICES[k].soft && SERVICES[k].kinds.includes(cu.kind) && SERVICES[k].lvl <= DISTRICTS[cu.d].lvl + 1));
 export function newTender(W, cu, s, opener) {
   // Gibt es in der Stadt eine Softwarebude, fragen Kunden ab und zu auch Software an
-  if (!s && !opener && rnd() < SOFT_SHARE && Object.values(W.companies).some((C) => softLvl(C))) { const soft = softFor(cu); if (soft.length) s = pick(soft); }
+  if (!s && !opener && rnd() < SOFT_SHARE * (Object.values(W.companies).some((C) => softLvl(C)) ? 1 : 0.4)) { const soft = softFor(cu); if (soft.length) s = pick(soft); } // ohne Bude in der Stadt seltener, dann stehen sie gesperrt in der Liste
   // Meist kleinere Aufträge, die zur Freischaltstufe des Stadtteils passen, ab und zu größere
   const basic = cu.services.filter((x) => SERVICES[x].lvl <= DISTRICTS[cu.d].lvl);
   s = s || (basic.length && rnd() < 0.65 ? pick(basic) : pick(cu.services));

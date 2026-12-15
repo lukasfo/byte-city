@@ -86,10 +86,12 @@ export function freePlotList(W) {
 
 // Softwaresparte: Stufe der fertigen Bude (0 = keine, 1 = Softwarebude, 2 = Entwicklerhaus)
 export const softLvl = (C) => C?.soft?.lvl || 0;
-// Entwickler kommen erst auf den Arbeitsmarkt, wenn jemand in der Stadt eine Softwarebude hat oder baut
+// Entwickler gibt es immer auf dem Arbeitsmarkt (zum Einstellen braucht man eine Softwarebude),
+// solange in der Stadt aber niemand eine Bude hat oder baut, nur selten
 export const devMarket = (W) => Object.values(W.companies).some((C) => softLvl(C) || C.soft?.build);
 export function applicant(W) {
-  const role = pick(Object.keys(ROLES).filter((r) => r !== 'dev' || devMarket(W)));
+  let role = pick(Object.keys(ROLES));
+  if (role === 'dev' && !devMarket(W) && rnd() < 0.7) role = pick(Object.keys(ROLES).filter((r) => r !== 'dev'));
   let skill = ri(1, 3) + (rnd() < 0.35 ? ri(1, 3) : 0);
   if (rnd() < 0.06) skill = ri(6, 8); // seltene Fachkraft
   skill = Math.min(8, skill);
