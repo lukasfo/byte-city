@@ -1,16 +1,18 @@
 // Softwaresparte: Softwarebude, Entwicklerhaus und das eigene Software-Produkt im Abo.
 // Teil der Spiellogik, zusammengeführt in world.js.
 //   C.soft = { lvl, build, x, y, d }  lvl 1 = Softwarebude am Firmensitz, 2 = Entwicklerhaus (eigenes Grundstück)
-//   C.prod = { k, name, ver, feat, bugs, tempo, pct, job, reps, launched }  bugs ist verdeckt (nur ein Eindruck wird gezeigt)
+//   C.prod = { k, name, ver, feat, feats, bugs, tempo, pct, job, reps, launched, wishes, fans, stars, revs, custom, offer }
+//     bugs ist verdeckt (nur ein Eindruck wird gezeigt), feats = eingebaute Funktionen (FEATURES), wishes = { funktion: [kundenIds] }
+//     fans = { kundenId: bis } Interessenten, deren Wunsch erfüllt wurde, custom = laufender Sonderwunsch, offer = Kaufangebot
 //   W.subs[kundenId] = { co, sat, since }  welcher Kunde welches Produkt nutzt (höchstens eins)
 // Entwickler am Produkt haben pid = -1 (auto = von der Richtlinie dorthin gesetzt, Kundenprojekte gehen dann vor).
 import * as AW from '../awards.js';
-import { SOFT, SOFT_DISTRICT, PRODUCTS, PROD, TEMPO, PROD_NAMES, DISTRICTS } from '../data.js';
+import { SOFT, SOFT_DISTRICT, PRODUCTS, PROD, TEMPO, PROD_NAMES, DISTRICTS, PROD_PEAK, MONTHS, SPEEDS, ROOMS, FEATURES } from '../data.js';
 import { PROD_TEXT } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, clamp, own, cleanName, eur, nextId, freePlotList, chron, clog, worldLog, pop, customer, hasCert, adm, softLvl,
-  prodTarget, prodMarket, prodFee, subsOf, seasonFor, monthOf, autoFree, onTicketHold, holdsTicket, contractsOf
+  prodTarget, prodMarket, prodFee, subsOf, seasonFor, monthOf, autoFree, onTicketHold, holdsTicket, contractsOf, featDef, featList, prodEff, prodIncome
 } from './core.js';
 import { moodOf } from './market.js';
 import { staffWork, workPace } from './company.js';
@@ -20,7 +22,15 @@ export const onProduct = (e) => e.pid === PROD_PID;
 export const verText = (P) => (P?.ver?.[0] ? `${P.ver[0]}.${P.ver[1]}` : null);
 // Ab wann jemand als Nutzer zählt, der laut wird
 const HAPPY = 70, UNHAPPY = 35;
-const hostCost = (C) => (C.rooms?.serverraum ? PROD.hostRoom : PROD.host);
+const hostCost = (C) => (C.rooms?.serverraum ? PROD.hostRoom : PROD.host) * prodEff(C.prod).host;
+const isBig = (cu) => (cu.scale || 1) >= 2.5;
+// Funktionen, die man jetzt einbauen kann (noch nicht drin, Voraussetzung erfüllt)
+const canBuild = (P, f) => { const d = featDef(P.k, f); return !!d && !P.feats?.includes(f) && (!d.need || P.feats?.includes(d.need)); };
+const openFeats = (P) => featList(P.k).filter(([f]) => !P.feats?.includes(f));
+const featName = (P, f) => featDef(P.k, f)?.name || f;
+const wishN = (P, f) => P.wishes?.[f]?.length || 0;
+// Frist für Chefsachen wie in boss.js: mindestens etwa 12 echte Stunden
+const deadline = (W, hours) => W.t + Math.max(hours, Math.min(72, (12 * 3600) / (SPEEDS[W.speed]?.secPerHour || 3600)));
 const targetsOf = (W, C) => W.customers.filter((cu) => prodTarget(C.prod.k, cu) && DISTRICTS[cu.d].lvl <= C.lvl);
 
 // ---------- Bauen ----------
@@ -74,7 +84,7 @@ function stepBuild(C, W) {
 // ---------- Produkt ----------
 
 function newProduct(k, name, W) {
-  return { k, name, ver: [0, 0], feat: 1, bugs: 0, tempo: 'normal', pct: 100, reps: [], since: W.t, job: { kind: 'v1', work: PROD.v1, done: 0, qs: 0, qh: 0 } };
+  return { k, name, ver: [0, 0], feat: 1, feats: [], wishes: {}, revs: [], bugs: 0, tempo: 'normal', pct: 100, reps: [], since: W.t, job: { kind: 'v1', work: PROD.v1, done: 0, qs: 0, qh: 0 } };
 }
 // Wie fehleranfällig jemand programmiert (1 = normal): Können, Eigenschaft, Zertifikat
 const bugFactor = (e) => clamp(1.4 - e.skill * 0.1, 0.5, 1.3) * (e.trait === 'frickler' ? 1.5 : e.trait === 'aufraeumer' ? 0.6 : 1) * (e.certs?.includes('secdev') ? 0.85 : 1);
@@ -91,7 +101,6 @@ function finishJob(C, W) {
     adm(W, 'soft', `${C.name}: ${P.name} 1.0 veröffentlicht, verdeckte Fehler ${Math.round(P.bugs)}`, C.id);
     worldLog(W, `📱 Neu in der Stadt: ${P.name} von ${C.name}, ${PRODUCTS[P.k].name.replace(/^./, (x) => x.toLowerCase())} für ${whoText(P.k)}.`);
     if (!C.bot) clog(C, W, `Version 1.0 von ${P.name} ist draußen! Passende Kunden schauen es sich jetzt nach und nach an. Wie viele Fehler drinstecken, zeigt sich erst bei echten Nutzern.${spiceRel(C)}`, 'ok');
-    adm(W, 'start', `${C.name} veröffentlicht ${P.name} (${PRODUCTS[P.k].name}), versteckte Fehler ${Math.round(P.bugs)}`, C.id);
     for (const F of Object.values(W.companies)) if (F !== C && F.prod?.k === P.k && !F.bot) clog(F, W, `Konkurrenz: ${C.name} bringt mit ${P.name} auch ein Produkt für ${whoText(P.k)} heraus.`, 'ko');
     if (!C.bot && W.botProdAt == null) W.botProdAt = W.t + ri(72, 144);
   } else if (j.kind === 'minor') {
@@ -99,15 +108,38 @@ function finishJob(C, W) {
     for (const [, x] of subs) x.sat = Math.min(100, x.sat + 4);
     if (!C.bot) clog(C, W, `${P.name} ${verText(P)} ist ausgerollt: Fehler aufgeräumt.${spiceRel(C)}`, 'ok');
   } else {
-    P.feat++; P.bugs += 16 * qf; P.ver = [P.ver[0] + 1, 0]; C.rep += 8;
-    for (const [, x] of subs) x.sat = Math.min(100, x.sat + 8);
-    chron(C, W, '🚀', `${P.name} ${verText(P)} mit neuen Funktionen`);
-    worldLog(W, `🚀 ${C.name} bringt ${P.name} ${verText(P)} heraus, mit neuen Funktionen.`);
-    if (!C.bot) clog(C, W, `${P.name} ${verText(P)} ist draußen: neue Funktionen, mehr Kunden werden neugierig. Neue Funktionen bringen meist auch neue Fehler mit.${spiceRel(C)}`, 'ok');
+    const f = j.f && canBuild(P, j.f) ? j.f : null, d = f && featDef(P.k, f);
+    P.feat++; P.bugs += (16 + (d?.eff.bugs || 0)) * qf; P.ver = [P.ver[0] + 1, 0]; C.rep += 8;
+    if (f) P.feats.push(f);
+    const wishers = f ? fulfil(C, W, f) : 0;
+    for (const [, x] of subs) x.sat = Math.min(100, x.sat + 5);
+    const what = d ? `${d.icon} ${d.name}` : 'neuen Funktionen';
+    chron(C, W, '🚀', `${P.name} ${verText(P)} mit ${d ? d.name : 'neuen Funktionen'}`);
+    worldLog(W, `🚀 ${C.name} bringt ${P.name} ${verText(P)} heraus, jetzt mit ${d ? d.name : 'neuen Funktionen'}.`);
+    if (!C.bot) clog(C, W, `${P.name} ${verText(P)} ist draußen, jetzt mit ${what}.${wishers ? ` ${wishers === 1 ? 'Ein Kunde hatte' : `${wishers} Kunden hatten`} sich das gewünscht und ${wishers === 1 ? 'ist' : 'sind'} begeistert.` : ''} Neue Funktionen bringen meist auch neue Fehler mit.${spiceRel(C)}`, 'ok');
   }
   // Das Update wandert sichtbar zu den Nutzern
   for (const [cid] of subs.slice(0, 10)) { const cu = customer(W, Number(cid)); if (cu) pop(W, cu.x, cu.y, 'star', `Update ${verText(P)}`, C); }
   pop(W, C.soft?.x ?? C.x, C.soft?.y ?? C.y, 'star', `${P.name} ${verText(P)}`, C);
+}
+// Wunsch erfüllt: Nutzer freuen sich, Interessenten schauen sich das Produkt jetzt genauer an
+function fulfil(C, W, f) {
+  const P = C.prod, ids = P.wishes?.[f] || [];
+  if (P.wishes) delete P.wishes[f];
+  P.fans ||= {};
+  for (const cid of ids) {
+    const x = W.subs?.[cid];
+    if (x?.co === C.id) x.sat = Math.min(100, x.sat + 15);
+    else P.fans[cid] = W.t + 168;
+  }
+  if (ids.length >= 2) P.hype = W.t + 72;
+  return ids.length;
+}
+// Computer-Firmen und Sonderwünsche: eine passende Funktion auswählen (Wünsche zuerst)
+function pickFeat(P, prefer) {
+  const ok = openFeats(P).filter(([f]) => canBuild(P, f));
+  if (!ok.length) return null;
+  return ok.sort((a, b) => wishN(P, b[0]) - wishN(P, a[0]) + (prefer ? (b[1].eff[prefer] || 0) - (a[1].eff[prefer] || 0) : 0) + (rnd() - 0.5))[0][0];
 }
 function spiceRel(C) {
   const t = pick(PROD_TEXT.release);
@@ -146,6 +178,14 @@ function stepProduct(C, W, h) {
     if (x?.co === C.id) x.sat = Math.min(100, x.sat + 2);
     if (r.sec && !C.bot) clog(C, W, r.public ? `Die Sicherheitslücke in ${P.name} ist gestopft. Spät, aber immerhin.` : `Die Sicherheitslücke in ${P.name} ist gestopft, bevor jemand sie ausnutzen konnte.`, 'ok');
   }
+  // Sonderwunsch geht vor dem nächsten Update
+  const X = P.custom;
+  if (X && cap > 0) {
+    const use = Math.min(cap, X.work - X.done);
+    X.done += use * (TEMPO[P.tempo]?.pace || 1); cap -= use;
+    if (X.done >= X.work) finishCustom(C, W);
+  }
+  if (P.custom && W.t > P.custom.due) failCustom(C, W);
   if (P.job && cap > 0) {
     P.job.done += cap * (TEMPO[P.tempo]?.pace || 1);
     if (P.job.done >= P.job.work) finishJob(C, W);
@@ -171,7 +211,7 @@ function stepProduct(C, W, h) {
   }
   // Richtlinie: Freie Entwickler arbeiten am Produkt, wenn es etwas zu tun gibt
   if (!C.bot && C.pol.autoAssign) {
-    const work = !!P.job || P.reps.length > 0;
+    const work = !!P.job || P.reps.length > 0 || !!P.custom;
     for (const e of C.staff) {
       if (e.role !== 'dev') continue;
       if (work && autoFree(e, W) && !onTicketHold(e, C, W) && !holdsTicket(e, W)) { e.pid = PROD_PID; e.auto = true; }
@@ -182,7 +222,7 @@ function stepProduct(C, W, h) {
   // Computer-Firmen pflegen ihr Produkt nebenbei
   if (C.bot && P.launched && !P.job) {
     if (P.bugs > 30) P.job = { kind: 'minor', work: PROD.minor, done: 0, qs: 0, qh: 0 };
-    else if (W.t - (P.lastRel || 0) > 336) P.job = { kind: 'major', work: PROD.major, done: 0, qs: 0, qh: 0 };
+    else if (W.t - (P.lastRel || 0) > 336) { const f = pickFeat(P); P.job = { kind: 'major', f, work: f ? featDef(P.k, f).work : PROD.major, done: 0, qs: 0, qh: 0 }; }
   }
 }
 
@@ -191,7 +231,8 @@ function productEvents(C, W, h) {
   const P = C.prod, subs = subsOf(W, C.id), n = subs.length;
   if (n < 3) return;
   // Sicherheitslücke: Mit dem Zertifikat „Sichere Entwicklung“ findet das Team sie meist selbst
-  if (!P.reps.some((r) => r.sec) && rnd() < 0.0012 * h * (0.5 + P.bugs / 40)) {
+  const eff = prodEff(P);
+  if (!P.reps.some((r) => r.sec) && rnd() < 0.0012 * h * (0.5 + P.bugs / 40) * eff.sec) {
     const found = hasCert(C, 'secdev') && rnd() < 0.8;
     P.reps.push({ id: nextId(W), c: null, at: W.t, due: found ? W.t + 1e6 : W.t + 24, left: found ? 4 : 6, sec: true, found });
     if (!C.bot) clog(C, W, found
@@ -200,7 +241,7 @@ function productEvents(C, W, h) {
   }
   // Stadtgespräch: zufriedene Nutzer erzählen es weiter
   const avg = subs.reduce((a, [, x]) => a + x.sat, 0) / n;
-  if (n >= 5 && avg >= 68 && !(P.viral?.until > W.t) && rnd() < 0.0006 * h) {
+  if (n >= 5 && avg >= 68 && !(P.viral?.until > W.t) && rnd() < 0.0006 * h * eff.viral) {
     const cu = customer(W, Number(pick(subs)[0]));
     if (cu) {
       P.viral = { until: W.t + 24, d: cu.d };
@@ -222,6 +263,118 @@ function productEvents(C, W, h) {
   }
 }
 
+// Saisonspitze: viel Andrang auf den Servern. Ohne Serverraum gehen sie manchmal in die Knie.
+export const inPeak = (k, W, ahead = 0) => !!PROD_PEAK[k]?.includes(monthOf(W.t + ahead));
+function stepPeak(C, W, h) {
+  const P = C.prod, n = subsOf(W, C.id).length;
+  if (!P.launched || n < 4) return;
+  // Vorwarnung ein paar Tage vorher
+  if (!C.bot && !C.rooms.serverraum && !inPeak(P.k, W) && inPeak(P.k, W, 72) && (P.peakMsg || -1e9) < W.t - 300) {
+    P.peakMsg = W.t;
+    clog(C, W, `Bald ist Hochsaison für ${P.name}: Im ${MONTHS[monthOf(W.t + 72)]} wollen viel mehr Leute gleichzeitig rein. Ohne Serverraum könnten die Server in die Knie gehen. Bauen kannst du ihn im Bereich Firma unter Räume.`, 'ask');
+  }
+  if (!inPeak(P.k, W) || W.t < (P.downAt || 0) + 24) return;
+  const risk = C.rooms.serverraum ? 0.0005 : 0.008;
+  if (rnd() >= risk * h * Math.min(3, n / 8)) return;
+  P.downAt = W.t;
+  const subs = subsOf(W, C.id);
+  if (C.rooms.serverraum) {
+    for (const [, x] of subs) x.sat = Math.max(0, x.sat - 1);
+    if (!C.bot) clog(C, W, `Ansturm auf ${P.name}: Für ein paar Minuten war es zäh, dann hat der Serverraum alles abgefangen.`, 'ok');
+    return;
+  }
+  for (const [, x] of subs) x.sat = Math.max(0, x.sat - 7);
+  C.rep = Math.max(0, C.rep - 2);
+  worldLog(W, `🔥 ${P.name} von ${C.name} ist unter dem Saison-Ansturm zusammengebrochen.`);
+  if (!C.bot) { clog(C, W, `${fill(pick(PROD_TEXT.down), { p: P.name })} Ein Serverraum (Bereich Firma, Räume, ${eur(ROOMS.serverraum.price)}) verhindert das.`, 'ko'); pop(W, C.soft?.x ?? C.x, C.soft?.y ?? C.y, 'warn', `${P.name} down`, C, true); }
+}
+
+// ---------- Sonderwunsch eines großen Kunden (Chefsache) ----------
+function makeCustom(C, W) {
+  const P = C.prod;
+  if (C.bot || P.custom || (C.decisions || []).some((D) => D.kind === 'prodwish') || (C.decisions || []).length >= 3) return;
+  const big = subsOf(W, C.id).map(([cid]) => customer(W, Number(cid))).filter((cu) => cu && isBig(cu));
+  if (!big.length) return;
+  const f = pickFeat(P, 'big');
+  if (!f) return;
+  const cu = pick(big), d = featDef(P.k, f), bonus = Math.max(500, Math.round((prodFee(C, cu) * 18 + d.work * 25) / 50) * 50);
+  const D = { id: nextId(W), kind: 'prodwish', until: deadline(W, 16), c: cu.id, f, bonus, def: 'no' };
+  D.text = `${fill(pick(PROD_TEXT.custom), { c: cu.name, p: P.name, f: `${d.icon} ${d.name}`, b: eur(bonus), d: `in ${Math.round(d.work * 0.9 + 48)} Spielstunden` })} ${d.text}`;
+  D.options = [['excl', `Nur für ${cu.name} bauen (+${eur(bonus)})`], ['all', `Für alle einbauen (+${eur(Math.round(bonus / 2 / 50) * 50)}, dauert länger)`], ['no', 'Ablehnen']];
+  C.decisions.push(D);
+  clog(C, W, `Chefsache: ${D.text}`, 'ask');
+}
+// Antwort auf den Sonderwunsch (aus decide in boss.js)
+export function decideProd(C, W, D, choice, auto) {
+  const P = C.prod, cu = customer(W, D.c), x = W.subs?.[D.c];
+  if (!P || !cu || x?.co !== C.id) return;
+  const d = featDef(P.k, D.f);
+  if (choice === 'excl' || choice === 'all') {
+    if (P.custom) throw new GameError('Es läuft schon ein Sonderwunsch.');
+    const all = choice === 'all' && canBuild(P, D.f);
+    const work = Math.round(d.work * (all ? 0.8 : 0.5));
+    P.custom = { c: cu.id, f: D.f, all, work, done: 0, due: W.t + Math.round(d.work * 0.9 + 48), bonus: all ? Math.round(D.bonus / 2 / 50) * 50 : D.bonus };
+    x.sat = Math.min(100, x.sat + 5);
+    clog(C, W, `Sonderwunsch angenommen: ${d.name} für ${cu.name}${all ? ', danach für alle Nutzer' : ''}. Rund ${work} Arbeitsstunden, Abgabe bis ${MONTHS[monthOf(P.custom.due)]} (in ${Math.round(P.custom.due - W.t)} Spielstunden). Deine Entwickler machen das vor dem nächsten Update.`, 'ok');
+  } else {
+    x.sat = Math.max(0, x.sat - 10);
+    clog(C, W, `${auto ? 'Keine Entscheidung getroffen: ' : ''}${cu.name} bekommt die Sonderfunktion nicht und ist etwas verschnupft.`, auto ? 'ko' : undefined);
+  }
+}
+function finishCustom(C, W) {
+  const P = C.prod, X = P.custom, cu = customer(W, X.c), d = featDef(P.k, X.f);
+  P.custom = null;
+  if (!cu) return;
+  book(C, 'soft', X.bonus); C.earned += X.bonus;
+  const x = W.subs?.[X.c];
+  if (x?.co === C.id) x.sat = Math.min(100, x.sat + 20);
+  P.bugs += 4;
+  if (X.all && canBuild(P, X.f)) {
+    P.feats.push(X.f); P.feat++; P.ver = [P.ver[0], P.ver[1] + 1];
+    const n = fulfil(C, W, X.f);
+    clog(C, W, `Sonderwunsch erledigt: ${cu.name} hat ${d.name} und zahlt ${eur(X.bonus)}. Mit ${P.name} ${verText(P)} haben es jetzt alle Nutzer${n ? `, ${n} hatten es sich gewünscht` : ''}.`, 'ok');
+  } else clog(C, W, `Sonderwunsch erledigt: ${cu.name} hat jetzt ${d.name} und zahlt ${eur(X.bonus)}. Der Kunde ist begeistert.`, 'ok');
+  pop(W, cu.x, cu.y, 'star', d.name, C);
+}
+function failCustom(C, W) {
+  const P = C.prod, X = P.custom, cu = customer(W, X.c);
+  P.custom = null;
+  const x = W.subs?.[X.c];
+  if (x?.co === C.id) x.sat = Math.max(0, x.sat - 25);
+  C.rep = Math.max(0, C.rep - 3);
+  if (cu) clog(C, W, `Der Sonderwunsch von ${cu.name} ist nicht rechtzeitig fertig geworden. Kein Geld, und der Kunde ist ziemlich sauer.`, 'ko');
+}
+
+// ---------- Produkt verkaufen ----------
+// Was das Produkt wert ist, hängt an Einnahmen, Bewertung und Nachfrage. Bei wenig Nutzern oder schlechten Sternen will es keiner.
+function exitOffer(W, C) {
+  const P = C.prod, n = subsOf(W, C.id).length, inc = prodIncome(W, C);
+  if (!P.launched || n < 3 || (P.stars ?? 3) < 2) return null;
+  const targets = targetsOf(W, C).length, room = Math.max(0, targets * PROD.maxShare - n) / Math.max(1, targets);
+  const v = inc * 90 * (0.5 + (P.stars ?? 3) / 5) * (0.8 + room) * (0.85 + rnd() * 0.3) * (1 + P.feats.length * 0.04) * (P.bugs > 50 ? 0.7 : 1);
+  return Math.round(v / 1000) * 1000;
+}
+function sellProduct(W, C) {
+  const P = C.prod, O = P.offer, buyer = O.buyer && W.companies[O.buyer];
+  book(C, 'exit', O.price); C.earned += O.price; C.rep += 15;
+  for (const e of C.staff) if (onProduct(e)) { e.pid = 0; e.auto = false; }
+  const subs = subsOf(W, C.id);
+  if (buyer && !buyer.prod) {
+    buyer.prod = { ...P, offer: null, custom: null, reps: [], tempo: 'normal' };
+    if (softLvl(buyer) < 2) { const plot = devPlot(W, buyer); buyer.soft = { lvl: 2, build: null, ...(plot ? { x: plot.x, y: plot.y, d: plot.d } : {}) }; }
+    for (const [, x] of subs) x.co = buyer.id;
+    worldLog(W, `💰 ${C.name} verkauft ${P.name} an ${buyer.name}. Die Nutzer bekommen einen neuen Ansprechpartner.`);
+  } else {
+    for (const [cid] of subs) delete W.subs[cid];
+    worldLog(W, `💰 ${C.name} verkauft ${P.name} an einen Konzern aus der Großstadt. Der stellt es in Byte City ein, die Nutzer suchen sich etwas Neues.`);
+  }
+  chron(C, W, '💰', `${P.name} für ${eur(O.price)} verkauft`);
+  adm(W, 'soft', `${C.name} verkauft ${P.name} für ${eur(O.price)} an ${buyer ? buyer.name : 'Großstadt-Konzern'}`, C.id);
+  C.exitBan = { k: P.k, until: W.t + 336 };
+  C.prod = null;
+  clog(C, W, `Verkauft! ${P.name} bringt dir ${eur(O.price)}. Laut Vertrag darfst du zwei Wochen lang kein neues Produkt für ${whoText(P.k)} anfangen, alles andere geht sofort.`, 'ok');
+}
+
 // ---------- Nutzer: abonnieren, zahlen, melden Fehler, kündigen ----------
 
 function appeal(W, C, cu, stats) {
@@ -229,7 +382,10 @@ function appeal(W, C, cu, stats) {
   if ((W.subCool?.[`${cu.id}:${C.id}`] || 0) > W.t) return 0;
   const priceF = clamp(1.6 - P.pct / 100, 0.1, 1.2);
   const repF = 0.6 + C.rep / (C.rep + 800);
-  const featF = 0.8 + 0.2 * P.feat;
+  const featF = 0.8 + 0.2 * P.feat, eff = prodEff(P);
+  const effF = (1 + eff.app) * (1 + (isBig(cu) ? eff.big : eff.small));
+  const starF = P.stars != null ? 0.6 + 0.1 * P.stars : 1;
+  const fan = P.fans?.[cu.id] > W.t ? 3 : 1, hype = P.hype > W.t ? 1.3 : 1;
   const ownF = W.contracts[cu.id]?.co === C.id ? 2 : 1;
   const near = st.byD.get(cu.d) || { fans: 0, haters: 0 };
   const buzz = Math.min(2.5, 1 + 0.15 * near.fans) * Math.max(0.4, 1 - 0.15 * near.haters);
@@ -237,7 +393,7 @@ function appeal(W, C, cu, stats) {
   const viral = P.viral?.until > W.t && P.viral.d === cu.d ? 4 : 1;
   const cap = st.users >= PROD.maxShare * Math.max(1, st.targets) ? 0.1 : 1;
   const bugF = P.bugs > 55 ? 0.6 : 1; // Wenn es brennt, spricht sich das herum
-  return priceF * repF * featF * ownF * buzz * season * viral * cap * bugF;
+  return priceF * repF * featF * effF * starF * fan * hype * ownF * buzz * season * viral * cap * bugF;
 }
 
 function stepSubs(W, h) {
@@ -257,34 +413,38 @@ function stepSubs(W, h) {
   for (const cu of W.customers) {
     const x = W.subs[cu.id];
     if (x) {
-      const C = W.companies[x.co], P = C.prod, fee = prodFee(C, cu);
+      const C = W.companies[x.co], P = C.prod, fee = prodFee(C, cu), eff = prodEff(P);
       // Abo und Hosting
       book(C, 'soft', (fee / 24) * h); C.earned += (fee / 24) * h;
       book(C, 'host', -(hostCost(C) / 24) * h);
       // Zufriedenheit pendelt sich ein: Funktionen gut, Fehler und hoher Preis schlecht
-      const target = 60 + P.feat * 6 - P.bugs * 0.35 - Math.max(0, P.pct - 100) * 0.4 + Math.max(0, 100 - P.pct) * 0.1 + (W.contracts[cu.id]?.co === C.id ? 4 : 0);
+      const target = 66 + (P.feat - 1) * 3 + eff.sat - P.bugs * 0.35 - Math.max(0, P.pct - 100) * 0.4 + Math.max(0, 100 - P.pct) * 0.1 + (W.contracts[cu.id]?.co === C.id ? 4 : 0);
       x.sat = clamp(x.sat + (target - x.sat) * Math.min(1, 0.03 * h), 0, 100);
       // Fehlermeldungen: je mehr versteckte Fehler, desto öfter
       const busy = PRODUCTS[P.k].busy && seasonFor(W, cu)?.id === PRODUCTS[P.k].busy ? 2 : 1;
-      if (rnd() < 0.003 * (0.2 + P.bugs / 25) * busy * h) {
+      if (rnd() < 0.003 * (0.2 + P.bugs / 25) * busy * eff.reps * h) {
         if (P.reps.length < 25) P.reps.push({ id: nextId(W), c: cu.id, at: W.t, due: W.t + PROD.patience, left: ri(10, 25) / 10 });
         else x.sat = Math.max(0, x.sat - 3); // niemand antwortet mehr
       }
       // Kündigen, wenn es dauerhaft nicht passt
-      if (x.sat < 30 && W.t - x.since > 24 && rnd() < 0.02 * h) {
-        delete W.subs[cu.id];
+      // Wünsche: Nutzer sagen ab und zu, was ihnen fehlt
+      if (!C.bot && rnd() < 0.004 * h) addWish(C, W, cu, true);
+      // Bewertungen
+      if (rnd() < 0.002 * h) review(C, W, cu, x.sat);
+      if (x.sat < 30 && W.t - x.since > 24 && rnd() < 0.02 * h * eff.loyal) {
+        delete W.subs[cu.id]; dropWish(P, cu.id);
         (W.subCool ||= {})[`${cu.id}:${C.id}`] = W.t + 168;
         P.reps = P.reps.filter((r) => r.c !== cu.id);
         if (!C.bot) { clog(C, W, `${fill(pick(PROD_TEXT.cancel), { c: cu.name, p: P.name })} ${P.pct > 115 ? 'Zu teuer für das, was es kann, heißt es.' : 'Zu viele Fehler, heißt es.'}`, 'ko'); pop(W, cu.x, cu.y, 'warn', `Kündigt ${P.name}`, C, true); }
         continue;
       }
       // Wechsel zu einem deutlich besseren Produkt (frisch gestartete Produkte sind ein paar Tage geschützt)
-      if (x.sat < 50 && W.t - P.launched >= PROD.protect && rnd() < 0.004 * h) {
+      if (x.sat < 50 && W.t - P.launched >= PROD.protect && rnd() < 0.004 * h * eff.loyal) {
         const mine = appeal(W, C, cu, stats);
         const alt = prods.filter((F) => F !== C && F.prod.k === P.k && DISTRICTS[cu.d].lvl <= F.lvl).sort((a, b) => appeal(W, b, cu, stats) - appeal(W, a, cu, stats))[0];
         if (alt && appeal(W, alt, cu, stats) > mine * 1.3) {
           W.subs[cu.id] = { co: alt.id, sat: 65, since: W.t };
-          P.reps = P.reps.filter((r) => r.c !== cu.id);
+          P.reps = P.reps.filter((r) => r.c !== cu.id); dropWish(P, cu.id);
           AW.note(alt, 'appNew');
           if (!C.bot) clog(C, W, `${cu.name} ist von ${P.name} zu ${alt.prod.name} (${alt.name}) gewechselt.`, 'ko');
           if (!alt.bot) clog(alt, W, `${cu.name} wechselt von ${P.name} (${C.name}) zu deinem ${alt.prod.name}.`, 'ok');
@@ -295,6 +455,8 @@ function stepSubs(W, h) {
     // Neue Nutzer: Kunden der Zielgruppe schauen sich passende Produkte an
     const cands = prods.filter((C) => prodTarget(C.prod.k, cu) && DISTRICTS[cu.d].lvl <= C.lvl);
     if (!cands.length) continue;
+    // Interessenten wünschen sich auch etwas
+    for (const C of cands) if (!C.bot && rnd() < 0.0012 * h) addWish(C, W, cu, false);
     const ap = cands.map((C) => appeal(W, C, cu, stats)), sum = ap.reduce((a, b) => a + b, 0);
     if (!sum || rnd() >= 0.006 * sum * h) continue;
     let r = rnd() * sum, i = 0;
@@ -302,10 +464,47 @@ function stepSubs(W, h) {
     const C = cands[i];
     W.subs[cu.id] = { co: C.id, sat: 70, since: W.t };
     stats.get(C.id).users++;
+    if (C.prod.fans) delete C.prod.fans[cu.id];
     AW.note(C, 'appNew');
     if (!C.bot) { const line = pick(PROD_TEXT.userLines); clog(C, W, `📱 ${fill(pick(PROD_TEXT.users), { c: cu.name, p: C.prod.name })} (+${eur(prodFee(C, cu))} pro Tag)${line ? ` ${line}` : ''}`, 'ok'); }
     pop(W, cu.x, cu.y, 'star', C.prod.name, C, !!C.bot);
   }
+}
+
+// Sterne: gleiten zur Zufriedenheit der Nutzer, offene Fehlermeldungen ziehen runter. Erst ab 3 Nutzern.
+function stepStars(W, h) {
+  for (const C of Object.values(W.companies)) {
+    const P = C.prod;
+    if (!P?.launched) continue;
+    const subs = subsOf(W, C.id);
+    if (subs.length < 3) { if (!subs.length) P.stars = null; continue; }
+    const avg = subs.reduce((a, [, x]) => a + x.sat, 0) / subs.length;
+    const goal = clamp(1 + (avg - 25) / 13.75 - Math.max(0, P.reps.length - 5) * 0.05, 1, 5);
+    P.stars = P.stars == null ? goal : P.stars + (goal - P.stars) * Math.min(1, 0.02 * h);
+  }
+}
+function review(C, W, cu, sat) {
+  const P = C.prod, s = clamp(Math.round(1 + (sat - 25) / 13.75), 1, 5);
+  P.revs ||= [];
+  P.revs.unshift({ c: cu.name, s, text: pick(PROD_TEXT.review[s]), t: Math.round(W.t) });
+  if (P.revs.length > 4) P.revs.length = 4;
+}
+function addWish(C, W, cu, user) {
+  const P = C.prod;
+  P.wishes ||= {};
+  if (Object.values(P.wishes).some((ids) => ids.includes(cu.id))) return;
+  const open = openFeats(P);
+  if (!open.length) return;
+  // Große Kunden wünschen sich eher Funktionen für große Kunden, kleine eher die für kleine
+  const w = open.map(([, d]) => 1 + 4 * (isBig(cu) ? d.eff.big || 0 : d.eff.small || 0) + 2 * (d.eff.app || 0) + (d.eff.sat || 0) / 4);
+  let r = rnd() * w.reduce((a, b) => a + b, 0), i = 0;
+  while (i < w.length - 1 && r >= w[i]) { r -= w[i]; i++; }
+  const [f, d] = open[i], first = !P.wishes[f];
+  (P.wishes[f] ||= []).push(cu.id);
+  if (first || rnd() < 0.3) clog(C, W, `💡 ${fill(pick(user ? PROD_TEXT.wish : PROD_TEXT.wishOut), { c: cu.name, p: P.name, f: `${d.icon} ${d.name}` })}${first ? '' : ` Das wünschen sich jetzt schon ${P.wishes[f].length}.`}`, 'fun');
+}
+function dropWish(P, cid) {
+  for (const [f, ids] of Object.entries(P.wishes || {})) { const i = ids.indexOf(cid); if (i >= 0) { ids.splice(i, 1); if (!ids.length) delete P.wishes[f]; } }
 }
 
 // ---------- Computer-Firma mit eigenem Produkt ----------
@@ -329,9 +528,15 @@ function stepBotProduct(W) {
 export function stepSoftware(W, h) {
   for (const C of Object.values(W.companies)) {
     if (C.soft?.build) stepBuild(C, W);
-    if (C.prod) stepProduct(C, W, h);
+    if (C.prod) {
+      C.prod.feats ||= []; C.prod.wishes ||= {}; // ältere Spielstände
+      stepProduct(C, W, h);
+      if (C.prod.launched) { stepPeak(C, W, h); if (rnd() < 0.003 * h) makeCustom(C, W); }
+      if (C.prod.offer && W.t > C.prod.offer.until) C.prod.offer = null;
+    }
   }
   stepSubs(W, h);
+  stepStars(W, h);
   stepBotProduct(W);
 }
 
@@ -346,6 +551,7 @@ export function softAct(W, C, a) {
       if (P) throw new GameError('Du hast schon ein eigenes Produkt.');
       const D = own(PRODUCTS, a.k);
       if (!D) throw new GameError('Diese Produktidee gibt es nicht.');
+      if (C.exitBan?.k === a.k && W.t < C.exitBan.until) throw new GameError(`Laut Kaufvertrag darfst du noch ${Math.ceil(C.exitBan.until - W.t)} Spielstunden kein Produkt für ${whoText(a.k)} anfangen.`);
       const name = cleanName(a.name, 24) || D.name;
       if (Object.values(W.companies).some((F) => F.prod && F.prod.name.toLowerCase() === name.toLowerCase())) throw new GameError('So heißt schon ein anderes Produkt in der Stadt.');
       C.prod = newProduct(a.k, name, W);
@@ -357,9 +563,16 @@ export function softAct(W, C, a) {
       if (!P?.launched) throw new GameError('Erst muss Version 1.0 fertig sein.');
       if (P.job) throw new GameError('Es läuft schon eine neue Version.');
       if (a.kind !== 'minor' && a.kind !== 'major') throw new GameError('Unbekannte Version');
-      P.job = { kind: a.kind, work: PROD[a.kind], done: 0, qs: 0, qh: 0 };
+      let f = null;
+      if (a.kind === 'major') {
+        f = typeof a.f === 'string' && featDef(P.k, a.f) ? a.f : null;
+        if (!f) throw new GameError('Such dir aus, welche Funktion ins Update kommt.');
+        if (P.feats.includes(f)) throw new GameError('Diese Funktion ist schon drin.');
+        if (!canBuild(P, f)) throw new GameError(`Dafür braucht ${P.name} zuerst: ${featName(P, featDef(P.k, f).need)}.`);
+      }
+      P.job = { kind: a.kind, f, work: f ? featDef(P.k, f).work : PROD.minor, done: 0, qs: 0, qh: 0 };
       const v = a.kind === 'minor' ? `${P.ver[0]}.${P.ver[1] + 1}` : `${P.ver[0] + 1}.0`;
-      clog(C, W, a.kind === 'minor' ? `Version ${v} von ${P.name} ist geplant: Fehler aufräumen (rund ${PROD.minor} Arbeitsstunden).` : `Version ${v} von ${P.name} ist geplant: neue Funktionen (rund ${PROD.major} Arbeitsstunden).`, 'ok');
+      clog(C, W, a.kind === 'minor' ? `Version ${v} von ${P.name} ist geplant: Fehler aufräumen (rund ${PROD.minor} Arbeitsstunden).` : `Version ${v} von ${P.name} ist geplant: ${featName(P, f)} (rund ${P.job.work} Arbeitsstunden).`, 'ok');
       return `Version ${v} geplant`;
     }
     case 'prodTempo': {
@@ -388,6 +601,31 @@ export function softAct(W, C, a) {
       } else if (onProduct(e)) { e.pid = 0; e.auto = false; }
       return null;
     }
+    case 'prodOffer': {
+      if (!P?.launched) throw new GameError('Verkaufen kann man erst ein veröffentlichtes Produkt.');
+      if (P.offer) throw new GameError('Es liegt schon ein Angebot auf dem Tisch.');
+      if (W.t < (P.offerAt || -1e9) + 72) throw new GameError(`Die Käufer haben gerade erst abgewunken. Frag in ${Math.ceil(P.offerAt + 72 - W.t)} Spielstunden noch mal.`);
+      P.offerAt = W.t;
+      const price = exitOffer(W, C);
+      if (!price) { clog(C, W, `Du hast dich nach Käufern für ${P.name} umgehört. Niemand will es haben: zu wenige Nutzer oder zu schlechte Bewertungen.`, 'ko'); return 'Kein Interesse'; }
+      const bots = Object.values(W.companies).filter((F) => F.bot && !F.prod);
+      const buyer = bots.length && rnd() < 0.6 ? pick(bots) : null;
+      P.offer = { price, buyer: buyer?.id || null, until: W.t + 24 };
+      clog(C, W, `${buyer ? buyer.name : 'Ein Konzern aus der Großstadt'} würde ${P.name} für ${eur(price)} kaufen. Das Angebot gilt 24 Spielstunden.`, 'ask');
+      return `Angebot: ${eur(price)}`;
+    }
+    case 'prodSell': {
+      if (!P?.offer) throw new GameError('Es liegt kein Kaufangebot vor.');
+      if (W.t > P.offer.until) { P.offer = null; throw new GameError('Das Angebot ist abgelaufen.'); }
+      const price = P.offer.price;
+      sellProduct(W, C);
+      return `Verkauft für ${eur(price)}`;
+    }
+    case 'prodDecline': {
+      if (!P?.offer) throw new GameError('Es liegt kein Kaufangebot vor.');
+      P.offer = null;
+      return null;
+    }
     default: return undefined;
   }
 }
@@ -402,9 +640,10 @@ const interestOf = (v) => (v >= 0.9 ? 'gefragt' : v >= 0.45 ? 'einige fragen nac
 export function softView(W, C) {
   const lvl = softLvl(C), P = C.prod;
   const out = { lvl, build: C.soft?.build || null, d: C.soft?.d || null, next: SOFT[lvl + 1] ? lvl + 1 : null, prod: null, ideas: null };
-  const rivals = (k) => Object.values(W.companies).filter((F) => F !== C && F.prod?.k === k).map((F) => ({ name: F.prod.name, firm: F.name, color: F.color, live: !!F.prod.launched }));
+  const rivals = (k) => Object.values(W.companies).filter((F) => F !== C && F.prod?.k === k).map((F) => ({ name: F.prod.name, firm: F.name, color: F.color, live: !!F.prod.launched, stars: starsOf(F.prod) }));
   if (lvl >= 2 && !P) {
-    out.ideas = Object.entries(PRODUCTS).map(([k, D]) => ({ k, name: D.name, icon: D.icon, text: D.text, targets: W.customers.filter((cu) => prodTarget(k, cu)).length, rivals: rivals(k) }));
+    out.ideas = Object.entries(PRODUCTS).map(([k, D]) => ({ k, name: D.name, icon: D.icon, text: D.text, targets: W.customers.filter((cu) => prodTarget(k, cu)).length, rivals: rivals(k),
+      ban: C.exitBan?.k === k && W.t < C.exitBan.until ? Math.ceil(C.exitBan.until - W.t) : 0, feats: Object.keys(FEATURES[k] || {}).length + Object.keys(FEATURES.common).length }));
   }
   if (P) {
     const subs = subsOf(W, C.id), n = subs.length, avg = n ? subs.reduce((a, [, x]) => a + x.sat, 0) / n : null;
@@ -427,13 +666,41 @@ export function softView(W, C) {
       sec: sec ? { due: sec.public ? null : sec.due } : null, income, host: Math.round(n * hostCost(C) * 10) / 10, market, interest,
       viral: P.viral?.until > W.t ? DISTRICTS[P.viral.d]?.name || null : null, rivals: rivals(P.k),
       own: contractsOf(W, C.id).filter(([cid]) => W.subs?.[cid]?.co === C.id).length,
+      stars: starsOf(P), revs: P.revs || [],
+      feats: (P.feats || []).map((f) => { const d = featDef(P.k, f); return { k: f, name: d.name, icon: d.icon }; }),
+      // Funktionskatalog: was noch geht, mit Wünschen und groben Hinweisen auf die Wirkung
+      open: openFeats(P).map(([f, d]) => ({ k: f, name: d.name, icon: d.icon, text: d.text, work: d.work, wish: wishN(P, f), need: d.need && !P.feats?.includes(d.need) ? featName(P, d.need) : null, tags: featTags(d.eff) }))
+        .sort((a, b) => b.wish - a.wish || (a.need ? 1 : 0) - (b.need ? 1 : 0) || a.work - b.work),
+      jobFeat: P.job?.f ? { name: featName(P, P.job.f), icon: featDef(P.k, P.job.f).icon } : null,
+      custom: P.custom ? (() => { const cu = customer(W, P.custom.c), d = featDef(P.k, P.custom.f); return { c: cu?.name || '?', name: d.name, icon: d.icon, all: P.custom.all, prog: clamp(P.custom.done / P.custom.work, 0, 1), due: P.custom.due, bonus: P.custom.bonus }; })() : null,
+      peak: PROD_PEAK[P.k] ? { months: PROD_PEAK[P.k].map((m) => MONTHS[m]), now: inPeak(P.k, W), soon: !inPeak(P.k, W) && inPeak(P.k, W, 168), room: !!C.rooms.serverraum, price: ROOMS.serverraum.price } : null,
+      offer: P.offer ? { price: P.offer.price, buyer: P.offer.buyer ? W.companies[P.offer.buyer]?.name || null : null, until: P.offer.until } : null,
+      offerWait: P.offerAt != null && W.t < P.offerAt + 72 && !P.offer ? Math.ceil(P.offerAt + 72 - W.t) : 0,
     };
   }
   return out;
+}
+export const starsOf = (P) => (P?.stars == null ? null : Math.round(P.stars * 2) / 2);
+// Grobe Hinweise, wofür eine Funktion gut ist (ohne Zahlen)
+function featTags(e) {
+  const t = [];
+  if (e.app >= 0.3) t.push('viel Interesse'); else if (e.app) t.push('mehr Interesse');
+  if (e.big) t.push('große Kunden');
+  if (e.small) t.push('kleine Kunden');
+  if (e.sat) t.push('zufriedener');
+  if (e.fee) t.push('höherer Preis geht');
+  if (e.viral > 1) t.push('Stadtgespräch');
+  if (e.loyal < 1) t.push('treuer');
+  if (e.reps < 1) t.push('weniger Meldungen');
+  if (e.sec < 1) t.push('sicherer');
+  if (e.sec > 1) t.push('heikel');
+  if (e.host > 1) t.push('teureres Hosting');
+  if (e.bugs) t.push('knifflig');
+  return t;
 }
 // Für die Karte: welche Kunden welches Produkt nutzen (Farbe der Firma)
 export function subOf(W, cu, me) {
   const x = W.subs?.[cu.id], F = x && W.companies[x.co];
   if (!F?.prod) return null;
-  return { co: F.id, name: F.prod.name, firm: F.name, color: F.color, mood: me && F.id === me.id ? moodOf(x.sat) : null };
+  return { co: F.id, name: F.prod.name, firm: F.name, color: F.color, stars: starsOf(F.prod), mood: me && F.id === me.id ? moodOf(x.sat) : null };
 }

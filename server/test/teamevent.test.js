@@ -6,7 +6,7 @@ import { freshWorld } from './helpers.js';
 
 test('Teamevent hebt Motivation, kostet Geld und hat eine Abklingzeit', () => {
   const { W, C } = freshWorld();
-  act(W, C.id, { type: 'hire', appId: W.apps[0].id });
+  act(W, C.id, { type: 'hire', appId: W.apps.find((a) => a.role !== 'dev').id });
   C.staff.forEach((e) => { e.mot = 40; });
   const cash = C.cash;
   act(W, C.id, { type: 'teamevent', kind: 'bowling' });

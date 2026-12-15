@@ -937,4 +937,17 @@ export const PROD_TEXT = {
   cancel: ['{c} hat {p} gekündigt.', '{c} nutzt {p} nicht mehr.'],
   release: ['„Bei mir läuft’s“, sagt {n}. Diesmal stimmt es sogar.', 'Die Entwickler haben Kuchen mitgebracht.', 'Im Entwicklerhaus knallt ein Sektkorken.', ''],
   report: ['Bei {c} ist ein Fehler in {p} aufgetaucht.', '{c} meldet einen Fehler in {p}.'],
+  wish: ['{c} wünscht sich für {p}: {f}.', '„Wäre {f} nicht was?“, fragt {c}.', '{c} hätte gern {f} in {p}.'],
+  wishOut: ['{c} schaut sich {p} gerade nicht an, aber mit {f} wäre es interessant.', '{c} fragt, ob {p} auch {f} kann. Noch nicht.'],
+  // Bewertungen nach Sternen (1 bis 5)
+  review: [
+    null,
+    ['Stürzt öfter ab als mein alter Drucker.', 'Ich hätte gern null Sterne gegeben.', 'Der Support ist nett. Wir kennen uns inzwischen gut.'],
+    ['Tut im Grunde, was es soll. Im Grunde.', 'Viele Ideen, wenig davon fertig.', 'Montags geht es, freitags eher nicht.'],
+    ['Solide. Nicht mehr, nicht weniger.', 'Brauchte eine Woche Eingewöhnung, jetzt passt es.', 'Ordentlich, aber da geht noch was.'],
+    ['Nimmt uns jeden Tag Arbeit ab.', 'Die Kollegen wollen nicht mehr zurück.', 'Fast perfekt. Der Dunkelmodus fehlt noch.'],
+    ['Bestes Programm, das wir je hatten.', 'Unser Azubi hat es in zehn Minuten verstanden.', 'Wir haben es allen Nachbarn empfohlen.'],
+  ],
+  down: ['Saisonspitze: {p} ist unter dem Ansturm zusammengebrochen. Nach ein paar Stunden lief es wieder, die Nutzer haben es gemerkt.', 'Zu viele gleichzeitig: Die Server von {p} haben aufgegeben. Ein Serverraum hätte das ausgehalten.'],
+  custom: ['{c} hat einen Sonderwunsch für {p}: {f}. Der Kunde zahlt {b} extra, wenn es bis {d} fertig ist.', '{c} ruft an: „Wir bräuchten {f}. Geld spielt keine Rolle.“ Es sind {b}, fertig sein muss es bis {d}.'],
 };

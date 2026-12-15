@@ -22,7 +22,7 @@ import {
 import { REACTIONS, creditRoom, pushOf } from './boss.js';
 import { avgNet, ticketBill, patience, ticketOrder } from './company.js';
 import { awardHelpers, goalHelpers } from './sim.js';
-import { softView, subOf, verText } from './software.js';
+import { softView, subOf, verText, starsOf } from './software.js';
 
 // ---------- Ansicht für einen Spieler ----------
 
@@ -79,7 +79,7 @@ export function view(W, companyId, names = {}) {
         chron: (F.chron || []).slice(-12),
         construction: F.build ? { stage: F.build.stage, progress: clamp((W.t - F.build.start) / (F.build.end - F.build.start), 0, 1) } : null,
         branches: (F.branches || []).map((b) => ({ x: b.x, y: b.y, d: b.d, building: !!b.until })),
-        soft: softMap(F), prod: F.prod?.launched ? { name: F.prod.name, icon: PRODUCTS[F.prod.k].icon, ver: verText(F.prod), users: subsOf(W, F.id).length } : null,
+        soft: softMap(F), prod: F.prod?.launched ? { name: F.prod.name, icon: PRODUCTS[F.prod.k].icon, ver: verText(F.prod), users: subsOf(W, F.id).length, stars: starsOf(F.prod), feats: (F.prod.feats || []).length, revs: (F.prod.revs || []).slice(0, 2) } : null,
       };
     }),
     tenders: W.tenders.filter((T) => !T.direct || T.direct === companyId).map((T) => ({

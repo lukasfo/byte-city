@@ -41,7 +41,9 @@ window.BCHandbook = [
   ['🧑‍💻', 'Software (zweites Standbein)', [
     'Ab Stufe 1 kannst du im Bereich „Firma“ eine Softwarebude aufstellen. Dann kannst du Entwickler einstellen und Software-Aufträge annehmen: Webseiten, Shops, Apps und Schnittstellen.',
     'Ab Stufe 3 baust du sie zum Entwicklerhaus im Technologiepark aus. Dort entsteht ein eigenes Produkt, das Kunden im Abo nutzen, auch die Kunden der Konkurrenz. Wie viele Fehler drinstecken, siehst du nicht, nur was die Nutzer melden.',
-    'Neue Versionen räumen Fehler auf oder bringen neue Funktionen. Schnell rausbringen spart Zeit, gründlich arbeiten spart Ärger. Eine gemeldete Sicherheitslücke solltest du rechtzeitig schließen.',
+    'Eine Version mit Fehlerbehebungen räumt auf. Jedes große Update bringt genau eine neue Funktion, aus über 15 je Produkt. Kunden sagen dir, was sie sich wünschen: Erfüllte Wünsche machen Nutzer glücklich und locken Interessenten an. Schnell rausbringen spart Zeit, gründlich arbeiten spart Ärger.',
+    'Alle Firmen sehen die Sterne deines Produkts. Große Kunden kommen manchmal mit einem Sonderwunsch als Chefsache und zahlen extra. In der Hochsaison deiner Zielgruppe brauchst du einen Serverraum, sonst gehen die Server in die Knie.',
+    'Läuft das Produkt gut, kannst du es verkaufen. Was Käufer bieten, hängt an Einnahmen, Sternen und freiem Markt. Danach darfst du sofort ein neues Produkt anfangen, nur zwei Wochen lang nicht für dieselbe Zielgruppe.',
   ]],
   ['🤖', 'Richtlinien und Chefsachen', [
     'Richtlinien verteilen Leute auf Projekte, bieten auf kleine Aufträge und stellen ein, auch wenn du offline bist. Alles Automatische steht mit 🤖 unter „Neues“.',

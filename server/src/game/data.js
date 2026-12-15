@@ -231,7 +231,7 @@ export const ROOMS = {
   kueche: { name: 'Kaffeeküche', price: 3000, lvl: 1, text: 'Motivation erholt sich doppelt so schnell.' },
   schulung: { name: 'Schulungsraum', price: 6000, lvl: 2, text: 'Mitarbeiter sammeln 50 % mehr Erfahrung, Schulungen sind günstiger. Kunden können hier Kurse für ihre Leute buchen.' },
   vertrieb: { name: 'Vertriebsbüro', price: 8000, lvl: 2, text: 'Bessere Chancen bei Anfragen (+4 Punkte).' },
-  serverraum: { name: 'Serverraum', price: 12000, lvl: 3, text: 'Voraussetzung für Cloud-Server, Security-Monitoring und Rechenzentrum.' },
+  serverraum: { name: 'Serverraum', price: 12000, lvl: 3, text: 'Voraussetzung für Cloud-Server, Security-Monitoring und Rechenzentrum. Macht das Hosting eines eigenen Software-Produkts günstiger und hält Saisonspitzen aus.' },
   lounge: { name: 'Lounge', price: 15000, lvl: 3, text: 'Mitarbeiter verlieren bei Projekten weniger Motivation.' },
 };
 
@@ -266,6 +266,75 @@ export const TEMPO = {
   normal: { name: 'Normal', pace: 1, bugs: 1, text: 'Ein guter Mittelweg.' },
   careful: { name: 'Gründlich', pace: 0.75, bugs: 0.55, text: 'Dauert länger, dafür läuft es danach ruhiger.' },
 };
+// Funktionen für das eigene Produkt. Jedes große Update baut genau eine davon ein.
+// work = Arbeitsstunden, need = setzt diese Funktion voraus, eff = verdeckte Wirkung:
+//   app = mehr Interesse bei allen, big / small = bei großen bzw. kleinen Kunden, sat = Zufriedenheit, fee = höherer Preis wird akzeptiert,
+//   reps = Faktor auf Fehlermeldungen, host = Faktor auf Hosting, viral = Faktor auf Stadtgespräch, loyal = Faktor auf Kündigen und Wechseln,
+//   sec = Faktor auf Sicherheitslücken, bugs = zusätzliche versteckte Fehler beim Erscheinen
+export const FEATURES = {
+  common: {
+    mobil: { name: 'Handy-App', icon: '📲', work: 90, text: 'Gibt es jetzt auch fürs Handy, nicht nur am Schreibtisch.', eff: { app: 0.25, small: 0.1 } },
+    dunkel: { name: 'Dunkelmodus', icon: '🌙', work: 25, text: 'Wird lauter gefeiert als jede echte Funktion.', eff: { sat: 3, viral: 1.3 } },
+    sso: { name: 'Anmeldung mit dem Firmenkonto', icon: '🔑', work: 50, text: 'Ein Passwort weniger. Große Kunden lieben das.', eff: { big: 0.3, sec: 0.8 } },
+    excel: { name: 'Export nach Excel', icon: '📊', work: 30, text: 'Weil am Ende doch alles in Excel landet.', eff: { sat: 4 } },
+    api: { name: 'Schnittstelle für andere Programme', icon: '🔌', work: 80, text: 'Andere Programme können Daten abholen und liefern. Grundlage für viele Anbindungen.', eff: { big: 0.35, fee: 0.05 } },
+    ki: { name: 'KI-Assistent', icon: '🤖', work: 120, text: 'Klingt modern und verkauft sich gut. Sagt manchmal Unsinn.', eff: { app: 0.4, fee: 0.1, bugs: 12 } },
+    papierkorb: { name: 'Papierkorb und Wiederherstellen', icon: '🗑️', work: 40, text: 'Aus Versehen gelöscht? Kein Anruf mehr beim Support.', eff: { reps: 0.85, sat: 3 } },
+    barriere: { name: 'Barrierefreiheit', icon: '♿', work: 60, text: 'Für alle gut bedienbar. Bei öffentlichen Einrichtungen oft Pflicht.', eff: { app: 0.1, big: 0.1, sat: 3 } },
+  },
+  kanzlei: {
+    beleg: { name: 'Belegfoto-Upload', icon: '📸', work: 40, text: 'Quittung fotografieren, fertig. Kein Schuhkarton mehr.', eff: { small: 0.2, sat: 4 } },
+    fristen: { name: 'Fristenkalender', icon: '⏰', work: 50, text: 'Erinnert rechtzeitig an jede Frist. Wer einmal eine verpasst hat, will nie wieder ohne.', eff: { sat: 6, loyal: 0.8 } },
+    buchhaltung: { name: 'Anbindung an die Buchhaltung', icon: '🔁', work: 90, need: 'api', text: 'Daten fließen direkt in die Buchhaltungssoftware.', eff: { big: 0.4, fee: 0.1 } },
+    signatur: { name: 'Digitale Unterschrift', icon: '✍️', work: 70, text: 'Unterschreiben ohne Drucker und Scanner.', eff: { app: 0.2, fee: 0.05 } },
+    mandantenapp: { name: 'Mandanten-App', icon: '📱', work: 60, need: 'mobil', text: 'Die Mandanten haben ihre Unterlagen immer dabei.', eff: { app: 0.25 } },
+    archiv: { name: 'Revisionssicheres Archiv', icon: '🗄️', work: 80, text: 'Zehn Jahre aufbewahren, ohne Keller voller Ordner. Braucht aber Speicher.', eff: { big: 0.3, sec: 0.8, host: 1.2 } },
+    chat: { name: 'Sicherer Mandanten-Chat', icon: '💬', work: 50, text: 'Schluss mit Steuerunterlagen per E-Mail. Ein Chat mehr, den man absichern muss.', eff: { sat: 4, sec: 1.15 } },
+    ocr: { name: 'Belege automatisch auslesen', icon: '🔍', work: 100, need: 'beleg', text: 'Betrag, Datum und Händler werden selbst erkannt. Meistens.', eff: { app: 0.3, fee: 0.1, bugs: 6 } },
+  },
+  termin: {
+    sms: { name: 'Erinnerung per SMS', icon: '💬', work: 30, text: 'Weniger vergessene Termine, weniger Ärger am Empfang.', eff: { sat: 5, small: 0.1 } },
+    zahlung: { name: 'Online-Bezahlung', icon: '💳', work: 60, text: 'Gleich bei der Buchung bezahlen. Zahlungsdaten wollen gut geschützt sein.', eff: { fee: 0.1, sec: 1.15 } },
+    video: { name: 'Videosprechstunde', icon: '🎥', work: 110, text: 'Beratung vom Sofa aus. Frisst Bandbreite und hat ihre Tücken.', eff: { app: 0.35, host: 1.3, bugs: 8 } },
+    warteliste: { name: 'Warteliste mit Nachrücken', icon: '⏳', work: 50, text: 'Sagt jemand ab, rückt der Nächste automatisch nach.', eff: { sat: 4, loyal: 0.85 } },
+    team: { name: 'Mehrere Behandler und Räume', icon: '👥', work: 70, text: 'Für Praxen mit vielen Leuten und vielen Zimmern.', eff: { big: 0.4 } },
+    bewertung: { name: 'Bewertungen sammeln', icon: '⭐', work: 35, text: 'Nach dem Termin um eine Bewertung bitten. Gute Praxen sprechen sich herum.', eff: { viral: 1.6 } },
+    suche: { name: 'Buchen direkt aus der Suchmaschine', icon: '🔎', work: 60, text: 'Termin buchen, ohne die Webseite zu öffnen.', eff: { app: 0.25 } },
+    fragebogen: { name: 'Fragebogen vorab', icon: '📋', work: 40, text: 'Die Formulare sind schon ausgefüllt, bevor jemand im Wartezimmer sitzt.', eff: { sat: 3, small: 0.1 } },
+  },
+  schule: {
+    hausaufgaben: { name: 'Hausaufgaben abgeben', icon: '📤', work: 40, text: 'Der Hund kann sie jetzt nicht mehr fressen.', eff: { sat: 4 } },
+    noten: { name: 'Notenbuch', icon: '📒', work: 50, text: 'Alle Noten an einem Ort, für Lehrer, Schüler und Eltern.', eff: { big: 0.2, sat: 3 } },
+    elternbriefe: { name: 'Elternbriefe mit Lesebestätigung', icon: '✉️', work: 40, text: 'Kein zerknüllter Zettel mehr ganz unten im Ranzen.', eff: { sat: 5 } },
+    vertretung: { name: 'Vertretungsplan', icon: '🔄', work: 60, text: 'Morgens auf dem Handy sehen, ob die erste Stunde ausfällt.', eff: { app: 0.25, sat: 3 } },
+    videounterricht: { name: 'Videounterricht', icon: '🎥', work: 110, text: 'Unterricht auch von zu Hause. Braucht viel Leistung auf den Servern.', eff: { app: 0.35, host: 1.3, bugs: 8 } },
+    quiz: { name: 'Lernspiele und Quiz', icon: '🎲', work: 70, text: 'Lernen, das sich wie Spielen anfühlt. Die Kinder erzählen es weiter.', eff: { viral: 1.5, app: 0.15 } },
+    mensa: { name: 'Mensa-Bestellung', icon: '🍝', work: 35, text: 'Essen vorbestellen, nie wieder nur noch Gemüsesuppe übrig.', eff: { sat: 3, fee: 0.05 } },
+    datenschutz: { name: 'Datenschutz-Paket', icon: '🛡️', work: 60, text: 'Daten von Kindern brauchen besonderen Schutz. Schulleitungen fragen gezielt danach.', eff: { sec: 0.7, big: 0.2 } },
+  },
+  handwerk: {
+    stempeluhr: { name: 'Zeiterfassung per Knopfdruck', icon: '⏱️', work: 30, text: 'Ein Tipp beim Kommen, einer beim Gehen.', eff: { small: 0.2 } },
+    fotos: { name: 'Baustellenfotos mit Notiz', icon: '📸', work: 30, text: 'Vorher, nachher und das Rohr, das niemand gefunden hat.', eff: { sat: 4 } },
+    angebot: { name: 'Angebote vom Handy', icon: '📝', work: 60, text: 'Das Angebot ist fertig, bevor der Kaffee beim Kunden kalt ist.', eff: { fee: 0.05, app: 0.15 } },
+    material: { name: 'Materialbestellung beim Großhandel', icon: '📦', work: 80, need: 'api', text: 'Was fehlt, wird direkt bestellt.', eff: { big: 0.3, fee: 0.1 } },
+    touren: { name: 'Tourenplanung', icon: '🗺️', work: 70, text: 'Weniger Kilometer, mehr Baustellen am Tag.', eff: { big: 0.3, sat: 3 } },
+    offline: { name: 'Funktioniert auch im Funkloch', icon: '📶', work: 90, text: 'Im Keller gibt es kein Netz. Jetzt ist das egal. Dafür ist die Technik dahinter knifflig.', eff: { sat: 6, reps: 0.85, bugs: 6 } },
+    rechnung: { name: 'Rechnung direkt beim Kunden', icon: '🧾', work: 50, text: 'Arbeit fertig, Rechnung gleich mit dabei.', eff: { fee: 0.05, small: 0.15 } },
+    wetter: { name: 'Wetterwarnung für Außeneinsätze', icon: '🌦️', work: 20, text: 'Klein, aber alle reden darüber.', eff: { viral: 1.3, sat: 2 } },
+  },
+  gastro: {
+    tischplan: { name: 'Tischplan zum Verschieben', icon: '🪑', work: 40, text: 'Den Saal am Bildschirm umbauen statt mit Möbelrücken.', eff: { sat: 3 } },
+    qr: { name: 'Bestellen per QR-Code', icon: '📱', work: 70, text: 'Gäste bestellen am Tisch selbst. Wenn es klemmt, merkt es der ganze Laden.', eff: { app: 0.3, bugs: 5 } },
+    kueche: { name: 'Küchenmonitor', icon: '🍳', work: 60, text: 'Keine Bons mehr, die vom Spieß fallen.', eff: { big: 0.25, sat: 3 } },
+    lager: { name: 'Lager mit Nachbestellung', icon: '📦', work: 70, text: 'Bevor das Bier ausgeht, ist schon nachbestellt.', eff: { fee: 0.08, big: 0.2 } },
+    trinkgeld: { name: 'Trinkgeld digital', icon: '💶', work: 30, text: 'Das Personal freut sich und erzählt es weiter.', eff: { small: 0.15, viral: 1.2 } },
+    tse: { name: 'Kassen-Sicherheitsmodul', icon: '🔒', work: 50, text: 'Vom Finanzamt verlangt. Ohne geht nicht, mit ist es wenigstens langweilig.', eff: { loyal: 0.8, sec: 0.85 } },
+    lieferdienst: { name: 'Anbindung an Lieferdienste', icon: '🛵', work: 80, need: 'api', text: 'Bestellungen der Lieferdienste landen direkt in der Kasse.', eff: { app: 0.3, fee: 0.05 } },
+    happyhour: { name: 'Happy-Hour-Automatik', icon: '🍹', work: 25, text: 'Preise ändern sich um fünf von selbst. Prost.', eff: { viral: 1.4 } },
+  },
+};
+// Saisonspitzen (Monate 0 = Januar): dann ist auf den Servern viel los, ohne Serverraum drohen Ausfälle
+export const PROD_PEAK = { kanzlei: [0, 1, 2], termin: [0, 1, 10, 11], schule: [8], handwerk: [3, 4], gastro: [5, 6, 7] };
 export const PROD_NAMES = ['Klickwerk', 'Wolkenkuckuck', 'FixFertig', 'Taktgeber', 'Blitzblank', 'Einfach.App', 'Zackzack', 'Kompass'];
 
 // Teamevents: einmal pro Spielwoche, Kosten pro Person, Motivation für alle

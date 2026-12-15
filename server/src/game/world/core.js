@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import {
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS
+  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -342,7 +342,21 @@ export function prodTarget(k, cu) {
   return !!w.name?.some((x) => n.includes(x));
 }
 export const prodMarket = (k, cu) => Math.max(5, Math.round(PRODUCTS[k].fee * Math.max(0.7, Math.pow((cu.seats ?? 6) / 6, 0.45))));
-export const prodFee = (C, cu) => Math.round((prodMarket(C.prod.k, cu) * (C.prod.pct || 100)) / 100);
+// Funktionen eines Produkts: gemeinsame und die der Produktart
+export const featDef = (k, f) => (typeof f !== 'string' ? null : Object.hasOwn(FEATURES, k) && Object.hasOwn(FEATURES[k], f) ? FEATURES[k][f] : Object.hasOwn(FEATURES.common, f) ? FEATURES.common[f] : null);
+export const featList = (k) => [...Object.entries(FEATURES[k] || {}), ...Object.entries(FEATURES.common)];
+// Verdeckte Gesamtwirkung aller eingebauten Funktionen (Summen bzw. Faktoren)
+export function prodEff(P) {
+  const e = { app: 0, big: 0, small: 0, sat: 0, fee: 0, reps: 1, host: 1, viral: 1, loyal: 1, sec: 1 };
+  for (const f of P?.feats || []) {
+    const x = featDef(P.k, f)?.eff;
+    if (!x) continue;
+    for (const k of ['app', 'big', 'small', 'sat', 'fee']) e[k] += x[k] || 0;
+    for (const k of ['reps', 'host', 'viral', 'loyal', 'sec']) e[k] *= x[k] || 1;
+  }
+  return e;
+}
+export const prodFee = (C, cu) => Math.round((prodMarket(C.prod.k, cu) * (C.prod.pct || 100) * (1 + prodEff(C.prod).fee)) / 100);
 export const subsOf = (W, coId) => Object.entries(W.subs || {}).filter(([, x]) => x.co === coId);
 export function prodIncome(W, C) {
   if (!C.prod?.launched) return 0;

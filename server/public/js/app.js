@@ -568,7 +568,7 @@
       if (c.poachable) h += poachButton(c);
       h += careBox(c) + msBox(c);
     } else h += '<div class="mute small" style="margin-top:8px">Noch kein Wartungsvertrag. Wer hier einen Auftrag erledigt, bekommt ihn.</div>';
-    if (c.app) h += `<div class="small" style="margin-top:8px">📱 Nutzt <b>${esc(c.app.name)}</b> von <b style="color:${c.app.color}">${esc(c.app.firm)}</b>${c.app.mood ? ` · ${c.app.mood.icon} ${esc(c.app.mood.text)}` : ''}</div>`;
+    if (c.app) h += `<div class="small" style="margin-top:8px">📱 Nutzt <b>${esc(c.app.name)}</b> von <b style="color:${c.app.color}">${esc(c.app.firm)}</b>${c.app.stars != null ? ` · ${starTxt(c.app.stars)}` : ''}${c.app.mood ? ` · ${c.app.mood.icon} ${esc(c.app.mood.text)}` : ''}</div>`;
     const open = S.tenders.find((T) => T.c === c.id);
     if (open) h += `<button class="btn small wide" style="margin-top:10px" data-act="opentender" data-t="${open.id}">📋 Offene Anfrage: ${esc(svc(open.s).name)}</button>`;
     return `${h}</div>`;
@@ -937,32 +937,65 @@
     }
     return `${h}</div>`;
   }
+  // Sterne als Text, z. B. ★★★★½ 4,5
+  const andList = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`);
+  const starTxt = (s) => (s == null ? '' : `<span class="stars" title="${String(s).replace('.', ',')} von 5 Sternen">${'★'.repeat(Math.floor(s))}${s % 1 ? '½' : ''}<span class="mute">${'☆'.repeat(5 - Math.ceil(s))}</span> ${String(s).replace('.', ',')}</span>`);
+  function featChooser(P) {
+    return `<div class="card" style="margin:8px 0 0"><div class="row"><b>✨ Was kommt ins große Update?</b><button class="btn sec small" data-act="featopen">Schließen</button></div>
+      <div class="mute small">Eine Funktion pro Update. ⭐ zeigt, wie viele Kunden sie sich wünschen. Erfüllte Wünsche machen Nutzer glücklich und locken Interessenten an.</div>
+      ${P.open.map((f) => `<button class="card tender" style="width:100%;text-align:left;margin-top:8px" data-act="prodfeat" data-k="${f.k}" ${f.need ? 'disabled' : ''}>
+        <div class="row"><b>${f.icon} ${esc(f.name)}</b><span>${f.wish ? `<span class="tag hot">⭐ ${f.wish} ${f.wish === 1 ? 'Wunsch' : 'Wünsche'}</span> ` : ''}<span class="tag">${f.work} h</span></span></div>
+        <div class="mute small">${esc(f.text)}</div>
+        ${f.need ? `<div class="small ko">🔒 Braucht zuerst: ${esc(f.need)}</div>` : `<div class="chips" style="margin:4px 0 0">${f.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>`}</button>`).join('') || '<div class="mute small">Alles eingebaut. Mehr geht nicht.</div>'}</div>`;
+  }
   function prodCard(m, P) {
-    const t = now(), T = K.TEMPO;
+    const T = K.TEMPO;
     let h = `<div class="card"><div class="row"><h3>${P.icon} ${esc(P.name)}</h3><span class="tag ${P.launched ? 'ok' : ''}">${P.launched ? `Version ${esc(P.ver)}` : 'in Entwicklung'}</span></div>
-      <div class="mute small">${esc(P.kind)} · ${P.targets} mögliche Kunden in der Stadt${P.rivals.length ? ` · Konkurrenz: ${P.rivals.map((r) => `<b style="color:${r.color}">${esc(r.name)}</b> (${esc(r.firm)})`).join(', ')}` : ''}</div>`;
+      <div class="mute small">${esc(P.kind)} · ${P.targets} mögliche Kunden in der Stadt${P.stars != null ? ` · ${starTxt(P.stars)}` : ''}</div>
+      ${P.rivals.length ? `<div class="small">Konkurrenz: ${P.rivals.map((r) => `<b style="color:${r.color}">${esc(r.name)}</b> (${esc(r.firm)}${r.stars != null ? `, ${starTxt(r.stars)}` : r.live ? '' : ', in Entwicklung'})`).join(' · ')}</div>` : ''}`;
+    if (P.peak && !P.peak.room && (P.peak.now || P.peak.soon)) h += `<div class="card small" style="margin:8px 0 0;border-color:var(--bad)"><b>${P.peak.now ? '🔥 Hochsaison!' : '⚠️ Bald Hochsaison'}</b> Im ${esc(andList(P.peak.months))} wollen besonders viele gleichzeitig rein. Ohne Serverraum können deine Server in die Knie gehen, dann sind die Nutzer sauer.
+      <div style="margin-top:6px"><button class="btn small" data-act="gorooms">Serverraum bauen (${eur(P.peak.price)})</button></div></div>`;
+    if (P.offer) h += `<div class="card small" style="margin:8px 0 0"><b>💰 Kaufangebot: ${eur(P.offer.price)}</b> von ${P.offer.buyer ? esc(P.offer.buyer) : 'einem Konzern aus der Großstadt'}, gilt bis ${gt(P.offer.until)}.
+      <div class="mute">${P.offer.buyer ? `${esc(P.offer.buyer)} übernimmt dein Produkt samt Nutzern.` : 'Der Konzern stellt es in Byte City ein, die Nutzer müssen sich etwas Neues suchen.'} Danach kannst du ein neues Produkt anfangen, nur zwei Wochen lang nicht für dieselbe Zielgruppe.</div>
+      <div class="row" style="margin-top:6px;justify-content:flex-start;gap:6px"><button class="btn small" data-act="prodsell">${ui.confirm === 'sell' ? 'Wirklich verkaufen?' : 'Verkaufen'}</button><button class="btn sec small" data-act="proddecline">Ablehnen</button></div></div>`;
+    // Arbeit: Sonderwunsch, laufende Version oder neue planen
+    if (P.custom) h += `<div class="small" style="margin-top:8px"><b>⭐ Sonderwunsch: ${P.custom.icon} ${esc(P.custom.name)}</b> für ${esc(P.custom.c)}${P.custom.all ? ', danach für alle' : ''} · ${eur(P.custom.bonus)} · fertig bis ${gt(P.custom.due)}</div><div class="bar"><i style="width:${P.custom.prog * 100}%"></i></div>`;
     if (P.job) {
-      const what = P.job.kind === 'v1' ? 'Erste Version 1.0' : P.job.kind === 'minor' ? `Fehlerbehebung ${P.job.next}` : `Großes Update ${P.job.next}`;
+      const what = P.job.kind === 'v1' ? 'Erste Version 1.0' : P.job.kind === 'minor' ? `Fehlerbehebung ${P.job.next}` : `Version ${P.job.next}: ${P.jobFeat ? `${P.jobFeat.icon} ${esc(P.jobFeat.name)}` : 'neue Funktionen'}`;
       h += `<div class="small" style="margin-top:8px"><b>🛠️ ${what}</b> · ${P.job.hours ? `noch rund ${dur(P.job.hours)}` : '<span class="ko">niemand arbeitet daran</span>'}</div><div class="bar"><i style="width:${P.job.prog * 100}%"></i></div>`;
     } else if (P.launched) {
-      h += `<div class="row" style="margin-top:8px;gap:6px;justify-content:flex-start"><button class="btn sec small" data-act="prodver" data-k="minor" title="Räumt Fehler auf">🧹 Version mit Fehlerbehebungen (${K.PROD.minor} h)</button>
-        <button class="btn sec small" data-act="prodver" data-k="major" title="Neue Funktionen, macht das Produkt attraktiver">✨ Großes Update (${K.PROD.major} h)</button></div>`;
+      h += `<div class="row" style="margin-top:8px;gap:6px;justify-content:flex-start"><button class="btn sec small" data-act="prodver" data-k="minor" title="Räumt Fehler auf">🧹 Fehler beheben (${K.PROD.minor} h)</button>
+        <button class="btn small" data-act="featopen" aria-expanded="${!!ui.featOpen}">✨ Großes Update planen</button></div>`;
+      if (ui.featOpen) h += featChooser(P);
     }
     h += `<div class="mute small" style="margin-top:8px">Arbeitsweise:</div><div class="chips">${Object.entries(T).map(([k, x]) => `<button class="chip" data-act="prodtempo" data-k="${k}" aria-pressed="${P.tempo === k}" title="${esc(x.text)}">${esc(x.name)}</button>`).join('')}</div>
-      <div class="mute small">${esc(T[P.tempo]?.text || '')}</div>`;
+      <div class="mute small">${esc(T[P.tempo]?.text || '')}</div></div>`;
+    // Zahlen und Stimmung
     if (P.launched) {
       const mood = P.mood ? `${P.mood.icon || ''} ${esc(P.mood.text || P.mood)}` : '–';
-      h += `<div class="fintiles" style="margin-top:10px"><div><span class="mute small">Nutzer</span><b>${P.users}</b></div><div><span class="mute small">Abo-Einnahmen</span><b class="ok">${eur(P.income)} / Tag</b></div><div><span class="mute small">Hosting</span><b class="ko">${eur(P.host)} / Tag</b></div></div>
+      h += `<div class="card"><div class="fintiles"><div><span class="mute small">Nutzer</span><b>${P.users}</b></div><div><span class="mute small">Abo-Einnahmen</span><b class="ok">${eur(P.income)} / Tag</b></div><div><span class="mute small">Hosting</span><b class="ko">${eur(P.host)} / Tag</b></div></div>
         <div class="small">Stimmung: ${mood}${P.interest ? ` · Interesse in der Stadt: ${esc(P.interest)}` : ''}${P.own ? ` · ${P.own} davon auch deine Wartungskunden` : ''}</div>
         <div class="small">🐞 ${esc(P.bugs)} ${esc(P.reps)}</div>
         ${P.viral ? `<div class="small ok">🔥 In ${esc(P.viral)} spricht man gerade über dein Produkt.</div>` : ''}
-        ${P.sec ? `<div class="small ko">🔓 Jemand hat eine Sicherheitslücke gemeldet.${P.sec.due ? ` Wird sie nicht bis ${gt(P.sec.due)} mit einer neuen Version behoben, macht der Melder sie öffentlich.` : ''}</div>` : ''}`;
-    } else h += `<div class="small" style="margin-top:8px">${esc(P.bugs)}</div>`;
+        ${P.sec ? `<div class="small ko">🔓 Jemand hat eine Sicherheitslücke gemeldet.${P.sec.due ? ` Wird sie nicht bis ${gt(P.sec.due)} behoben, macht der Melder sie öffentlich. Dafür müssen Entwickler ans Produkt.` : ''}</div>` : ''}
+        ${P.peak && P.peak.room ? `<div class="small mute">🗄️ Hochsaison im ${esc(andList(P.peak.months))}: Dein Serverraum hält den Ansturm aus.</div>` : ''}</div>`;
+    } else h += `<div class="card small">${esc(P.bugs)}</div>`;
+    // Funktionen und Wünsche
+    const wishes = P.open.filter((f) => f.wish).slice(0, 5);
+    h += `<div class="card"><div class="row"><b>🧩 Funktionen</b><span class="tag">${P.feats.length} von ${P.feats.length + P.open.length}</span></div>
+      ${P.feats.length ? `<div class="chips">${P.feats.map((f) => `<span class="tag ok">${f.icon} ${esc(f.name)}</span>`).join('')}</div>` : '<div class="mute small">Noch nur das Nötigste. Mit jedem großen Update kommt eine Funktion dazu.</div>'}
+      <div class="mute small" style="margin-top:8px">💡 Was sich Kunden wünschen:</div>
+      ${wishes.length ? wishes.map((f) => `<div class="row small" style="margin-top:4px"><span>${f.icon} ${esc(f.name)}${P.jobFeat?.name === f.name ? ' <span class="ok">(kommt mit dem nächsten Update)</span>' : f.need ? ` <span class="mute">(braucht ${esc(f.need)})</span>` : ''}</span><span class="tag hot">⭐ ${f.wish}</span></div>`).join('') : `<div class="mute small">${P.launched ? 'Noch keine Wünsche. Die kommen, sobald Kunden damit arbeiten oder es sich anschauen.' : 'Kommen nach dem Start.'}</div>`}</div>`;
+    if (P.revs.length) h += `<div class="card"><b>💬 Bewertungen</b>${P.revs.map((r) => `<div class="small" style="margin-top:6px">${starTxt(r.s).replace(/ [\d,]+<\/span>$/, '</span>')} <i>„${esc(r.text)}“</i><span class="mute"> · ${esc(r.c)}</span></div>`).join('')}</div>`;
+    // Preis
     const pct = ui.prodPct ?? P.pct;
-    h += `<div class="mute small" style="margin-top:10px">Abo-Preis (Marktpreis rund ${eur(P.market)} pro Kunde und Tag, große Kunden zahlen mehr):</div>
+    h += `<div class="card"><b>💶 Abo-Preis</b><div class="mute small">Marktpreis rund ${eur(P.market)} pro Kunde und Tag, große Kunden zahlen mehr. Manche Funktionen machen einen höheren Preis möglich.</div>
       <div class="bidrow"><input type="range" min="60" max="150" step="5" value="${pct}" data-prodpct="${P.market}" aria-label="Abo-Preis"><output>${pct} % · rund ${eur((P.market * pct) / 100)} pro Kunde und Tag</output></div>
-      ${ui.prodPct != null && ui.prodPct !== P.pct ? '<button class="btn small" data-act="prodprice">Preis übernehmen</button>' : ''}`;
-    return `${h}</div>`;
+      ${ui.prodPct != null && ui.prodPct !== P.pct ? '<button class="btn small" data-act="prodprice">Preis übernehmen</button>' : ''}</div>`;
+    // Verkaufen
+    if (P.launched && !P.offer) h += `<div class="card"><b>💰 Produkt verkaufen</b><div class="mute small">Du kannst dich nach Käufern umhören. Was sie bieten, hängt an Einnahmen, Bewertungen und daran, wie viel Markt noch frei ist. Ein schwaches Produkt will vielleicht niemand.</div>
+      <button class="btn sec small" style="margin-top:6px" data-act="prodoffer" ${P.offerWait ? 'disabled' : ''}>${P.offerWait ? `Wieder in ${dur(P.offerWait)}` : 'Käufer suchen'}</button></div>`;
+    return h;
   }
   function pSoft() {
     const m = me(), s = m.soft || { lvl: 0 }, t = now();
@@ -1003,7 +1036,7 @@
     geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
     ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], team: ['🎉', 'Teamevents'], vert: ['🤝', 'Kundenpflege und Abwerben'],
     amt: ['🏛️', 'Stadtverwaltung (Ausgleich)'], zins: ['🏦', 'Überziehungszinsen'], kred: ['🏦', 'Kredit aufgenommen'], tilg: ['🏦', 'Kredit getilgt'],
-    soft: ['📱', 'Software-Abos', 1], host: ['🗄️', 'Hosting', 1],
+    soft: ['📱', 'Software-Abos', 1], host: ['🗄️', 'Hosting', 1], exit: ['💰', 'Produktverkauf'],
   };
     const keur = (v) => (Math.abs(v) < 1000 ? `${nf.format(Math.round(v))} €` : Math.abs(v) < 1e6 ? `${nf.format(Math.round(v / 100) / 10)} Tsd.` : `${nf.format(Math.round(v / 1e5) / 10)} Mio.`);
   const sgn = (v) => (v > 0 ? `+${eur(v)}` : v < 0 ? `−${eur(-v)}` : eur(0));
@@ -1219,6 +1252,8 @@
       <div class="mute small">${sf.staff} Mitarbeiter · ${sf.contracts} Wartungsverträge · Firmenwert ${eur(sf.value)}</div>
       ${sf.rooms.length ? `<div class="mute small">Ausstattung: ${sf.rooms.map((r) => esc(K.ROOMS[r].name)).join(', ')}</div>` : ''}
       ${held.length ? `<div class="mute small" style="margin-top:4px">Betreut: ${held.map((c) => esc(c.name)).join(', ')}</div>` : ''}
+      ${sf.prod ? `<div class="small" style="margin-top:6px">${sf.prod.icon} Eigenes Produkt: <b>${esc(sf.prod.name)}</b> ${esc(sf.prod.ver)} · ${sf.prod.users} Nutzer${sf.prod.stars != null ? ` · ${starTxt(sf.prod.stars)}` : ''}${sf.prod.feats ? ` · ${sf.prod.feats} Funktionen` : ''}</div>
+        ${(sf.prod.revs || []).map((r) => `<div class="small mute">„${esc(r.text)}“ (${'★'.repeat(r.s)}, ${esc(r.c)})</div>`).join('')}` : ''}
       ${(sf.chron || []).length > 1 && !sf.mine ? `<details class="sec" style="margin-top:8px"><summary>📜 Firmenchronik</summary><div class="in">${chronList(sf, 8)}</div></details>` : ''}
       ${sf.mine ? '<button class="btn small sec" style="margin-top:10px" data-act="tab" data-k="firm">Zur Firma</button>' : ''}</div>`;
   }
@@ -1368,7 +1403,7 @@
     if (ui.moreOpen && b?.dataset.act !== 'more' && !e.target.closest('#moremenu')) { ui.moreOpen = false; if (S) tabs(); }
     if (!b || !S && !['close', 'logout'].includes(b.dataset.act)) return;
     const a = b.dataset.act, id = Number(b.dataset.e);
-    if (!['fire', 'endservice'].includes(a)) ui.confirm = '';
+    if (!['fire', 'endservice', 'prodsell'].includes(a)) ui.confirm = '';
     switch (a) {
       case 'tab': ui.moreOpen = false; if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'more': ui.moreOpen = !ui.moreOpen; tabs(); return;
@@ -1420,6 +1455,12 @@
       case 'prodpick': ui.prodPick = b.dataset.k; break;
       case 'prodstart': await act({ type: 'prodStart', k: ui.prodPick, name: $('prodname')?.value || '' }); return;
       case 'prodver': await act({ type: 'prodVersion', kind: b.dataset.k }); return;
+      case 'featopen': ui.featOpen = !ui.featOpen; break;
+      case 'prodfeat': ui.featOpen = false; await act({ type: 'prodVersion', kind: 'major', f: b.dataset.k }); return;
+      case 'prodoffer': await act({ type: 'prodOffer' }); return;
+      case 'prodsell': if (ui.confirm === 'sell') { ui.confirm = ''; await act({ type: 'prodSell' }); return; } ui.confirm = 'sell'; break;
+      case 'proddecline': await act({ type: 'prodDecline' }); return;
+      case 'gorooms': openTab('firm'); ui.secs.rooms = true; break;
       case 'prodtempo': await act({ type: 'prodTempo', tempo: b.dataset.k }, true); return;
       case 'prodprice': await act({ type: 'prodPrice', pct: ui.prodPct ?? me().soft?.prod?.pct }); ui.prodPct = null; return;
       case 'prodon': await act({ type: 'prodAssign', employeeId: id, on: true }, true); return;

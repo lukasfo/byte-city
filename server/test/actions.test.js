@@ -43,7 +43,7 @@ test('Richtlinien mit Unsinn bleiben gültig', () => {
 
 test('Einstellen kostet Gehalt, Gründer kann nicht entlassen werden', () => {
   const { W, C } = freshWorld();
-  const ap = W.apps[0];
+  const ap = W.apps.find((a) => a.role !== 'dev');
   act(W, C.id, { type: 'hire', appId: ap.id });
   assert.equal(C.staff.length, 2);
   assert.ok(!W.apps.includes(ap));

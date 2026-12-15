@@ -8,7 +8,7 @@ test('Entlassene kommen als Bewerber zurück, die alte Firma kennt sie', () => {
   let back = null;
   for (let run = 0; run < 20 && !back; run++) {
     const { W, C } = freshWorld();
-    const ap = W.apps[0];
+    const ap = W.apps.find((a) => a.role !== 'dev');
     act(W, C.id, { type: 'hire', appId: ap.id });
     const e = C.staff[1];
     e.worked = 30; e.traitKnown = !!e.trait;
