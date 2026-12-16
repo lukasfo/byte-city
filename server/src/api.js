@@ -254,6 +254,8 @@ const routes = {
   'POST /api/test': async (req) => {
     const u = await requireUser(req);
     if (!u.tester) throw new HttpError(403, 'Die Test-Werkzeuge gibt es nur für Testkonten.');
+    // Höchstens 30 pro Minute, damit Testklicks das Hintergrund-Protokoll der Verwaltung nicht fluten
+    if (hit(`test:${u.id}`, 30, 60000)) throw new HttpError(429, SLOW);
     const b = await readBody(req);
     const C = store.ensureCompany(u.id);
     const msg = testAction(store.world(), C, b);
