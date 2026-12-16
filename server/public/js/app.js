@@ -983,7 +983,11 @@
       <div style="margin-top:6px"><button class="btn small" data-act="gorooms">Serverraum bauen (${eur(P.peak.price)})</button></div></div>`;
     if (P.offer) h += `<div class="card small" style="margin:8px 0 0"><b>💰 Kaufangebot: ${eur(P.offer.price)}</b> von ${P.offer.buyer ? esc(P.offer.buyer) : 'einem Konzern aus der Großstadt'}, gilt bis ${gt(P.offer.until)}.
       <div class="mute">${P.offer.buyer ? `${esc(P.offer.buyer)} übernimmt dein Produkt samt Nutzern.` : 'Der Konzern stellt es in Byte City ein, die Nutzer müssen sich etwas Neues suchen.'} Danach kannst du ein neues Produkt anfangen, nur zwei Wochen lang nicht für dieselbe Zielgruppe.</div>
-      <div class="row" style="margin-top:6px;justify-content:flex-start;gap:6px"><button class="btn small" data-act="prodsell">${ui.confirm === 'sell' ? 'Wirklich verkaufen?' : 'Verkaufen'}</button><button class="btn sec small" data-act="proddecline">Ablehnen</button></div></div>`;
+      ${ui.confirm === 'sell'
+    ? `<div class="card small" style="margin:8px 0 0"><b>Wirklich für ${eur(P.offer.price)} verkaufen?</b>
+      <div class="mute">${esc(P.name)} gehört dann nicht mehr dir${P.users ? `, und die ${P.users === 1 ? 'Abo-Einnahme' : 'Abo-Einnahmen'} von zuletzt ${eur(P.income)} pro Tag ${P.users === 1 ? 'fällt' : 'fallen'} weg` : ''}. Das lässt sich nicht rückgängig machen.</div>
+      <div class="row" style="margin-top:6px;justify-content:flex-start;gap:6px"><button class="btn small" data-act="prodsell">Ja, für ${eur(P.offer.price)} verkaufen</button><button class="btn sec small" data-act="sellcancel">Doch nicht</button></div></div>`
+    : `<div class="row" style="margin-top:6px;justify-content:flex-start;gap:6px"><button class="btn small" data-act="prodsell">Verkaufen …</button><button class="btn sec small" data-act="proddecline">Ablehnen</button></div>`}</div>`;
     // Arbeit: Sonderwunsch, laufende Version oder neue planen
     if (P.custom) h += `<div class="small" style="margin-top:8px"><b>⭐ Sonderwunsch: ${P.custom.icon} ${esc(P.custom.name)}</b> für ${esc(P.custom.c)}${P.custom.all ? ', danach für alle' : ''} · ${eur(P.custom.bonus)} · fertig bis ${gt(P.custom.due)}</div><div class="bar"><i style="width:${P.custom.prog * 100}%"></i></div>`;
     if (P.job) {
@@ -1565,6 +1569,7 @@
       case 'prodfeat': ui.featOpen = false; await act({ type: 'prodVersion', kind: 'major', f: b.dataset.k }); return;
       case 'prodoffer': await act({ type: 'prodOffer' }); return;
       case 'prodsell': if (ui.confirm === 'sell') { ui.confirm = ''; await act({ type: 'prodSell' }); return; } ui.confirm = 'sell'; break;
+      case 'sellcancel': ui.confirm = ''; break;
       case 'proddecline': await act({ type: 'prodDecline' }); return;
       case 'gorooms': openTab('firm'); ui.secs.rooms = true; break;
       case 'prodtempo': await act({ type: 'prodTempo', tempo: b.dataset.k }, true); return;

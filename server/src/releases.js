@@ -16,6 +16,17 @@
 
 export const RELEASES = [
   {
+    version: '1.3.7',
+    date: '2026-12-16',
+    title: 'Erst überlegen, dann verkaufen',
+    features: [
+      {
+        title: 'Produktverkauf mit Rückfrage',
+        text: 'Liegt ein Kaufangebot für dein Produkt vor, fragt das Spiel vor dem Verkauf noch einmal nach. Dort siehst du den Preis und was dir an Abo-Einnahmen verloren geht, und kannst in Ruhe zusagen oder es dir anders überlegen.',
+      },
+    ],
+  },
+  {
     version: '1.3.6',
     date: '2026-12-16',
     title: 'Der erste Softwarekunde wartet schon',
