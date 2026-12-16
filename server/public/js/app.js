@@ -340,16 +340,19 @@
 
   /* ---------- Kopfleiste, Leiste links, Freischalten ---------- */
   // Bereiche: [Schlüssel, Name, Symbol, Einleitung]
+  // Einheitliche Symbole statt Emojis (sehen auf jedem Gerät gleich aus), siehe img/icons.svg
+  const ico = (n) => `<svg class="ico" aria-hidden="true"><use href="img/icons.svg#${n}"/></svg>`;
+  const SEASON_ICO = { abschluss: 'jahresabschluss', ferien: 'ferien' };
   const TABS = [
-    ['boss', 'Chefsachen', '🔔', 'Hier landet alles, was keine Richtlinie für dich entscheidet. Entscheidest du nicht rechtzeitig, gilt die vorsichtigere Antwort.'],
-    ['tenders', 'Anfragen', '📋', 'Hier fragen Kunden nach Angeboten. Deine Angebote sind verdeckt, also gut überlegen.'],
-    ['projects', 'Projekte', '🛠️', 'Gewonnene Aufträge. Wer daran arbeitet, entscheidest du (oder deine Richtlinie).'],
-    ['team', 'Team', '👥', 'Deine Leute und wer gerade einen Job sucht.'],
-    ['customers', 'Kunden', '🤝', 'Deine Wartungskunden bringen jeden Tag Geld, solange sie zufrieden sind.'],
-    ['soft', 'Software', '🧑‍💻', 'Deine Softwaresparte: Entwickler, Software-Aufträge und dein eigenes Produkt.'],
-    ['firm', 'Firma', '🏢', ''],
-    ['rank', 'Rangliste', '🏆', 'So stehen die Firmen der Stadt gerade da.'],
-    ['log', 'Neues', '📰', ''],
+    ['boss', 'Chefsachen', ico('chefsachen'), 'Hier landet alles, was keine Richtlinie für dich entscheidet. Entscheidest du nicht rechtzeitig, gilt die vorsichtigere Antwort.'],
+    ['tenders', 'Anfragen', ico('anfragen'), 'Hier fragen Kunden nach Angeboten. Deine Angebote sind verdeckt, also gut überlegen.'],
+    ['projects', 'Projekte', ico('projekte'), 'Gewonnene Aufträge. Wer daran arbeitet, entscheidest du (oder deine Richtlinie).'],
+    ['team', 'Team', ico('team'), 'Deine Leute und wer gerade einen Job sucht.'],
+    ['customers', 'Kunden', ico('kunden'), 'Deine Wartungskunden bringen jeden Tag Geld, solange sie zufrieden sind.'],
+    ['soft', 'Software', ico('software'), 'Deine Softwaresparte: Entwickler, Software-Aufträge und dein eigenes Produkt.'],
+    ['firm', 'Firma', ico('firma'), ''],
+    ['rank', 'Rangliste', ico('rangliste'), 'So stehen die Firmen der Stadt gerade da.'],
+    ['log', 'Neues', ico('neues'), ''],
   ];
   const TAB = Object.fromEntries(TABS.map((t) => [t[0], t]));
   // Wann sich ein Bereich zeigt. Am Anfang nur das Nötigste, der Rest kommt mit dem Wachstum.
@@ -481,11 +484,11 @@
     $('userbtn').title = `Konto: ${session.user.displayName}`;
     const pill = (ic, v, l, cls = '', id = '') => `<div class="pill ${cls}"${id ? ` id="${id}"` : ''}><span class="ic" aria-hidden="true">${ic}</span><span><b>${v}</b><small>${l}</small></span></div>`;
     const html = [
-      pill('💶', `<span class="${m.cash < 0 ? 'neg' : ''}">${eur(m.cash)}</span>`, `${m.avgNet != null ? '≈ ' : ''}${net >= 0 ? '+' : '−'}${eur(Math.abs(net))} am Tag`, '', 'cashpill'),
-      pill('⭐', Math.round(m.rep), 'Ruf', 'opt'),
-      pill('👥', `${m.staff.length}/${m.maxStaff}`, 'Team', 'opt'),
-      pill('🤝', m.contracts, 'Verträge', 'opt'),
-      pill('🕐', gt(now()).replace('Tag ', 'Tag&nbsp;'), S.calendar ? `${esc(S.calendar.month)}${S.calendar.seasons.map((x) => ` <span title="${esc(x.text)}">${x.icon}</span>`).join('')}` : 'Spielzeit'),
+      pill(ico('geld'), `<span class="${m.cash < 0 ? 'neg' : ''}">${eur(m.cash)}</span>`, `${m.avgNet != null ? '≈ ' : ''}${net >= 0 ? '+' : '−'}${eur(Math.abs(net))} am Tag`, '', 'cashpill'),
+      pill(ico('ruf'), Math.round(m.rep), 'Ruf', 'opt'),
+      pill(ico('team'), `${m.staff.length}/${m.maxStaff}`, 'Team', 'opt'),
+      pill(ico('vertraege'), m.contracts, 'Verträge', 'opt'),
+      pill(ico('uhr'), gt(now()).replace('Tag ', 'Tag&nbsp;'), S.calendar ? `${esc(S.calendar.month)}${S.calendar.seasons.map((x) => ` <span title="${esc(x.text)}">${SEASON_ICO[x.id] ? ico(SEASON_ICO[x.id]) : x.icon}</span>`).join('')}` : 'Spielzeit'),
     ].join('');
     if (html !== lastHud) { morph($('stats'), html); lastHud = html; }
     if (lastCash != null && Math.round(m.cash) !== Math.round(lastCash)) {
@@ -496,7 +499,7 @@
   }
   function banners() {
     const ev = S.event, nd = me().decisions.length;
-    const html = (nd && !(ui.drawer && ui.tab === 'boss') ? `<button class="banner boss" data-act="tab" data-k="boss">🔔 ${nd} Chefsache${nd > 1 ? 'n warten' : ' wartet'} auf dich</button>` : '')
+    const html = (nd && !(ui.drawer && ui.tab === 'boss') ? `<button class="banner boss" data-act="tab" data-k="boss">${ico('chefsachen')} ${nd} Chefsache${nd > 1 ? 'n warten' : ' wartet'} auf dich</button>` : '')
       + (ev ? `<button class="banner glass${ui.evOpen ? ' open' : ''}" data-act="evtoggle" aria-expanded="${!!ui.evOpen}"><span aria-hidden="true">${ev.good ? '🎉' : '🌩️'}</span><span class="t"><b>${esc(ev.name)}</b> · ${esc(ev.text)} Noch ${dur(ev.until - now())}.</span></button>` : '');
     const html2 = awayCard() + html;
     if (html2 !== lastBanner) { morph($('banners'), html2); lastBanner = html2; }
@@ -514,13 +517,13 @@
     if (!cut) ui.moreOpen = false;
     const restOn = rest.some(([k]) => ui.drawer && ui.tab === k), restNew = rest.some(([k]) => ui.fresh?.has(k) || ui.hint === k);
     const restBadge = rest.reduce((a, [k]) => a + (badge[k] || 0), 0);
-    const html = main.map(btn).join('') + (cut ? `<button class="dk${restNew ? ' new' : ''}" data-act="more" aria-expanded="${!!ui.moreOpen}" aria-pressed="${restOn || !!ui.moreOpen}" title="Mehr"><span class="ic" aria-hidden="true">☰</span>Mehr${restBadge ? `<span class="badge">${restBadge}</span>` : ''}</button>` : '');
+    const html = main.map(btn).join('') + (cut ? `<button class="dk${restNew ? ' new' : ''}" data-act="more" aria-expanded="${!!ui.moreOpen}" aria-pressed="${restOn || !!ui.moreOpen}" title="Mehr"><span class="ic" aria-hidden="true">${ico('mehr')}</span>Mehr${restBadge ? `<span class="badge">${restBadge}</span>` : ''}</button>` : '');
     if (html !== lastDock) { morph($('dock'), html); lastDock = html; }
     const menu = $('moremenu'), mh = ui.moreOpen ? rest.map(btn).join('') : '';
     if (menu.dataset.h !== mh) { menu.innerHTML = mh; menu.dataset.h = mh; }
     menu.hidden = !ui.moreOpen;
     const t = TAB[ui.tab] || TAB.tenders;
-    $('dicon').textContent = t[2]; $('dtitle').textContent = t[1];
+    $('dicon').innerHTML = t[2]; $('dtitle').textContent = t[1];
     document.body.classList.toggle('drawer-open', !!ui.drawer);
   }
   // Aufklappbarer Abschnitt, der sich seinen Zustand merkt
@@ -1570,9 +1573,9 @@
   // Tastaturkürzel am PC: Buchstabe öffnet den Bereich, nochmal drücken schließt ihn
   const KEYS = { a: 'tenders', p: 'projects', t: 'team', k: 'customers', s: 'soft', f: 'firm', r: 'rank', n: 'log', c: 'boss' };
   function keyHelp() {
-    const rows = [...Object.entries(KEYS).filter(([, k]) => unlocked?.has(k)).map(([key, k]) => [key.toUpperCase(), `${TAB[k][2]} ${TAB[k][1]}`]),
+    const rows = [...Object.entries(KEYS).filter(([, k]) => unlocked?.has(k)).map(([key, k]) => [key.toUpperCase(), TAB[k][1], TAB[k][2]]),
       ['Leertaste', '🏠 Zur eigenen Firma auf der Karte'], ['+ / −', '🔍 Hinein- und herauszoomen'], ['V', '🗺️ Revier-Ansicht: wer betreut welchen Kunden'], ['H', '📖 Handbuch'], ['Esc', 'Fenster oder Bereich schließen'], ['?', 'Diese Übersicht']];
-    showModal(`<h2>⌨️ Tastaturkürzel</h2><table class="keys">${rows.map(([k, t]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(t)}</td></tr>`).join('')}</table><button class="btn" data-act="close" style="margin-top:12px">Alles klar</button>`);
+    showModal(`<h2>⌨️ Tastaturkürzel</h2><table class="keys">${rows.map(([k, t, ic]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${ic ? `${ic} ` : ''}${esc(t)}</td></tr>`).join('')}</table><button class="btn" data-act="close" style="margin-top:12px">Alles klar</button>`);
   }
   function handbook(open) {
     const hb = window.BCHandbook || [];

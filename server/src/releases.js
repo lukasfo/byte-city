@@ -16,6 +16,17 @@
 
 export const RELEASES = [
   {
+    version: '1.2.2',
+    date: '2026-12-16',
+    title: 'Neue Symbole',
+    features: [
+      {
+        title: 'Eigene Symbole in Leiste und Kopfzeile',
+        text: 'Die Bereichsleiste und die Kopfzeile mit Geld, Ruf, Team, Verträgen und Uhrzeit haben jetzt schlichte, eigene Symbole statt Emojis. Sie sehen auf jedem Gerät gleich aus, egal ob Windows, Mac oder Handy, und passen sich hellem und dunklem Design an. Die übrigen Stellen im Spiel folgen nach und nach.',
+      },
+    ],
+  },
+  {
     version: '1.2.1',
     date: '2026-12-16',
     title: 'Technik bei den Kunden',
