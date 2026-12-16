@@ -8,7 +8,7 @@ import {
   touchUser, tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
-import { act, view, tvView, financeView, catalog, GameError, cleanName, adminInsight, announce, unannounce, renameFirm, grantMoney, currentEvent, seasonsAt } from './game/world.js';
+import { act, testAction, view, tvView, financeView, catalog, GameError, cleanName, adminInsight, announce, unannounce, renameFirm, grantMoney, currentEvent, seasonsAt } from './game/world.js';
 import { SPEEDS, MONTHS } from './game/data.js';
 import { logError, listErrors, clearErrors } from './errlog.js';
 import { RELEASES, VERSION, unseenReleases } from './releases.js';
@@ -88,7 +88,7 @@ const sameInvite = (a, b) => String(a).replace(/[\s-]/g, '').toUpperCase() === S
 
 const playerCount = async () => Number((await pool.query("select count(*)::int as n from users where role = 'player'")).rows[0].n);
 const adminCount = async () => Number((await pool.query("select count(*)::int as n from users where role = 'admin'")).rows[0].n);
-const publicUser = (u) => ({ id: Number(u.id), username: u.username, displayName: u.display_name });
+const publicUser = (u) => ({ id: Number(u.id), username: u.username, displayName: u.display_name, ...(u.tester ? { tester: true } : {}) });
 
 // Einrichtungscode für das erste Admin-Konto. Gibt es noch keins, steht er beim Start im Server-Log.
 // Damit kann nur jemand mit Zugriff auf den Server das Admin-Konto anlegen.
@@ -250,6 +250,18 @@ const routes = {
     return { ok: true, msg, ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
   },
 
+  // Test-Werkzeuge: nur für Konten mit der Rolle "Tester" (vergibt der Admin)
+  'POST /api/test': async (req) => {
+    const u = await requireUser(req);
+    if (!u.tester) throw new HttpError(403, 'Die Test-Werkzeuge gibt es nur für Testkonten.');
+    const b = await readBody(req);
+    const C = store.ensureCompany(u.id);
+    const msg = testAction(store.world(), C, b);
+    store.markDirty();
+    console.log(`[test] ${u.username}: ${b.type}`);
+    return { ok: true, msg, ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
+  },
+
   // Der Schlüssel kommt im Header statt in der Adresse, damit er nicht in Protokollen von Proxys landet
   'GET /api/tv': async (req) => {
     const addr = ip(req);
@@ -378,7 +390,7 @@ const routes = {
 
   'GET /api/admin': async (req) => {
     const me = await requireAdmin(req);
-    const { rows } = await pool.query('select id, username, display_name, role, created_at, last_login, coalesce(last_seen, last_login) as last_seen, notes_seen from users order by id');
+    const { rows } = await pool.query('select id, username, display_name, role, tester, created_at, last_login, coalesce(last_seen, last_login) as last_seen, notes_seen from users order by id');
     const W = store.world();
     const rank = store.currentRanking();
     const place = Object.fromEntries(rank.map((f, i) => [String(f.userId), { place: i + 1, value: f.value, stage: f.stage, staff: f.staff, contracts: f.contracts, color: f.color }]));
@@ -533,6 +545,13 @@ const routes = {
         await store.save();
         console.log(`[admin] Firma ${C.name} zurückgesetzt von ${me.username}`);
         return { ok: true, msg: `${C.name} startet von vorne.` };
+      }
+      case 'tester': {
+        const r = await player(Number(b.userId));
+        const on = b.on === true;
+        await pool.query('update users set tester = $1 where id = $2', [on, r.id]);
+        console.log(`[admin] ${r.username} ist ${on ? 'jetzt' : 'nicht mehr'} Tester (von ${me.username})`);
+        return { ok: true, msg: on ? `${r.username} ist jetzt Tester. Im Spiel erscheint oben neben dem Konto-Knopf ein Knopf mit den Test-Werkzeugen.` : `${r.username} ist wieder ein normaler Spieler.` };
       }
       case 'resetPassword': {
         const r = await player(Number(b.userId));

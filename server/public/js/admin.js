@@ -129,7 +129,7 @@
   const players = () => I.firms.filter((f) => !f.bot);
   const firmOfUser = (uid) => I?.firms.find((f) => f.userId === uid) || null;
   const initial = (s) => esc(String(s || '?').trim().slice(0, 1).toUpperCase());
-  const LOG_KINDS = [['', 'Alles'], ['start', '🎉 Eröffnung'], ['direkt', '⭐ Direkt'], ['auftrag', '📋 Aufträge'], ['wartung', '🔧 Wartung'], ['stufe', '⬆️ Stufen'], ['geld', '💶 Geld'], ['neu', '🏠 Firmen'], ['soft', '🧑‍💻 Software'], ['hack', '🕶️ Angriffe'], ['leer', '🕳️ Ohne Angebot']];
+  const LOG_KINDS = [['', 'Alles'], ['start', '🎉 Eröffnung'], ['direkt', '⭐ Direkt'], ['auftrag', '📋 Aufträge'], ['wartung', '🔧 Wartung'], ['stufe', '⬆️ Stufen'], ['geld', '💶 Geld'], ['neu', '🏠 Firmen'], ['soft', '🧑‍💻 Software'], ['hack', '🕶️ Angriffe'], ['leer', '🕳️ Ohne Angebot'], ['test', '🧪 Tests']];
   const KIND_IC = Object.fromEntries(LOG_KINDS.slice(1).map(([k, n]) => [k, n.split(' ')[0]]));
   const logRow = (l) => `<div class="logrow"><span class="ic" aria-hidden="true">${KIND_IC[l.k] || '•'}</span><div><div>${esc(l.text)}</div><div class="when" title="${esc(gtime(l.t))}">${esc(gago(l.t))} · ${esc(gtime(l.t))}</div></div></div>`;
 
@@ -224,7 +224,7 @@
     const rows = list.map((u) => {
       const f = firmOfUser(u.id), on = hoursAgo(u.lastSeen) < 0.25;
       return `<tr class="click" data-act="firm" data-u="${u.id}">
-        <td><div class="who2"><span class="swatch" style="background:${esc(u.color || f?.color || '#9aa')}">${initial(u.displayName)}</span><div><b>${esc(u.displayName)}</b>${on ? ' <span class="tag ok">online</span>' : ''}<div class="mute small">${esc(u.username)}</div></div></div></td>
+        <td><div class="who2"><span class="swatch" style="background:${esc(u.color || f?.color || '#9aa')}">${initial(u.displayName)}</span><div><b>${esc(u.displayName)}</b>${on ? ' <span class="tag ok">online</span>' : ''}${u.tester ? ' <span class="tag info" title="Testkonto mit Test-Werkzeugen">🧪 Tester</span>' : ''}<div class="mute small">${esc(u.username)}</div></div></div></td>
         <td>${u.firm ? `<b>${esc(u.firm)}</b><div class="mute small">${f ? `Stufe ${f.lvl} · ${f.done} Aufträge · ${f.contracts} Verträge` : ''}</div>` : '<span class="mute">keine Firma</span>'}</td>
         <td class="num hide-m">${u.place ? `${u.place}.` : '–'}</td>
         <td class="num hide-m">${u.value != null ? keur(u.value) : '–'}</td>
@@ -264,6 +264,7 @@
             <label class="field">Grund (sieht der Spieler)<input type="text" name="reason" maxlength="120" placeholder="z. B. Ausgleich für einen Fehler im Spiel"></label>
             <div class="row end"><button class="btn sec small">Buchen</button></div></form></div></details>` : ''}
         <details class="fold"><summary>🔐 Konto</summary><div class="stack" style="gap:10px">
+          <div class="row between"><span class="small">${u.tester ? '<b>🧪 Tester:</b> darf im Spiel Wartezeiten überspringen, Ruf, Geld und Stufe erhöhen.' : 'Zum Tester machen: bekommt im Spiel Test-Werkzeuge (Wartezeiten überspringen, Ruf, Geld, Stufe).'}</span><button class="btn sec small" data-act="tester" data-u="${u.id}" data-v="${u.tester ? '' : '1'}">${u.tester ? 'Rolle entfernen' : '🧪 Tester'}</button></div>
           <div class="row between"><span class="small">Neues Passwort erzeugen. Der Spieler wird überall abgemeldet.</span><button class="btn sec small" data-act="pw" data-u="${u.id}">🔑 Zurücksetzen</button></div>
           ${f ? `<div class="row between"><span class="small">Firma startet von vorne, das Konto bleibt.</span>${dangerBtn(`rf${u.id}`, 'resetfirm', '↺ Firma zurücksetzen', 'Wirklich von vorne?', `data-u="${u.id}"`)}</div>` : ''}
           <div class="row between"><span class="small">Konto und Firma endgültig löschen.</span>${dangerBtn(`rm${u.id}`, 'remove', '✕ Spieler entfernen', 'Wirklich entfernen?', `data-u="${u.id}"`)}</div>
@@ -494,6 +495,7 @@
       case 'more': openMore[b.dataset.k] = !openMore[b.dataset.k]; render(); return;
       case 'logkind': logKind = b.dataset.v; openMore.log = false; render(); return;
       case 'pw': send({ type: 'resetPassword', userId: id }); return;
+      case 'tester': send({ type: 'tester', userId: id, on: !!b.dataset.v }); return;
       case 'resetfirm': send({ type: 'resetCompany', userId: id, confirm: true }); return;
       case 'remove': if (await send({ type: 'removeUser', userId: id, confirm: true })) closeDrawer(); return;
       case 'restore': send({ type: 'restore', id, confirm: true }); return;

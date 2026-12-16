@@ -19,4 +19,5 @@ export { REACTIONS, creditLimit } from './world/boss.js';
 export { TICKET_HOUR } from './world/company.js';
 export { advance, tick } from './world/sim.js';
 export { act } from './world/actions.js';
+export { testAction } from './world/tester.js';
 export { ranking, view, financeView, tvView, CARE_KINDS, catalog, adminInsight } from './world/view.js';

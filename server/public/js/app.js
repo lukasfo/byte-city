@@ -483,6 +483,7 @@
     $('firmname-hud').textContent = m.name;
     $('userbtn').textContent = (session.user.displayName || '?').slice(0, 1).toUpperCase();
     $('userbtn').title = `Konto: ${session.user.displayName}`;
+    $('testbtn').hidden = !session.user.tester;
     const pill = (ic, v, l, cls = '', id = '') => `<div class="pill ${cls}"${id ? ` id="${id}"` : ''}><span class="ic" aria-hidden="true">${ic}</span><span><b>${v}</b><small>${l}</small></span></div>`;
     const html = [
       pill(ico('geld'), `<span class="${m.cash < 0 ? 'neg' : ''}">${eur(m.cash)}</span>`, `${m.avgNet != null ? '≈ ' : ''}${net >= 0 ? '+' : '−'}${eur(Math.abs(net))} am Tag`, '', 'cashpill'),
@@ -1428,6 +1429,26 @@
       } catch (err) { toast(err.message); btn.disabled = false; }
     });
   }
+  // Test-Werkzeuge: nur für Testkonten (Rolle vergibt der Admin), der Server prüft das noch einmal
+  function showTestTools() {
+    const m = me() || {};
+    const btn = (type, step, label) => `<button class="btn sec small" style="white-space:nowrap" data-act="testdo" data-v="${type}" data-s="${step}">${label}</button>`;
+    const tool = (text, ...btns) => `<div class="row between" style="gap:12px;margin:10px 0;flex-wrap:nowrap"><span class="small">${text}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${btns.join('')}</span></div>`;
+    showModal(`<h2>🧪 Test-Werkzeuge</h2><p class="mute small">Nur für Testkonten. Alles wird im Bericht und in der Verwaltung vermerkt.</p>
+      ${tool('Wartezeiten beenden: Bau, Ausbau, Niederlassungen, Audits, Schulungen, Krankheit', btn('skip', 0, '⏩ Überspringen'))}
+      ${tool('Alle laufenden Projekte sofort fertig', btn('projects', 0, '✅ Fertig'))}
+      ${tool(`Ruf erhöhen (jetzt ${Math.round(m.rep || 0)})`, btn('rep', 0, '+50'), btn('rep', 1, '+500'))}
+      ${tool('Geld gutschreiben', btn('money', 0, '+10.000 €'), btn('money', 1, '+100.000 €'))}
+      ${tool(`Firmenstufe eins höher (jetzt ${m.lvl || 1})`, btn('level', 0, '⬆ Stufe'))}
+      <div class="row end" style="margin-top:14px"><button class="btn" data-act="close">Schließen</button></div>`);
+  }
+  async function testDo(type, step) {
+    try {
+      const r = await api('/api/test', { type, step });
+      apply(r); renderAll(true); // Meldung kommt über den Bericht
+      if (!$('modal').hidden) showTestTools();
+    } catch (err) { toast(err.message); }
+  }
   function showAccount() {
     showModal(`<h2>Konto</h2><p class="mute">Angemeldet als <b>${esc(session.user.displayName)}</b> (${esc(session.user.username)}).</p>
       <form id="pwform"><label class="field">Altes Passwort<input type="password" name="old" autocomplete="current-password" required></label>
@@ -1571,6 +1592,8 @@
         await act({ type: 'policy', policy: { [key]: [...cur] } }, true); return;
       }
       case 'account': showAccount(); return;
+      case 'testtools': showTestTools(); return;
+      case 'testdo': testDo(b.dataset.v, Number(b.dataset.s) || 0); return;
       case 'bfilter': { const k = b.dataset.k, v = b.dataset.v; ui.boerse[k] = k === 'open' ? !!v : v; if (k === 'sort') localStorage.setItem('bc.tsort', v); break; }
       case 'logfilter': ui.logFilter = b.dataset.k; break;
       case 'react-pick': ui.reactOpen = ui.reactOpen === Number(b.dataset.id) ? null : Number(b.dataset.id); break;

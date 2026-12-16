@@ -231,5 +231,7 @@
   "⏸": ["pause", "slate"],
   "▶": ["play", "green"],
   "💵": ["geld", "green"],
-  "➕": ["plus", "green"]
+  "➕": ["plus", "green"],
+  "🧪": ["flask-conical", "purple"],
+  "⏩": ["fast-forward", "blue"]
 }
