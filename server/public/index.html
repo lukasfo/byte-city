@@ -155,9 +155,10 @@ input[type=checkbox]:checked{background-color:var(--you);border-color:var(--you)
 :root[data-acc=light] input[type=checkbox]:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%231d2a20' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 input[type=checkbox]:active{transform:scale(.9)}
 input[type=checkbox]:focus-visible{outline:3px solid color-mix(in srgb,var(--you) 40%,transparent);outline-offset:2px}
-select,input[type=text],input[type=password],input[type=number]{font:16px Nunito,sans-serif;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-height:44px;width:100%}
+select,input[type=text],input[type=password],input[type=number],textarea{font:16px Nunito,sans-serif;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-height:44px;width:100%}
 .field{display:block;margin:10px 0;font-weight:700;font-size:13px}
-.field input,.field select{margin-top:4px}
+.field input,.field select,.field textarea{margin-top:4px}
+textarea{display:block;min-height:120px;resize:vertical;line-height:1.4}
 .firm{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .firm .place{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font:600 15px Fredoka,sans-serif;color:#fff}
 .quote{font-style:italic;color:var(--mute);margin-top:4px}

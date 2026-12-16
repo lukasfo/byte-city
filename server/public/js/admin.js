@@ -89,6 +89,7 @@
     ['spieler', 'Spieler', '👥'],
     ['hintergrund', 'Hintergrund', '🔎'],
     ['welt', 'Welt', '🌍'],
+    ['meldungen', 'Fehlerberichte', '📮'],
     ['System'],
     ['sicherungen', 'Sicherungen', '💾'],
     ['fehler', 'Fehler', '🐞'],
@@ -98,7 +99,7 @@
   let A = null, I = null, tab = 'start', filter = '', loadedAt = 0, busy = false;
   let armed = '', armTimer = null; // Gefährliches braucht einen zweiten Klick
   const openErr = new Set();          // aufgeklappte Einträge im Fehlerprotokoll bleiben beim Neuzeichnen offen
-  const openMore = { snaps: false, errs: false, log: false };
+  const openMore = { snaps: false, errs: false, log: false, bugs: false };
   let logKind = '', logFirm = '', drawer = null; // Hintergrund-Filter; drawer = Spieler-ID der offenen Detailansicht
 
   function arm(key) { armed = key; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = ''; render(); }, 5000); }
@@ -138,11 +139,12 @@
     $('whoav').title = A.me.displayName;
     $('status').innerHTML = `<span class="live" aria-hidden="true"></span>Welt ${A.generation} läuft · ${esc(A.date ? `${A.date.day}. ${A.date.month}, Jahr ${A.date.year}` : `Tag ${A.day}`)} · ${esc(speedName())}`;
     const errs = A.errors.length;
-    const cnt = { spieler: [A.users.length], fehler: [errs, errs ? 'bad' : ''], sicherungen: [A.snapshots.length] };
+    const bugsOpen = (A.bugs || []).filter((x) => !x.done).length;
+    const cnt = { spieler: [A.users.length], fehler: [errs, errs ? 'bad' : ''], sicherungen: [A.snapshots.length], meldungen: [bugsOpen, bugsOpen ? 'bad' : ''] };
     $('nav').innerHTML = TABS.map(([k, n, ic]) => (!n ? `<div class="grp">${k}</div>`
       : `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${n}${cnt[k] && cnt[k][0] ? `<span class="cnt ${cnt[k][1] || ''}">${cnt[k][0]}</span>` : ''}</button>`)).join('');
     const focus = document.activeElement?.id;
-    $('main').innerHTML = ({ start: pStart, spieler: pPlayers, hintergrund: pInsight, welt: pWorld, sicherungen: pSnaps, fehler: pErrors, server: pServer, konten: pAccounts }[tab] || pStart)();
+    $('main').innerHTML = ({ start: pStart, spieler: pPlayers, hintergrund: pInsight, welt: pWorld, sicherungen: pSnaps, fehler: pErrors, meldungen: pBugs, server: pServer, konten: pAccounts }[tab] || pStart)();
     renderDrawer();
     tickFresh();
     if (focus && $(focus)) { const el = $(focus); el.focus(); if (el.setSelectionRange && el.type === 'text') el.setSelectionRange(el.value.length, el.value.length); }
@@ -157,6 +159,8 @@
   // Was Aufmerksamkeit braucht: Fehler, alte Sicherung, Firmen in Not, langsamer Server
   function alerts() {
     const out = [], P = players(), S = A.server || {};
+    const bo = (A.bugs || []).filter((x) => !x.done);
+    if (bo.length) out.push(['warn', '📮', `${bo.length === 1 ? 'Ein offener Fehlerbericht' : `${bo.length} offene Fehlerberichte`} von Spielern, der neueste ${ago(bo[0].at)} von <b>${esc(bo[0].user || 'gelöschtem Konto')}</b>.`, 'meldungen']);
     if (A.errors.length) out.push(['bad', '🐞', `${A.errors.length} ${A.errors.length === 1 ? 'Fehler' : 'Fehler'} im Protokoll, der neueste ${ago(A.errors[0].lastAt)}: <b>${esc(A.errors[0].message)}</b>`, 'fehler']);
     const last = A.snapshots[0];
     if (!last || hoursAgo(last.at) > 8) out.push(['warn', '💾', last ? `Die letzte Sicherung ist ${ago(last.at)} entstanden. Normal ist alle 6 Stunden.` : 'Es gibt noch keine Sicherung.', 'sicherungen']);
@@ -365,6 +369,27 @@
         : '<div class="empty"><span class="big">✅</span>Keine Fehler. Schön ruhig hier.</div>'}</div>`;
   }
 
+  /* ---------- Fehlerberichte der Spieler ---------- */
+  let bugView = 'open';
+  function pBugs() {
+    const all = A.bugs || [], open = all.filter((x) => !x.done), done = all.filter((x) => x.done);
+    const src = bugView === 'done' ? done : open;
+    const list = src.slice(0, openMore.bugs ? 999 : 20);
+    const item = (x) => `<div class="card bug${x.done ? ' done' : ''}">
+        <div class="row between"><div class="who2"><span class="avatar">${initial(x.user)}</span><div><b>${esc(x.user || 'Gelöschtes Konto')}</b>${x.firm ? ` · ${esc(x.firm)}` : ''}
+          <div class="mute small">${esc(when(x.at))} · ${esc(ago(x.at))}${x.done && x.doneAt ? ` · erledigt ${esc(ago(x.doneAt))}` : ''}</div></div></div>
+          <div class="row">${x.userId != null && firmOfUser(x.userId) ? `<button class="btn ghost small" data-act="firm" data-u="${x.userId}">Firma</button>` : ''}
+            <button class="btn ${x.done ? 'sec' : ''} small" data-act="bugdone" data-id="${x.id}" data-v="${x.done ? '' : '1'}">${x.done ? 'Wieder öffnen' : '✓ Erledigt'}</button>
+            ${dangerBtn(`bd${x.id}`, 'bugdel', 'Löschen', 'Wirklich löschen?', `data-id="${x.id}"`)}</div></div>
+        <p class="bugtext">${esc(x.text)}</p>
+        <div class="meta">${x.version ? `<span class="tag">Version ${esc(x.version)}</span>` : ''}${x.t != null ? `<span class="tag">🕒 ${esc(gtime(x.t))}</span>` : ''}${x.area ? `<span class="tag info">📂 ${esc(x.area)}</span>` : ''}${x.screen ? `<span class="tag">🖥️ ${esc(x.screen)}</span>` : ''}</div>
+        ${x.browser ? `<div class="mute small bugua">${esc(x.browser)}</div>` : ''}</div>`;
+    const seg = `<div class="row"><button class="btn small ${bugView === 'open' ? '' : 'sec'}" data-act="bugview" data-v="open">Offen (${open.length})</button><button class="btn small ${bugView === 'done' ? '' : 'sec'}" data-act="bugview" data-v="done">Erledigt (${done.length})</button></div>`;
+    return `${page('Fehlerberichte', 'Was Spieler über „Fehler melden“ im Spiel geschickt haben. Firma, Version, Spielzeit, geöffneter Bereich und Browser kommen automatisch mit.', seg)}
+      <div class="stack">${list.length ? list.map(item).join('') + (src.length > 20 ? `<button class="linkbtn" data-act="more" data-k="bugs">${openMore.bugs ? 'Weniger zeigen' : `Alle ${src.length} zeigen`}</button>` : '')
+        : `<div class="card"><div class="empty"><span class="big">${bugView === 'done' ? '🗂️' : '📭'}</span>${bugView === 'done' ? 'Noch nichts erledigt.' : 'Keine offenen Berichte.'}</div></div>`}</div>`;
+  }
+
   /* ---------- Server ---------- */
   function pServer() {
     const S = A.server || {};
@@ -462,6 +487,9 @@
       case 'invite': send({ type: 'invite', code: b.dataset.v }); return;
       case 'tv': send({ type: 'tv', on: !!b.dataset.v }); return;
       case 'snap': b.disabled = true; send({ type: 'snapshot' }); return;
+      case 'bugview': bugView = b.dataset.v === 'done' ? 'done' : 'open'; openMore.bugs = false; render(); return;
+      case 'bugdone': send({ type: 'bugDone', id, done: !!b.dataset.v }); return;
+      case 'bugdel': send({ type: 'bugDelete', id }); return;
       case 'clearerr': openErr.clear(); send({ type: 'clearErrors' }); return;
       case 'more': openMore[b.dataset.k] = !openMore[b.dataset.k]; render(); return;
       case 'logkind': logKind = b.dataset.v; openMore.log = false; render(); return;

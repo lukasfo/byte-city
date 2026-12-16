@@ -12,6 +12,7 @@ import { act, view, tvView, financeView, catalog, GameError, cleanName, adminIns
 import { SPEEDS, MONTHS } from './game/data.js';
 import { logError, listErrors, clearErrors } from './errlog.js';
 import { RELEASES, VERSION, unseenReleases } from './releases.js';
+import { cleanReport, addReport, listReports, setDone, removeReport } from './bugs.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -284,6 +285,21 @@ const routes = {
     return { ok: true };
   },
 
+  // "Fehler melden": Text vom Spieler, Firma, Version und Spielzeit setzt der Server selbst dazu.
+  // Höchstens 3 Berichte in 10 Minuten und 15 am Tag pro Konto.
+  'POST /api/bugreport': async (req) => {
+    const u = await requireUser(req);
+    const b = await readBody(req);
+    const r = cleanReport(b);
+    if (r.error) throw new HttpError(400, r.error);
+    if (over(`bug:${u.id}`, 3) || over(`bugday:${u.id}`, 15)) throw new HttpError(429, 'Du hast gerade schon einige Fehler gemeldet. Danke! Bitte versuch es später noch mal.');
+    hit(`bug:${u.id}`, 3, 10 * 60000); hit(`bugday:${u.id}`, 15, 24 * 3600000);
+    const W = store.world();
+    await addReport(u, store.companyOf(u.id)?.name, VERSION, W.t, r);
+    console.log(`[fehlerbericht] von ${u.username}`);
+    return { ok: true, msg: 'Danke! Dein Bericht ist angekommen.' };
+  },
+
   /* ---------- Verwaltung (/admin) ---------- */
   'GET /api/admin/session': async (req) => {
     const u = await userFromToken(adminToken(req));
@@ -385,6 +401,7 @@ const routes = {
       speeds: Object.fromEntries(Object.entries(SPEEDS).map(([k, v]) => [k, v.name])),
       snapshots: await store.listSnapshots(),
       errors: await listErrors(),
+      bugs: await listReports(),
       // Was gerade in der Welt los ist
       event: (() => { const ev = currentEvent(W); return ev ? { name: ev.name, text: ev.text, good: !!ev.good } : null; })(),
       announces: (W.announces || []).map((a) => ({ id: a.id, at: new Date(a.at).toISOString(), text: a.text, live: W.announce?.id === a.id && Date.now() - a.at < 3 * 86400000 })),
@@ -483,6 +500,18 @@ const routes = {
         const a = grantMoney(W, C, b.amount, b.reason); store.markDirty();
         console.log(`[admin] ${a > 0 ? 'Gutschrift' : 'Abzug'} ${a} € für ${C.name} von ${me.username}`);
         return { ok: true, msg: a > 0 ? `${C.name} hat die Gutschrift erhalten` : `Betrag bei ${C.name} abgebucht` };
+      }
+      case 'bugDone': {
+        const id = Number(b.id);
+        if (!Number.isFinite(id)) throw new HttpError(400, 'Ungültiger Bericht');
+        if (!(await setDone(id, b.done === true))) throw new HttpError(400, 'Diesen Bericht gibt es nicht mehr.');
+        return { ok: true, msg: b.done === true ? 'Als erledigt markiert' : 'Wieder offen' };
+      }
+      case 'bugDelete': {
+        const id = Number(b.id);
+        if (!Number.isFinite(id)) throw new HttpError(400, 'Ungültiger Bericht');
+        if (!(await removeReport(id))) throw new HttpError(400, 'Diesen Bericht gibt es nicht mehr.');
+        return { ok: true, msg: 'Bericht gelöscht' };
       }
       case 'clearErrors':
         await clearErrors();

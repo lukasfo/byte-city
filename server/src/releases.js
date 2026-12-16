@@ -16,6 +16,17 @@
 
 export const RELEASES = [
   {
+    version: '1.2.0',
+    date: '2026-12-16',
+    title: 'Fehler melden',
+    features: [
+      {
+        title: 'Fehler direkt aus dem Spiel melden',
+        text: 'Wenn etwas klemmt oder komisch aussieht, kannst du es jetzt sofort melden: über das Zahnrad unten rechts auf der Karte oder im Konto-Fenster unter „Fehler melden“. Schreib einfach kurz, was du gemacht hast und was passiert ist. Die Meldung landet direkt beim Admin, deine Firma und die Spielversion gehen automatisch mit.',
+      },
+    ],
+  },
+  {
     version: '1.1.1',
     date: '2026-12-16',
     title: 'Aufgeräumte Karte',

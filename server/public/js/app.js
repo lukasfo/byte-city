@@ -1384,13 +1384,36 @@
       showModal(`<h2>📰 Was ist neu?</h2><p class="mute small" style="margin-top:-4px">Aktuelle Version ${esc(d.version)}</p>${d.releases.map(releaseHtml).join('')}<button class="btn" data-act="close" style="margin-top:8px">Schließen</button>`);
     } catch (err) { toast(err.message); }
   }
+  // Fehler melden: Spieler schreibt, was passiert ist. Version, Firma und Spielzeit hängt der Server an.
+  function showBugReport() {
+    const draft = ui.bugDraft || '';
+    showModal(`<h2>🐞 Fehler melden</h2><p class="mute small" style="margin-top:-4px">Etwas klemmt, sieht falsch aus oder ergibt keinen Sinn? Schreib kurz, was du gemacht hast und was passiert ist. Die Meldung geht direkt an den Admin.</p>
+      <form id="bugform"><label class="field">Was ist passiert?<textarea name="text" rows="6" minlength="10" maxlength="2000" required placeholder="Zum Beispiel: Ich habe im Bereich Team auf „Schulen“ getippt, danach war die Liste leer.">${esc(draft)}</textarea></label>
+      <p class="mute small" style="margin:-4px 0 12px">Mitgeschickt werden deine Firma, die Spielversion, die Spielzeit und welcher Browser. Bitte keine Passwörter hineinschreiben.</p>
+      <div class="row"><button class="btn sec" type="button" data-act="close">Abbrechen</button><button class="btn">Senden</button></div></form>`);
+    const f = $('bugform'), ta = f.elements.text;
+    ta.focus();
+    ta.addEventListener('input', () => { ui.bugDraft = ta.value; });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = f.querySelector('button:not([type])');
+      btn.disabled = true;
+      try {
+        const dpr = Math.round((window.devicePixelRatio || 1) * 100) / 100;
+        const r = await api('/api/bugreport', { text: ta.value, area: ui.drawer ? (TAB[ui.tab]?.[1] || ui.tab) : 'Karte', browser: navigator.userAgent, screen: `${innerWidth}x${innerHeight} @${dpr}x` });
+        ui.bugDraft = '';
+        $('modal').hidden = true;
+        toast(r.msg);
+      } catch (err) { toast(err.message); btn.disabled = false; }
+    });
+  }
   function showAccount() {
     showModal(`<h2>Konto</h2><p class="mute">Angemeldet als <b>${esc(session.user.displayName)}</b> (${esc(session.user.username)}).</p>
       <form id="pwform"><label class="field">Altes Passwort<input type="password" name="old" autocomplete="current-password" required></label>
       <label class="field">Neues Passwort (mindestens 8 Zeichen)<input type="password" name="new" autocomplete="new-password" minlength="8" maxlength="128" required></label>
       <button class="btn sec">Passwort ändern</button></form>
       <div class="row" style="margin-top:16px"><button class="btn warn" data-act="logout">Abmelden</button><button class="btn" data-act="close">Schließen</button></div>
-      <p class="mute small" style="margin:14px 0 0">Byte City ${esc(ui.version || '')} · <button class="linkbtn small" data-act="releases">Was ist neu?</button></p>`);
+      <p class="mute small" style="margin:14px 0 0">Byte City ${esc(ui.version || '')} · <button class="linkbtn small" data-act="releases">Was ist neu?</button> · <button class="linkbtn small" data-act="bugreport">🐞 Fehler melden</button></p>`);
     $('pwform').addEventListener('submit', async (e) => {
       e.preventDefault();
       try { toast((await api('/api/password', Object.fromEntries(new FormData(e.target)))).msg); $('modal').hidden = true; } catch (err) { toast(err.message); }
@@ -1533,6 +1556,7 @@
       case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
       case 'close': $('modal').hidden = true; return;
       case 'releases': showReleases(); return;
+      case 'bugreport': showBugReport(); return;
       case 'news-ok': ui.news = null; $('modal').hidden = true; await api('/api/news/seen', {}).catch(() => {}); return;
       case 'bfilter-reset': ui.boerse = null; break;
       case 'away-close': ui.away = null; banners(); await act({ type: 'seen' }, true); return;
@@ -1558,6 +1582,7 @@
   }
   document.addEventListener('bc-keys', () => { if (S) keyHelp(); });
   document.addEventListener('bc-help', () => { if (S) handbook(); });
+  document.addEventListener('bc-bug', () => { if (S) showBugReport(); });
   document.addEventListener('keydown', (e) => {
     if (!S || $('game').hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;

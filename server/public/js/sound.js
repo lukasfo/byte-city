@@ -111,7 +111,8 @@
         + '<label class="bcsound-row"><input type="checkbox" data-k="ambient"> Atmosphäre (Wind, Vögel)</label>'
         + '<div class="bcsound-gfx" role="radiogroup" aria-label="Grafik"><span>Grafik</span><div><button type="button" role="radio" data-g="hoch">Hoch</button><button type="button" role="radio" data-g="niedrig">Niedrig</button></div><small>Niedrig spart Akku: weniger Verkehr, keine Effekte.</small></div>'
         + '<div class="bcsound-more"><button type="button" class="bcsound-keys" data-ev="bc-help"><i>📖</i><span>Handbuch</span><b>›</b></button>'
-        + (matchMedia('(pointer: fine)').matches ? '<button type="button" class="bcsound-keys" data-ev="bc-keys"><i>⌨️</i><span>Tastaturkürzel</span><b>›</b></button>' : '') + '</div></div>';
+        + (matchMedia('(pointer: fine)').matches ? '<button type="button" class="bcsound-keys" data-ev="bc-keys"><i>⌨️</i><span>Tastaturkürzel</span><b>›</b></button>' : '')
+        + '<button type="button" class="bcsound-keys" data-ev="bc-bug"><i>🐞</i><span>Fehler melden</span><b>›</b></button></div></div>';
       const btn = wrap.querySelector('.bcsound-btn'), pop = wrap.querySelector('.bcsound-pop'), rng = pop.querySelector('input[type=range]');
       // Zahnrad: Einstellungen für Ton und Grafik
       const icon = () => '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6a7.6 7.6 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.7 7.7 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.6 7.6 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.6 7.6 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.7 7.7 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.6 7.6 0 0 1 1.9-1.1zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>';
