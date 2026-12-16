@@ -94,6 +94,7 @@ let GLOW = 0, PAINT = '';
 class Mesher {
   constructor(cull, ground) { this.p = []; this.c = []; this.g = []; this.cull = !!cull; this.ground = !!ground; }
   tri(a, b, c, col) {
+    if (this.rec && !PAINT) this.rec.push(a, b, c); // Dachflächen merken (customerRoof), Laub zählt nicht
     if (this.cull && !TV) { // Infoscreen: Kamera kreist, da braucht es alle Seiten
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -1220,14 +1221,14 @@ function facing(x, y) {
 const SC = 1.3; // Gebäude füllen ihr Grundstück
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 // Gemeinsame Werte für Tageszeit und Jahreszeit: uLights = wie viele Fenster leuchten (0 = keins, 1 = alle), uSnow = Schnee auf Dächern
-const SKYU = { uLights: { value: 0 }, uSnow: { value: 0 } };
+const SKYU = { uLights: { value: 0 }, uSnow: { value: 0 }, uTime: { value: 0 } };
 mat.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, SKYU);
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow; varying vec3 vWPos;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvGlow = glow; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uLights; uniform float uSnow; varying float vGlow; varying vec3 vWPos;')
+    .replace('#include <common>', '#include <common>\nuniform float uLights; uniform float uSnow; uniform float uTime; varying float vGlow; varying vec3 vWPos;')
     // Schnee: nur auf nach oben zeigenden Flächen über dem Boden (Dächer, Baumkronen, Mauern), Straßen bleiben frei
     .replace('#include <color_fragment>', `#include <color_fragment>
       if (uSnow > 0.0) {
@@ -1236,7 +1237,9 @@ mat.onBeforeCompile = (sh) => {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 1.0), sn * 0.8);
       }`)
     // Fenster und Laternen leuchten nachts (vGlow > 0); je später es ist, desto weniger Fenster sind noch hell
-    .replace('#include <opaque_fragment>', `if (vGlow > 0.0 && vGlow <= uLights) outgoingLight = vGlow < 0.008 ? vec3(1.0, 0.93, 0.7) : vGlow < 0.02 ? vec3(1.0, 0.12, 0.08) : vGlow < 0.04 ? vec3(0.35, 0.65, 1.0) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
+    // Serverschrank-Lämpchen (glow = 1) blinken immer, jedes in eigenem Takt; nachts heller
+    .replace('#include <opaque_fragment>', `if (vGlow > 0.998) { float ph = fract(sin(dot(floor(vWPos * 60.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); float on = step(0.35, fract(uTime * (0.6 + ph * 1.4) + ph)); outgoingLight = mix(outgoingLight, vec3(0.3, 0.62, 1.0) * (1.0 + uLights * 1.5), 0.35 + 0.65 * on); }
+      else if (vGlow > 0.0 && vGlow <= uLights) outgoingLight = vGlow < 0.008 ? vec3(1.0, 0.93, 0.7) : vGlow < 0.02 ? vec3(1.0, 0.12, 0.08) : vGlow < 0.04 ? vec3(0.35, 0.65, 1.0) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
       #include <opaque_fragment>`);
 };
 let staticGroup = null, dynGroup = null, labels = [], picks = [];
@@ -1509,6 +1512,7 @@ function customer(M, G, c) {
   const F = M(c.x, c.y, faceCam(c.x, c.y), SC * grow), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
   const T = frame(G, c.x, c.y);
   T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); if (c.kind !== 'corp' && c.kind !== 'stadium') T.box(0, 0, 0, .96, PLATE, .96, '#e9e3d4');
+  if (c.it >= 2) F.M.rec = [];
   if (c.kind === 'corp') corp(F.M, c, r);
   else if (c.kind === 'stadium') stadium(F.M, c, r);
   else if (/klinik|krankenhaus/.test(n)) B.hospital(F, r);
@@ -1566,20 +1570,79 @@ function customer(M, G, c) {
   else if (c.kind === 'townhouse') (r(1) < .5 ? B.altbau : B.apartment)(F, r);
   else if (c.kind === 'shop') B.shop(F, r);
   else B.house(F, r);
+  const roof = F.M.rec; F.M.rec = null;
   // Markierung: Fahne in der Farbe des Vertragspartners
   if (c.holderColor) { F.cyl(.36, 0, .36, .008, .45, '#9aa3ab', 4); F.box(.4, .38, .36, .08, .06, .008, c.holderColor); }
-  if (c.it && c.kind !== 'corp' && c.kind !== 'stadium') itGear(F, c.it);
+  if (c.it && c.kind !== 'corp' && c.kind !== 'stadium') itGear(F, c.it, roof);
   // Nutzt ein Software-Produkt: kleines Handy-Schild am Weg, Bildschirm in der Farbe der Herstellerfirma
   if (c.app && c.kind !== 'corp' && c.kind !== 'stadium') { F.cyl(.24, 0, .42, .008, .2, '#9aa3ab', 4); F.box(.24, .17, .42, .1, .16, .014, '#2a2f36'); F.box(.24, .19, .428, .08, .12, .004, c.app); }
   picks.push({ kind: 'customer', id: c.id, x: c.x, y: c.y, h: c.kind === 'corp' || c.kind === 'stadium' ? 1 : .3, big: c.kind === 'corp' || c.kind === 'stadium', name: c.name });
 }
 
-// Sichtbare IT bei betreuten Kunden: Verteilerkasten mit blauer Leuchte, ab einem Zusatzdienst eine Satellitenschüssel,
-// ab drei Diensten ein Funkmast mit rotem Licht. Nachts leuchten Kasten und Mast.
-function itGear(F, lvl) {
-  F.box(-.36, 0, .34, .09, .13, .06, '#c9ced4', '#9aa3ab'); GLOW = .03; F.box(-.36, .085, .372, .06, .012, .004, '#4f9cff'); GLOW = 0;
-  if (lvl >= 2) { F.cyl(-.22, 0, .38, .008, .1, '#9aa3ab', 4); F.blob(-.22, .12, .38, .045, '#f4f6f8', 4, .45); F.box(-.22, .12, .41, .01, .01, .03, '#6b7280'); }
+// Sichtbare IT bei betreuten Kunden: kleiner Serverschrank mit blau blinkenden Lämpchen, ab einem Zusatzdienst eine
+// Satellitenschüssel am Dach, ab drei Diensten ein Funkmast mit rotem Licht. Nachts leuchten Schrank und Mast.
+function itGear(F, lvl, roof) {
+  // Serverschrank: Sockel, Gehäuse mit Dachblech, dunkle Glastür mit Reihen von Lämpchen (GLOW = 1: blinkt, siehe Shader)
+  F.box(-.36, 0, .34, .11, .012, .08, '#8e939b');
+  F.box(-.36, .012, .34, .1, .15, .07, '#3a414b', '#4a525d'); F.box(-.36, .162, .34, .115, .012, .085, '#9aa3ab');
+  GLOW = .03; F.box(-.36, .03, .376, .08, .12, .004, '#1b2129'); GLOW = 0;
+  GLOW = 1; for (let i = 0; i < (LOW ? 2 : 4); i++) { const y = .045 + i * (LOW ? .05 : .027); F.box(-.385, y, .379, .018, .008, .003, '#5aa8ff'); F.box(-.35, y, .379, .03, .008, .003, '#5aa8ff'); } GLOW = 0;
+  if (!LOW) { for (let i = 0; i < 4; i++) F.box(-.304, .05 + i * .025, .34, .004, .008, .045, '#262c34'); GLOW = .03; F.box(-.36, .148, .3765, .07, .006, .003, '#4f9cff'); GLOW = 0; }
+  if (lvl >= 2) dish(F, roof);
   if (lvl >= 4) { F.cyl(-.38, 0, .2, .02, .7, '#b8bec6', 4, null, .006); F.box(-.38, .62, .2, .05, .02, .02, '#9aa3ab'); GLOW = .012; F.box(-.38, .7, .2, .025, .025, .025, '#e8473f'); GLOW = 0; }
+}
+
+// Höchster Punkt der gemerkten Dachflächen auf einem Raster über dem Grundstück (Weltkoordinaten). Dünne Teile
+// (Masten, Laternen, Kamine) zählen nicht, nur nach oben zeigende Flächen.
+function roofSpot(F, rec) {
+  const o = F.T(0, 0, 0), N = 16, st = .9 / (N - 1), x0 = o[0] - .45, z0 = o[2] - .45, h = new Float32Array(N * N);
+  for (let t = 0; t < rec.length; t += 3) {
+    const a = rec[t], b = rec[t + 1], c = rec[t + 2];
+    const ux = b[0] - a[0], uz = b[2] - a[2], vx = c[0] - a[0], vz = c[2] - a[2], den = ux * vz - uz * vx;
+    if (Math.abs(den) < 1e-6) continue; // senkrechte Wand
+    const nx = Math.min(a[0], b[0], c[0]), mx = Math.max(a[0], b[0], c[0]), nz = Math.min(a[2], b[2], c[2]), mz = Math.max(a[2], b[2], c[2]);
+    if (mx - nx < .05 || mz - nz < .05) continue;
+    for (let j = Math.max(0, Math.ceil((nz - z0) / st)); j < N && z0 + j * st <= mz; j++) for (let i = Math.max(0, Math.ceil((nx - x0) / st)); i < N && x0 + i * st <= mx; i++) {
+      const px = x0 + i * st - a[0], pz = z0 + j * st - a[2], u = (px * vz - pz * vx) / den, v = (ux * pz - uz * px) / den;
+      if (u < -1e-4 || v < -1e-4 || u + v > 1 + 1e-4) continue;
+      const y = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]); if (y > h[j * N + i]) h[j * N + i] = y;
+    }
+  }
+  let top = 0; for (const y of h) top = Math.max(top, y);
+  if (top < .12) return null;
+  // Auf der Kameraseite (große x + z) des Daches, aber mit Dach dahinter, damit die Halterung nicht in der Luft hängt
+  let best = null, lim = Math.max(.12, top * .62);
+  for (let j = 1; j < N; j++) for (let i = 1; i < N; i++) {
+    const y = h[j * N + i]; if (y < lim || h[(j - 1) * N + i - 1] < lim || h[j * N + i - 1] < lim || h[(j - 1) * N + i] < lim) continue;
+    const k = i + j - y * 4; if (!best || k > best.k) best = { k, x: x0 + (i - .5) * st, z: z0 + (j - .5) * st, y: Math.min(y, h[(j - 1) * N + i - 1]) };
+  }
+  return best;
+}
+
+// Satellitenschüssel: kurzer Mast auf dem Dach, Schale schräg nach oben zur Kamera, Arm mit LNB. Ohne passendes Dach an einem Pfosten neben dem Haus.
+function dish(F, rec) {
+  const at = rec && roofSpot(F, rec), s = F.s, M = F.M;
+  const p = at || (() => { const q = F.T(-.22, 0, .38); return { x: q[0], z: q[2], y: q[1] + .1 * s }; })();
+  if (at) { const Fd = frame(M, p.x, p.z, 0, s, p.y - .01 * s); Fd.box(0, 0, 0, .03, .006, .03, '#7a828c'); Fd.cyl(0, 0, 0, .006, .075, '#8a929c', 4); p.y += .065 * s; }
+  else { const q = F.T(-.22, 0, .38); frame(M, q[0], q[2], 0, s, q[1]).cyl(0, 0, 0, .008, .1, '#9aa3ab', 4); }
+  const ax = [.62, .48, .62], l = Math.hypot(...ax); ax[0] /= l; ax[1] /= l; ax[2] /= l;
+  let u = [ax[2], 0, -ax[0]]; const lu = Math.hypot(...u); u = u.map((x) => x / lu);
+  const v = [ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0]];
+  const R = .062 * s, d = .022 * s, C = [p.x + ax[0] * (d + .004 * s), p.y + ax[1] * (d + .004 * s), p.z + ax[2] * (d + .004 * s)];
+  const pt = (r, k, a) => [C[0] + u[0] * Math.cos(a) * r + v[0] * Math.sin(a) * r + ax[0] * k, C[1] + u[1] * Math.cos(a) * r + v[1] * Math.sin(a) * r + ax[1] * k, C[2] + u[2] * Math.cos(a) * r + v[2] * Math.sin(a) * r + ax[2] * k];
+  const seg = LOW ? 8 : 14, rings = LOW ? [[0, -d], [R, 0]] : [[0, -d], [R * .55, -d * .7], [R, 0]], cols = ['#f4f6f8', '#e6eaee'];
+  for (let i = 0; i < seg; i++) {
+    const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832;
+    for (let k = 1; k < rings.length; k++) {
+      const [r0, k0] = rings[k - 1], [r1, k1] = rings[k], A = pt(r0, k0, a0), B2 = pt(r0, k0, a1), Cc = pt(r1, k1, a1), D = pt(r1, k1, a0), col = cols[k - 1];
+      if (r0 === 0) { M.tri(A, D, Cc, col); M.tri(A, Cc, D, '#b8bec6'); } else { M.quad(A, D, Cc, B2, col); M.quad(A, B2, Cc, D, '#b8bec6'); }
+    }
+  }
+  // Arm vom unteren Rand zum LNB im Brennpunkt
+  const lo = pt(R * .95, 0, -Math.PI / 2), fo = pt(0, .05 * s, 0), w = .004 * s;
+  const beam = (a, b, o) => { const a1 = [a[0] + o[0], a[1] + o[1], a[2] + o[2]], b1 = [b[0] + o[0], b[1] + o[1], b[2] + o[2]], a2 = [a[0] - o[0], a[1] - o[1], a[2] - o[2]], b2 = [b[0] - o[0], b[1] - o[1], b[2] - o[2]]; M.quad(a2, a1, b1, b2, '#8a929c'); M.quad(a2, b2, b1, a1, '#8a929c'); };
+  beam(lo, fo, u.map((x) => x * w)); beam(lo, fo, [0, w, 0]);
+  frame(M, fo[0], fo[2], 0, s, fo[1] - .012 * s).box(0, 0, 0, .022, .024, .022, '#6b7280', '#7a828c');
 }
 
 // Fußballstadion über 3×3 Kacheln: hohe Tribünen hinten und links, niedrige vorn und rechts, damit man aufs Spielfeld sieht
@@ -2779,6 +2842,7 @@ function loop(now) {
   if (now - last < frameGap(now)) return;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (now - skyAt > 400) { skyAt = now; applySky(); }
+  SKYU.uTime.value = (now / 1000) % 1000;
   if (cine) stepCine(now, dt);
   stepMovers(dt); stepClouds(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt); stepRevier(dt);
   if (follow) stepFollow(now, dt);

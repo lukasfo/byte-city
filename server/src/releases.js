@@ -16,6 +16,21 @@
 
 export const RELEASES = [
   {
+    version: '1.2.1',
+    date: '2026-12-16',
+    title: 'Technik bei den Kunden',
+    features: [
+      {
+        title: 'Serverschrank statt grauer Kasten',
+        text: 'Betreust du einen Kunden, steht jetzt ein kleiner Serverschrank neben dem Haus. Hinter der Glastür blinken blaue Lämpchen, nachts leuchtet der ganze Schrank. So siehst du auch im Dunkeln, wo deine Technik läuft.',
+      },
+      {
+        title: 'Satellitenschüssel auf dem Dach',
+        text: 'Kunden mit Zusatzdiensten bekommen ihre Satellitenschüssel jetzt aufs Dach montiert, mit Halterung und Empfänger, statt eines kleinen Pilzes im Garten.',
+      },
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-16',
     title: 'Fehler melden',
