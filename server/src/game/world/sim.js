@@ -17,7 +17,7 @@ import {
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm
 } from './core.js';
 import {
-  msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, QUICK_HOURS, NEWBIE_END, careCap, resolveTender, placeBid
+  msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, QUICK_HOURS, NEWBIE_END, careCap, resolveTender, placeBid, guessPkg
 } from './market.js';
 import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf } from './boss.js';
@@ -377,7 +377,7 @@ function stepWorld(W, h) {
       if (areas.length && !areas.includes(AREA_OF[T.s])) continue;
       if (C.pol.onlyFree && !SERVICES[T.s].contract && (C.bot ? !freeStaff(C, W, SERVICES[T.s].roles).length : spareStaff(C, W, SERVICES[T.s].roles) <= 0)) continue; // Computer-Firmen wie bisher, damit die Balance bleibt
       // Bietet schon eine junge Spielerfirma mit, halten sich Computer-Firmen meist zurück
-      if (C.bot) { if (rnd() > 0.5 * h * pushOf(C) * (youngBidder(W, T) ? BOT_HOLD : 1)) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; }
+      if (C.bot) { if (rnd() > 0.5 * h * pushOf(C) * (youngBidder(W, T) ? BOT_HOLD : 1)) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; const k = rnd() < 0.75 ? guessPkg(W, C, T) : 'premium'; if (k !== 'premium') T.bids[C.id].pkg = k; }
       else {
         if (T.bud > autoBidCap(C)) continue; // große Aufträge bleiben Chefsache
         placeBid(W, C, T, C.pol.pct);

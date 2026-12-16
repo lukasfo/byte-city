@@ -8,11 +8,13 @@ window.BCHandbook = [
     'Kunden suchen unter „Anfragen“ jemanden für ein Projekt. Du gibst ein verdecktes Angebot ab, also einen Preis im Verhältnis zum Budget des Kunden.',
     'Wer gewinnt, entscheidet nicht nur der Preis. Passende Leute, freie Kapazität, Ruf und Nähe zählen mit. Im Dorf schaut man eher aufs Geld, in der Industrie eher auf Qualität.',
     'Zu billig ist gefährlich: Hardware, Lizenzen und Gehälter kosten echtes Geld. Ein gewonnener Auftrag mit Verlust bleibt ein Verlust.',
+    'Bei den meisten Projekten wählst du ein Paket: Basis ist günstig und schnell erledigt, der Kunde ist aber weniger begeistert. Premium ist der Standard. Das Komplettpaket kostet mehr, bringt mehr Arbeit und gleich Backup und Monitoring als laufenden Dienst mit. Welches Paket ein Kunde mag, verrät am ehesten sein Charakter.',
     'Zufriedene Stammkunden fragen manchmal zuerst nur bei dir an. Und sehr zufriedene Kunden empfehlen dich in der Nachbarschaft weiter.',
   ]],
   ['🛠️', 'Projekte und Team', [
     'Gewonnene Aufträge landen unter „Projekte“. Bei Start gibt es eine Anzahlung, den Rest bei Abgabe. Wer zu spät fertig wird, bekommt weniger Geld und verliert Ruf.',
     'Leute mit passender Rolle arbeiten schneller: Techniker für Hardware, Systemadmins für Server und Netzwerk, Security für Schutz, Berater für Microsoft 365, DATEV und Digitalisierung, der Servicedesk für Tickets.',
+    'Während eines Projekts kommt manchmal eine Chefsache dazu: Der Kunde will mehr, der Lieferant hat bessere Hardware, jemand entdeckt ein weiteres Problem oder dein Projektleiter will einen Teil auslagern. Entscheidest du nicht, bleibt alles, wie es ist.',
     'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',
   ]],
   ['👥', 'Mitarbeiter', [

@@ -540,7 +540,7 @@
     let h = ds.length ? ds.map((D) => `<div class="card hl"><div>${esc(D.text)}</div>
       <div class="mute small" style="margin-top:4px">⏳ noch ${dur(D.until - t)}</div>
       <div class="row" style="margin-top:10px;justify-content:flex-start">${D.options.map(([k, label]) => `<button class="btn${k === 'no' ? ' sec' : ''} small" data-act="decide" data-id="${D.id}" data-c="${k}">${esc(label)}</button>`).join('')}</div></div>`).join('')
-      : empty('☕', 'Gerade ist nichts zu entscheiden. Ab und zu wollen Mitarbeiter mehr Gehalt, Kunden haben Zusatzwünsche oder es brennt irgendwo.');
+      : empty('☕', 'Gerade ist nichts zu entscheiden. Ab und zu wollen Mitarbeiter mehr Gehalt, in Projekten taucht etwas Unerwartetes auf oder es brennt irgendwo.');
     h += bankBox(me());
     const auto = me().log.filter((l) => l.kind === 'auto').slice(0, 12);
     h += sec('bossauto', '🤖 Zuletzt automatisch passiert', `<div class="log">${auto.map((l) => `<p class="auto"><time>${gt(l.t)}</time>${esc(l.text)}</p>`).join('') || '<p class="mute">Noch nichts.</p>'}</div>`);
@@ -674,15 +674,24 @@
       const fit = m.staff.filter((e) => sv.roles.includes(e.role) && !e.sick);
       const q = fit.length ? Math.max(...fit.map((e) => e.level)) : 0;
       const free = freeStaff(sv.roles).length;
-      const price = Math.round((T.bud * pct) / 1000) * 10;
+      const pk = tPkg(T), PK = K.PACKAGES?.[pk] || { price: 1, mat: 1 };
+      const price = Math.round((T.bud * pct * PK.price) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10;
       body += `<div class="small" style="margin-top:8px">Braucht ${sv.roles.map((r) => K.ROLES[r]).join(' oder ')}. ${q ? `Dein Bester dafür: ${q >= 9 ? 'ein echter Profi' : q >= 7 ? 'sehr erfahren' : q >= 5 ? 'solide erfahren' : q >= 3 ? 'ganz ordentlich' : 'noch Anfänger'}, ${free ? `${free} frei` : 'gerade alle beschäftigt'}.` : '<span class="ko">Du hast niemanden, der das kann.</span>'}</div>
-        <div class="mute small">Kunden hier achten ${K.DISTRICTS[c.d].focus}.${T.mat ? ` Hardware und Lizenzen kosten dich etwa ${eur(T.mat)}.` : ''}</div>
+        <div class="mute small">Kunden hier achten ${K.DISTRICTS[c.d].focus}.${mat ? ` Hardware und Lizenzen kosten dich etwa ${eur(mat)}.` : ''}</div>
+        ${T.pkgs && K.PACKAGES ? pkgPicker(T, pk) : ''}
         <div class="bidrow"><input type="range" min="60" max="120" step="5" value="${pct}" data-t="${T.id}" aria-label="Preis in Prozent des Budgets">
-          <output>${pct} % = ${eur(price)}${T.mat ? ` (Marge ${eur(price - T.mat)})` : ''}</output></div>
+          <output>${pct} % = ${eur(price)}${mat ? ` (Marge ${eur(price - mat)})` : ''}</output></div>
         <button class="btn wide${T.myBid ? ' sec' : ''}" data-act="bid" data-t="${T.id}">${T.myBid ? 'Angebot ändern' : 'Angebot abgeben'}</button>
-        ${T.myBid ? `<div class="row" style="margin-top:4px"><span class="mine-bid small">Dein verdecktes Angebot: ${T.myBid} %</span><button class="linkbtn" data-act="withdraw" data-t="${T.id}">Zurückziehen</button></div>` : ''}`;
+        ${T.myBid ? `<div class="row" style="margin-top:4px"><span class="mine-bid small">Dein verdecktes Angebot: ${T.myPkg && T.myPkg !== 'premium' ? `${esc(K.PACKAGES[T.myPkg].name)}, ` : ''}${T.myBid} %</span><button class="linkbtn" data-act="withdraw" data-t="${T.id}">Zurückziehen</button></div>` : ''}`;
     }
     return `<div class="card tender hl">${head}<div class="tbody">${body}</div></div>`;
+  }
+  // Paket beim Angebot: Basis, Premium oder Komplettpaket (Premium ist der Standard)
+  const tPkg = (T) => (T.pkgs ? ui.pkg?.[T.id] ?? T.myPkg ?? 'premium' : 'premium');
+  function pkgPicker(T, pk) {
+    const PK = K.PACKAGES[pk];
+    return `<div class="chips" role="group" aria-label="Paket" style="margin-top:8px">${Object.entries(K.PACKAGES).map(([k, x]) => `<button class="chip" data-act="pkg" data-t="${T.id}" data-v="${k}" aria-pressed="${k === pk}">${x.icon} ${esc(x.name)}</button>`).join('')}</div>
+      <div class="mute small">${esc(PK.text)}${PK.work !== 1 ? ` Etwa ${PK.work < 1 ? `${Math.round((1 - PK.work) * 100)} % weniger` : `${Math.round((PK.work - 1) * 100)} % mehr`} Arbeit.` : ''}</div>`;
   }
   function pTenders() {
     const f = ui.boerse || (ui.boerse = { d: 'all', open: true, sort: localStorage.getItem('bc.tsort') || 'end' });
@@ -721,6 +730,11 @@
     if (lvl) return `ab Stufe ${lvl[1]}`;
     return 'gesperrt';
   }
+  // Was während des Projekts entschieden wurde, als kleine Hinweise
+  const projNotes = (P) => {
+    const n = [P.hw && '🔧 bessere Hardware', P.fix && '🔍 Zusatzproblem gleich mit erledigt', P.flaw && '⚠️ ein Problem bleibt offen', P.out && '🧩 teilweise ausgelagert'].filter(Boolean);
+    return n.length ? `<div class="mute small">${n.join(' · ')}</div>` : '';
+  };
   function pProjects() {
     const m = me();
     if (!m.projects.length) return empty('🧰', 'Gerade keine laufenden Projekte. Gewinne einen Auftrag unter Anfragen.');
@@ -741,9 +755,10 @@
       const free = freeStaff().sort((x, y) => sv.roles.includes(y.role) - sv.roles.includes(x.role));
       const why = !free.length && !team.length ? '<div class="mute small" style="margin-top:6px">Gerade ist niemand frei.</div>' : '';
       const pc = Math.min(100, (P.done / P.work) * 100), [cls, dot, txt] = AMPEL[r];
-      return `<div class="card${r === 2 ? ' risk' : ''}"><div class="row"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}</span></span></span><b>${eur(P.price)}</b></div>
+      return `<div class="card${r === 2 ? ' risk' : ''}"><div class="row"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}${P.pkg && P.pkg !== 'premium' && K.PACKAGES?.[P.pkg] ? ` · ${K.PACKAGES[P.pkg].icon} ${esc(K.PACKAGES[P.pkg].name)}` : ''}</span></span></span><b>${eur(P.price)}</b></div>
         <div class="bar"><i style="width:${pc}%"></i></div>
         <div class="mute small"><span title="${txt}" aria-label="${txt}">${dot}</span> ${Math.floor(pc)} % · ${P.late ? '<span class="ko">⏰ überfällig</span>' : `Abgabe in ${dur(P.due - t)}`}${r && !P.late ? ` · <span class="${cls}">${txt}</span>` : ''}</div>
+        ${projNotes(P)}
         <div class="chips">${team.map((e) => `<button class="chip" data-act="unassign" data-e="${e.id}" title="Vom Projekt abziehen">${esc(e.name)}${e.sick ? ' 🤒' : ''} ✕</button>`).join('') || '<span class="ko small">Niemand arbeitet daran.</span>'}</div>
         ${free.length ? `<div class="chips">${free.map((e) => `<button class="chip" data-act="assign" data-p="${P.id}" data-e="${e.id}" style="background:transparent;border:1px dashed var(--line)">+ ${esc(e.name)} · ${K.ROLES[e.role]}${sv.roles.includes(e.role) ? '' : ' (fachfremd)'}</button>`).join('')}</div>` : ''}${why}
       </div>`;
@@ -1044,7 +1059,7 @@
     geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
     ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], team: ['🎉', 'Teamevents'], vert: ['🤝', 'Kundenpflege und Abwerben'],
     amt: ['🏛️', 'Stadtverwaltung (Ausgleich)'], zins: ['🏦', 'Überziehungszinsen'], kred: ['🏦', 'Kredit aufgenommen'], tilg: ['🏦', 'Kredit getilgt'],
-    hack: ['🕶️', 'Hackerangriffe'], strafe: ['🚓', 'Strafen'], soft: ['📱', 'Software-Abos', 1], host: ['🗄️', 'Hosting', 1], exit: ['💰', 'Produktverkauf'],
+    hack: ['🕶️', 'Hackerangriffe'], strafe: ['🚓', 'Strafen'], soft: ['📱', 'Software-Abos', 1], host: ['🗄️', 'Hosting', 1], exit: ['💰', 'Produktverkauf'], fremd: ['🧩', 'Partnerfirmen (ausgelagert)'],
   };
     const keur = (v) => (Math.abs(v) < 1000 ? `${nf.format(Math.round(v))} €` : Math.abs(v) < 1e6 ? `${nf.format(Math.round(v / 100) / 10)} Tsd.` : `${nf.format(Math.round(v / 1e5) / 10)} Mio.`);
   const sgn = (v) => (v > 0 ? `+${eur(v)}` : v < 0 ? `−${eur(-v)}` : eur(0));
@@ -1496,7 +1511,8 @@
       case 'tut-toggle': ui.tutMin = !ui.tutMin; tutorial(); return;
       case 'evtoggle': ui.evOpen = !ui.evOpen; banners(); return;
       case 'intro-done': localStorage.setItem('bc_intro', '1'); $('modal').hidden = true; ui.drawer = matchMedia('(min-width: 761px)').matches; break;
-      case 'bid': { const T = S.tenders.find((x) => x.id === Number(b.dataset.t)); if (T) { await act({ type: 'bid', tenderId: T.id, pct: ui.draft[T.id] ?? T.myBid ?? me().pol.pct }); delete ui.draft[T.id]; } return; }
+      case 'bid': { const T = S.tenders.find((x) => x.id === Number(b.dataset.t)); if (T) { await act({ type: 'bid', tenderId: T.id, pct: ui.draft[T.id] ?? T.myBid ?? me().pol.pct, pkg: tPkg(T) }); delete ui.draft[T.id]; if (ui.pkg) delete ui.pkg[T.id]; } return; }
+      case 'pkg': { (ui.pkg ||= {})[b.dataset.t] = b.dataset.v; renderAll(true); return; }
       case 'withdraw': await act({ type: 'withdraw', tenderId: Number(b.dataset.t) }); return;
       case 'assign': await act({ type: 'assign', employeeId: id, projectId: Number(b.dataset.p) }, true); return;
       case 'unassign': await act({ type: 'unassign', employeeId: id }, true); return;
@@ -1614,7 +1630,7 @@
     if (t.dataset.t) {
       const T = S.tenders.find((x) => x.id === Number(t.dataset.t)), v = Number(t.value);
       ui.draft[t.dataset.t] = v;
-      if (T) { const price = Math.round((T.bud * v) / 1000) * 10; t.nextElementSibling.textContent = `${v} % = ${eur(price)}${T.mat ? ` (Marge ${eur(price - T.mat)})` : ''}`; }
+      if (T) { const PK = K.PACKAGES?.[tPkg(T)] || { price: 1, mat: 1 }, price = Math.round((T.bud * v * PK.price) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10; t.nextElementSibling.textContent = `${v} % = ${eur(price)}${mat ? ` (Marge ${eur(price - mat)})` : ''}`; }
     }
     if (t.dataset.pol === 'pct') $('polpct').textContent = `${t.value} % vom Budget`;
     if (t.dataset.prodpct) { ui.prodPct = Number(t.value); t.nextElementSibling.textContent = `${t.value} % · rund ${eur((Number(t.dataset.prodpct) * Number(t.value)) / 100)} pro Kunde und Tag`; }

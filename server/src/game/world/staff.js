@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
-import { ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS } from '../data.js';
+import { ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -79,8 +79,12 @@ export function finishProject(C, W, P) {
   const sv = SERVICES[P.s], cu = customer(W, P.c), team = C.staff.filter((e) => e.pid === P.id);
   const qual = team.length ? team.reduce((a, e) => a + e.skill, 0) / team.length / 10 : 0.3;
   // Kundenflüsterer und Perfektionisten im Team: der Kunde ist hinterher zufriedener
-  const charm = team.some((e) => e.trait === 'fluesterer' || e.trait === 'perfektionist') ? 10 : 0;
-  const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1));
+  // Paket und Entscheidungen während des Projekts wirken auf Zufriedenheit und Ruf
+  const PK = PACKAGES[P.pkg] || PACKAGES.premium;
+  const charm = (team.some((e) => e.trait === 'fluesterer' || e.trait === 'perfektionist') ? 10 : 0) + PK.sat + (P.hw ? 8 : 0) + (P.fix ? 8 : 0) - (P.subBad ? 10 : 0);
+  const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1) * PK.rep * (P.hw ? 1.15 : 1));
+  // Offene Entscheidungen zu diesem Projekt haben sich mit der Abgabe erledigt
+  if (C.decisions) C.decisions = C.decisions.filter((D) => D.p !== P.id);
   const rest = P.price * (P.late ? 0.7 - LATE_CUT : 0.7); // Verspätung: der Kunde behält einen Teil ein
   book(C, 'proj', rest); C.earned += rest; C.rep += gain; C.done++;
   W.boom = (W.boom || 0) + 1; // die Stadt wächst mit der Arbeit aller Firmen
@@ -92,7 +96,7 @@ export function finishProject(C, W, P) {
   // Neuer Vertrag: Preis aus dem Projekt, aber höchstens knapp über dem Marktpreis (sonst ist der Kunde gleich verärgert)
   const old = W.contracts[P.c], fee = Math.min(Math.round(P.price * (cu.corp != null ? CORP_FEE : 0.04)), Math.round(marketFee(cu) * 1.1));
   if (!old || old.co !== C.id) {
-    W.contracts[P.c] = { co: C.id, fee, sat: (P.late ? 55 : 80) + charm, since: W.t };
+    W.contracts[P.c] = { co: C.id, fee, sat: Math.min(100, Math.max(20, (P.late ? 55 : 80) + charm)), since: W.t };
     const nCt = contractsOf(W, C.id).length;
     if ([1, 10, 25, 50].includes(nCt) && nCt > (C.ctMile || 0)) { C.ctMile = nCt; chron(C, W, '📄', nCt === 1 ? `Erster Wartungsvertrag: ${cu.name}` : `${nCt} Wartungskunden`); }
     if (cu.corp != null) chron(C, W, '🏢', `Konzern als Kunde gewonnen: ${cu.name}`);
@@ -107,7 +111,7 @@ export function finishProject(C, W, P) {
     }
   } else {
     // Bestehender Vertrag: Preis bleibt, wie der Spieler ihn eingestellt hat (früher sprang er hier auf den Projektwert und der Regler wanderte nach oben)
-    old.sat = Math.min(100, old.sat + (P.late ? 0 : 15) + charm); old.care = W.t; // ein Projekt vor Ort zählt als Kontakt
+    old.sat = Math.max(0, Math.min(100, old.sat + (P.late ? 0 : 15) + charm)); old.care = W.t; // ein Projekt vor Ort zählt als Kontakt
   }
   pop(W, cu.x, cu.y, 'done', 'Fertig', C);
   pop(W, C.x, C.y, 'money', `+${eur(rest)}`, C, true);
@@ -116,17 +120,20 @@ export function finishProject(C, W, P) {
     const fr = team.some((e) => e.trait === 'frickler'), au = team.some((e) => e.trait === 'aufraeumer');
     if (rnd() < 0.3 + (fr ? 0.25 : 0) - (au ? 0.15 : 0) - qual * 0.15) newTicket(W, C, cu, pick(SOFT_BUGS));
   }
-  msFromProject(C, W, cu, sv);
-  clog(C, W, `Fertig: ${sv.name} für ${cu.name}. Restzahlung ${eur(rest)}${P.late ? ' (der Kunde behält wegen der Verspätung etwas ein)' : ''}, der Ruf steigt${P.late ? ' nur ein bisschen' : ''}.${spice(FLAVOR.done, 0.55)}`, 'ok');
+  // Übersehenes Zusatzproblem: meldet sich manchmal nach der Abgabe als Ticket
+  if (P.flaw && rnd() < 0.5) { newTicket(W, C, cu, P.flaw); const ct = W.contracts[P.c]; if (ct?.co === C.id) ct.sat = Math.max(0, ct.sat - 6); }
+  msFromProject(C, W, cu, sv, PK.ms);
+  clog(C, W, `Fertig: ${sv.name}${P.pkg && P.pkg !== 'premium' ? ` (${PK.name})` : ''} für ${cu.name}. Restzahlung ${eur(rest)}${P.late ? ' (der Kunde behält wegen der Verspätung etwas ein)' : ''}, der Ruf steigt${P.late ? ' nur ein bisschen' : ''}.${spice(FLAVOR.done, 0.55)}`, 'ok');
 }
 
 // Was ein Projekt einrichtet, betreut die Firma danach als Managed Service weiter (z. B. Backup → Managed Backup)
-function msFromProject(C, W, cu, sv) {
+// Komplettpaket: Backup und Monitoring kommen zusätzlich dazu
+function msFromProject(C, W, cu, sv, extra = []) {
   const got = [], later = [];
-  for (const s of sv.ms || []) {
+  for (const s of [...new Set([...(sv.ms || []), ...extra])]) {
     const M = MANAGED[s], cur = W.managed?.[cu.id]?.[s];
     if (!M || cur?.co === C.id) continue;
-    if (got.length) break; // höchstens ein Dienst pro Projekt
+    if (got.length >= 1 + extra.length) break; // höchstens ein Dienst pro Projekt (Komplettpaket: mehr)
     if (M.lvl > C.lvl || !C.staff.some((e) => M.roles.includes(e.role))) { later.push(M.name); continue; }
     const H = cur && W.companies[cur.co], fee = msFee(cu, s);
     ((W.managed ||= {})[cu.id] ||= {})[s] = { co: C.id, fee, sat: 80, since: W.t }; AW.note(C, 'msSold');

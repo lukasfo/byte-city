@@ -5,7 +5,7 @@ import * as GL from '../goals.js';
 import * as YR from '../year.js';
 import {
   AREAS, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, TRAITS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS,
-  FIRM_COLORS, MONTHS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT, SOFT, PRODUCTS, TEMPO, PROD, HACKS, HACK
+  FIRM_COLORS, MONTHS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT, SOFT, PRODUCTS, TEMPO, PROD, HACKS, HACK, PACKAGES
 } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtRects } from '../city.js';
@@ -16,7 +16,7 @@ import {
   currentEvent, lockReason, marketFee, softLvl, prodIncome, subsOf
 } from './core.js';
 import {
-  msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, CARE, careText,
+  msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, pkgKey, CARE, careText,
   fairText
 } from './market.js';
 import { REACTIONS, creditRoom, pushOf } from './boss.js';
@@ -89,7 +89,7 @@ export function view(W, companyId, names = {}) {
       id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, groups: T.groups || null, market: T.market || null, incumbent: T.incumbent || null,
       // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
       buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),
-      myBid: C ? T.bids[C.id]?.pct ?? null : null, lock: C ? lockReason(C, W, T) : 'Keine Firma', mat: C ? materialCost(C, T, W) : 0,
+      myBid: C ? T.bids[C.id]?.pct ?? null : null, myPkg: C && T.bids[C.id] ? pkgKey(T, T.bids[C.id].pkg) : null, pkgs: pkgKey(T, 'basis') !== 'premium', lock: C ? lockReason(C, W, T) : 'Keine Firma', mat: C ? materialCost(C, T, W) : 0,
     })),
     // Flurfunk: wechselwillige Leute bei der Konkurrenz (nur vage Infos)
     rumors: C ? Object.values(W.companies).filter((F) => F !== C && W.t - F.created >= PROTECT_HOURS).flatMap((F) => F.staff
@@ -155,7 +155,7 @@ export function view(W, companyId, names = {}) {
           trainCost: (C.rooms.schulung ? 150 : 250) * shownLevel(e),
         };
       }),
-      projects: C.projects, log: C.log.slice(0, 80), certs: Object.keys(CERTS).filter((k) => hasCert(C, k)), refs: C.refs || {},
+      projects: C.projects.map(({ subBad, ...P }) => P), log: C.log.slice(0, 80), certs: Object.keys(CERTS).filter((k) => hasCert(C, k)), refs: C.refs || {},
       decisions: (C.decisions || []).map(({ id, kind, text, options, until, def }) => ({ id, kind, text, options, until, def })),
       autoBidCap: autoBidCap(C), autoBidMax: AUTO_BID_CAP[C.lvl],
       soft: softView(W, C),
@@ -222,7 +222,7 @@ function softMap(F) {
   if (!lvl && !b) return null;
   return { lvl, building: b ? b.lvl : 0, x: F.soft.x ?? null, y: F.soft.y ?? null };
 }
-export const catalog = { HACKS, HACK, SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
+export const catalog = { PACKAGES: Object.fromEntries(Object.entries(PACKAGES).map(([k, { name, icon, price, work, mat, ms, text }]) => [k, { name, icon, price, work, mat, ms, text }])), HACKS, HACK, SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
 
 // ---------- Hintergrund für die Verwaltung (/admin) ----------
 // Zeigt, was sonst verdeckt bleibt: Neulingshilfen, Eröffnungs-Anfragen, Bot-Schub, Angebote und das Hintergrund-Protokoll.

@@ -10,7 +10,7 @@ import {
 } from './core.js';
 import { tkRecent, msHas } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
-import { pushOf, stepDecisions, creditRoom, stepBank } from './boss.js';
+import { pushOf, stepDecisions, creditRoom, stepBank, projectEvent } from './boss.js';
 
 // ---------- Simulation ----------
 
@@ -67,6 +67,8 @@ export function stepCompany(C, W, h) {
       if (e.trait === 'katastrophe' && rnd() < 0.025 * h) incident(C, W, e, P);
     }
     P.done += rate * h;
+    // Einmal pro größerem Projekt: vielleicht eine Entscheidung (Zusatzwunsch, Hardware, Zusatzproblem, Auslagern)
+    if (!C.bot && !P.ev && P.work >= 4 && P.done >= P.work * 0.25 && P.done < P.work * 0.8) { P.ev = true; projectEvent(C, W, P); }
     if (!P.late && W.t > P.due) { P.late = true; C.rep = Math.max(0, C.rep - 6); YR.noteFlop(C, W, P.price * 0.3, `Das Projekt bei ${customer(W, P.c).name} wurde nicht rechtzeitig fertig.`); clog(C, W, `Verspätung bei ${customer(W, P.c).name}: Der Termin ist überschritten, dein Ruf leidet. Weise mehr Leute zu.${spice(FLAVOR.late, 0.5, { c: customer(W, P.c).name })}`, 'ko'); }
     if (P.done >= P.work) finishProject(C, W, P);
   }

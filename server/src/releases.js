@@ -18,8 +18,16 @@ export const RELEASES = [
   {
     version: '1.3.0',
     date: '2026-12-16',
-    title: 'Neue Firmen kommen leichter rein',
+    title: 'Mehr mitentscheiden bei Projekten',
     features: [
+      {
+        title: 'Pakete beim Angebot',
+        text: 'Bei den meisten Projekten wählst du jetzt, was du anbietest: Basis ist günstig und schnell erledigt, der Kunde ist hinterher aber weniger begeistert. Premium ist der gewohnte Standard. Das Komplettpaket kostet mehr und macht mehr Arbeit, dafür betreust du danach gleich Backup und Monitoring mit. Welches Paket ein Kunde mag, verrät am ehesten sein Charakter.',
+      },
+      {
+        title: 'Entscheidungen während des Projekts',
+        text: 'Mitten im Projekt kann jetzt etwas dazwischenkommen: Der Kunde will kurzfristig mehr, der Lieferant bietet bessere Hardware an, jemand aus dem Team entdeckt ein weiteres Problem oder dein Projektleiter will einen Teil an eine Partnerfirma auslagern. Du findest das unter Chefsachen. Entscheidest du nicht, bleibt alles, wie es ist.',
+      },
       {
         title: 'Besserer Start für neue Firmen',
         text: 'Kunden geben neuen Firmen jetzt länger eine Chance. Der kleine Vorteil hört nicht mehr nach den ersten Aufträgen schlagartig auf, sondern läuft langsam aus. Und wenn eine neue Firma mitbietet, halten sich die Computer-Firmen meist zurück.',

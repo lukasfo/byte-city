@@ -1,7 +1,7 @@
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, KRITIS, AIRPORT, SOFT_SHARE } from '../data.js';
+import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, KRITIS, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk } from '../data.js';
 import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -277,7 +277,8 @@ function score(W, C, T) {
   const w = { ...DISTRICTS[cu.d].w };
   for (const [k, v] of Object.entries(PERSONAS[cu.persona]?.w || {})) w[k] = Math.max(0.02, (w[k] || 0) + v);
   // Preis: Große Unterschiede zählen, kleine merken Kunden kaum (abnehmender Ertrag, keine Strafe für billige Angebote)
-  const p = Math.pow(clamp(1 - (b.pct - 60) / 60, 0, 1), 0.4);
+  // Paket: Der Kunde vergleicht, was er bezahlt, mit dem, was es ihm wert ist (verdeckt, je Charakter etwas anders)
+  const p = Math.pow(clamp(1 - (seenPct(cu, T, b) - 60) / 60, 0, 1), 0.4);
   const fit = C.staff.filter((e) => sv.roles.includes(e.role) && !(e.sickUntil > W.t));
   const q = (fit.length ? Math.max(...fit.map((e) => e.skill)) / 10 : 0.1) + Math.min(0.15, 0.05 * Math.max(0, ...C.staff.map((e) => certPower(e, T.s))));
   const z = freeStaff(C, W, sv.roles).length ? 1 : 0.2;
@@ -295,9 +296,25 @@ function score(W, C, T) {
 }
 
 // Einkaufspreis für Hardware und Lizenzen: größere Firmen bekommen bessere Konditionen
-export function materialCost(C, T, W) {
+export function materialCost(C, T, W, pkg) {
   const ev = W && T.c ? eventFor(W, T.s, customer(W, T.c)?.d) : null;
-  return Math.round(T.bud * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.04 * (C.lvl - 1)) * (ev?.mat || 1) / 10) * 10;
+  return Math.round(T.bud * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.04 * (C.lvl - 1)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
+}
+
+// ---------- Pakete (Basis, Premium, Komplettpaket) ----------
+// Gültiges Paket für diese Anfrage. Wartung, Schulungen und der allererste Schnellauftrag laufen immer als Premium.
+export const pkgKey = (T, pkg) => (pkgOk(SERVICES[T.s]) && !T.quick && Object.hasOwn(PACKAGES, pkg) ? pkg : 'premium');
+// Wie viel dem Kunden ein Paket wert ist (verdeckt)
+export const pkgWorth = (cu, k) => PACKAGES[k].worth + (PKG_TASTE[cu?.persona]?.[k] || 0) + (k === 'komplett' && sz(cu) >= 3 ? 0.05 : 0);
+// Preis in Prozent, so wie der Kunde ihn empfindet
+const seenPct = (cu, T, b) => { const k = pkgKey(T, b.pkg); return (b.pct * PACKAGES[k].price) / pkgWorth(cu, k); };
+// Computer-Firmen und Richtlinie: Paket nach dem, was der Kunde mag (grob, wie ein erfahrener Vertriebler)
+export function guessPkg(W, C, T) {
+  if (pkgKey(T, 'basis') === 'premium') return 'premium';
+  const cu = customer(W, T.c), taste = PKG_TASTE[cu?.persona] || {};
+  if ((taste.basis || 0) > 0.1) return 'basis';
+  if ((taste.komplett || 0) > 0.05 && C.lvl >= 2) return 'komplett';
+  return 'premium';
 }
 
 const FACTOR = { p: 'Preis', q: 'Team', r: 'Ruf', z: 'Zeit (alle passenden Leute beschäftigt)' };
@@ -324,7 +341,8 @@ const fairPct = (sat) => 100 + Math.max(0, sat - DIRECT_SAT) / 3;
 function resolveDirect(W, T) {
   const cu = customer(W, T.c), H = W.companies[T.direct], ct = W.contracts[T.c], b = H && T.bids[H.id];
   const sat = ct && ct.co === H?.id ? ct.sat : T.tip || T.opening ? TIP_SAT : 0, fair = fairPct(sat);
-  const yes = b && (T.quick ? b.pct <= fair + 10 : sat >= DIRECT_SAT - 10 && rnd() < (b.pct <= fair ? 0.95 : clamp(0.95 - (b.pct - fair) / 12, 0.05, 0.9)));
+  const seen = b && seenPct(cu, T, b);
+  const yes = b && (T.quick ? b.pct <= fair + 10 : sat >= DIRECT_SAT - 10 && rnd() < (seen <= fair ? 0.95 : clamp(0.95 - (seen - fair) / 12, 0.05, 0.9)));
   const what = T.opening ? 'Eröffnungs-Anfrage' : T.tip ? 'Empfehlung' : 'Direktanfrage';
   if (H) adm(W, T.opening ? 'start' : 'direkt', `${what} ${cu.name} bei ${H.name}: ${!b ? 'kein Angebot abgegeben, geht in die offene Börse' : yes ? `angenommen (${b.pct} %, fair bis ${Math.round(fair)} %)` : `abgelehnt, zu teuer (${b.pct} %, fair bis ${Math.round(fair)} %), geht in die offene Börse`}`, H.id);
   if (yes && T.opening) (H.openStat ||= { sent: 0, won: 0 }).won++;
@@ -353,11 +371,12 @@ export function resolveTender(W, T) {
   AW.note(WC, 'won'); for (const x of sc.slice(1)) AW.note(W.companies[x.id], 'lost');
   noteRivals(W, WC, sc.slice(1).map((x) => W.companies[x.id]), cu);
   if (SERVICES[T.s].contract) { adm(W, 'wartung', `Wartung ${cu.name}: ${WC.name} gewinnt. Angebote: ${bidders}`, ...sc.map((x) => x.id)); return resolveContractTender(W, T, sc); }
-  const price = Math.round((T.bud * T.bids[win.id].pct) / 1000) * 10;
+  const pkg = pkgKey(T, T.bids[win.id].pkg), PK = PACKAGES[pkg];
+  const price = Math.round((T.bud * T.bids[win.id].pct * PK.price) / 1000) * 10;
   const ev = eventFor(W, T.s, cu.d);
-  let work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1);
+  let work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1) * PK.work;
   if (T.quick) work = Math.min(work, 1.5); // erster Auftrag einer neuen Firma: in gut einer Spielstunde erledigt
-  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + work * 1.4 + 4, late: false, start: W.t, ...(T.big ? { big: T.big } : {}) };
+  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + work * 1.4 + 4, late: false, start: W.t, ...(T.big ? { big: T.big } : {}), ...(pkgOk(sv) && !T.quick ? { pkg } : {}) };
   WC.projects.push(P);
   adm(W, 'auftrag', `${sv.name} für ${cu.name} an ${WC.name} (${eur(price)}${T.wasDirect === WC.id && sc.length === 1 ? ', Direktvergabe' : ''}). Angebote: ${bidders}`, ...sc.map((x) => x.id));
   if (!WC.firstWin) { WC.firstWin = true; chron(WC, W, '🤝', `Erster Auftrag: ${sv.name} für ${cu.name}`); }
@@ -366,10 +385,10 @@ export function resolveTender(W, T) {
   W.lastWinner[T.c] = WC.id;
   W.busyUntil[T.c] = P.due + 2;
   if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; news(W, 'bigWon', { i: T.big.icon, f: WC.name, t: T.big.title, s: sv.name }); }
-  const mat = materialCost(WC, T, W);
+  const mat = materialCost(WC, T, W, pkg);
   P.mat = mat;
   book(WC, 'proj', price * 0.3); book(WC, 'mat', -mat); WC.earned += price * 0.3; WC.matSpent = (WC.matSpent || 0) + mat;
-  clog(WC, W, `Gewonnen: ${sv.name} für ${cu.name} (${eur(price)}). 30 % Anzahlung erhalten${mat ? `, Hardware und Lizenzen für ${eur(mat)} eingekauft` : ''}.${spice(FLAVOR.won, 0.45)}`, 'ok');
+  clog(WC, W, `Gewonnen: ${sv.name}${P.pkg && pkg !== 'premium' ? ` (${PK.name})` : ''} für ${cu.name} (${eur(price)}). 30 % Anzahlung erhalten${mat ? `, Hardware und Lizenzen für ${eur(mat)} eingekauft` : ''}.${spice(FLAVOR.won, 0.45)}`, 'ok');
   pop(W, cu.x, cu.y, 'win', `${WC.name}: ${eur(price)}`, WC);
   trip(W, WC, cu, 'project');
   planStaff(WC, W, true);
@@ -402,7 +421,7 @@ function resolveContractTender(W, T, sc) {
   for (const s of sc.slice(1)) if (W.companies[s.id] !== H) clog(W.companies[s.id], W, `${cu.name} hat sich bei der Wartung für ${WC.name} entschieden.`, 'ko');
 }
 
-export function placeBid(W, C, T, pct) {
+export function placeBid(W, C, T, pct, pkg) {
   const why = lockReason(C, W, T);
   if (why) throw new GameError(why);
   if (C.cash < -2000) throw new GameError('In der Notverwaltung kannst du keine Angebote abgeben.');
@@ -411,7 +430,8 @@ export function placeBid(W, C, T, pct) {
   const quick = T.quick && T.direct === C.id;
   if (quick && pct > fairPct(TIP_SAT) + 10) throw new GameError(`Das ist dem Kunden zu teuer. Bis etwa ${Math.floor((fairPct(TIP_SAT) + 10) / 5) * 5} % sagt er sofort zu.`);
   const isNew = !T.bids[C.id];
-  T.bids[C.id] = { pct };
+  const k = pkgKey(T, pkg);
+  T.bids[C.id] = k === 'premium' ? { pct } : { pct, pkg: k };
   if (isNew) { const cu = customer(W, T.c); pop(W, cu.x, cu.y, 'bid', `Angebot ${pct} %`, C, true); }
   // Erste Anfrage einer neuen Firma: Der Kunde entscheidet sofort
   if (quick) resolveTender(W, T);

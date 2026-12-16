@@ -422,6 +422,28 @@ export const BIG_JOBS = [
   { id: 'praxis', title: 'Praxisnetz', icon: '🩺', who: { name: ['praxis', 'zahnarzt', 'apotheke'] }, services: ['backup', 'security', 'arbeitsplatz', 'telefon', 'praxis'], text: 'Ein Netz aus Praxen will alles aus einer Hand.' },
 ];
 
+// ---------- Pakete beim Angebot ----------
+// Beim Angebot für ein Projekt wählt man, wie umfangreich es wird. Der Prozentwert gilt für das gewählte Paket.
+// price/work/mat: Faktoren auf Preis, Arbeit und Material; worth: wie viel es dem Kunden wert ist (verdeckt, je Kundencharakter etwas anders);
+// sat/rep: Zufriedenheit und Ruf nach der Abgabe; ms: Managed Services, die mit dem Paket gleich dazukommen.
+export const PACKAGES = {
+  basis: { name: 'Basis', icon: '📦', price: 0.75, work: 0.7, mat: 0.75, worth: 0.82, sat: -12, rep: 0.7,
+    text: 'Das Nötigste, günstig und schnell erledigt. Der Kunde ist hinterher nicht ganz so begeistert.' },
+  premium: { name: 'Premium', icon: '⭐', price: 1, work: 1, mat: 1, worth: 1, sat: 0, rep: 1,
+    text: 'Saubere Arbeit mit guter Hardware. Der Standard.' },
+  komplett: { name: 'Komplettpaket', icon: '🎁', price: 1.3, work: 1.2, mat: 1.1, worth: 1.2, sat: 6, rep: 1.15, ms: ['backup', 'patch'],
+    text: 'Alles aus einer Hand: dazu Backup und Monitoring, die ihr danach als Managed Service betreut.' },
+};
+// Wie wichtig dem Kunden ein Paket ist (verdeckt): Aufschlag auf worth je Kundencharakter
+export const PKG_TASTE = {
+  sparfuchs: { basis: 0.16, komplett: -0.12 },
+  perfektionist: { basis: -0.14, komplett: 0.1 },
+  technikfan: { basis: -0.06, komplett: 0.06 },
+  misstrauisch: { komplett: 0.05 },
+  ungeduldig: { basis: 0.06 },
+};
+export const pkgOk = (sv) => !!sv && !sv.contract && !sv.kurs;
+
 // ---------- Managed Services: laufende Zusatzdienste für Bestandskunden ----------
 // fee = marktüblicher Preis pro Spieltag (wird mit der Kundengröße skaliert), lvl = ab Firmenstufe,
 // roles = mindestens eine dieser Rollen muss im Team sein, load = Betreuungsaufwand (zählt gegen die Servicedesk-Kapazität),

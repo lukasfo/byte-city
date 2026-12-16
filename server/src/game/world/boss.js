@@ -1,7 +1,7 @@
 // Chefsachen (Entscheidungen mit Frist) und Hausbank.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { SPEEDS } from '../data.js';
+import { SPEEDS, SERVICES, PKG_TASTE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -32,7 +32,6 @@ function makeDecision(C, W) {
   const calm = veterans.filter((e) => !(e.askedAt > W.t - 120) && e.sal < (SAL_BASE + SAL_STEP * e.skill) * 1.2);
   if (calm.length) kinds.push('raise');
   if (calm.some((e) => shownLevel(e) >= 4)) kinds.push('headhunter');
-  if (C.projects.some((P) => P.done < P.work * 0.6 && !P.extra)) kinds.push('extra');
   if (contractsOf(W, C.id).length) kinds.push('emergency');
   // Mitarbeiter-Geschichten
   const sad = veterans.filter((e) => e.mot < 40 && !(e.askedAt > W.t - 96));
@@ -56,10 +55,6 @@ function makeDecision(C, W) {
     const rival = pick(Object.values(W.companies).filter((x) => x !== C)) || { name: 'eine Firma aus der Nachbarstadt' };
     Object.assign(D, { e: e.id, amount, text: `${rival.name} will ${e.name} abwerben. Halten kostet ${eur(amount)} mehr Gehalt pro Tag.`,
       options: [['yes', `Gegenangebot (+${eur(amount)} pro Tag)`], ['no', `${e.name} gehen lassen`]], def: 'no' });
-  } else if (kind === 'extra') {
-    const P = pick(C.projects.filter((x) => x.done < x.work * 0.6 && !x.extra)), cu = customer(W, P.c), add = Math.round((P.price * 0.3) / 10) * 10;
-    Object.assign(D, { p: P.id, amount: add, text: `${rnd() < 0.6 ? fill(pick(FLAVOR.extra), { c: cu.name }) : `${cu.name} hat einen Zusatzwunsch zum laufenden Projekt.`} Das bringt ${eur(add)} mehr, dafür etwa 40 % mehr Arbeit. Die Abgabefrist verlängert sich nur ein wenig.`,
-      options: [['yes', `Annehmen (+${eur(add)})`], ['no', 'Ablehnen']], def: 'no' });
   } else if (kind === 'quitwish') {
     const e = pick(sad), amount = Math.max(30, Math.round((e.sal * 0.15) / 10) * 10);
     e.askedAt = W.t;
@@ -114,6 +109,8 @@ export function decide(C, W, D, choice, auto) {
     const P = C.projects.find((x) => x.id === D.p);
     if (P && choice === 'yes') { P.extra = true; P.price += D.amount; P.due += (P.work * 0.4) / Math.max(1, C.staff.filter((e) => e.pid === P.id).length) + 2; P.work *= 1.4; clog(C, W, `Zusatzwunsch angenommen: ${customer(W, P.c).name} zahlt ${eur(D.amount)} mehr.`, 'ok'); }
     else if (P) { P.extra = true; clog(C, W, `${pre}Zusatzwunsch von ${customer(W, P.c).name} abgelehnt.`); }
+  } else if (D.kind === 'hardware' || D.kind === 'finding' || D.kind === 'outsource') {
+    decideProject(C, W, D, choice, pre);
   } else if (D.kind === 'emergency') {
     const ct = W.contracts[D.c], cu = customer(W, D.c);
     if (ct && ct.co === C.id) {
@@ -126,6 +123,88 @@ export function decide(C, W, D, choice, auto) {
         clog(C, W, `${helper.name} ist zum Notfall bei ${cu.name} gefahren. Der Kunde ist begeistert und erzählt es überall herum.`, 'ok');
       } else { ct.sat = Math.max(0, ct.sat - 20 * q9(C)); pop(W, cu.x, cu.y, 'warn', 'Server down', C); clog(C, W, `${pre}Beim Notfall von ${cu.name} kam niemand. Der Kunde ist stinksauer.`, 'ko'); }
     }
+  }
+}
+
+// ---------- Entscheidungen während laufender Projekte ----------
+// Etwa jedes zweite größere Projekt bringt einmal eine Entscheidung mit (ab etwa einem Viertel der Arbeit).
+// Wer nicht entscheidet, bekommt die vorsichtige Antwort. Ist das Projekt vorher fertig, hat sich die Frage erledigt.
+export const PROJECT_EVENT_CHANCE = 0.55;
+const FINDINGS = [
+  'Der Server im Keller hat seit Jahren kein Update mehr gesehen',
+  'Das Backup läuft seit Monaten ins Leere',
+  'Der Router hat noch das Standardpasswort vom Hersteller',
+  'Hinter dem Schrank steht ein vergessener Switch und wird ziemlich heiß',
+  'Die Lizenz der Firewall ist vor einem Jahr abgelaufen',
+  'Der Scanner verschickt seine Scans an eine Adresse, die niemand kennt',
+  'Die USV im Serverraum hat keinen Akku mehr',
+];
+const SEAT_JOBS = ['arbeitsplatz', 'hwtausch', 'rollout', 'workplace', 'os', 'mdm'];
+const round10 = (v) => Math.max(10, Math.round(v / 10) * 10);
+const atRisk = (C, W, P) => {
+  const n = C.staff.filter((e) => e.pid === P.id && !(e.sickUntil > W.t)).length;
+  return (P.work - P.done) / Math.max(0.5, n) > (P.due - W.t) * 0.8;
+};
+export function projectEvent(C, W, P, kind) {
+  C.decisions ||= [];
+  if (!kind && (rnd() > PROJECT_EVENT_CHANCE || C.decisions.length >= 4)) return null;
+  const cu = customer(W, P.c), sv = SERVICES[P.s];
+  if (!cu || !sv) return null;
+  const team = C.staff.filter((e) => e.pid === P.id), finder = team.filter((e) => !e.founder);
+  const kinds = [];
+  if (!P.extra && !P.big && P.done < P.work * 0.6) kinds.push('extra', 'extra');
+  if ((P.mat || 0) >= 150 && !P.hw) kinds.push('hardware');
+  if (finder.length && !P.fix && !P.flaw) kinds.push('finding', 'finding');
+  if (!P.sub) kinds.push(...(atRisk(C, W, P) ? ['outsource', 'outsource', 'outsource'] : ['outsource']));
+  const k = kind || pick(kinds);
+  if (!k || (kind && !kinds.includes(kind))) return null;
+  const D = { id: nextId(W), kind: k, p: P.id, until: deadline(W, DECISION_HOURS) };
+  if (k === 'extra') {
+    const add = round10(P.price * 0.3), seats = cu.seats && SEAT_JOBS.includes(P.s) ? Math.max(2, Math.round(cu.seats * 0.3)) : 0;
+    const why = seats ? `${cu.name} möchte kurzfristig ${seats} weitere Arbeitsplätze, die neuen Leute fangen schon nächste Woche an.`
+      : rnd() < 0.6 ? fill(pick(FLAVOR.extra), { c: cu.name }) : `${cu.name} hat einen Zusatzwunsch zum laufenden Projekt.`;
+    Object.assign(D, { amount: add, text: `${why} Das bringt ${eur(add)} mehr, dafür etwa 40 % mehr Arbeit. Die Abgabefrist verlängert sich nur ein wenig.`,
+      options: [['yes', `Annehmen (+${eur(add)})`], ['no', 'Ablehnen']], def: 'no' });
+  } else if (k === 'hardware') {
+    const cost = round10(P.mat * 0.4);
+    Object.assign(D, { amount: cost, text: `Projekt bei ${cu.name}: Der Lieferant bietet bessere Hardware an, ${pick(['leiser, schneller und mit längerer Garantie', 'eine Klasse besser und deutlich robuster', 'mit dem neueren Modell, das länger hält'])}. Kostet dich ${eur(cost)} mehr. Der Kunde zahlt nicht mehr, ist hinterher aber zufriedener und erzählt es weiter.`,
+      options: [['yes', `Bessere Hardware (−${eur(cost)})`], ['no', 'Beim Bestellten bleiben']], def: 'no' });
+  } else if (k === 'finding') {
+    const e = pick(finder), add = round10(P.price * 0.15), flaw = pick(FINDINGS);
+    e.askedAt = W.t;
+    Object.assign(D, { e: e.id, amount: add, flaw, text: `${e.name} hat bei ${cu.name} etwas entdeckt: ${flaw}. Gehört nicht zum Auftrag. Was machen wir?`,
+      options: [['fix', 'Kostenlos mit erledigen (etwas mehr Arbeit)'], ['bill', `Dem Kunden anbieten (+${eur(add)})`], ['no', 'Nicht unser Auftrag']], def: 'no' });
+  } else {
+    const cost = round10(P.price * 0.25), risk = atRisk(C, W, P);
+    Object.assign(D, { amount: cost, text: `Projekt bei ${cu.name}: ${risk ? 'Das wird zeitlich knapp. ' : ''}Dein Projektleiter schlägt vor, einen Teil an ein Partnerunternehmen auszulagern. Kostet ${eur(cost)}, dafür ist ein guter Teil der restlichen Arbeit erledigt${risk ? ' und der Termin eher zu halten' : ' und deine Leute sind früher wieder frei'}. Ganz in deiner Hand ist die Qualität dann aber nicht.`,
+      options: [['yes', `Auslagern (−${eur(cost)})`], ['no', 'Selbst machen']], def: 'no' });
+  }
+  C.decisions.push(D);
+  clog(C, W, `Chefsache: ${D.text}`, 'ask');
+  return D;
+}
+
+function decideProject(C, W, D, choice, pre) {
+  const P = C.projects.find((x) => x.id === D.p), cu = P && customer(W, P.c);
+  if (!P || !cu) return;
+  if (D.kind === 'hardware') {
+    if (choice === 'yes') { book(C, 'mat', -D.amount); P.mat = (P.mat || 0) + D.amount; C.matSpent = (C.matSpent || 0) + D.amount; P.hw = true; clog(C, W, `Bessere Hardware für ${cu.name} bestellt (${eur(D.amount)}).`, 'ok'); }
+    else clog(C, W, `${pre}${cu.name} bekommt die Hardware, die bestellt war.`);
+  } else if (D.kind === 'finding') {
+    const e = D.e && C.staff.find((x) => x.id === D.e);
+    if (choice === 'fix') { P.work += P.work * 0.15; P.fix = true; if (e) e.mot = Math.min(100, e.mot + 5); clog(C, W, `${e ? e.name : 'Dein Team'} kümmert sich bei ${cu.name} gleich mit darum. Der Kunde wird es merken.`, 'ok'); }
+    else if (choice === 'bill') {
+      const yes = rnd() < 0.65 + (PKG_TASTE[cu.persona]?.komplett || 0) * 2 - (cu.persona === 'sparfuchs' ? 0.15 : 0);
+      if (yes) { P.price += D.amount; P.work *= 1.2; P.fix = true; clog(C, W, `${cu.name} ist dankbar für den Hinweis und bezahlt die Reparatur: +${eur(D.amount)}.`, 'ok'); }
+      else { P.flaw = D.flaw; clog(C, W, `${cu.name} will dafür nichts ausgeben. ${pick(['„Lief doch bisher auch.“', '„Das schauen wir uns nächstes Jahr an.“', '„Das hat mein Neffe so eingerichtet.“'])}`); }
+    } else { P.flaw = D.flaw; clog(C, W, `${pre}Das Problem bei ${cu.name} bleibt, wie es ist. Hoffentlich meldet es sich nicht später.`); }
+  } else if (D.kind === 'outsource') {
+    P.sub = true;
+    if (choice === 'yes') {
+      book(C, 'fremd', -D.amount); P.done += (P.work - P.done) * 0.4; P.out = true;
+      if (rnd() < 0.3) P.subBad = true;
+      clog(C, W, `Ein Teil des Projekts bei ${cu.name} ist ausgelagert (${eur(D.amount)}). Das Partnerunternehmen legt sofort los.`, 'ok');
+    } else clog(C, W, `${pre}Dein Team macht das Projekt bei ${cu.name} selbst fertig.`);
   }
 }
 
