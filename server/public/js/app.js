@@ -968,10 +968,10 @@
   function featChooser(P) {
     return `<div class="card" style="margin:8px 0 0"><div class="row"><b>✨ Was kommt ins große Update?</b><button class="btn sec small" data-act="featopen">Schließen</button></div>
       <div class="mute small">Eine Funktion pro Update. ⭐ zeigt, wie viele Kunden sie sich wünschen. Erfüllte Wünsche machen Nutzer glücklich und locken Interessenten an.</div>
-      ${P.open.map((f) => `<button class="card tender" style="width:100%;text-align:left;margin-top:8px" data-act="prodfeat" data-k="${f.k}" ${f.need ? 'disabled' : ''}>
+      ${P.open.map((f) => `<button class="pick" data-act="prodfeat" data-k="${f.k}" ${f.need ? 'disabled' : ''}>
         <div class="row"><b>${f.icon} ${esc(f.name)}</b><span>${f.wish ? `<span class="tag hot">⭐ ${f.wish} ${f.wish === 1 ? 'Wunsch' : 'Wünsche'}</span> ` : ''}<span class="tag">${f.work} h</span></span></div>
         <div class="mute small">${esc(f.text)}</div>
-        ${f.need ? `<div class="small ko">🔒 Braucht zuerst: ${esc(f.need)}</div>` : `<div class="chips" style="margin:4px 0 0">${f.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>`}</button>`).join('') || '<div class="mute small">Alles eingebaut. Mehr geht nicht.</div>'}</div>`;
+        ${f.need ? `<div class="small ko">🔒 Braucht zuerst: ${esc(f.need)}</div>` : `<div class="chips">${f.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>`}</button>`).join('') || '<div class="mute small">Alles eingebaut. Mehr geht nicht.</div>'}</div>`;
   }
   function prodCard(m, P) {
     const T = K.TEMPO;
@@ -1031,8 +1031,8 @@
     else if (s.ideas) {
       const pick = ui.prodPick && s.ideas.find((i) => i.k === ui.prodPick);
       h += `<div class="card"><b>💡 Eigenes Produkt starten</b><div class="mute small">Ein Produkt pro Firma. Es kostet erst einmal nur Zeit deiner Entwickler, danach zahlen Kunden jeden Tag dafür, auch die der Konkurrenz.</div>
-        ${s.ideas.map((i) => `<button class="card tender" style="width:100%;text-align:left;margin-top:8px" data-act="prodpick" data-k="${i.k}" aria-pressed="${ui.prodPick === i.k}">
-          <div class="row"><b>${i.icon} ${esc(i.name)}</b><span class="tag">${i.targets} mögliche Kunden</span></div><div class="mute small">${esc(i.text)}${i.rivals.length ? ` Gibt es schon von: ${i.rivals.map((r) => esc(r.firm)).join(', ')}.` : ''}</div></button>`).join('')}
+        ${s.ideas.map((i) => `<button class="pick" data-act="prodpick" data-k="${i.k}" aria-pressed="${ui.prodPick === i.k}">
+          <div class="row"><b>${i.icon} ${esc(i.name)}</b><span class="tag">${i.targets} mögliche Kunden</span></div><div class="mute small">${esc(i.text)}</div>${i.rivals.length ? `<div class="small rivals">Gibt es schon von: ${i.rivals.map((r) => esc(r.firm)).join(', ')}</div>` : ''}</button>`).join('')}
         ${pick ? `<label class="field" style="margin-top:8px">Name für ${esc(pick.name)}<input id="prodname" maxlength="24" placeholder="leer lassen für einen Vorschlag"></label>
         <button class="btn" data-act="prodstart">Entwicklung starten (${K.PROD.v1} h Arbeit)</button>` : ''}</div>`;
     } else if (s.lvl < 2) h += `<div class="card"><b>💡 Eigenes Produkt</b><div class="mute small">Mit dem Entwicklerhaus (ab Firmenstufe 3) kannst du ein eigenes Produkt bauen, das Kunden im Abo nutzen. Bis dahin baut deine Bude Software im Auftrag.</div></div>`;

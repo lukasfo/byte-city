@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.3.5',
+    date: '2026-12-16',
+    title: 'Mehr Luft bei der Produktauswahl',
+    fixes: [
+      'Die Auswahl für dein eigenes Produkt und für die Funktion im nächsten Update war sehr eng gesetzt, der Text klebte am Rand. Jetzt hat jede Karte mehr Platz, die gewählte Idee ist farbig umrandet, und bereits vorhandene Konkurrenzprodukte stehen in einer eigenen Zeile.',
+    ],
+  },
+  {
     version: '1.3.4',
     date: '2026-12-16',
     title: 'Zertifikate auf einen Blick',

@@ -211,6 +211,15 @@ details.sec .card{margin-bottom:8px}
 @keyframes fade{from{opacity:0;transform:translateY(-4px)}}
 .meta{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px 70px;margin-top:-4px}
 .mine-bid{color:var(--good);font-weight:700}
+/* Auswahlkarten (Produktidee, Funktion fürs Update) */
+.pick{display:block;width:100%;text-align:left;font:inherit;color:inherit;margin-top:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;transition:background .15s,border-color .15s}
+.pick:hover{background:var(--soft)}
+.pick:disabled{cursor:default;opacity:.7}.pick:disabled:hover{background:var(--panel)}
+.pick[aria-pressed=true]{border-color:var(--you);box-shadow:0 0 0 3px color-mix(in srgb,var(--you) 22%,transparent)}
+.pick .row{align-items:flex-start;flex-wrap:nowrap;margin-bottom:6px}.pick .row b{line-height:1.3}
+.pick .small{line-height:1.5}
+.pick .rivals{margin-top:8px;color:var(--mute);font-style:italic}
+.pick .chips{margin:8px 0 0}.pick .ko{margin-top:8px}
 
 /* Info-Karte zu angetippten Gebäuden */
 #inspector{position:fixed;left:calc(var(--dock) + 24px);bottom:22px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 110px);overflow-y:auto;overscroll-behavior:contain;border-radius:22px;padding:14px 16px;z-index:4;animation:fade .2s}
