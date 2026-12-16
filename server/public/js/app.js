@@ -584,7 +584,7 @@
   // Charakter des Kunden: nur ein Eindruck, keine Zahlen
   function personaLine(c) {
     if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div>`;
-    const kr = c.kritis ? `<div class="small">${c.kritis.icon} Kritische Infrastruktur (${esc(c.kritis.name)}): nimmt nur Angebote von Firmen mit ${esc(K.FIRM_CERTS?.[K.KRITIS?.cert]?.name || 'ISO 27001')} an und zahlt dafür gut.</div>` : '';
+    const kr = c.kritis ? `<div class="small">${c.kritis.icon} Kritische Infrastruktur (${esc(c.kritis.name)}): nimmt nur Angebote von Firmen mit ${hbLink(K.FIRM_CERTS?.[K.KRITIS?.cert]?.name || 'ISO 27001')} an und zahlt dafür gut.</div>` : '';
     if (c.airport) return `<div class="small mute">${c.airport.icon} Flughafen: ${esc(c.airport.hint)}</div>${kr}${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     if (kr) return kr + (c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '');
     if (c.stadium) return `<div class="small mute">${c.stadium.icon} Stadion: ${esc(c.stadium.hint)}</div>${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
@@ -634,7 +634,7 @@
         const d = M[o.s], pct = ui.msDraft?.[`${c.id}:${o.s}`] ?? 100;
         h += `<div class="small" style="margin-top:6px">${esc(d.text)} Der Kunde ${esc(MS_INT[o.interest][1])}.</div>`;
         if (o.pending) h += '<div class="small mute">⏳ Der Kunde überlegt noch.</div>';
-        else if (o.block) h += `<div class="small mute">${esc(o.block)}</div>`;
+        else if (o.block) h += `<div class="small mute">${esc(o.block)}${/Zertifikat|zertifiziert/.test(o.block) ? ` ${hbLink('Welche Zertifikate gibt es?')}` : ''}</div>`;
         else h += `<div class="bidrow"><input type="range" min="70" max="160" step="5" value="${pct}" data-ms-c="${c.id}" data-ms-s="${o.s}" data-fee="${o.fee}" aria-label="Preis für ${esc(d.name)}">
           <output>${eur((o.fee * pct) / 100)} pro Tag</output></div>
           <div class="small mute">${d.per === 'site' ? 'Preis für den ganzen Standort' : `Preis für ${c.seats ? seatsText(c.seats) : 'alle Arbeitsplätze'}`}</div>
@@ -663,7 +663,7 @@
       : T.opening ? `<div class="small" style="margin-top:6px">🎉 Ihr seid neu in der Stadt und der Kunde will euch ausprobieren, deshalb fragt er erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : T.tip ? `<div class="small" style="margin-top:6px">💬 ${esc(T.tip)} hat dich empfohlen, deshalb fragt der Kunde erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
-    if (T.lock) body += `<div class="mute small" style="margin-top:8px">${esc(T.lock)}</div>`;
+    if (T.lock) body += `<div class="mute small" style="margin-top:8px">${esc(T.lock)}${/Zertifikat|zertifiziert|kritischen Infrastruktur/.test(T.lock) ? ` ${hbLink('Welche Zertifikate gibt es?')}` : ''}</div>`;
     else if (isC) {
       const inc = T.incumbent && firm(T.incumbent), mineInc = inc && inc.mine, fee = Math.round((T.market * pct) / 100);
       body += `<div class="small" style="margin-top:8px">${inc ? `Bisher bei <b style="color:${inc.color}">${esc(inc.name)}</b>. ` : ''}${mineInc ? 'Der Kunde schaut sich um, weil er mit Preis oder Betreuung nicht ganz glücklich ist. Bist du günstiger und er zufrieden, bleibt er dir eher treu.' : 'Der bisherige Dienstleister hat einen Vorteil, wenn der Kunde zufrieden war.'}</div>
@@ -901,16 +901,18 @@
   }
   const chipsFor = (key, all, names, selected) => `<div class="chips">${all.map((k) => `<button class="chip" data-act="polchip" data-key="${key}" data-v="${k}" aria-pressed="${selected.includes(k)}">${esc(names(k))}</button>`).join('')}</div>`;
   // Firmenzertifikate (ISO 9001, ISO 27001): über ein Audit, ISO 27001 ist Voraussetzung für KRITIS-Kunden
+  // Verweis auf die Zertifikate-Übersicht im Handbuch
+  function hbLink(text) { return `<button class="linkbtn small hblink" data-act="hb" data-k="certs" title="Im Handbuch nachlesen, wer welches Zertifikat machen kann">🎓 ${esc(text)}</button>`; }
   function fcertSection(m) {
     return Object.entries(K.FIRM_CERTS).map(([k, A]) => {
       const i = m.fcerts?.[k] || {}, staffCert = A.staff ? K.CERTS[A.staff]?.name || A.staff : '';
       const sectors = k === K.KRITIS.cert ? `<div class="small" style="margin-top:4px">${Object.values(K.KRITIS.sectors).map((x) => `${x.icon} ${esc(x.name)}`).join(' · ')}</div>` : '';
       let h = `<div class="card"><div class="row"><b>${A.icon} ${esc(A.name)}</b>${i.active ? '<span class="tag ok">✓ zertifiziert</span>' : i.has ? '<span class="tag">ruht</span>' : i.audit ? '<span class="tag">Audit läuft</span>' : `<span>${eur(A.price)}</span>`}</div>
         <div class="mute small">${esc(A.text)}</div>${sectors}`;
-      if (i.has && !i.active) h += `<div class="small ko" style="margin-top:6px">Ruht, bis wieder jemand im Team das ${esc(staffCert)} hat.</div>`;
+      if (i.has && !i.active) h += `<div class="small ko" style="margin-top:6px">Ruht, bis wieder jemand im Team das ${hbLink(staffCert)} hat.</div>`;
       else if (i.audit) h += `<div class="small" style="margin-top:6px">⏳ ${i.audit.redo ? 'Nachprüfung' : 'Die Auditoren sind im Haus'}, noch ${dur(Math.max(0, i.audit.end - now()))}.</div>`;
       else if (!i.has) {
-        const why = m.lvl < A.lvl ? `Ab Stufe ${A.lvl}.` : A.staff && !m.certs.includes(A.staff) ? `Dafür braucht jemand im Team das ${esc(staffCert)}.` : '';
+        const why = m.lvl < A.lvl ? `Ab Stufe ${A.lvl}.` : A.staff && !m.certs.includes(A.staff) ? `Dafür braucht jemand im Team das ${hbLink(staffCert)}. Wer das machen kann, steht im Handbuch.` : '';
         h += `${why ? `<div class="small mute" style="margin-top:6px">${why}</div>` : ''}<button class="btn sec small" style="margin-top:6px" data-act="audit" data-k="${k}" ${why || m.cash < A.price ? 'disabled' : ''}>Audit beauftragen</button>`;
       }
       return `${h}</div>`;
@@ -1575,6 +1577,7 @@
       case 'react': ui.reactOpen = null; await act({ type: 'react', logId: Number(b.dataset.id), emoji: b.dataset.v }, true); return;
       case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
       case 'close': $('modal').hidden = true; return;
+      case 'hb': handbook(b.dataset.k); return;
       case 'releases': showReleases(); return;
       case 'bugreport': showBugReport(); return;
       case 'news-ok': ui.news = null; $('modal').hidden = true; await api('/api/news/seen', {}).catch(() => {}); return;
@@ -1594,11 +1597,24 @@
       ['Leertaste', '🏠 Zur eigenen Firma auf der Karte'], ['+ / −', '🔍 Hinein- und herauszoomen'], ['V', '🗺️ Revier-Ansicht: wer betreut welchen Kunden'], ['H', '📖 Handbuch'], ['Esc', 'Fenster oder Bereich schließen'], ['?', 'Diese Übersicht']];
     showModal(`<h2>⌨️ Tastaturkürzel</h2><table class="keys">${rows.map(([k, t, ic]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${ic ? `${ico(ic)} ` : ''}${esc(t)}</td></tr>`).join('')}</table><button class="btn" data-act="close" style="margin-top:12px">Alles klar</button>`);
   }
+  // Übersicht im Handbuch: welche Rolle welches Zertifikat machen kann, dazu die Firmenzertifikate
+  function certOverview() {
+    const C = K.CERTS || {}, R = K.ROLES || {};
+    const firm = Object.values(K.FIRM_CERTS || {}).map((A) => `<li>${A.icon} <b>${esc(A.name)}</b>: ab Stufe ${A.lvl}, ${eur(A.price)}${A.staff ? `, jemand im Team braucht das ${esc(C[A.staff]?.name || A.staff)}` : ''}. ${esc(A.text)}</li>`).join('');
+    const roles = Object.entries(R).map(([r, rn]) => {
+      const list = Object.entries(C).filter(([, c]) => c.roles.includes(r));
+      if (!list.length) return '';
+      return `<div class="hbrole"><b>${esc(rn)}</b><ul>${list.map(([k, c]) => `<li${k === K.FIRM_CERTS?.[K.KRITIS?.cert]?.staff ? ' class="hbkey"' : ''}>${c.icon} ${esc(c.name)}${c.need ? ` <span class="mute">(nach ${esc(C[c.need]?.name || c.need)})</span>` : ''}</li>`).join('')}</ul></div>`;
+    }).join('');
+    return `<div class="hbcerts"><h4>Firmenzertifikate</h4><ul>${firm}</ul><h4>Wer kann welches Zertifikat machen?</h4>${roles}</div>`;
+  }
   function handbook(open) {
     const hb = window.BCHandbook || [];
+    const at = typeof open === 'string' ? hb.findIndex((x) => x[3] === open) : open ?? -1;
     showModal(`<h2>📖 Handbuch</h2><p class="mute small" style="margin-top:0">Wie Byte City funktioniert, kurz erklärt. Den Rest findest du beim Spielen heraus.</p>
-      <div class="hbwrap hb">${hb.map(([i, t, ps], n) => `<details${n === (open ?? -1) ? ' open' : ''}><summary><span aria-hidden="true">${i}</span>${esc(t)}</summary>${ps.map((p) => `<p>${esc(p)}</p>`).join('')}</details>`).join('')}</div>
+      <div class="hbwrap hb">${hb.map(([i, t, ps, key], n) => `<details${n === at ? ' open' : ''}><summary><span aria-hidden="true">${i}</span>${esc(t)}</summary>${ps.map((p) => `<p>${esc(p)}</p>`).join('')}${key === 'certs' ? certOverview() : ''}</details>`).join('')}</div>
       <button class="btn" data-act="close">Zurück ins Spiel</button>`);
+    if (at >= 0) document.querySelectorAll('.hbwrap details')[at]?.scrollIntoView({ block: 'start' });
   }
   document.addEventListener('bc-keys', () => { if (S) keyHelp(); });
   document.addEventListener('bc-help', () => { if (S) handbook(); });

@@ -1,4 +1,5 @@
 // Handbuch im Spiel: kurze Erklärungen in Worten, ohne Formeln. Wird über das Zahnrad oder die Taste H geöffnet.
+// Eintrag: [Symbol, Titel, Absätze, Schlüssel (optional)]. Unter 'certs' hängt app.js die Zertifikate-Übersicht an.
 window.BCHandbook = [
   ['🎯', 'Worum es geht', [
     'Du baust ein IT-Systemhaus auf: von der Garage bis zum Tech-Campus. Alle Firmen stehen in derselben Stadt und kämpfen um dieselben Kunden.',
@@ -33,9 +34,11 @@ window.BCHandbook = [
     'Bleibt ein Ticket zu lange liegen, wird der Kunde ungeduldig. Mehr Wartungskunden brauchen mehr Leute am Servicedesk.',
   ]],
   ['🏅', 'Zertifikate und KRITIS', [
-    'Mitarbeiter-Zertifikate machen schneller bei passenden Aufträgen und überzeugen anspruchsvolle Kunden.',
-    'Kraftwerke, Kliniken, Banken und andere Betriebe der kritischen Infrastruktur arbeiten nur mit Firmen, die nach ISO 27001 zertifiziert sind. Dafür zahlen sie mehr. Das Audit beantragst du im Bereich Firma.',
-  ]],
+    'Mitarbeiter-Zertifikate machen schneller bei passenden Aufträgen und überzeugen anspruchsvolle Kunden. Manche Aufträge gibt es nur mit dem passenden Zertifikat.',
+    'So geht es: Im Bereich Team bei einer Person „Zertifikat machen“ auswählen und starten. Die Person ist dann ein paar Stunden in der Schulung. Welche Zertifikate jemand machen kann, hängt von der Rolle ab, siehe Übersicht unten. Geht die Person, ist ihr Zertifikat weg.',
+    'Firmenzertifikate wie ISO 9001 und ISO 27001 bekommt die ganze Firma über ein Audit im Bereich Firma.',
+    'Kraftwerke, Kliniken, Banken und andere Betriebe der kritischen Infrastruktur (KRITIS) arbeiten nur mit Firmen, die nach ISO 27001 zertifiziert sind. Dafür zahlen sie mehr. Der Weg dahin: Jemand aus Security oder Systemadministration macht erst die Security-Grundlagen, dann das Security-Zertifikat. Ab Stufe 3 beauftragst du dann im Bereich Firma das Audit.',
+  ], 'certs'],
   ['🏢', 'Firma ausbauen', [
     'Mit Ruf und Erfolgen steigt deine Firmenstufe. Jede Stufe schaltet neue Stadtteile, Leistungen und den nächsten Firmensitz frei. Bauen musst du selbst, mit eigenem Geld.',
     'Räume wie Kaffeeküche, Schulungsraum oder Serverraum wirken dauerhaft. Ab Stufe 3 kannst du Niederlassungen in anderen Stadtteilen eröffnen.',

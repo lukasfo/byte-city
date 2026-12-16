@@ -16,6 +16,21 @@
 
 export const RELEASES = [
   {
+    version: '1.3.4',
+    date: '2026-12-16',
+    title: 'Zertifikate auf einen Blick',
+    features: [
+      {
+        title: 'Zertifikate-Übersicht im Handbuch',
+        text: 'Im Handbuch steht jetzt, welche Rolle welches Zertifikat machen kann und was vorher nötig ist. Auch der Weg zu ISO 27001 ist Schritt für Schritt erklärt: erst Security-Grundlagen, dann das Security-Zertifikat, dann das Audit im Bereich Firma.',
+      },
+      {
+        title: 'Direkt nachschlagen',
+        text: 'Fehlt dir für einen Kunden oder ein Audit ein Zertifikat, kannst du auf den Hinweis tippen und landest gleich an der richtigen Stelle im Handbuch.',
+      },
+    ],
+  },
+  {
     version: '1.3.3',
     date: '2026-12-16',
     title: 'Bunte Symbole',
