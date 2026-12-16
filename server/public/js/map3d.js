@@ -94,7 +94,8 @@ let GLOW = 0, PAINT = '';
 class Mesher {
   constructor(cull, ground) { this.p = []; this.c = []; this.g = []; this.cull = !!cull; this.ground = !!ground; }
   tri(a, b, c, col) {
-    if (this.rec && !PAINT) this.rec.push(a, b, c); // Dachflächen merken (customerRoof), Laub zählt nicht
+    // Beim Bau eines Kundenhauses: Dachflächen (für die Schüssel) und Fensterscheiben (für den Serverraum) merken, Laub zählt nicht
+    if (this.rec && !PAINT) { this.rec.push(a, b, c); if (GLOW >= .04 && GLOW < .998) this.win.push(a, b, c); }
     if (this.cull && !TV) { // Infoscreen: Kamera kreist, da braucht es alle Seiten
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -1512,7 +1513,7 @@ function customer(M, G, c) {
   const F = M(c.x, c.y, faceCam(c.x, c.y), SC * grow), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
   const T = frame(G, c.x, c.y);
   T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); if (c.kind !== 'corp' && c.kind !== 'stadium') T.box(0, 0, 0, .96, PLATE, .96, '#e9e3d4');
-  if (c.it >= 2) F.M.rec = [];
+  if (c.it) { F.M.rec = []; F.M.win = []; }
   if (c.kind === 'corp') corp(F.M, c, r);
   else if (c.kind === 'stadium') stadium(F.M, c, r);
   else if (/klinik|krankenhaus/.test(n)) B.hospital(F, r);
@@ -1570,26 +1571,48 @@ function customer(M, G, c) {
   else if (c.kind === 'townhouse') (r(1) < .5 ? B.altbau : B.apartment)(F, r);
   else if (c.kind === 'shop') B.shop(F, r);
   else B.house(F, r);
-  const roof = F.M.rec; F.M.rec = null;
+  const roof = F.M.rec, wins = F.M.win; F.M.rec = F.M.win = null;
   // Markierung: Fahne in der Farbe des Vertragspartners
   if (c.holderColor) { F.cyl(.36, 0, .36, .008, .45, '#9aa3ab', 4); F.box(.4, .38, .36, .08, .06, .008, c.holderColor); }
-  if (c.it && c.kind !== 'corp' && c.kind !== 'stadium') itGear(F, c.it, roof);
+  if (c.it && c.kind !== 'corp' && c.kind !== 'stadium') itGear(F, c.it, roof, wins);
   // Nutzt ein Software-Produkt: kleines Handy-Schild am Weg, Bildschirm in der Farbe der Herstellerfirma
   if (c.app && c.kind !== 'corp' && c.kind !== 'stadium') { F.cyl(.24, 0, .42, .008, .2, '#9aa3ab', 4); F.box(.24, .17, .42, .1, .16, .014, '#2a2f36'); F.box(.24, .19, .428, .08, .12, .004, c.app); }
   picks.push({ kind: 'customer', id: c.id, x: c.x, y: c.y, h: c.kind === 'corp' || c.kind === 'stadium' ? 1 : .3, big: c.kind === 'corp' || c.kind === 'stadium', name: c.name });
 }
 
-// Sichtbare IT bei betreuten Kunden: kleiner Serverschrank mit blau blinkenden Lämpchen, ab einem Zusatzdienst eine
-// Satellitenschüssel am Dach, ab drei Diensten ein Funkmast mit rotem Licht. Nachts leuchten Schrank und Mast.
-function itGear(F, lvl, roof) {
-  // Serverschrank: Sockel, Gehäuse mit Dachblech, dunkle Glastür mit Reihen von Lämpchen (GLOW = 1: blinkt, siehe Shader)
-  F.box(-.36, 0, .34, .11, .012, .08, '#8e939b');
-  F.box(-.36, .012, .34, .1, .15, .07, '#3a414b', '#4a525d'); F.box(-.36, .162, .34, .115, .012, .085, '#9aa3ab');
-  GLOW = .03; F.box(-.36, .03, .376, .08, .12, .004, '#1b2129'); GLOW = 0;
-  GLOW = 1; for (let i = 0; i < (LOW ? 2 : 4); i++) { const y = .045 + i * (LOW ? .05 : .027); F.box(-.385, y, .379, .018, .008, .003, '#5aa8ff'); F.box(-.35, y, .379, .03, .008, .003, '#5aa8ff'); } GLOW = 0;
-  if (!LOW) { for (let i = 0; i < 4; i++) F.box(-.304, .05 + i * .025, .34, .004, .008, .045, '#262c34'); GLOW = .03; F.box(-.36, .148, .3765, .07, .006, .003, '#4f9cff'); GLOW = 0; }
+// Sichtbare IT bei betreuten Kunden: hinter einem Fenster im Erdgeschoss steht der Serverraum (dunkle Scheibe mit
+// blau blinkenden Lämpchen, nachts blau beleuchtet), ab einem Zusatzdienst eine Satellitenschüssel auf dem Dach,
+// ab drei Diensten ein Funkmast mit rotem Licht.
+function itGear(F, lvl, roof, wins) {
+  if (wins && wins.length) serverWindow(F.M, wins, F.s);
   if (lvl >= 2) dish(F, roof);
   if (lvl >= 4) { F.cyl(-.38, 0, .2, .02, .7, '#b8bec6', 4, null, .006); F.box(-.38, .62, .2, .05, .02, .02, '#9aa3ab'); GLOW = .012; F.box(-.38, .7, .2, .025, .025, .025, '#e8473f'); GLOW = 0; }
+}
+
+// Serverraum-Fenster: unter den Scheiben, die zur Kamera zeigen, die unterste (Erdgeschoss), bei gleicher Höhe die vorderste.
+// Davor kommt eine dunkle Scheibe mit Rack-Streifen und Lämpchen (GLOW = 1: blinkt, siehe Shader).
+function serverWindow(M, w, s) {
+  let best = null;
+  for (let t = 0; t < w.length; t += 3) {
+    const a = w[t], b = w[t + 1], c = w[t + 2], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+    if (Math.abs(ny) / l > .1) continue;
+    const ax = nx / l > .95 ? 'x' : nz / l > .95 ? 'z' : null; if (!ax) continue; // nur Scheiben zur Kamera (+x oder +z)
+    const x0 = Math.min(a[0], b[0], c[0]), x1 = Math.max(a[0], b[0], c[0]), y0 = Math.min(a[1], b[1], c[1]), y1 = Math.max(a[1], b[1], c[1]), z0 = Math.min(a[2], b[2], c[2]), z1 = Math.max(a[2], b[2], c[2]);
+    const wd = ax === 'x' ? z1 - z0 : x1 - x0, ht = y1 - y0; if (wd < .04 || ht < .04 || wd > .25) continue; // keine Schaufenster
+    const k = y0 * 10 - (x0 + z0); if (!best || k < best.k) best = { k, ax, x: (x0 + x1) / 2, z: (z0 + z1) / 2, y: y0, w: wd, h: ht, p: ax === 'x' ? x1 : z1 };
+  }
+  if (!best) return;
+  const { ax, w: wd, h } = best, o = .0015 * s;
+  // Scheibe in Weltkoordinaten: q(u, v, d) = u entlang der Wand, v nach oben, d aus der Wand heraus
+  const q = (u, v, d) => ax === 'x' ? [best.p + o + d, best.y + v, best.z - u] : [best.x + u, best.y + v, best.p + o + d];
+  const rect = (u0, v0, u1, v1, d, col) => M.quad(q(u0, v0, d), q(u1, v0, d), q(u1, v1, d), q(u0, v1, d), col);
+  GLOW = .03; rect(-wd / 2, 0, wd / 2, h, 0, '#141a22'); GLOW = 0;
+  const rows = LOW ? 2 : 3, rw = wd * .32;
+  for (const cx of [-wd * .22, wd * .22]) {
+    rect(cx - rw / 2, h * .08, cx + rw / 2, h * .92, .0006 * s, '#262d37');
+    GLOW = 1; for (let i = 0; i < rows; i++) { const v = h * (.22 + i * (.6 / Math.max(1, rows - 1))); rect(cx - rw * .35, v, cx + rw * .1, v + h * .07, .0012 * s, '#5aa8ff'); } GLOW = 0;
+  }
 }
 
 // Höchster Punkt der gemerkten Dachflächen auf einem Raster über dem Grundstück (Weltkoordinaten). Dünne Teile
