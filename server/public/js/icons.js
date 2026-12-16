@@ -4,7 +4,10 @@
 (function () {
   const D = window.BC_ICON_DATA || { symbols: {}, emoji: {} };
   const ATTR = ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
-  const COLORS = { green: '#2b9a43', amber: '#e0a020', red: '#d6334a', blue: '#3d7bff', purple: '#8d4bd1', orange: '#ff7a1a', pink: '#e64980', teal: '#12a594', gold: '#e0a020', silver: '#8a9aa6', bronze: '#c07a3a' };
+  const COLORS = { green: '#2b9a43', amber: '#e0a020', red: '#d6334a', blue: '#3d7bff', purple: '#8d4bd1', orange: '#ff7a1a', pink: '#e64980', teal: '#12a594', gold: '#e0a020', silver: '#8a9aa6', bronze: '#c07a3a', indigo: '#5c6ac4', cyan: '#1c9ccf', brown: '#a0662f', slate: '#62787f' };
+
+  // Dunkle Töne im dunklen Design etwas heller, damit sie auf dem dunklen Grund lesbar bleiben
+  const DARK = { slate: '#9cb1a4', indigo: '#8f9bf0', brown: '#d09a63', purple: '#b07ce8', blue: '#6d9bff' };
 
   function ico(name, color) {
     const s = D.symbols[name];
@@ -104,7 +107,9 @@
   // Farben für die farbigen Symbole, gilt für Spiel, Infoscreen und Verwaltung
   const css = document.createElement('style');
   css.textContent = '.ico{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em;flex:none}'
-    + Object.entries(COLORS).map(([k, v]) => `.ico.c-${k}{color:${v}}`).join('');
+    + Object.entries(COLORS).map(([k, v]) => `.ico.c-${k}{color:${DARK[k] ? `light-dark(${v},${DARK[k]})` : v}}`).join('')
+    // Auf farbigen Knöpfen nimmt das Symbol die Schriftfarbe an, sonst wird es unlesbar
+    + '.btn:not(.ghost):not(.sec) .ico,.banner.boss .ico{color:inherit}';
   document.head.prepend(css);
 
   window.BCIcons = { ico, iconize, watch, image, isIcon, has };

@@ -16,6 +16,17 @@
 
 export const RELEASES = [
   {
+    version: '1.3.3',
+    date: '2026-12-16',
+    title: 'Bunte Symbole',
+    features: [
+      {
+        title: 'Mehr Farbe bei den Symbolen',
+        text: 'Die Symbole in Anfragen, Karten, Meldungen, Handbuch und Fenstern haben jetzt alle eine passende Farbe, das macht das Spiel freundlicher und die Dinge leichter auseinanderzuhalten. Die Leiste links und die Kopfzeile bleiben bewusst schlicht. Im dunklen Design sind die Farben etwas heller, damit alles gut lesbar bleibt.',
+      },
+    ],
+  },
+  {
     version: '1.3.2',
     date: '2026-12-16',
     title: 'Ehrlicher Servicedesk',
