@@ -44,7 +44,7 @@ canvas{display:block;width:100%;height:100%}
 .clock small{font-size:.8rem;color:var(--mute);white-space:nowrap;display:block}
 .clock .when{display:flex;flex-direction:column;gap:.1rem;min-width:0}
 #event{position:fixed;left:1.2rem;top:6.4rem;max-width:34rem;padding:.7rem 1rem;z-index:3;display:flex;gap:.7rem;align-items:center;transition:opacity .6s}
-#event .ic{font-size:1.8rem}
+#event .ic{font-size:1.8rem;flex:none;display:flex}
 #event b{display:block}
 #event span{font-size:.9rem;color:var(--mute)}
 
@@ -103,6 +103,8 @@ canvas{display:block;width:100%;height:100%}
 #offline{position:fixed;left:50%;top:1.2rem;transform:translateX(-50%);padding:.5rem 1rem;z-index:4;color:var(--bad)}
 [hidden]{display:none!important}
 </style>
+<script src="js/icons-data.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/tv.js"></script>
 <script src="js/logos.js"></script>
 <script src="js/maploader.js"></script>

@@ -2556,7 +2556,9 @@ function drawOverlay(now) {
   for (const d of districts) if (d.unlocked === false) {
     const [x, y] = toScreen((d.x0 + d.x1) / 2, 1, (d.y0 + d.y1) / 2); if (x < -80 || x > w + 80 || y < -40 || y > h + 40) continue;
     octx.font = `800 ${Math.max(11, Math.min(18, tilePx * .5))}px Nunito, system-ui, sans-serif`; octx.lineWidth = 4; octx.strokeStyle = 'rgba(255,255,255,.85)'; octx.fillStyle = '#4d6655';
-    octx.strokeText('🔒 noch gesperrt', x, y); octx.fillText('🔒 noch gesperrt', x, y);
+    const fs = Math.max(11, Math.min(18, tilePx * .5)), lk = window.BCIcons?.image('lock', '#4d6655'), tw = octx.measureText('noch gesperrt').width, tx = lk ? x + fs * .6 : x;
+    octx.strokeText('noch gesperrt', tx, y); octx.fillText('noch gesperrt', tx, y);
+    if (lk) octx.drawImage(lk, tx - tw / 2 - fs * 1.25, y - fs * .55, fs * 1.1, fs * 1.1); else overlayDirty = true;
   }
   // Revier-Ansicht: farbige Stecknadeln über den Kunden
   if (revFade > 0 && view) {
@@ -2593,7 +2595,8 @@ function drawOverlay(now) {
     const [x, y0] = toScreen(f.x, f.h, f.y), y = y0 - 14 * K; if (x < -30 || x > w + 30 || y < -30 || y > h + 30) continue;
     const ic = FLAG[f.flag] || FLAG.ticket, R = (small ? 8 : 10) * K;
     octx.beginPath(); octx.arc(x, y, R, 0, 6.2832); octx.fillStyle = '#ffffff'; octx.fill(); octx.lineWidth = 2; octx.strokeStyle = ic[1]; octx.stroke();
-    octx.font = `${R * 1.15}px system-ui, sans-serif`; octx.fillText(ic[0], x, y + 1);
+    const im = window.BCIcons?.image(ic[0], ic[1]); // einheitliche Symbole statt Emojis
+    if (im) octx.drawImage(im, x - R * .62, y - R * .62, R * 1.24, R * 1.24); else overlayDirty = true;
   }
   // aufsteigende Symbole
   for (let i = pops.length - 1; i >= 0; i--) {
@@ -2604,7 +2607,9 @@ function drawOverlay(now) {
     const y = p.to ? y0 - (24 + Math.sin(ease * Math.PI) * 60) * K : y0 - (20 + age * 46) * K, a = age < .15 ? age / .15 : 1 - Math.max(0, age - .6) / .4;
     const ic = ICON[p.icon] || [p.icon || '✦', p.color || '#2f6fd6'], R = (p.mine || TV ? 14 : 11) * K, emoji = /\p{Extended_Pictographic}/u.test(ic[0]);
     octx.globalAlpha = a; octx.beginPath(); octx.arc(x, y, R, 0, 6.2832); octx.fillStyle = emoji ? '#ffffff' : ic[1]; octx.fill(); octx.lineWidth = 2.5; octx.strokeStyle = emoji ? ic[1] : '#ffffff'; octx.stroke();
-    octx.fillStyle = '#ffffff'; octx.font = `800 ${R * 1.25}px Nunito, system-ui, sans-serif`; octx.fillText(ic[0], x, y + 1);
+    const im = emoji && window.BCIcons?.image(ic[0], ic[1]);
+    if (im) octx.drawImage(im, x - R * .65, y - R * .65, R * 1.3, R * 1.3);
+    else if (!emoji || !window.BCIcons?.isIcon(ic[0])) { octx.fillStyle = '#ffffff'; octx.font = `800 ${R * 1.25}px Nunito, system-ui, sans-serif`; octx.fillText(ic[0], x, y + 1); }
     if (p.text && (p.mine || TV) && !small) { octx.font = `800 ${12 * K}px Nunito, system-ui, sans-serif`; octx.lineWidth = 3 * K; octx.strokeStyle = '#fff'; octx.fillStyle = p.color || '#1c2a21'; octx.strokeText(p.text, x, y + 24 * K); octx.fillText(p.text, x, y + 24 * K); }
     octx.globalAlpha = 1;
   }

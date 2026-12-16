@@ -16,6 +16,17 @@
 
 export const RELEASES = [
   {
+    version: '1.2.5',
+    date: '2026-12-16',
+    title: 'Symbole überall',
+    features: [
+      {
+        title: 'Einheitliche Symbole im ganzen Spiel',
+        text: 'Nach Leiste und Kopfzeile haben jetzt auch Anfragen, Dienste, Zertifikate, Abzeichen, Meldungen, das Handbuch, die Kartenknöpfe und die Hinweise auf der Karte schlichte eigene Symbole statt Emojis. Wichtige Dinge sind farbig, etwa Zertifikate, Warnungen oder Geld, der Rest bleibt ruhig. Auch der Infoscreen nutzt die neuen Symbole.',
+      },
+    ],
+  },
+  {
     version: '1.2.4',
     date: '2026-12-16',
     title: 'Ruhige Symbole',

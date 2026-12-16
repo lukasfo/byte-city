@@ -53,6 +53,7 @@
   const tpl = document.createElement('template');
   function morph(target, html) {
     tpl.innerHTML = html;
+    BCIcons.iconize(tpl.content); // Emojis schon vorher ersetzen, sonst würde jedes Neuzeichnen die Symbole austauschen
     patchChildren(target, tpl.content);
   }
   function patchChildren(oldP, newP) {
@@ -173,7 +174,6 @@
   /* ---------- Spiel starten und abfragen ---------- */
   async function startGame() {
     if (!K) K = await api('/api/catalog');
-    await loadIcons();
     $('auth').hidden = true; $('game').hidden = false;
     await refresh();
     clearInterval(pollTimer);
@@ -342,20 +342,7 @@
   /* ---------- Kopfleiste, Leiste links, Freischalten ---------- */
   // Bereiche: [Schlüssel, Name, Symbol (Name in img/icons.svg), Einleitung]
   // Einheitliche Symbole statt Emojis (sehen auf jedem Gerät gleich aus), siehe img/icons.svg
-  // Die Symbole werden einmal geladen und direkt ins HTML geschrieben. Ein Verweis per <use href="img/icons.svg#..."> auf die
-  // externe Datei hat beim Neuzeichnen der Kopfzeile kurz aufgeblitzt.
-  const ICONS = {};
-  async function loadIcons() {
-    if (Object.keys(ICONS).length) return;
-    try {
-      const doc = new DOMParser().parseFromString(await (await fetch('img/icons.svg')).text(), 'image/svg+xml');
-      for (const s of doc.querySelectorAll('symbol')) {
-        const attrs = [...s.attributes].filter((x) => x.name !== 'id').map((x) => ` ${x.name}="${x.value}"`).join('');
-        ICONS[s.id] = [attrs, s.innerHTML];
-      }
-    } catch { /* ohne Symbole geht es auch, dann bleibt die Stelle leer */ }
-  }
-  const ico = (n) => { const i = ICONS[n]; return `<svg class="ico" aria-hidden="true"${i ? i[0] : ''}>${i ? i[1] : ''}</svg>`; };
+  const ico = (n) => BCIcons.ico(n);
   const SEASON_ICO = { abschluss: 'jahresabschluss', ferien: 'ferien' };
   const TABS = [
     ['boss', 'Chefsachen', 'chefsachen', 'Hier landet alles, was keine Richtlinie für dich entscheidet. Entscheidest du nicht rechtzeitig, gilt die vorsichtigere Antwort.'],
