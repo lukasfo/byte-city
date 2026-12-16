@@ -838,18 +838,6 @@ const B = {
     chimney(F, -.22, .38, -.12, .56); if (r(2) < .6) chimney(F, .22, .38, -.12, .56);
     F.box(-.38, 0, .38, .01, .05, .14, '#4e9e3f'); F.box(0, 0, .38, .01, .05, .14, '#4e9e3f'); F.box(.38, 0, .38, .01, .05, .14, '#4e9e3f');
   },
-  devhouse(F, r, col) { // Entwicklerhaus im Technologiepark: Glaswürfel mit Dachterrasse und Code-Klammern an der Fassade
-    F.box(0, 0, -.06, .56, .4, .42, P.glass2, '#f4f4f4'); F.box(0, .4, -.06, .58, .025, .44, col);
-    for (let i = 1; i < 3; i++) F.box(0, i * .13, -.06, .565, .012, .425, '#ffffff');
-    F.box(-.1, .2, .15 + .006, .05, .012, .006, '#ffffff'); F.box(.1, .2, .15 + .006, .05, .012, .006, '#ffffff'); F.box(0, .2, .15 + .006, .012, .07, .006, col);
-    F.box(.15, .425, -.15, .14, .05, .14, '#e6e1d6'); F.blob(-.15, .45, -.1, .05, '#5aa63f', 7, .9);
-    door(F, -.18, .15, col, .08, .14); F.box(0, 0, .33, .6, .006, .22, '#d9d4c8'); car(F, .17, .34, col);
-  },
-  branch(F, r, col) { // Niederlassung: kleines Bürohaus in Firmenfarbe
-    F.box(0, 0, -.06, .52, .34, .38, '#f4f4f4'); F.box(0, .34, -.06, .54, .03, .4, col);
-    for (let i = 0; i < 2; i++) F.box(0, .08 + i * .12, .13 + .004, .52, .06, .006, P.glass2);
-    door(F, -.15, .13, col, .08, .14); F.box(0, 0, .33, .6, .006, .22, '#d9d4c8'); car(F, .15, .34, col);
-  },
 
   // Praxis: weißes Haus mit Leuchtkreuz
   clinic(F, r, o = {}) {
@@ -1735,27 +1723,217 @@ function corp(M, c, r) {
   }
 }
 
+/* ---------- Firmensitze ----------
+   Garage, Ladenbüro, Bürohaus, Firmenzentrale, Tech-Campus, dazu Niederlassung und Entwicklerhaus. Die Firmenfarbe sitzt
+   als Akzent an Tor, Markise, Treppenhaus oder Krone, damit man die Firma von weitem erkennt. Feine Details nur bei Grafik hoch.
+   Lokal: vorn = +z; Seiten werden links und rechts gleich behandelt, weil gedrehte Grundstücke die linke Seite zeigen. */
+// Fensterscheibe, die nachts zufällig leuchtet
+function pane(F, x, y, z, sx, sy, sz, col = P.glass2) { GLOW = .04 + hxy(++winSeed, 0, 77) * .95; F.box(x, y, z, sx, sy, sz, col); GLOW = 0; }
+// Glasfassade: Geschossbänder, Pfosten und einzeln leuchtende Scheiben auf Vorderseite und beiden Seiten
+function curtain(F, x, y, z, w, h, d, floors, band, o = {}) {
+  const glass = o.glass || P.glass, fh = h / floors;
+  F.box(x, y, z, w, h, d, glass, o.top || band);
+  for (let f = 1; f <= floors; f++) F.box(x, y + f * fh - .014, z, w + .008, .014, d + .008, band);
+  if (LOW) return;
+  const nx = Math.max(2, Math.round(w / .085)), nz = Math.max(2, Math.round(d / .085));
+  for (let f = 0; f < floors; f++) {
+    const y0 = y + f * fh + .008, ph = fh - .03;
+    for (let i = 0; i < nx; i++) pane(F, x - w / 2 + (i + .5) * w / nx, y0, z + d / 2 + .002, w / nx - .012, ph, .004, o.pane);
+    for (let i = 0; i < nz; i++) for (const s of [-1, 1]) pane(F, x + s * (w / 2 + .002), y0, z - d / 2 + (i + .5) * d / nz, .004, ph, d / nz - .012, o.pane);
+  }
+}
+// Fensterband (modernes Bürohaus): durchgehende Scheibe mit Pfosten
+function ribbon(F, x, y, z, len, h, face, frame = '#5c6670') {
+  const n = Math.max(2, Math.round(len / .08)), along = face === 'f';
+  F.box(x, y - .006, z, along ? len + .012 : .01, h + .012, along ? .01 : len + .012, frame);
+  for (let i = 0; i < n; i++) { const t = -len / 2 + (i + .5) * len / n; pane(F, x + (along ? t : 0), y, z + (along ? 0 : t), along ? len / n - .008 : .014, h, along ? .014 : len / n - .008); }
+}
+// Firmenschild: Tafel in Firmenfarbe mit hellem Signet und Schriftzug
+function plate(F, x, y, z, w, col, face = 'f') {
+  const f = face === 'f', h = Math.min(.08, w * .4);
+  F.box(x, y, z, f ? w : .012, h, f ? .012 : w, col);
+  if (LOW) return;
+  const k = f ? [1, 0] : [0, 1], o = face === 'f' ? [0, .008] : face === 'r' ? [.008, 0] : [-.008, 0];
+  F.box(x - k[0] * w * .3 + o[0], y + h * .22, z - k[1] * w * .3 + o[1], f ? h * .56 : .006, h * .56, f ? .006 : h * .56, '#ffffff');
+  F.box(x + k[0] * w * .12 + o[0], y + h * .38, z + k[1] * w * .12 + o[1], f ? w * .5 : .006, h * .24, f ? .006 : w * .5, '#ffffff');
+}
+function flag(F, x, z, h, col) { F.cyl(x, 0, z, .008, h, '#c9cdd2', 4); F.box(x + .045, h - .075, z, .085, .06, .006, col); }
+function planter(F, x, z, r) { F.box(x, 0, z, .07, .05, .07, '#b8b2a6'); F.blob(x, .1, z, .05, pick(P.leaf, r), r * 99, 1.1); }
+function bike(F, x, z, col) { if (LOW) return; for (const dz of [-.025, .025]) F.cyl(x, .026, z + dz, .022, .004, '#353b45', 8); F.box(x, .03, z, .006, .03, .05, col); F.box(x, .06, z - .01, .012, .004, .02, '#353b45'); }
+function bench(F, x, z, along = true) { F.box(x, .025, z, along ? .1 : .03, .012, along ? .03 : .1, '#a8714e'); for (const d of [-.035, .035]) F.box(x + (along ? d : 0), 0, z + (along ? 0 : d), .008, .025, .008, '#4a4f58'); }
+function hvac(F, x, y, z) { F.box(x, y, z, .09, .05, .07, '#dfe2e5', '#eef0f2'); if (!LOW) F.cyl(x, y + .05, z, .025, .004, '#4a4f58', 8); }
+function solar(F, x, y, z, w, d) { // aufgeständerte Module auf dem Flachdach
+  if (LOW) return;
+  for (let i = 0; i < Math.max(1, Math.round(d / .06)); i++) { const zz = z - d / 2 + .03 + i * .06; F.M.quad(F.T(x - w / 2, y + .008, zz + .022), F.T(x + w / 2, y + .008, zz + .022), F.T(x + w / 2, y + .03, zz - .02), F.T(x - w / 2, y + .03, zz - .02), '#2a4f7a'); }
+}
+function lot0(F, x, z, w, d, col = '#e6e1d6') { F.box(x, 0, z, w, .006, d, col); }
+
+const HQ = {
+  // Stufe 1: Wohnhaus mit angebauter Garage, Rolltor in Firmenfarbe halb offen, drinnen leuchtet der erste Arbeitsplatz
+  garage(F, r, col) {
+    const wall = '#fbefd9', roof = '#8e5a45';
+    lot0(F, .2, .27, .3, .2, '#d9d2c4'); lot0(F, -.14, .2, .08, .2, '#e6dfcf');
+    walls(F, -.14, -.07, .38, .28, .34, wall); F.gable(-.14, .28, -.07, .46, .44, .17, roof, wall);
+    { const S = sub(F, -.14, -.07, 1); windows(S, .38, .34, .17, 2, 'f', { skip: (i) => i === 0 }); windows(S, .38, .34, .17, 2, 'l'); windows(S, .38, .34, .17, 2, 'r'); windows(S, .38, .34, .32, 1, 'l', { w: .05, h: .055, sill: false }); }
+    door(F, -.24, .1, '#3f5a6b', .08, .16, shade(roof, .9)); chimney(F, -.25, .36, -.14, .5);
+    // Garage mit Flachdach und Rolltor
+    const gx = .2, gz = -.04, gw = .28, gd = .38, gh = .21, fz = gz + gd / 2;
+    walls(F, gx, gz, gw, gh, gd, '#efe8da'); F.box(gx, gh, gz, gw + .03, .025, gd + .03, '#9aa3ab');
+    F.box(gx, 0, fz + .004, gw - .06, .17, .01, '#2a2f36'); // Garagenöffnung
+    GLOW = .02; F.box(gx + .04, .05, fz - .04, .07, .045, .008, '#7fd0ff'); GLOW = 0; F.box(gx + .04, 0, fz - .03, .12, .05, .05, '#a8714e'); // Schreibtisch mit Bildschirm
+    F.box(gx, .09, fz + .012, gw - .06, .08, .01, col); // Rolltor halb oben
+    if (!LOW) { for (let i = 1; i < 4; i++) F.box(gx, .09 + i * .02, fz + .018, gw - .06, .004, .004, shade(col, .78)); F.box(gx, .09, fz + .02, gw - .05, .008, .008, shade(col, .7)); }
+    plate(F, gx, gh - .028, fz + .012, .16, col); // Schild über dem Tor
+    windows(sub(F, gx, gz, 1), gw, gd, .1, 1, 'r', { w: .09, h: .07 });
+    car(F, gx, .32, col);
+    if (!LOW) {
+      // WLAN-Antenne, Kartons mit neuer Hardware, Briefkasten, Mülltonnen
+      F.cyl(gx + .08, gh + .025, gz - .1, .005, .1, '#9aa3ab', 4); F.box(gx + .08, gh + .1, gz - .1, .02, .02, .02, '#e8e8e8');
+      F.box(.36, 0, .1, .06, .06, .06, '#c8a272'); F.box(.36, 0, .17, .05, .05, .05, '#d4b07e'); F.box(.36, .06, .11, .045, .045, .045, '#d4b07e');
+      F.cyl(-.04, 0, .3, .006, .07, '#4a4f58', 4); F.box(-.04, .07, .3, .04, .03, .025, col);
+      F.box(-.36, 0, .06, .05, .07, .05, '#3f6b4a'); F.box(-.36, 0, .13, .05, .07, .05, '#4a4f58');
+      F.blob(-.3, .05, .3, .05, '#5aa63f', r(4) * 99, 1);
+    }
+  },
+  // Stufe 2: Ladenbüro im Wohn- und Geschäftshaus, Schaufenster mit Bildschirmen, Markise und Steckschild in Firmenfarbe
+  shop(F, r, col) {
+    const wall = '#f4ece0', roof = '#5c6670', w = .62, d = .44, z0 = -.08, h = .38, zf = z0 + d / 2;
+    lot0(F, 0, .26, .74, .2, '#e6dfcf');
+    walls(F, 0, z0, w, h, d, wall); F.box(0, 0, z0, w + .014, .2, d + .014, '#ebe5da');
+    F.box(0, .2, z0, w + .02, .014, d + .02, '#d2c5aa'); // Gesims zwischen Laden und Wohnung
+    F.gable(0, h, z0, w + .08, d + .1, .16, roof, wall);
+    // Schaufenster links und rechts, Ladentür in der Mitte
+    for (const x of [-.18, .18]) { F.box(x, .03, zf + .004, .2, .13, .012, '#4a4f58'); F.box(x, .036, zf + .008, .185, .118, .006, P.glass2); }
+    if (!LOW) for (const x of [-.22, -.14, .14, .22]) { F.box(x, .045, zf - .01, .05, .004, .02, '#4a4f58'); GLOW = .02; F.box(x, .055, zf - .004, .045, .035, .006, '#7fd0ff'); GLOW = 0; }
+    F.box(0, 0, zf + .006, .1, .17, .012, '#ffffff'); F.box(0, 0, zf + .01, .08, .155, .006, P.glass);
+    awning(F, -.18, .19, zf, .22, [col, '#ffffff']); awning(F, .18, .19, zf, .22, [col, '#ffffff']);
+    plate(F, 0, .17, zf + .012, .1, col);
+    { const S = sub(F, 0, z0, 1); windows(S, w, d, .26, 3, 'f', { w: .07 }); windows(S, w, d, .26, 2, 'r'); windows(S, w, d, .26, 2, 'l'); windows(S, w, d, .08, 1, 'r', { w: .1, h: .09 }); windows(S, w, d, .08, 1, 'l', { w: .1, h: .09 }); }
+    chimney(F, .18, h + .06, z0 - .1, h + .26);
+    if (!LOW) {
+      // Steckschild an der Ecke, Kundenstopper, Fahrradständer, Blumenkästen, Sat-Schüssel
+      for (const s of [-1, 1]) { F.box(s * (w / 2 + .04), .25, zf - .04, .07, .004, .004, '#4a4f58'); F.box(s * (w / 2 + .06), .19, zf - .04, .008, .07, .07, col); F.box(s * (w / 2 + .065), .21, zf - .04, .004, .03, .03, '#ffffff'); }
+      { const x = .12, z = .3; const a = F.T(x - .03, 0, z - .02), b = F.T(x + .03, 0, z - .02), c = F.T(x + .03, .08, z), d2 = F.T(x - .03, .08, z); F.M.quad(a, b, c, d2, '#2a2f36'); F.M.quad(F.T(x + .03, 0, z + .02), F.T(x - .03, 0, z + .02), d2, c, '#2a2f36'); F.box(x, .045, z + .008, .04, .012, .004, col); }
+      bike(F, -.28, .3, '#2f6fd6'); bike(F, -.22, .3, col); F.box(-.25, 0, .3, .14, .004, .004, '#9aa3ab');
+      for (const x of [-.18, 0, .18]) F.box(x, .245, zf + .02, .08, .02, .025, '#a8714e'); for (const x of [-.18, .18]) F.blob(x, .27, zf + .02, .03, '#e8473f', x * 9, .6);
+      bench(F, .28, .32);
+      F.cyl(-.2, h + .05, z0 - .08, .004, .05, '#9aa3ab', 4); F.cyl(-.2, h + .1, z0 - .08, .03, .01, '#e8e8e8', 8);
+    }
+  },
+  // Stufe 3: modernes Bürohaus mit Fensterbändern, Treppenhaus in Firmenfarbe mit Logo, Dachtechnik und Firmenparkplatz
+  office(F, r, col) {
+    const wall = '#f2f2ee', w = .58, d = .42, x0 = -.05, z0 = -.1, fl = 3, fh = .15, h = fl * fh + .04, zf = z0 + d / 2;
+    lot0(F, 0, .25, .74, .22, '#e3ddd0');
+    F.box(x0, 0, z0, w, h, d, wall, '#dcdcd6'); if (!LOW) F.box(x0, 0, z0, w + .012, .03, d + .012, '#9aa3ab');
+    for (let f = 0; f < fl; f++) { const y = .05 + f * fh; ribbon(F, x0 - .06, y, zf + .006, w - .2, .08, 'f'); for (const s of [-1, 1]) ribbon(F, x0 + s * (w / 2 + .006), y, z0, d - .1, .08, 's'); }
+    // Treppenhaus in Firmenfarbe vorn rechts, höher als das Dach, mit Logo
+    const tx = x0 + w / 2 - .07; F.box(tx, 0, zf - .03, .14, h + .1, .12, col, shade(col, 1.1)); parapet(sub(F, tx, zf - .03, 1), .14, .12, h + .1, shade(col, .8));
+    plate(F, tx, h - .06, zf + .034, .1, '#ffffff'); if (!LOW) F.box(tx, h - .045, zf + .044, .04, .04, .004, col);
+    if (!LOW) for (let f = 0; f < fl; f++) pane(F, tx, .07 + f * fh, zf + .032, .03, .08, .004);
+    // Eingang: Glaskasten mit Vordach
+    F.box(x0 - .1, 0, zf + .03, .16, .13, .06, P.glass, '#dcdcd6'); F.box(x0 - .1, .13, zf + .05, .22, .012, .12, '#4a4f58');
+    if (!LOW) { F.box(x0 - .1, 0, zf + .062, .05, .11, .004, '#2a2f36'); for (const x of [-.2, -.0]) F.cyl(x0 + x, 0, zf + .1, .005, .13, '#9aa3ab', 4); }
+    parapet(sub(F, x0, z0, 1), w, d, h, '#c9cdd2');
+    hvac(F, x0 - .15, h, z0 - .05); hvac(F, x0 - .15, h, z0 + .08); solar(F, x0 + .06, h, z0 - .02, .16, .22);
+    // Parkplatz mit Firmenwagen
+    F.box(.16, 0, .3, .36, .007, .16, '#8e939b'); if (!LOW) for (let i = 0; i < 4; i++) F.box(.01 + i * .1, .007, .3, .006, .002, .14, '#f4f4f4');
+    car(F, .06, .3, col); car(F, .26, .3, pick(P.car, r(5)));
+    if (!LOW) { F.box(-.3, 0, .3, .12, .045, .045, '#4e9e3f'); planter(F, -.18, .32, r(6)); bike(F, x0 - .24, zf + .05, col); bike(F, x0 - .2, zf + .05, '#3aa365'); }
+  },
+  // Stufe 4: Firmenzentrale, Glasturm auf verglastem Sockel, Kante und Krone in Firmenfarbe, Vorplatz mit Fahnen und Brunnen
+  tower(F, r, col) {
+    const pw = .68, pd = .5, ph = .14, z0 = -.1, tw = .5, td = .4, tz = -.12, fl = 7, fh = .12, th = fl * fh, top = ph + th, zf = z0 + pd / 2;
+    lot0(F, 0, .26, .76, .24, '#e9e3d6'); if (!LOW) for (let i = 0; i < 6; i++) F.box(-.3 + i * .12, .006, .26, .004, .001, .22, '#d8d1c2');
+    // Sockel: Lobby rundum verglast, Band in Firmenfarbe
+    curtain(F, 0, 0, z0, pw, ph, pd, 1, '#e8e8e4', { pane: '#9bd3e6', top: '#d9dcd8' }); F.box(0, ph - .03, z0, pw + .012, .03, pd + .012, col, '#d9dcd8');
+    F.box(0, ph, zf + .03, .3, .012, .08, '#e8e8e4'); if (!LOW) F.box(0, 0, zf + .006, .08, .1, .006, '#2a2f36');
+    // Turm mit Glasfassade, Eckfinne in Firmenfarbe und abgesetzter Krone
+    curtain(F, 0, ph, tz, tw, th, td, fl, '#e8e8e4', { glass: '#3f86a8', pane: '#5aa7c9' });
+    for (const s of [-1, 1]) F.box(s * (tw / 2 - .02), ph, tz + td / 2 - .02, .05, th + .08, .05, col);
+    F.box(0, top, tz, tw - .06, .08, td - .06, '#e8e8e4', '#d6d8d4'); F.box(0, top + .06, tz, tw - .04, .02, td - .04, col, '#c9cdd2');
+    plate(F, 0, top - .05, tz + td / 2 + .012, .18, col);
+    if (!LOW) {
+      // Dach: Hubschrauber-Landeplatz und Antenne mit rotem Licht
+      F.cyl(-.05, top + .08, tz, .1, .008, '#5c6670', 12); F.box(-.05, top + .089, tz, .07, .002, .012, '#f4f4f4'); F.box(-.08, top + .089, tz, .012, .002, .06, '#f4f4f4'); F.box(-.02, top + .089, tz, .012, .002, .06, '#f4f4f4');
+      F.cyl(.14, top + .08, tz - .08, .006, .2, '#9aa3ab', 4); GLOW = .012; F.box(.14, top + .28, tz - .08, .02, .02, .02, '#e8473f'); GLOW = 0;
+      hvac(F, .14, top + .08, tz + .06);
+      // Vorplatz: drei Fahnen, Brunnen, Bänke, Pflanzkübel
+      flag(F, -.28, .3, .36, col); flag(F, -.2, .32, .36, '#ffffff'); flag(F, -.12, .34, .36, col);
+      F.cyl(.18, 0, .28, .08, .03, '#c9c2b4', 12, '#6cc7ee'); F.cyl(.18, .03, .28, .012, .05, '#e8e8e8', 6);
+      bench(F, .06, .35); bench(F, .3, .35); planter(F, -.3, .16, r(7)); planter(F, .3, .17, r(8));
+    }
+  },
+  // Stufe 5: Tech-Campus mit Glasbauten, Brücke, rundem Forum mit Gründach, Teich, Wegen und kleinem Rechenzentrum
+  campus(F, r, col) {
+    F.box(0, 0, 0, .76, .006, .76, '#8dcf55');
+    if (!LOW) { F.box(0, .006, .1, .1, .002, .5, '#e6dfcf'); F.box(-.06, .006, .3, .6, .002, .08, '#e6dfcf'); }
+    // Hauptgebäude hinten links, Flügel rechts, verbunden mit Glasbrücke
+    curtain(F, -.13, 0, -.2, .44, .62, .3, 5, '#e8e8e4', { glass: '#3f86a8', pane: '#6db6d4', top: '#d9dcd8' }); parapet(sub(F, -.13, -.2, 1), .45, .31, .62, col);
+    curtain(F, .22, 0, -.06, .22, .38, .42, 3, '#e8e8e4', { glass: '#4b93b3', pane: '#78c2dc', top: '#cfd6cf' });
+    F.box(.05, .26, -.16, .14, .08, .08, P.glass2, '#e8e8e4'); F.box(.05, .26, -.16, .145, .012, .085, col); F.box(.05, .33, -.16, .145, .012, .085, col);
+    // Forum: rundes Glashaus mit Gründach vorn links
+    F.cyl(-.2, 0, .14, .13, .16, P.glass2, 14, '#7fbf4d'); F.cyl(-.2, .16, .14, .135, .02, col, 14, '#7fbf4d');
+    if (!LOW) { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28; F.box(-.2 + Math.cos(a) * .13, 0, .14 + Math.sin(a) * .13, .008, .16, .008, '#e8e8e4'); } F.blob(-.22, .19, .12, .05, '#5aa63f', 3, .5); F.blob(-.16, .19, .18, .035, '#69b444', 4, .5); }
+    // Dachgarten und Solar
+    if (!LOW) { for (const [x, z] of [[-.26, -.24], [-.06, -.26], [-.2, -.14]]) F.blob(x, .65, z, .04, pick(P.leaf, r(x * 9 + 20)), x * 99, .8); solar(F, .22, .38, -.06, .16, .3); F.box(-.12, .63, -.22, .02, .05, .02, col); }
+    plate(F, -.13, .5, -.05 + .002, .16, col);
+    // Teich mit Steg, Logo-Stele, Bäume, Fahrräder, kleines Rechenzentrum mit blinkenden Lämpchen
+    F.cyl(.18, 0, .26, .12, .012, '#d9d4c8', 14, '#5fd0f2');
+    if (!LOW) {
+      F.box(.1, .012, .26, .08, .008, .03, '#a8714e');
+      F.box(.02, 0, .34, .04, .2, .04, col); F.box(.02, .14, .362, .028, .028, .004, '#ffffff');
+      for (const [x, z] of [[.35, .37]]) tree(F, x, z, (k) => r(40 + x * 10 + k), 'round');
+      for (let i = 0; i < 3; i++) bike(F, -.04 + i * .04, .2, i === 1 ? col : '#353b45');
+      bench(F, -.06, .3); bench(F, .3, .22, false);
+    }
+    F.box(-.32, 0, -.32 + .02, .1, .12, .08, '#cfd4da', '#9aa3ab'); GLOW = 1; if (!LOW) for (let i = 0; i < 3; i++) F.box(-.29, .03 + i * .03, -.27, .012, .008, .004, '#59c3ff'); GLOW = 0;
+  },
+  // Niederlassung: zweistöckiges Büro mit Glas-Erdgeschoss, Eingangsband in Firmenfarbe und eigenem Parkplatz
+  branch(F, r, col) {
+    const w = .5, d = .36, z0 = -.08, h = .32, zf = z0 + d / 2;
+    lot0(F, 0, .27, .7, .2, '#e3ddd0');
+    F.box(0, 0, z0, w, h, d, '#f4f4f0', '#dcdcd6');
+    F.box(0, .01, zf + .004, w - .04, .12, .01, '#4a4f58'); if (!LOW) for (let i = 0; i < 5; i++) pane(F, -.18 + i * .09, .016, zf + .01, .08, .108, .004, '#9bd3e6');
+    ribbon(F, 0, .19, zf + .006, w - .1, .08, 'f'); for (const s of [-1, 1]) { ribbon(F, s * (w / 2 + .006), .19, z0, d - .1, .08, 's'); ribbon(F, s * (w / 2 + .006), .03, z0, d - .1, .08, 's'); }
+    F.box(-.14, 0, zf + .01, .1, h + .03, .03, col); plate(F, -.14, h - .07, zf + .03, .07, '#ffffff');
+    parapet(sub(F, 0, z0, 1), w, d, h, '#c9cdd2'); hvac(F, .1, h, z0 - .04);
+    F.box(.12, 0, .3, .3, .007, .14, '#8e939b'); car(F, .06, .3, col); if (!LOW) { car(F, .2, .3, pick(P.car, r(5))); planter(F, -.04, .3, r(6)); }
+  },
+  // Entwicklerhaus im Technologiepark: Glaswürfel mit Holzrahmen, Dachterrasse mit Sonnenschirm und Code-Klammern an der Fassade
+  dev(F, r, col) {
+    const w = .52, d = .4, z0 = -.08, h = .36, zf = z0 + d / 2;
+    lot0(F, 0, .28, .7, .18, '#d9d4c8');
+    curtain(F, 0, 0, z0, w, h, d, 2, '#b98257', { glass: P.glass, pane: '#8fd0e6', top: '#cfc6b8' });
+    F.box(0, h - .01, z0, w + .03, .025, d + .03, col, '#cfc6b8');
+    // </> an der Fassade
+    F.box(0, .14, zf + .01, .2, .08, .008, '#2a2f36');
+    if (!LOW) { GLOW = .03; F.box(-.06, .17, zf + .016, .03, .03, .004, col); F.box(.06, .17, zf + .016, .03, .03, .004, col); F.box(0, .16, zf + .016, .012, .05, .004, '#ffffff'); GLOW = 0; }
+    door(F, -.18, zf, col, .08, .12);
+    // Dachterrasse mit Geländer, Sonnenschirm, Hochbeet
+    if (!LOW) {
+      for (const s of [-1, 1]) F.box(s * (w / 2 - .01), h + .015, z0, .006, .04, d, '#e8e8e8'); F.box(0, h + .015, zf - .01, w, .04, .006, '#e8e8e8');
+      F.cyl(.1, h + .015, z0 + .06, .004, .1, '#9aa3ab', 4); F.cone(.1, h + .1, z0 + .06, .09, .035, col, 8);
+      F.box(-.12, h + .015, z0 - .08, .16, .04, .06, '#a8714e'); F.blob(-.12, h + .07, z0 - .08, .05, '#5aa63f', 7, .6);
+      bike(F, .26, .26, col); bench(F, -.24, .3);
+    }
+    car(F, .14, .3, col);
+  },
+};
+
 function firm(M, G, f) {
   const F = M(f.x, f.y, faceCam(f.x, f.y), SC), r = (k) => hxy(f.id, k, 9), col = f.color || '#ff7a1a', st = f.stage || 1;
   const T = frame(G, f.x, f.y); T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0');
   T.box(0, 0, 0, .98, PLATE, .98, shade(col, 1.5));
-  if (f.branch) { B.branch(F, r, col); F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Niederlassung)' }); labels.push({ x: f.x, y: f.y, h: .55, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
-  if (f.dev) { B.devhouse(F, r, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Entwicklerhaus)' }); labels.push({ x: f.x, y: f.y, h: .6, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
-  // Mit Softwarebude rücken große Firmensitze etwas zusammen, damit der Container hinten rechts auf das Grundstück passt
-  const H = f.bude && st >= 4 ? sub(F, -.07, .07, .82) : F;
-  if (st <= 1) { // Garage
-    walls(F, -.12, -.06, .36, .26, .34, '#fbefd9'); F.gable(-.12, .26, -.06, .42, .42, .16, col, '#fbefd9'); door(F, -.18, .11); windows(sub(F, -.12, -.06, 1), .36, .34, .14, 1, 'l');
-    F.box(.22, 0, -.02, .3, .22, .38, '#e6e1d6'); F.box(.22, .22, -.02, .32, .03, .4, shade(col, .8)); F.box(.22, 0, .17 + .004, .24, .17, .012, col);
-    for (let i = 1; i < 5; i++) F.box(.22, i * .034, .17 + .01, .24, .005, .004, shade(col, .8));
-  } else if (st === 2) B.shop(F, r, { col: '#fbefd9', awn: [col, '#ffffff'] });
-  else if (st === 3) { B.modern(F, r); F.box(-.06, .2, .165, .3, .06, .012, col); }
-  else if (st === 4) B.tower(H, r, { floors: 6, col: '#f6e6cc' });
-  else { F.box(0, 0, 0, .74, .006, .74, '#8dcf55'); for (const [x, z, w, d, h] of [[-.16, -.18, .44, .38, .42], [.2, -.12, .28, .46, .3], [-.12, .24, .44, .2, .22]]) { H.box(x, 0, z, w, h, d, P.glass2, '#f4f4f4'); H.box(x, h, z, w + .02, .02, d + .02, col); } H.cyl(.26, 0, .28, .08, .012, '#d9d4c8', 12, '#5fd0f2'); }
-  F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col);
+  if (f.branch) { HQ.branch(F, r, col); F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Niederlassung)' }); labels.push({ x: f.x, y: f.y, h: .55, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
+  if (f.dev) { HQ.dev(F, r, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Entwicklerhaus)' }); labels.push({ x: f.x, y: f.y, h: .6, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
+  // Mit Softwarebude rückt der Firmensitz etwas zusammen, damit der Container hinten rechts auf das Grundstück passt
+  const H = f.bude ? sub(F, -.06, .06, .84) : F;
+  HQ[['garage', 'shop', 'office', 'tower', 'campus'][Math.min(5, Math.max(1, st)) - 1]](H, r, col);
+  if (st !== 4) { F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); }
   if (f.bude) softBude(F, col, f.bude === 2);
   if (f.construction) scaffold(F, r);
   picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .35, name: f.name });
-  labels.push({ x: f.x, y: f.y, h: st >= 4 ? 1.3 : .8, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: f.titles || [] });
+  labels.push({ x: f.x, y: f.y, h: [.8, .8, .9, 1.45, 1.05][Math.min(5, Math.max(1, st)) - 1], name: f.name, color: col, logo: f.logo, mine: f.mine, titles: f.titles || [] });
 }
 
 // Softwarebude: Bürocontainer hinten rechts auf dem Firmengelände (ganz auf dem Grundstück), Fenster und Tür zum Hof,
