@@ -7,12 +7,13 @@
 
 Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-Systemhaus in einer gemeinsamen Stadt auf einer schwebenden 3D-Insel und konkurriert mit den anderen um Kunden, Aufträge und Fachkräfte. Die Welt läuft auf dem Server weiter, auch wenn niemand online ist.
 
-![Byte City im Spiel](docs/screenshots/spiel.webp)
+![Byte City im Spiel: Technologiepark mit Entwicklerhaus und Bereich Software](docs/screenshots/spiel.webp)
 
 ## Features
 
 - **Gemeinsame Welt:** alle Firmen auf einer Karte, verdeckte Angebote auf Kundenanfragen, Abwerben von Kunden und Mitarbeitern
 - **Aufbau:** von der Garage zum Tech-Campus, vier Stadtteile, Räume, Niederlassungen und Managed Services
+- **Softwaresparte:** optional eine Softwarebude für Auftragsentwicklung, später ein Entwicklerhaus mit eigenem Produkt im Abo
 - **Steuern statt klicken:** Richtlinien erledigen Routine, wichtige Entscheidungen bleiben Chefsache, ein Bericht fasst die Abwesenheit zusammen
 - **Eindrücke statt Zahlen:** Fähigkeiten von Bewerbern und Stimmung der Kunden sind nur grob erkennbar
 - **Self-Hosting:** eine Welt pro Server, Registrierung per Einladungscode, eigene Verwaltung unter `/admin` für Spieler, Tempo, Computer-Gegner, Ankündigungen, Sicherungen, Serverstatus und Reset, mit Einblick in die Spiellogik im Hintergrund
