@@ -1827,7 +1827,8 @@ const HQ = {
     F.box(x0, 0, z0, w, h, d, wall, '#dcdcd6'); if (!LOW) F.box(x0, 0, z0, w + .012, .03, d + .012, '#9aa3ab');
     for (let f = 0; f < fl; f++) { const y = .05 + f * fh; ribbon(F, x0 - .06, y, zf + .006, w - .2, .08, 'f'); for (const s of [-1, 1]) ribbon(F, x0 + s * (w / 2 + .006), y, z0, d - .1, .08, 's'); }
     // Treppenhaus in Firmenfarbe vorn rechts, höher als das Dach, mit Logo
-    const tx = x0 + w / 2 - .07; F.box(tx, 0, zf - .03, .14, h + .1, .12, col, shade(col, 1.1)); parapet(sub(F, tx, zf - .03, 1), .14, .12, h + .1, shade(col, .8));
+    // Treppenhaus steht seitlich etwas vor: bündig mit der Hauswand würde die Fläche flimmern
+    const tx = x0 + w / 2 - .05; F.box(tx, 0, zf - .03, .14, h + .1, .12, col, shade(col, 1.1)); parapet(sub(F, tx, zf - .03, 1), .14, .12, h + .1, shade(col, .8));
     plate(F, tx, h - .06, zf + .034, .1, '#ffffff'); if (!LOW) F.box(tx, h - .045, zf + .044, .04, .04, .004, col);
     if (!LOW) for (let f = 0; f < fl; f++) pane(F, tx, .07 + f * fh, zf + .032, .03, .08, .004);
     // Eingang: Glaskasten mit Vordach

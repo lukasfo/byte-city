@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.3.1',
+    date: '2026-12-16',
+    title: 'Sauberes Bürohaus',
+    fixes: [
+      'Beim Bürohaus flimmerte das Treppenhaus in Firmenfarbe an der Seitenwand, vor allem beim Bewegen der Karte. Es steht jetzt ein Stück vor der Wand und sieht ruhig aus.',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-16',
     title: 'Mehr mitentscheiden bei Projekten',
