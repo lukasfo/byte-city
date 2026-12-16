@@ -16,6 +16,21 @@
 
 export const RELEASES = [
   {
+    version: '1.3.0',
+    date: '2026-12-16',
+    title: 'Neue Firmen kommen leichter rein',
+    features: [
+      {
+        title: 'Besserer Start für neue Firmen',
+        text: 'Kunden geben neuen Firmen jetzt länger eine Chance. Der kleine Vorteil hört nicht mehr nach den ersten Aufträgen schlagartig auf, sondern läuft langsam aus. Und wenn eine neue Firma mitbietet, halten sich die Computer-Firmen meist zurück.',
+      },
+      {
+        title: 'Mehr Aufträge in der offenen Börse',
+        text: 'Ist bei einer Firma gerade niemand Passendes frei, wollen Stammkunden oft nicht warten und fragen lieber alle an, statt nur bei ihrem Dienstleister. Das gilt auch für Empfehlungen. So bekommen auch kleinere Firmen öfter etwas ab.',
+      },
+    ],
+  },
+  {
     version: '1.2.6',
     date: '2026-12-16',
     title: 'Preise bleiben, wo du sie hinstellst',

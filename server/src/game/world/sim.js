@@ -17,7 +17,7 @@ import {
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm
 } from './core.js';
 import {
-  msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, QUICK_HOURS, careCap, resolveTender, placeBid
+  msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, QUICK_HOURS, NEWBIE_END, careCap, resolveTender, placeBid
 } from './market.js';
 import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf } from './boss.js';
@@ -234,6 +234,10 @@ function placeAirport(W) {
   worldLog(W, `${AIRPORT.icon} Am Inselrand hinter dem Stadtteil ${DISTRICTS[d].name} hat der ${AIRPORT.name} eröffnet. Ab und zu sieht man jetzt Flugzeuge über der Stadt.`);
 }
 
+// Junge Spielerfirma (noch im Neulingsbonus) hat bei dieser Anfrage schon geboten
+const BOT_HOLD = 0.3;
+const youngBidder = (W, T) => Object.keys(T.bids).some((id) => { const F = W.companies[id]; return F && !F.bot && F.done < NEWBIE_END; });
+
 function stepWorld(W, h) {
   const year = Math.floor(W.t / 2016); // 12 Spielwochen = 1 Jahr
   W.t += h;
@@ -372,7 +376,8 @@ function stepWorld(W, h) {
       const areas = polAreas(C);
       if (areas.length && !areas.includes(AREA_OF[T.s])) continue;
       if (C.pol.onlyFree && !SERVICES[T.s].contract && (C.bot ? !freeStaff(C, W, SERVICES[T.s].roles).length : spareStaff(C, W, SERVICES[T.s].roles) <= 0)) continue; // Computer-Firmen wie bisher, damit die Balance bleibt
-      if (C.bot) { if (rnd() > 0.5 * h * pushOf(C)) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; }
+      // Bietet schon eine junge Spielerfirma mit, halten sich Computer-Firmen meist zurück
+      if (C.bot) { if (rnd() > 0.5 * h * pushOf(C) * (youngBidder(W, T) ? BOT_HOLD : 1)) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; }
       else {
         if (T.bud > autoBidCap(C)) continue; // große Aufträge bleiben Chefsache
         placeBid(W, C, T, C.pol.pct);

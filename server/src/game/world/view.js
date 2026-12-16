@@ -235,7 +235,7 @@ export function adminInsight(W, names = {}) {
       id: C.id, userId: C.userId ?? null, name: C.name, color: C.color, bot: !!C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C),
       cash: Math.round(C.cash), loan: Math.round(C.loan || 0), value: value(C, W), rep: Math.round(C.rep), done: C.done, staff: C.staff.length,
       contracts: contractsOf(W, C.id).length, projects: C.projects.length, age: Math.round(age),
-      newbie: C.done < 3, protect: age < PROTECT_HOURS, neg: C.negSince != null,
+      newbie: C.done < 8, protect: age < PROTECT_HOURS, neg: C.negSince != null,
       opening: C.opening ? { left: C.opening.left, inH: Math.max(0, Math.round((C.opening.next - W.t) * 10) / 10) } : null,
       openStat: C.openStat || null, push: C.bot ? Math.round(pushOf(C) * 100) / 100 : null, autoBid: !!C.pol?.autoBid,
       bids7: recent.filter((l) => l.f.includes(C.id)).length, wins7: recent.filter((l) => l.f[0] === C.id).length,

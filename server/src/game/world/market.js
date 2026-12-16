@@ -186,7 +186,7 @@ export function newTender(W, cu, s, opener) {
       : `🎉 ${cu.name} hat gehört, dass ${opener.name} neu in der Stadt ist, und fragt direkt bei dir an: ${sv.name}. Mit einem fairen Preis ist das so gut wie sicher.${spice(FLAVOR.opening, 0.6)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Will euch ausprobieren', opener, true);
     adm(W, 'start', `Eröffnungs-Anfrage an ${opener.name}: ${cu.name} (${H ? `Kunde von ${H.name}` : 'ohne Dienstleister'}), ${sv.name}, Budget ${eur(T.bud)}`, opener.id, H?.id);
-  } else if (H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000) {
+  } else if (H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000 && !tooBusy(W, H, sv, cu, H.id)) {
     T.direct = H.id; T.end = W.t + ri(6, 12);
     if (!H.bot) clog(H, W, `Stammkunde ${cu.name} fragt direkt bei dir an: ${sv.name}. Die Konkurrenz bekommt davon nichts mit, solange dein Angebot fair ist.${spice(FLAVOR.direct, 0.35)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Fragt direkt an', H, true);
@@ -225,6 +225,14 @@ export function openingTender(W, C) {
   return null;
 }
 
+// Voll ausgelastet: Ist niemand Passendes frei, will der Kunde oft nicht warten und fragt lieber alle an
+export const BUSY_SKIP = 0.6;
+function tooBusy(W, F, sv, cu, logId) {
+  if (freeStaff(F, W, sv.roles).length || rnd() >= BUSY_SKIP) return false;
+  adm(W, 'direkt', `${cu.name} fragt offen an statt nur bei ${F.name}: dort ist gerade niemand Passendes frei (${sv.name})`, logId);
+  return true;
+}
+
 // Nachbar in der Nähe (gleicher Stadtteil, höchstens 5 Felder) mit sehr zufriedenem Wartungsvertrag
 export const TIP_SAT = 70; // Vertrauensvorschuss durch die Empfehlung
 const REFERRAL_SAT = 85, REFERRAL_CHANCE = 0.35, REFERRAL_DIST = 5;
@@ -234,7 +242,7 @@ function referral(W, cu, T) {
     && W.contracts[n.id]?.sat >= REFERRAL_SAT && W.companies[W.contracts[n.id].co]);
   const N = pick(fans);
   const R = N && W.companies[W.contracts[N.id].co];
-  return R && !lockReason(R, W, T) && R.cash >= -2000 ? [N, R] : null;
+  return R && !lockReason(R, W, T) && R.cash >= -2000 && !tooBusy(W, R, SERVICES[T.s], cu, R.id) ? [N, R] : null;
 }
 
 // Erzrivale: die Firma, die einem am häufigsten Aufträge wegschnappt (ab 3 Mal)
@@ -260,6 +268,9 @@ function noteRivals(W, WC, losers, cu) {
   }
 }
 
+// Neulingsbonus: voll bis 3 erledigte Aufträge, dann läuft er bis zum 8. Auftrag langsam aus
+export const NEWBIE_FULL = 3, NEWBIE_END = 8;
+export const newbieBonus = (C) => 0.06 * clamp((NEWBIE_END - C.done) / (NEWBIE_END - NEWBIE_FULL), 0, 1);
 function score(W, C, T) {
   const cu = customer(W, T.c), sv = SERVICES[T.s], b = T.bids[C.id];
   // Kundencharakter verschiebt die Gewichtung ein wenig (Sparfuchs schaut mehr auf den Preis usw.)
@@ -277,7 +288,7 @@ function score(W, C, T) {
   const load = C.projects.length * 0.07 + C.projects.filter((P) => customer(W, P.c)?.d === cu.d).length * 0.03;
   // Kunden entscheiden nicht ganz rational: etwas Zufall gibt auch Außenseitern eine Chance
   let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + rnd() * 0.08;
-  if (C.done < 3) total += 0.06; // Neue Gesichter: Kunden geben Neulingen gern eine Chance
+  total += newbieBonus(C); // Neue Gesichter: Kunden geben Neulingen gern eine Chance
   if (T.wasDirect === C.id) total += 0.04; // kennt den Kunden schon
   if (T.incumbent === C.id) { const ct = W.contracts[T.c]; total += 0.06 + ((ct?.sat ?? 50) - 50) / 250; } // Bestandskunde: Zufriedenheit zählt
   return { id: C.id, p, q, r, z, total };

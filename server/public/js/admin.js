@@ -278,7 +278,7 @@
     const t = [];
     if (f.opening) t.push(`<span class="tag ok" title="Garantierte Direktanfragen für neue Firmen">🎉 Eröffnung: noch ${f.opening.left}, nächste in ${dec(f.opening.inH)} Std.</span>`);
     if (f.openStat) t.push(`<span class="tag" title="Eröffnungs-Anfragen bekommen und gewonnen">🎉 ${f.openStat.won} von ${f.openStat.sent} gewonnen</span>`);
-    if (!f.bot && f.newbie) t.push('<span class="tag ok" title="Kleiner Bonus bei der Vergabe bis 3 erledigte Aufträge">🌱 Neulingsbonus</span>');
+    if (!f.bot && f.newbie) t.push('<span class="tag ok" title="Kleiner Bonus bei der Vergabe: voll bis 3 erledigte Aufträge, läuft bis zum 8. aus. Computer-Firmen halten sich bei Anfragen zurück, auf die diese Firma geboten hat.">🌱 Neulingsbonus</span>');
     if (f.protect) t.push('<span class="tag info" title="48 Stunden kein Abwerben">🛡️ Abwerbeschutz</span>');
     if (f.bot && f.push > 1) t.push(`<span class="tag warn" title="Computer-Firma liegt weit hinten und strengt sich mehr an">🤖 Schub ×${dec(f.push, 2)}</span>`);
     if (f.neg) t.push('<span class="tag bad">🚨 Notverwaltung</span>');
