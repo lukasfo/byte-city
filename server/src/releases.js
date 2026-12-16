@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.2.6',
+    date: '2026-12-16',
+    title: 'Preise bleiben, wo du sie hinstellst',
+    fixes: [
+      'Wenn du für einen Wartungskunden noch ein Projekt erledigst, bleibt sein Wartungspreis jetzt so, wie du ihn eingestellt hast. Vorher sprang der Preis nach einem großen Projekt manchmal von selbst nach oben, und der Kunde fand ihn plötzlich viel zu teuer.',
+      'Neue Wartungsverträge starten nicht mehr deutlich über dem üblichen Preis.',
+    ],
+  },
+  {
     version: '1.2.5',
     date: '2026-12-16',
     title: 'Symbole überall',

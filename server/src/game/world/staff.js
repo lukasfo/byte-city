@@ -7,7 +7,7 @@ import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, eur, CORP_FEE, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
-  holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl
+  holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl, marketFee
 } from './core.js';
 import { newTicket } from './company.js';
 import { msFee } from './market.js';
@@ -89,7 +89,8 @@ export function finishProject(C, W, P) {
   team.forEach((e) => { e.pid = 0; e.mot = Math.min(100, e.mot + 5); });
   C.projects = C.projects.filter((x) => x !== P);
   W.busyUntil[P.c] = W.t + ri(2, 6);
-  const old = W.contracts[P.c], fee = Math.round(P.price * (cu.corp != null ? CORP_FEE : 0.04));
+  // Neuer Vertrag: Preis aus dem Projekt, aber höchstens knapp über dem Marktpreis (sonst ist der Kunde gleich verärgert)
+  const old = W.contracts[P.c], fee = Math.min(Math.round(P.price * (cu.corp != null ? CORP_FEE : 0.04)), Math.round(marketFee(cu) * 1.1));
   if (!old || old.co !== C.id) {
     W.contracts[P.c] = { co: C.id, fee, sat: (P.late ? 55 : 80) + charm, since: W.t };
     const nCt = contractsOf(W, C.id).length;
@@ -105,7 +106,8 @@ export function finishProject(C, W, P) {
       news(W, 'takeover', { g: C.name, c: cu.name, f: prev.name });
     }
   } else {
-    old.fee = Math.max(old.fee, fee); old.sat = Math.min(100, old.sat + (P.late ? 0 : 15) + charm); old.care = W.t; // ein Projekt vor Ort zählt als Kontakt
+    // Bestehender Vertrag: Preis bleibt, wie der Spieler ihn eingestellt hat (früher sprang er hier auf den Projektwert und der Regler wanderte nach oben)
+    old.sat = Math.min(100, old.sat + (P.late ? 0 : 15) + charm); old.care = W.t; // ein Projekt vor Ort zählt als Kontakt
   }
   pop(W, cu.x, cu.y, 'done', 'Fertig', C);
   pop(W, C.x, C.y, 'money', `+${eur(rest)}`, C, true);
