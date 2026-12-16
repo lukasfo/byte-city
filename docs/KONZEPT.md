@@ -35,7 +35,7 @@ Arbeitstitel **„Byte City“**: Spieler gründen im Browser ein IT-Systemhaus 
 | --- | --- |
 | Zeitmodell | Asynchrone Echtzeit: Das Spiel läuft im Hintergrund weiter, auch offline. Man steuert die Firma über Richtlinien. |
 | Welt | Dauerhafte Welt ohne Saisons. Der Admin kann sie in einer Verwaltung zurücksetzen. |
-| Wettbewerb | Nur Konkurrenz, keine Kooperation. Abwerben von Kunden und Personal ja, Sabotage nein. |
+| Wettbewerb | Nur Konkurrenz, keine Kooperation. Abwerben von Kunden und Personal ja, Sabotage nur als Hackerangriff mit echtem Risiko (Polizei, hohe Strafe). |
 | Zielgruppe | Kleine, geschlossene Gruppen: private Welten per Einladungscode, keine öffentlichen Welten. |
 | Leistungen | Klassische IT-Systemhaus-Tätigkeiten. Softwareentwicklung gibt es als optionales zweites Standbein (Softwarebude ab Stufe 1, Entwicklerhaus mit eigenem Produkt ab Stufe 3). Im Spiel kommen keine echten Firmennamen vor. |
 | Hosting | Self-Hosting per Docker Compose. |

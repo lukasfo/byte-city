@@ -123,6 +123,16 @@ export const BUILDINGS = [
 // Niederlassungen: kleines Büro in einem anderen Stadtteil, bringt dort den Nähe-Bonus und 2 Arbeitsplätze
 export const BRANCH = { price: 20000, lvl: 3, rent: 300, hours: 12, max: 2 };
 
+// Hackerangriffe auf andere Firmen. Braucht jemanden aus der Security im Team.
+// cost = Werkzeug aus dem Darknet (auch bei Misserfolg weg), odds = Zu- oder Abschlag auf die Erfolgschance,
+// heat = Zuschlag auf das Risiko, erwischt zu werden. Wer erwischt wird, zahlt HACK.fine + HACK.fineLvl * Stufe.
+export const HACKS = {
+  deface: { name: 'Website verunstalten', icon: '🖌️', cost: 800, odds: 0.1, heat: 0, text: 'Peinliche Bilder auf der Startseite. Der Ruf der Firma leidet.' },
+  ddos: { name: 'Server lahmlegen (DDoS)', icon: '🌊', cost: 1200, odds: 0, heat: 0.03, text: 'Stundenlang ist niemand erreichbar. Die Kunden der Firma werden unzufrieden.' },
+  phish: { name: 'Phishing-Mail an die Buchhaltung', icon: '🎣', cost: 1500, odds: -0.1, heat: 0.07, text: 'Eine gefälschte Rechnung. Wenn sie bezahlt wird, landet das Geld bei dir.' },
+};
+export const HACK = { lvl: 2, cool: 12, shield: 24, fine: 6000, fineLvl: 3000, rep: 10, window: 168 };
+
 // Stadtteile: Freischaltung, Kartenstil, Gewichtung beim Angebotsvergleich
 // p = Preis, q = Team-Qualität, r = Ruf, z = freie Kapazität
 export const DISTRICTS = {

@@ -2417,7 +2417,7 @@ function pickAt(sx, sy) {
 
 /* ---------- Beschriftungen und Symbole (2D-Ebene über der Karte) ---------- */
 const ICON = { trophy: ['🏆', '#f2a531'], badge: ['✦', '#8d4bd1'], bid: ['€', '#ff7a1a'], win: ['✓', '#2b9a43'], lose: ['✗', '#d64545'], project: ['⚙', '#2f6fd6'], done: ['✓', '#2b9a43'], money: ['€', '#2b9a43'],
-  hire: ['+', '#2f6fd6'], won: ['€', '#2b9a43'], switch: ['⇄', '#8d4bd1'], alert: ['!', '#d64545'], levelup: ['★', '#f2c230'], quit: ['−', '#d64545'], sick: ['✚', '#d64545'], warn: ['!', '#f2a531'], build: ['▲', '#8d4bd1'], star: ['★', '#f2c230'], ticket: ['🎫', '#2f6fd6'], tip: ['💬', '#2b9a43'], grill: ['🍖', '#e8590c'], visit: ['☕', '#8a5a33'], party: ['🎉', '#f2a531'], crane: ['🏗️', '#f2a531'] };
+  hire: ['+', '#2f6fd6'], won: ['€', '#2b9a43'], switch: ['⇄', '#8d4bd1'], alert: ['!', '#d64545'], levelup: ['★', '#f2c230'], quit: ['−', '#d64545'], sick: ['✚', '#d64545'], warn: ['!', '#f2a531'], build: ['▲', '#8d4bd1'], star: ['★', '#f2c230'], ticket: ['🎫', '#2f6fd6'], tip: ['💬', '#2b9a43'], grill: ['🍖', '#e8590c'], visit: ['☕', '#8a5a33'], party: ['🎉', '#f2a531'], crane: ['🏗️', '#f2a531'], police: ['🚓', '#2f6fd6'] };
 // Niederlassung: nur ein kleiner Stecker mit Firmenlogo, der Name klein daneben, damit der Hauptsitz klar wichtiger wirkt
 function branchLabel(l, x, y, K, w, h, compact) { // compact: weit herausgezoomt nur das Logo
   if (x < -60 || x > w + 60 || y < -30 || y > h + 30) return;

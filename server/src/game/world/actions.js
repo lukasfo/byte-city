@@ -13,12 +13,14 @@ import { hire, certLoss, leave } from './staff.js';
 import { REACTIONS, decide, LOAN_FEE, creditRoom } from './boss.js';
 import { ticketFit } from './company.js';
 import { softAct } from './software.js';
+import { hackAct } from './hack.js';
 
 // ---------- Aktionen der Spieler ----------
 
 export function act(W, companyId, a) {
   const C = W.companies[companyId];
   if (!C) throw new GameError('Du hast in dieser Welt noch keine Firma.');
+  C.lastAct = W.t; // wer gerade spielt, ist nicht offline (Schutz vor Angriffen, siehe hack.js)
   const emp = (id) => { const e = C.staff.find((x) => x.id === Number(id)); if (!e) throw new GameError('Mitarbeiter nicht gefunden'); return e; };
   switch (a?.type) {
     case 'bid': {
@@ -235,6 +237,7 @@ export function act(W, companyId, a) {
       clog(H, W, `${C.name} hat versucht, dir ${cu.name} abzuwerben. Der Kunde ist geblieben.`, 'ko');
       return `${cu.name} bleibt bei ${H.name}`;
     }
+    case 'hack': return hackAct(W, C, a);
     case 'policy': {
       const p = a.policy && typeof a.policy === 'object' ? a.policy : {};
       if ('autoAssign' in p) C.pol.autoAssign = !!p.autoAssign;

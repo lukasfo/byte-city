@@ -5,7 +5,7 @@ import * as GL from '../goals.js';
 import * as YR from '../year.js';
 import {
   AREAS, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, TRAITS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS,
-  FIRM_COLORS, MONTHS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT, SOFT, PRODUCTS, TEMPO, PROD
+  FIRM_COLORS, MONTHS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT, SOFT, PRODUCTS, TEMPO, PROD, HACKS, HACK
 } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtRects } from '../city.js';
@@ -23,6 +23,7 @@ import { REACTIONS, creditRoom, pushOf } from './boss.js';
 import { avgNet, ticketBill, patience, ticketOrder } from './company.js';
 import { awardHelpers, goalHelpers } from './sim.js';
 import { softView, subOf, verText, starsOf } from './software.js';
+import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js';
 
 // ---------- Ansicht für einen Spieler ----------
 
@@ -79,6 +80,7 @@ export function view(W, companyId, names = {}) {
         chron: (F.chron || []).slice(-12),
         construction: F.build ? { stage: F.build.stage, progress: clamp((W.t - F.build.start) / (F.build.end - F.build.start), 0, 1) } : null,
         branches: (F.branches || []).map((b) => ({ x: b.x, y: b.y, d: b.d, building: !!b.until })),
+        hack: C && F !== C ? { block: hackBlock(C, W, F), guard: hackPower(C, W) ? guardText(hackGuard(F, W)) : null } : null,
         soft: softMap(F), prod: F.prod?.launched ? { name: F.prod.name, icon: PRODUCTS[F.prod.k].icon, ver: verText(F.prod), users: subsOf(W, F.id).length, stars: starsOf(F.prod), feats: (F.prod.feats || []).length, revs: (F.prod.revs || []).slice(0, 2) } : null,
       };
     }),
@@ -157,6 +159,7 @@ export function view(W, companyId, names = {}) {
       decisions: (C.decisions || []).map(({ id, kind, text, options, until, def }) => ({ id, kind, text, options, until, def })),
       autoBidCap: autoBidCap(C), autoBidMax: AUTO_BID_CAP[C.lvl],
       soft: softView(W, C),
+      hack: { fine: hackFine(C), ready: (C.hackAt ?? -1e9) + HACK.cool },
       fcerts: Object.fromEntries(Object.entries(FIRM_CERTS).map(([k, A]) => [k, { has: !!C[A.has], active: !!C[A.has] && (!A.staff || hasCert(C, A.staff)), audit: C[A.run] ? { end: C[A.run].end, redo: !!C[A.run].redo } : null }])),
     };
     if (W.t - C.seen.t >= 0.5) {
@@ -219,7 +222,7 @@ function softMap(F) {
   if (!lvl && !b) return null;
   return { lvl, building: b ? b.lvl : 0, x: F.soft.x ?? null, y: F.soft.y ?? null };
 }
-export const catalog = { SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
+export const catalog = { HACKS, HACK, SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
 
 // ---------- Hintergrund für die Verwaltung (/admin) ----------
 // Zeigt, was sonst verdeckt bleibt: Neulingshilfen, Eröffnungs-Anfragen, Bot-Schub, Angebote und das Hintergrund-Protokoll.

@@ -206,7 +206,7 @@ export function clog(C, W, text, kind = '') {
   if (C.log.length > 150) C.log.length = 150;
 }
 // Hintergrund-Protokoll nur für die Verwaltung (/admin): was die Spiellogik entschieden hat und warum.
-// k: neu, start, direkt, auftrag, wartung, leer (ohne Angebot verfallen), stufe, geld. f: beteiligte Firmen-IDs (für den Filter)
+// k: neu, start, direkt, auftrag, wartung, leer (ohne Angebot verfallen), stufe, geld, soft, hack. f: beteiligte Firmen-IDs (für den Filter)
 export const ADMIN_LOG_MAX = 600;
 export function adm(W, k, text, ...f) {
   (W.adminLog ||= []).unshift({ t: Math.round(W.t * 100) / 100, k, text, f: f.filter((x) => x != null) });

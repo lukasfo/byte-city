@@ -1040,7 +1040,7 @@
     geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
     ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], team: ['🎉', 'Teamevents'], vert: ['🤝', 'Kundenpflege und Abwerben'],
     amt: ['🏛️', 'Stadtverwaltung (Ausgleich)'], zins: ['🏦', 'Überziehungszinsen'], kred: ['🏦', 'Kredit aufgenommen'], tilg: ['🏦', 'Kredit getilgt'],
-    soft: ['📱', 'Software-Abos', 1], host: ['🗄️', 'Hosting', 1], exit: ['💰', 'Produktverkauf'],
+    hack: ['🕶️', 'Hackerangriffe'], strafe: ['🚓', 'Strafen'], soft: ['📱', 'Software-Abos', 1], host: ['🗄️', 'Hosting', 1], exit: ['💰', 'Produktverkauf'],
   };
     const keur = (v) => (Math.abs(v) < 1000 ? `${nf.format(Math.round(v))} €` : Math.abs(v) < 1e6 ? `${nf.format(Math.round(v / 100) / 10)} Tsd.` : `${nf.format(Math.round(v / 1e5) / 10)} Mio.`);
   const sgn = (v) => (v > 0 ? `+${eur(v)}` : v < 0 ? `−${eur(-v)}` : eur(0));
@@ -1259,7 +1259,19 @@
       ${sf.prod ? `<div class="small" style="margin-top:6px">${sf.prod.icon} Eigenes Produkt: <b>${esc(sf.prod.name)}</b> ${esc(sf.prod.ver)} · ${sf.prod.users} Nutzer${sf.prod.stars != null ? ` · ${starTxt(sf.prod.stars)}` : ''}${sf.prod.feats ? ` · ${sf.prod.feats} Funktionen` : ''}</div>
         ${(sf.prod.revs || []).map((r) => `<div class="small mute">„${esc(r.text)}“ (${'★'.repeat(r.s)}, ${esc(r.c)})</div>`).join('')}` : ''}
       ${(sf.chron || []).length > 1 && !sf.mine ? `<details class="sec" style="margin-top:8px"><summary>📜 Firmenchronik</summary><div class="in">${chronList(sf, 8)}</div></details>` : ''}
+      ${hackBox(sf)}
       ${sf.mine ? '<button class="btn small sec" style="margin-top:10px" data-act="tab" data-k="firm">Zur Firma</button>' : ''}</div>`;
+  }
+  // Hackerangriff auf eine andere Firma: zugeklappt, erst ab der nötigen Stufe sichtbar
+  function hackBox(sf) {
+    const m = me();
+    if (!sf.hack || !m || !K.HACKS || m.lvl < K.HACK.lvl) return '';
+    const b = sf.hack.block;
+    const list = b ? `<p class="small mute">${esc(b)}</p>` : Object.entries(K.HACKS).map(([k, h]) => `<div class="row" style="margin-top:6px;gap:8px;flex-wrap:nowrap;align-items:center"><span class="small" style="flex:1">${h.icon} <b>${esc(h.name)}</b><br><span class="mute">${esc(h.text)}</span></span>
+        <button class="btn small" data-act="hack" data-f="${sf.id}" data-k="${k}" ${m.cash < h.cost ? 'disabled' : ''}>${eur(h.cost)}</button></div>`).join('');
+    return `<details class="sec" data-sec="hack" style="margin-top:8px"${ui.secs.hack ? ' open' : ''}><summary>🕶️ Angreifen</summary><div class="in">
+      <p class="mute small" style="margin-top:0">Heimlich und verboten. Deine Security-Leute versuchen es, das Werkzeug kostet auch bei Misserfolg. Fliegt es auf, kommt die Polizei: Strafe ${eur(m.hack?.fine || 0)}, der Ruf ist weg und die Beute geht zurück.</p>
+      ${sf.hack.guard ? `<div class="small">Eindruck deiner Security: <b>${esc(sf.hack.guard)}</b></div>` : ''}${list}</div></details>`;
   }
   async function loadHistory() {
     try { ui.history = (await api('/api/history')).history; } catch { ui.history = []; }
@@ -1470,6 +1482,7 @@
       case 'room': await act({ type: 'room', room: b.dataset.r }); return;
       case 'teamevent': await act({ type: 'teamevent', kind: b.dataset.k }); return;
       case 'setfee': { const id = Number(b.dataset.c), c = cust(id); await act({ type: 'setFee', customerId: id, pct: ui.feeDraft?.[id] ?? c.pricePct }); if (ui.feeDraft) delete ui.feeDraft[id]; return; }
+      case 'hack': await act({ type: 'hack', firmId: Number(b.dataset.f), hack: b.dataset.k }); return;
       case 'poachemp': await act({ type: 'poachEmployee', employeeId: id, offer: ui.offer?.[id] ?? Number(document.querySelector(`[data-offer="${id}"]`)?.value) }); return;
       case 'decide': await act({ type: 'decide', id: Number(b.dataset.id), choice: b.dataset.c }); return;
       case 'upgrade': await act({ type: 'upgrade' }); return;

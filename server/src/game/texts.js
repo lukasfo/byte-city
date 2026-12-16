@@ -893,6 +893,21 @@ export const NEWS = {
     'Bei {c} ist alles verschlüsselt. Die Erpresser wollen Bitcoin.',
     'Cyberangriff auf {c}. Der Chef fragt, ob man das Internet kurz ausschalten kann.',
   ],
+  hackDeface: [
+    'Die Website von {f} wurde gehackt. Auf der Startseite tanzt ein Hamster mit Sonnenbrille.',
+    'Peinlich: Auf der Website von {f} steht seit heute Nacht „Wir können nicht mal unsere eigene IT“.',
+    'Hacker haben die Website von {f} übernommen. Das Logo ist jetzt ein Toaster.',
+  ],
+  hackDdos: [
+    'Großstörung bei {f}: Server lahmgelegt, das Telefon klingelt ins Leere.',
+    '{f} ist nach einem Angriff stundenlang nicht erreichbar.',
+    'DDoS-Angriff auf {f}. Die Kunden warten in der Leitung.',
+  ],
+  hackPolice: [
+    '🚓 Polizeieinsatz bei {f}: Die Firma soll {g} gehackt haben.',
+    '🚓 Razzia bei {f}. Ermittler tragen Server aus dem Gebäude. Es geht um einen Angriff auf {g}.',
+    '🚓 Aufgeflogen: {f} steckt hinter dem Hackerangriff auf {g}. Das wird teuer.',
+  ],
   cyberSaved: [
     'Cyberangriff in der Stadt: {c} hat es erwischt, das Backup hat geholfen.',
     'Angriff auf {c}, aber das Backup hat den Tag gerettet.',

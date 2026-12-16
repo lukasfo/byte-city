@@ -24,6 +24,7 @@ import { updateBotPush, pushOf } from './boss.js';
 import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder } from './company.js';
 import { newBusiness, addNeeds, addCourse, stepCustomerLife } from './customers.js';
 import { stepSoftware } from './software.js';
+import { stepHackCases } from './hack.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
 function newBigJob(W) {
@@ -315,6 +316,8 @@ function stepWorld(W, h) {
   stepContracts(W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
   if (W.msOffers?.length) { const due = W.msOffers.filter((O) => O.at <= W.t); W.msOffers = W.msOffers.filter((O) => O.at > W.t); due.forEach((O) => msResolve(W, O)); }
+  // Aufgeflogene Hackerangriffe: Die Polizei kommt
+  stepHackCases(W);
   // Ab und zu ein Cyberangriff irgendwo in der Stadt
   for (const cu of W.customers) if (W.contracts[cu.id] && rnd() < 0.0012 * h) cyberAttack(W, cu);
   // Computer-Firmen machen nebenbei Zertifikate
