@@ -88,6 +88,8 @@ const sameInvite = (a, b) => String(a).replace(/[\s-]/g, '').toUpperCase() === S
 
 const playerCount = async () => Number((await pool.query("select count(*)::int as n from users where role = 'player'")).rows[0].n);
 const adminCount = async () => Number((await pool.query("select count(*)::int as n from users where role = 'admin'")).rows[0].n);
+// Testfirma markieren (Rolle Tester): spielt außer Konkurrenz. Auch nach Firmen-Reset oder neuer Welt wieder richtig.
+const firmOf = (u) => { const C = store.ensureCompany(u.id); if (!!C.test !== !!u.tester) { if (u.tester) C.test = true; else delete C.test; store.markDirty(); } return C; };
 const publicUser = (u) => ({ id: Number(u.id), username: u.username, displayName: u.display_name, ...(u.tester ? { tester: true } : {}) });
 
 // Einrichtungscode für das erste Admin-Konto. Gibt es noch keins, steht er beim Start im Server-Log.
@@ -226,7 +228,7 @@ const routes = {
 
   'GET /api/state': async (req) => {
     const u = await requireUser(req);
-    const C = store.ensureCompany(u.id);
+    const C = firmOf(u);
     const news = unseenReleases(u.notes_seen);
     return withMapKey(req, { user: publicUser(u), version: VERSION, news: news.length ? news : null, ...view(store.world(), C.id, store.userNames()) });
   },
@@ -244,7 +246,7 @@ const routes = {
   'POST /api/action': async (req) => {
     const u = await requireUser(req);
     const b = await readBody(req);
-    const C = store.ensureCompany(u.id);
+    const C = firmOf(u);
     const msg = act(store.world(), C.id, b);
     store.markDirty();
     return { ok: true, msg, ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
@@ -257,7 +259,7 @@ const routes = {
     // Höchstens 30 pro Minute, damit Testklicks das Hintergrund-Protokoll der Verwaltung nicht fluten
     if (hit(`test:${u.id}`, 30, 60000)) throw new HttpError(429, SLOW);
     const b = await readBody(req);
-    const C = store.ensureCompany(u.id);
+    const C = firmOf(u);
     const msg = testAction(store.world(), C, b);
     store.markDirty();
     console.log(`[test] ${u.username}: ${b.type}`);
@@ -552,6 +554,8 @@ const routes = {
         const r = await player(Number(b.userId));
         const on = b.on === true;
         await pool.query('update users set tester = $1 where id = $2', [on, r.id]);
+        const TC = store.companyOf(r.id);
+        if (TC) { if (on) TC.test = true; else delete TC.test; store.markDirty(); }
         console.log(`[admin] ${r.username} ist ${on ? 'jetzt' : 'nicht mehr'} Tester (von ${me.username})`);
         return { ok: true, msg: on ? `${r.username} ist jetzt Tester. Im Spiel erscheint oben neben dem Konto-Knopf ein Knopf mit den Test-Werkzeugen.` : `${r.username} ist wieder ein normaler Spieler.` };
       }

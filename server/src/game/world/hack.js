@@ -4,7 +4,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import { HACKS, HACK } from '../data.js';
 import { book } from '../finance.js';
-import { GameError, rnd, ri, clamp, own, eur, clog, news, pop, chron, adm, hasCert, hasIso, PROTECT_HOURS, contractsOf } from './core.js';
+import { GameError, rnd, ri, clamp, own, eur, clog, news, pop, chron, adm, hasCert, hasIso, PROTECT_HOURS, contractsOf, realPlayer, TEST_BLOCK } from './core.js';
 
 const present = (e, W) => !(e.sickUntil > W.t) && !(e.trainUntil > W.t) && !(e.busyUntil > W.t);
 
@@ -40,6 +40,7 @@ const lastVisit = (F) => Math.max(F.seen?.t ?? 0, F.lastAct ?? 0);
 // Warum ein Angriff gerade nicht geht ('' = geht)
 export function hackBlock(C, W, F) {
   if (!F || F === C) return 'Das ist deine eigene Firma.';
+  if (C.test && realPlayer(F)) return TEST_BLOCK;
   if (C.lvl < HACK.lvl) return `Für so etwas braucht es Erfahrung. Angriffe gehen ab Stufe ${HACK.lvl}.`;
   if (!C.staff.some((e) => e.role === 'sec')) return 'Dafür brauchst du jemanden aus der Security im Team.';
   if (!hackPower(C, W)) return 'Deine Security-Leute sind gerade nicht im Büro.';

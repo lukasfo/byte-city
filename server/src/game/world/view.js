@@ -29,7 +29,7 @@ import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js'
 
 export function ranking(W, names = {}) {
   return Object.values(W.companies)
-    .map((C) => ({ id: C.id, name: C.name, color: C.color, bot: C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C), rep: Math.round(C.rep), value: value(C, W), contracts: contractsOf(W, C.id).length, staff: C.staff.length, userId: C.userId, logo: C.logo || null, slogan: C.slogan || '', cups: C.cups || 0, ...AW.firmAwards(W, C) }))
+    .map((C) => ({ id: C.id, name: C.name, color: C.color, bot: C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C), rep: Math.round(C.rep), value: value(C, W), contracts: contractsOf(W, C.id).length, staff: C.staff.length, userId: C.userId, logo: C.logo || null, slogan: C.slogan || '', cups: C.cups || 0, ...(C.test ? { test: true } : {}), ...AW.firmAwards(W, C) }))
     .sort((a, b) => b.value - a.value);
 }
 
@@ -196,7 +196,7 @@ export function tvView(W, names = {}) {
   return {
     t: v.t, speed: v.speed, generation: v.generation, calendar: v.calendar, event: v.event && { id: v.event.id, name: v.event.name, text: v.event.text, good: v.event.good, icon: v.event.icon, until: v.event.until, district: v.event.district, districtName: v.event.districtName }, map: v.map,
     customers: v.customers.map((c) => ({ id: c.id, name: c.name, d: c.d, x: c.x, y: c.y, kind: c.kind, look: c.look, seats: c.seats, holder: c.holder, corp: c.corp ? { icon: c.corp.icon } : null, ms: c.ms.length, app: c.app ? { color: c.app.color } : null })),
-    firms: v.firms.map((f) => ({ id: f.id, name: f.name, color: f.color, bot: f.bot, owner: f.owner, lvl: f.lvl, stage: f.stage, rep: f.rep, value: f.value, contracts: f.contracts, staff: f.staff,
+    firms: v.firms.filter((f) => !f.test).map((f) => ({ id: f.id, name: f.name, color: f.color, bot: f.bot, owner: f.owner, lvl: f.lvl, stage: f.stage, rep: f.rep, value: f.value, contracts: f.contracts, staff: f.staff,
       logo: f.logo, slogan: f.slogan, titles: f.titles, x: f.x, y: f.y, d: f.d, rooms: f.rooms, construction: f.construction, branches: f.branches, soft: f.soft })),
     tenders: v.tenders.filter((T) => !T.direct).length,
     titles: v.awards.titles.map((t) => ({ id: t.id, icon: t.icon, name: t.name })),

@@ -12,7 +12,7 @@ let timer = null;
 export const world = () => W;
 export const userNames = () => names;
 export const markDirty = () => { dirty = true; };
-export const currentRanking = () => ranking(W, names);
+export const currentRanking = () => ranking(W, names).filter((f) => !f.test); // ohne Testfirmen
 
 export async function loadNames() {
   // Nur Spieler: Admin-Konten haben keine Firma
@@ -148,7 +148,7 @@ export async function restoreSnapshot(id) {
 export async function resetWorld() {
   const old = W;
   await snapshot('Vor dem Zurücksetzen').catch((e) => logError('server', e));
-  const rank = ranking(old, names);
+  const rank = ranking(old, names).filter((f) => !f.test);
   await pool.query('insert into world_history (generation, ranking) values ($1, $2) on conflict (generation) do update set ranking = excluded.ranking, ended_at = now()', [old.generation, JSON.stringify(rank)]);
   const bots = Object.values(old.companies).filter((c) => c.bot).length;
   W = createWorld({ generation: old.generation + 1, speed: old.speed, bots });

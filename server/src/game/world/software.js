@@ -89,7 +89,7 @@ function newProduct(k, name, W) {
 // Wie fehleranfällig jemand programmiert (1 = normal): Können, Eigenschaft, Zertifikat
 const bugFactor = (e) => clamp(1.4 - e.skill * 0.1, 0.5, 1.3) * (e.trait === 'frickler' ? 1.5 : e.trait === 'aufraeumer' ? 0.6 : 1) * (e.certs?.includes('secdev') ? 0.85 : 1);
 
-function finishJob(C, W) {
+export function finishJob(C, W) {
   const P = C.prod, j = P.job, qf = j.qh ? j.qs / j.qh : 1;
   P.job = null; P.lastRel = W.t;
   for (const e of C.staff) if (onProduct(e)) e.mot = Math.min(100, e.mot + 10); // Release geschafft

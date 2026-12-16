@@ -7,7 +7,7 @@ import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, clamp, own, eur, DIRECT_SAT, CARE_GRACE, CARE_DROP, CARE_MIN, special, WORK_FACTOR, nextId, chron, clog,
   worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, kritisLock, certPower, certMs, kursGroups, stageOf,
-  eventFor, lockReason, marketFee, adm, softLvl
+  eventFor, lockReason, marketFee, adm, softLvl, realPlayer, TEST_BLOCK
 } from './core.js';
 import { planStaff } from './staff.js';
 
@@ -47,6 +47,7 @@ export function msBlock(C, W, cu, s) {
   if (kl) return kl;
   if (!C.staff.some((e) => M.roles.includes(e.role))) return `Dafür brauchst du jemanden als ${M.roles.map((r) => ROLES[r]).join(' oder ')}.`;
   const ct = W.contracts[cu.id];
+  if (C.test && ct && realPlayer(W.companies[ct.co])) return TEST_BLOCK;
   if (!ct) return 'Managed Services gibt es nur für Kunden mit Wartungsvertrag.';
   if (ct.co !== C.id && ct.sat >= 50) return 'Der Kunde ist mit seinem Dienstleister zufrieden und hört sich nichts an.';
   if (W.managed?.[cu.id]?.[s]?.co === C.id) return 'Den Dienst hat der Kunde schon bei dir.';
@@ -364,6 +365,9 @@ export function resolveTender(W, T) {
     if (why && !F.bot) clog(F, W, `Dein Angebot für ${cu.name} zählt nicht mehr: ${why}`, 'ko');
     return !why;
   });
+  // Testfirmen gewinnen nur, wenn kein echter Spieler mitbietet und der Kunde keinem echten Spieler gehört
+  const realIn = ids.some((id) => realPlayer(W.companies[id])) || realPlayer(W.companies[W.contracts[T.c]?.co]);
+  if (realIn) for (const id of ids.filter((x) => W.companies[x].test)) { ids.splice(ids.indexOf(id), 1); clog(W.companies[id], W, `🧪 Dein Angebot für ${cu.name} zählt nicht: Testfirmen spielen außer Konkurrenz.`, 'ko'); }
   if (!ids.length) { adm(W, 'leer', `${cu.name}: ${sv.name} ohne Angebot verfallen (Budget ${eur(T.bud)})`); return; }
   const sc = ids.map((id) => score(W, W.companies[id], T)).sort((a, b) => b.total - a.total);
   const bidders = sc.map((x) => `${W.companies[x.id].name} ${T.bids[x.id].pct} % (Wertung ${x.total.toFixed(2).replace(".", ",")})`).join(', ');

@@ -6,7 +6,7 @@ import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, seatFree, fullText, marketFee, softLvl
+  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK
 } from './core.js';
 import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
 import { hire, certLoss, leave } from './staff.js';
@@ -210,6 +210,7 @@ export function act(W, companyId, a) {
       const cid = Number(a.customerId), ct = W.contracts[cid], cu = customer(W, cid);
       if (!ct || !cu) throw new GameError('Dieser Kunde hat keinen Wartungsvertrag.');
       if (ct.co === C.id) throw new GameError('Das ist schon dein Kunde.');
+      if (C.test && realPlayer(W.companies[ct.co])) throw new GameError(TEST_BLOCK);
       if (ct.sat >= 50) throw new GameError('Der Kunde ist zufrieden und lässt sich nicht abwerben.');
       if (DISTRICTS[cu.d].lvl > C.lvl) throw new GameError(`Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`);
       const kl = kritisLock(C, cu);
@@ -280,6 +281,7 @@ export function act(W, companyId, a) {
       for (const X of Object.values(W.companies)) { const y = X.staff.find((z) => z.id === Number(a.employeeId)); if (y) { F = X; e = y; } }
       if (!e || F === C) throw new GameError('Diese Person gibt es nicht mehr dort.');
       if (e.founder) throw new GameError('Gründer lassen sich nicht abwerben.');
+      if (C.test && realPlayer(F)) throw new GameError(TEST_BLOCK);
       // Nur wer im Flurfunk auftaucht, ist offen für einen Wechsel (gleiche Regel wie in der Ansicht)
       if (e.mot >= poachMot(e) || (e.hiredAt != null && W.t - e.hiredAt < 48)) throw new GameError(`${e.name} denkt gerade nicht an einen Wechsel.`);
       if (W.t - F.created < PROTECT_HOURS) throw new GameError(`${F.name} ist neu in der Stadt und noch geschützt.`);

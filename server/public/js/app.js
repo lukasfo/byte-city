@@ -1235,12 +1235,14 @@
 
   /* ---------- Rangliste ---------- */
   function pRank() {
-    const mx = Math.max(1, ...S.firms.map((f) => f.value));
+    const list = S.firms.filter((f) => !f.test || f.mine); // Testfirmen spielen außer Konkurrenz
+    const mx = Math.max(1, ...list.map((f) => f.value));
     let h = `<p class="intro">${TAB.rank[3]} Tippe eine Firma an, um sie auf der Karte anzusehen.</p>`;
     h += titleRace();
-    h += S.firms.map((f, i) => `<div class="firm" data-act="pickfirm" data-f="${f.id}" style="cursor:pointer${f.mine ? ';background:var(--soft);border-radius:14px;padding-inline:6px' : ''}"><span class="place" style="background:${f.color}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
+    let place = 0;
+    h += list.map((f) => { const i = f.test ? -1 : place++; return `<div class="firm" data-act="pickfirm" data-f="${f.id}" style="cursor:pointer${f.mine ? ';background:var(--soft);border-radius:14px;padding-inline:6px' : ''}"><span class="place" style="background:${f.color}" ${f.test ? 'title="Testfirma, außer Konkurrenz"' : ''}>${f.test ? '🧪' : i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
       <div><b>${logoSvg(f, 18)} ${esc(f.name)}${f.mine ? ' (du)' : ''}</b>${(f.titles || []).map((id) => `<span title="${esc(titleOf(id)?.name || '')}"> ${titleIcon(id) || ''}</span>`).join('')}<div class="mute small">${f.bot ? 'Computer' : esc(f.owner)} · Stufe ${f.lvl} · ${f.contracts} Verträge · 🏅 ${f.badgeCount || 0}</div>
-      <div class="bar" style="height:6px;margin:4px 0 0"><i style="width:${Math.max(2, (f.value / mx) * 100)}%;background:${f.color}"></i></div></div><b>${eur(f.value)}</b></div>`).join('');
+      <div class="bar" style="height:6px;margin:4px 0 0"><i style="width:${Math.max(2, (f.value / mx) * 100)}%;background:${f.color}"></i></div></div><b>${eur(f.value)}</b></div>`; }).join('');
     h += '<p class="note">Firmenwert = Kontostand + Gebäude und Räume + 20 × Ruf + 30 × Wartungseinnahmen pro Tag.</p>';
     let hist;
     if (!ui.history) { loadHistory(); hist = '<p class="mute">Lädt …</p>'; }
@@ -1437,6 +1439,7 @@
     showModal(`<h2>🧪 Test-Werkzeuge</h2><p class="mute small">Nur für Testkonten. Alles wird im Bericht und in der Verwaltung vermerkt.</p>
       ${tool('Wartezeiten beenden: Bau, Ausbau, Niederlassungen, Audits, Schulungen, Krankheit', btn('skip', 0, '⏩ Überspringen'))}
       ${tool('Alle laufenden Projekte sofort fertig', btn('projects', 0, '✅ Fertig'))}
+      ${tool(m.soft?.prod?.job ? 'Softwareprodukt: laufende Version sofort veröffentlichen' : 'Softwareprodukt: gerade wird keine Version entwickelt', btn('product', 0, '📱 Fertig'))}
       ${tool(`Ruf erhöhen (jetzt ${Math.round(m.rep || 0)})`, btn('rep', 0, '+50'), btn('rep', 1, '+500'))}
       ${tool('Geld gutschreiben', btn('money', 0, '+10.000 €'), btn('money', 1, '+100.000 €'))}
       ${tool(`Firmenstufe eins höher (jetzt ${m.lvl || 1})`, btn('level', 0, '⬆ Stufe'))}

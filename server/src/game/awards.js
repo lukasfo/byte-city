@@ -99,7 +99,7 @@ function extra(W, C, H) {
 }
 // Wer führt gerade? Liefert pro Titel die Sieger-Firma (oder null)
 function leaders(W, H) {
-  const firms = Object.values(W.companies), snap = W.aw?.snap || {};
+  const firms = Object.values(W.companies).filter((C) => !C.test), snap = W.aw?.snap || {}; // Testfirmen spielen außer Konkurrenz
   return TITLES.map((T) => {
     const rows = firms.map((C) => ({ C, v: T.m(delta(C, snap[C.id]), C, extra(W, C, H)) })).filter((r) => r.v >= T.min).sort((a, b) => b.v - a.v);
     return { T, rows };

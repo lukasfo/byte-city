@@ -4,6 +4,7 @@
 import { FIRM_CERTS } from '../data.js';
 import { book } from '../finance.js';
 import { GameError, clog, adm, eur } from './core.js';
+import { finishJob } from './software.js';
 
 const MONEY = [10000, 100000];
 const REP = [50, 500];
@@ -40,6 +41,16 @@ export function testAction(W, C, a) {
       const open = C.projects.filter((P) => P.done < P.work);
       for (const P of open) P.done = P.work;
       msg = open.length ? `${open.length} Projekt${open.length === 1 ? '' : 'e'} fertig. Abrechnung im nächsten Takt.` : 'Keine laufenden Projekte.';
+      break;
+    }
+    case 'product': {
+      // Laufende Version des eigenen Softwareprodukts sofort veröffentlichen (über die normale Release-Logik)
+      const P = C.prod;
+      if (!P) throw new GameError('Du hast noch kein eigenes Softwareprodukt.');
+      if (!P.job) throw new GameError(`Gerade wird an ${P.name} keine neue Version entwickelt.`);
+      P.job.done = P.job.work;
+      finishJob(C, W);
+      msg = `${P.name} ist fertig entwickelt`;
       break;
     }
     case 'rep': {
