@@ -20,7 +20,7 @@ function json(res, code, body) {
 }
 
 async function health(res) {
-  const out = { status: 'ok', version: config.version, db: 'ok', redis: 'ok' };
+  const out = { status: 'ok', version: config.version, build: config.build, db: 'ok', redis: 'ok' };
   try { await pool.query('select 1'); } catch { out.db = 'down'; out.status = 'degraded'; }
   try { await redis.ping(); } catch { out.redis = 'down'; out.status = 'degraded'; }
   json(res, out.status === 'ok' ? 200 : 503, out);

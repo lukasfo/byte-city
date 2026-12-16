@@ -218,6 +218,10 @@
     const yr = S.year?.years?.[0];
     if (yr && !firstLoad && Number(localStorage.getItem('bc.yearSeen') || 0) < yr.year && $('modal').hidden) { localStorage.setItem('bc.yearSeen', String(yr.year)); showModal(yearReport(yr, true)); }
     else if (yr && firstLoad && Number(localStorage.getItem('bc.yearSeen') || 0) < yr.year) setTimeout(() => { if ($('modal').hidden) { localStorage.setItem('bc.yearSeen', String(yr.year)); showModal(yearReport(yr, true)); } }, 1500);
+    // Neuigkeiten nach einem Update: einmal pro Sitzung zeigen, bis der Spieler sie bestätigt
+    if ('news' in data) ui.news = data.news;
+    if (data.version) ui.version = data.version;
+    if (ui.news && !ui.newsShown && $('modal').hidden && localStorage.getItem('bc_intro')) { ui.newsShown = true; showModal(newsModal(ui.news)); }
     // Ankündigung der Stadtverwaltung: einmal als Fenster, sobald gerade kein anderes offen ist
     const an = S.announce;
     if (an && localStorage.getItem('bc.announceSeen') !== String(an.id) && $('modal').hidden && localStorage.getItem('bc_intro')) {
@@ -1349,12 +1353,32 @@
     if (k === 'rank') ui.history = null;
     $('pane').scrollTop = 0;
   }
+  // Versionshinweise: eine Version mit neuen Funktionen und Fehlerbehebungen
+  function releaseHtml(r) {
+    const d = new Date(`${r.date}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+    return `<section class="rel"><div class="relhead"><b>Version ${esc(r.version)}</b>${r.title ? ` · ${esc(r.title)}` : ''}<span class="mute small">${d}</span></div>
+      ${r.intro ? `<p>${esc(r.intro)}</p>` : ''}
+      ${r.features?.length ? `<h4>✨ Neue Funktionen</h4><ul class="rellist">${r.features.map((f) => `<li><b>${esc(f.title)}</b><br>${esc(f.text)}</li>`).join('')}</ul>` : ''}
+      ${r.fixes?.length ? `<h4>🔧 Fehlerbehebungen</h4><ul class="rellist">${r.fixes.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</section>`;
+  }
+  function newsModal(list) {
+    return `<h2>🎉 Neu in Byte City</h2><p class="mute small" style="margin-top:-4px">Seit deinem letzten Besuch hat sich etwas getan.</p>
+      ${list.map(releaseHtml).join('')}
+      <button class="btn" data-act="news-ok" style="margin-top:8px">Gelesen, weiter geht's</button>`;
+  }
+  async function showReleases() {
+    try {
+      const d = await api('/api/releases');
+      showModal(`<h2>📰 Was ist neu?</h2><p class="mute small" style="margin-top:-4px">Aktuelle Version ${esc(d.version)}</p>${d.releases.map(releaseHtml).join('')}<button class="btn" data-act="close" style="margin-top:8px">Schließen</button>`);
+    } catch (err) { toast(err.message); }
+  }
   function showAccount() {
     showModal(`<h2>Konto</h2><p class="mute">Angemeldet als <b>${esc(session.user.displayName)}</b> (${esc(session.user.username)}).</p>
       <form id="pwform"><label class="field">Altes Passwort<input type="password" name="old" autocomplete="current-password" required></label>
       <label class="field">Neues Passwort (mindestens 8 Zeichen)<input type="password" name="new" autocomplete="new-password" minlength="8" maxlength="128" required></label>
       <button class="btn sec">Passwort ändern</button></form>
-      <div class="row" style="margin-top:16px"><button class="btn warn" data-act="logout">Abmelden</button><button class="btn" data-act="close">Schließen</button></div>`);
+      <div class="row" style="margin-top:16px"><button class="btn warn" data-act="logout">Abmelden</button><button class="btn" data-act="close">Schließen</button></div>
+      <p class="mute small" style="margin:14px 0 0">Byte City ${esc(ui.version || '')} · <button class="linkbtn small" data-act="releases">Was ist neu?</button></p>`);
     $('pwform').addEventListener('submit', async (e) => {
       e.preventDefault();
       try { toast((await api('/api/password', Object.fromEntries(new FormData(e.target)))).msg); $('modal').hidden = true; } catch (err) { toast(err.message); }
@@ -1495,6 +1519,8 @@
       case 'react': ui.reactOpen = null; await act({ type: 'react', logId: Number(b.dataset.id), emoji: b.dataset.v }, true); return;
       case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
       case 'close': $('modal').hidden = true; return;
+      case 'releases': showReleases(); return;
+      case 'news-ok': ui.news = null; $('modal').hidden = true; await api('/api/news/seen', {}).catch(() => {}); return;
       case 'bfilter-reset': ui.boerse = null; break;
       case 'away-close': ui.away = null; banners(); await act({ type: 'seen' }, true); return;
       case 'away-log': ui.away = null; ui.logFilter = 'all'; openTab('log'); banners(); await act({ type: 'seen' }, true); return;

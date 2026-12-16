@@ -51,8 +51,8 @@ Alle Einstellungen stehen in `.env`:
 | `DOMAIN` | Nur für HTTPS über Caddy |
 | `APP_BIND` | `127.0.0.1`, wenn ein Proxy auf demselben Rechner davor sitzt: Dann ist der App-Port nur lokal erreichbar und niemand umgeht den Proxy. Leer = von überall |
 | `COOKIE_SECURE` | `1`, sobald das Spiel nur noch per HTTPS erreichbar ist: Das Sitzungs-Cookie geht dann nie unverschlüsselt raus |
-| `APP_VERSION` | Versionsangabe im Health-Check (nur beim Selbstbauen, das fertige Image bringt seine eigene mit) |
-| `BC_TAG` | Bestimmte Version des fertigen Images statt `latest`, z. B. `2026-12-12-abc1234` |
+| `APP_VERSION` | Build-Angabe (Datum und Commit) im Health-Check und in der Verwaltung (nur beim Selbstbauen, das fertige Image bringt seine eigene mit) |
+| `BC_TAG` | Bestimmte Version des fertigen Images statt `latest`, z. B. `1.0.0` oder ein einzelner Build wie `2026-12-16-abc1234` |
 
 **HTTPS:** `DOMAIN` setzen, Ports 80 und 443 freigeben und mit `docker compose --profile https up -d` starten. Caddy holt das Zertifikat automatisch. Alternativ funktioniert jeder Reverse Proxy oder Tunnel, der auf den App-Port zeigt.
 
@@ -112,6 +112,17 @@ server/
 ```
 
 Das Spielkonzept mit Regeln und Balancing steht in [docs/KONZEPT.md](docs/KONZEPT.md).
+
+### Versionen und Neuigkeiten
+
+Byte City zählt Versionen als `MAJOR.MINOR.PATCH`. Jede Änderung, die Spieler bemerken, bekommt eine neue Version und einen kurzen Eintrag in [server/src/releases.js](server/src/releases.js):
+
+1. Oben einen neuen Eintrag anlegen, oder den obersten ergänzen, solange er noch nicht auf `main` veröffentlicht ist.
+2. Version wählen: Fehlerbehebungen erhöhen die letzte Stelle (1.0.0 → 1.0.1), neue Funktionen die mittlere (1.0.1 → 1.1.0), sehr große Umbauten wie eine neue Welt die erste.
+3. Dieselbe Version in `server/package.json` eintragen (`npm version <x.y.z> --no-git-tag-version` im Ordner `server`). Ein Test prüft, dass beide gleich sind.
+4. Texte für Spieler schreiben: neue Funktionen mit kurzem Titel und ein bis drei Sätzen, was sich ändert und warum es nützt; Fehlerbehebungen als ein Satz. Keine internen Namen oder Zahlen aus dem Code, reine Verwaltungs- und Technikänderungen weglassen.
+
+Nach dem Update sieht jeder Spieler beim nächsten Besuch einmal ein Fenster mit allen Neuigkeiten, die er noch nicht bestätigt hat. Im Konto-Fenster steht unter „Was ist neu?“ die ganze Liste, in der Verwaltung unter Server, wie viele Spieler sie schon gelesen haben. Das fertige Image gibt es zusätzlich unter der Versionsnummer, z. B. `ghcr.io/lukasfo/byte-city:1.0.0`.
 
 ## Lizenz
 

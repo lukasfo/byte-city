@@ -1,3 +1,5 @@
+import { VERSION } from './releases.js';
+
 // Alle Einstellungen kommen aus Umgebungsvariablen (siehe .env.example im Hauptordner).
 // Aus den einzelnen POSTGRES_*-Werten gebaut, damit Sonderzeichen im Passwort (@, /, : …) die Adresse nicht kaputt machen
 function dbUrl() {
@@ -16,7 +18,9 @@ export const config = {
   databaseUrl: dbUrl(),
   redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
   publicDir: process.env.PUBLIC_DIR || new URL('../public', import.meta.url).pathname,
-  version: process.env.APP_VERSION || 'dev',
+  // Versionsnummer aus releases.js, dazu der Build (Datum und Commit), den GitHub ins Image schreibt
+  version: VERSION,
+  build: process.env.APP_VERSION || 'dev',
   // COOKIE_SECURE=1: Sitzungs-Cookie immer nur über HTTPS senden (empfohlen, sobald das Spiel nur noch per HTTPS erreichbar ist)
   cookieSecure: /^(1|true|yes|ja)$/i.test(process.env.COOKIE_SECURE || ''),
 };

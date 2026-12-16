@@ -11,6 +11,7 @@ import * as store from './game/store.js';
 import { act, view, tvView, financeView, catalog, GameError, cleanName, adminInsight, announce, unannounce, renameFirm, grantMoney, currentEvent, seasonsAt } from './game/world.js';
 import { SPEEDS, MONTHS } from './game/data.js';
 import { logError, listErrors, clearErrors } from './errlog.js';
+import { RELEASES, VERSION, unseenReleases } from './releases.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -116,7 +117,7 @@ async function serverStats() {
   const m = process.memoryUsage();
   let dbBytes = null;
   try { dbBytes = Number((await pool.query('select pg_database_size(current_database()) as n')).rows[0].n); } catch { /* nicht so wichtig */ }
-  return { version: config.version, node: process.version, uptime: Math.round(process.uptime()), rss: m.rss, heap: m.heapUsed, dbBytes, ...store.perfStats() };
+  return { version: config.version, build: config.build, node: process.version, uptime: Math.round(process.uptime()), rss: m.rss, heap: m.heapUsed, dbBytes, ...store.perfStats() };
 }
 
 const routes = {
@@ -158,8 +159,9 @@ const routes = {
     const hash = await hashPassword(password);
     try {
       ({ rows: [row] } = await pool.query(
-        "insert into users (username, display_name, password_hash, role) values ($1, $2, $3, 'player') returning id, username, display_name",
-        [username, displayName, hash],
+        // Neue Spieler müssen keine alten Neuigkeiten nachlesen
+        "insert into users (username, display_name, password_hash, role, notes_seen) values ($1, $2, $3, 'player', $4) returning id, username, display_name",
+        [username, displayName, hash, VERSION],
       ));
     } catch (err) {
       unhit(`regok:${addr}`);
@@ -224,8 +226,19 @@ const routes = {
   'GET /api/state': async (req) => {
     const u = await requireUser(req);
     const C = store.ensureCompany(u.id);
-    return withMapKey(req, { user: publicUser(u), ...view(store.world(), C.id, store.userNames()) });
+    const news = unseenReleases(u.notes_seen);
+    return withMapKey(req, { user: publicUser(u), version: VERSION, news: news.length ? news : null, ...view(store.world(), C.id, store.userNames()) });
   },
+
+  // Neuigkeiten gelesen: bis zur aktuellen Version nicht mehr zeigen
+  'POST /api/news/seen': async (req) => {
+    const u = await requireUser(req);
+    await pool.query('update users set notes_seen = $1 where id = $2', [VERSION, u.id]);
+    return { ok: true };
+  },
+
+  // Alle Versionen zum Nachlesen (Konto-Fenster "Was ist neu?")
+  'GET /api/releases': async () => ({ version: VERSION, releases: RELEASES }),
 
   'POST /api/action': async (req) => {
     const u = await requireUser(req);
@@ -349,7 +362,7 @@ const routes = {
 
   'GET /api/admin': async (req) => {
     const me = await requireAdmin(req);
-    const { rows } = await pool.query('select id, username, display_name, role, created_at, last_login, coalesce(last_seen, last_login) as last_seen from users order by id');
+    const { rows } = await pool.query('select id, username, display_name, role, created_at, last_login, coalesce(last_seen, last_login) as last_seen, notes_seen from users order by id');
     const W = store.world();
     const rank = store.currentRanking();
     const place = Object.fromEntries(rank.map((f, i) => [String(f.userId), { place: i + 1, value: f.value, stage: f.stage, staff: f.staff, contracts: f.contracts, color: f.color }]));
@@ -377,6 +390,8 @@ const routes = {
       announces: (W.announces || []).map((a) => ({ id: a.id, at: new Date(a.at).toISOString(), text: a.text, live: W.announce?.id === a.id && Date.now() - a.at < 3 * 86400000 })),
       seasons: seasonsAt(W.t || 0).map((S) => ({ name: S.name, icon: S.icon })),
       server: await serverStats(),
+      // Wie viele Spieler die Neuigkeiten der aktuellen Version schon bestätigt haben
+      news: { version: VERSION, title: RELEASES[0].title, date: RELEASES[0].date, seen: players.filter((r) => r.notes_seen === VERSION).length, players: players.length },
     };
   },
 

@@ -1,0 +1,63 @@
+// Versionen und Neuigkeiten von Byte City.
+//
+// Bei jeder Änderung, die Spieler merken, oben einen neuen Eintrag anlegen (oder den obersten,
+// noch nicht veröffentlichten ergänzen) und die Version in server/package.json gleich setzen.
+// Der oberste Eintrag ist die aktuelle Version. Spieler sehen nach dem Update einmal ein Fenster
+// mit allen Einträgen, die sie noch nicht bestätigt haben.
+//
+// Versionsnummer MAJOR.MINOR.PATCH:
+// - PATCH (1.0.0 -> 1.0.1): nur Fehlerbehebungen und kleine Anpassungen
+// - MINOR (1.0.1 -> 1.1.0): neue Funktionen
+// - MAJOR (1.1.0 -> 2.0.0): sehr große Umbauten, z. B. wenn eine neue Welt startet
+//
+// Texte: für Spieler geschrieben, nicht für Entwickler. Erklären, was sich für sie ändert und warum,
+// ein bis drei Sätze pro Punkt, keine internen Namen oder Zahlen aus dem Code.
+// Reine Verwaltungs- und Technikänderungen gehören nicht hierher.
+
+export const RELEASES = [
+  {
+    version: '1.0.0',
+    date: '2026-12-15',
+    title: 'Die Softwaresparte',
+    intro: 'Byte City hat jetzt richtige Versionsnummern. Nach jedem Update erfährst du hier kurz, was neu ist. Diesmal ist es eine ganze Menge: Deine Firma kann ab sofort auch Software entwickeln.',
+    features: [
+      {
+        title: 'Softwarebude und Entwickler',
+        text: 'Schon ab Firmenstufe 1 kannst du am Firmensitz eine Softwarebude aufstellen. Dort arbeiten Entwickler, eine neue Rolle im Team, an Webseiten, Shops, Apps, Schnittstellen und vielem mehr. Die Software-Aufträge siehst du auch ohne Bude in der Börse, damit du weißt, was dich erwartet.',
+      },
+      {
+        title: 'Ein eigenes Produkt',
+        text: 'Ab Stufe 3 wird aus der Bude ein Entwicklerhaus im Technologiepark. Dort entwickelst du ein eigenes Produkt, das alle Kunden der Stadt abonnieren können, auch die der Konkurrenz. Nutzer äußern Wünsche, vergeben Sterne und schreiben Bewertungen. Läuft es gut, bekommst du vielleicht sogar ein Kaufangebot.',
+      },
+      {
+        title: 'Besserer Start für neue Firmen',
+        text: 'Neue Firmen bekommen in den ersten Tagen zwei bis drei Direktanfragen, die erste gleich nach der Gründung. Bei einem fairen Preis sagt der erste Kunde sofort zu. Große Firmen ab Stufe 3 nehmen keine kleinen Dorfaufträge mehr an, damit Neulinge dort Luft zum Wachsen haben.',
+      },
+      {
+        title: 'Ankündigungen sieht man jetzt',
+        text: 'Nachrichten der Stadtverwaltung erscheinen einmal als Fenster und gehen nicht mehr in den Stadtmeldungen unter.',
+      },
+    ],
+    fixes: [
+      'Der Preis eines Wartungsvertrags rutscht nicht mehr von selbst nach oben, wenn ein Kunde wächst oder umzieht. Bisher fanden Kunden ihn dadurch manchmal plötzlich zu teuer.',
+      'Auf dem Handy ist die Kundenkarte kompakter, und der Schließen-Knopf bleibt beim Scrollen sichtbar.',
+      'Bäume in Parks und Wäldchen wachsen nicht mehr ineinander.',
+    ],
+  },
+];
+
+export const VERSION = RELEASES[0].version;
+
+// Vergleicht zwei Versionsnummern: negativ, wenn a älter ist als b
+export function compareVersions(a, b) {
+  const p = (v) => String(v || '0').split('.').map((n) => Number(n) || 0);
+  const x = p(a), y = p(b);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+  return 0;
+}
+
+// Was ein Spieler noch nicht bestätigt hat. Wer noch nie etwas bestätigt hat, sieht nur die neueste Version.
+export function unseenReleases(seen, max = 3) {
+  if (!seen) return RELEASES.slice(0, 1);
+  return RELEASES.filter((r) => compareVersions(r.version, seen) > 0).slice(0, max);
+}

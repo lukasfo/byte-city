@@ -372,7 +372,8 @@
     const meter = (label, v, max, txt, warnAt) => `<div class="meter"><div class="row between small"><b>${label}</b><span class="mute">${txt}</span></div><div class="bar"><i style="width:${Math.min(100, (v / max) * 100)}%;background:${v > warnAt ? 'var(--warn)' : 'var(--good)'}"></i></div></div>`;
     return `${page('Server', 'Wie es dem Spielserver geht. Die Werte kommen direkt vom laufenden Prozess.', '<button class="btn sec" data-act="refresh">↻ Aktualisieren</button>')}
       <div class="tiles">
-        ${tile('🏷️ Version', S.version || '–')}
+        ${tile('🏷️ Version', S.version || '–', { sub: S.build ? `Build ${esc(S.build)}` : '' })}
+        ${A.news ? tile('📰 Neuigkeiten gelesen', `${A.news.seen} von ${A.news.players}`, { sub: `Version ${esc(A.news.version)}: ${esc(A.news.title || '')}` }) : ''}
         ${tile('⏳ Läuft seit', S.uptime != null ? dur(S.uptime) : '–', { sub: S.startedAt ? `gestartet ${when(S.startedAt)}` : '' })}
         ${tile('⚙️ Takt der Welt', S.tickMs != null ? `${dec(S.tickMs)} ms` : '–', { cls: tickCls, sub: `Spitze ${dec(S.tickMax || 0)} ms, einmal pro Sekunde` })}
         ${tile('💽 Speichern', S.saveMs != null ? `${S.saveMs} ms` : '–', { sub: S.savedAt ? `zuletzt ${ago(S.savedAt)}` : '' })}
