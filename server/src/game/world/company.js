@@ -6,9 +6,9 @@ import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
   rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
-  freeStaff, customer, sz, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl
+  freeStaff, customer, sz, ctLoad, msLoad, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl
 } from './core.js';
-import { tkRecent, msHas } from './market.js';
+import { tkRecent, msHas, msBy, msDisrupt } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
 import { pushOf, stepDecisions, creditRoom, stepBank, projectEvent } from './boss.js';
 
@@ -195,4 +195,21 @@ export function ticketWorkers(C, W) {
   return C.staff.filter((e) => avail(e, W) && (e.role === 'desk' || C.pol.ticketHelp !== false));
 }
 export const ticketSpeed = (e) => (e.role === 'desk' ? 0.8 + e.skill * 0.08 : 0.45 + e.skill * 0.04) * ((e.certs || []).some((k) => CERTS[k]?.tickets) ? 1.25 : 1);
+// Auslastung des Servicedesks in Arbeitsstunden pro Spielstunde: erwartete Ticketarbeit der Wartungskunden
+// (dieselbe Rechnung wie beim Entstehen der Tickets) plus etwas laufende Pflege für Managed Services,
+// verglichen mit dem Tempo der Leute, die gerade Tickets annehmen können. Ein kleiner Grundwert steht für
+// Leute, die zwischen zwei Projekten kurz rangehen.
+const MS_UPKEEP = 0.05;
+export function ticketDemand(W, cid) {
+  const cu = customer(W, Number(cid));
+  if (!cu) return 0;
+  return TICKET_RATE * ctLoad(cu) * msDisrupt(W, cid) * (msHas(W, cid, 'helpdesk') ? 1.3 : 1) * (seasonFor(W, cu)?.ticket || 1) * 2 * (0.8 + 0.2 * sz(cu));
+}
+export function supportBalance(W, C) {
+  let load = 0;
+  for (const [cid, ct] of Object.entries(W.contracts)) if (ct.co === C.id) load += ticketDemand(W, cid);
+  for (const [cid, s] of msBy(W, C.id)) { const cu = customer(W, cid); if (cu) load += MS_UPKEEP * msLoad(cu, s); }
+  const cap = 0.15 + ticketWorkers(C, W).reduce((a, e) => a + ticketSpeed(e), 0);
+  return { load, cap };
+}
 export const ticketOrder = (a, b) => ((b.late || 0) - (a.late || 0)) || (b.sla - a.sla) || a.due - b.due;

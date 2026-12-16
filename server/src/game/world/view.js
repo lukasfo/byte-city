@@ -12,7 +12,7 @@ import { districtRects } from '../city.js';
 import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
-  autoBidCap, poachMot, customer, ctLoad, msLoad, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
+  autoBidCap, poachMot, customer, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
   currentEvent, lockReason, marketFee, softLvl, prodIncome, subsOf
 } from './core.js';
 import {
@@ -20,7 +20,7 @@ import {
   fairText
 } from './market.js';
 import { REACTIONS, creditRoom, pushOf } from './boss.js';
-import { avgNet, ticketBill, patience, ticketOrder } from './company.js';
+import { avgNet, ticketBill, patience, ticketOrder, supportBalance } from './company.js';
 import { awardHelpers, goalHelpers } from './sim.js';
 import { softView, subOf, verText, starsOf } from './software.js';
 import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js';
@@ -136,10 +136,10 @@ export function view(W, companyId, names = {}) {
       }),
       ticketHelp: C.pol.ticketHelp !== false, ticketStats: C.tk || { done: 0, late: 0 },
       support: (() => {
-        const cap = 2 + C.staff.reduce((a, e) => a + (e.sickUntil > W.t ? 0 : e.role === 'desk' ? 2 + e.skill * 0.6 : e.pid ? 0 : 0.5), 0), n = mc.reduce((a, [cid]) => a + ctLoad(customer(W, Number(cid))), 0) + msBy(W, C.id).reduce((a, [cid, sv]) => a + msLoad(customer(W, cid), sv), 0);
+        const { load, cap } = supportBalance(W, C), n = mc.length + msBy(W, C.id).length, r = load / cap;
         const late = (W.tickets || []).filter((t) => t.co === C.id && t.late).length;
         if (n > 0 && late) return late === 1 ? 'Ein Ticket bleibt liegen, der Kunde wird ungeduldig.' : 'Mehrere Tickets bleiben liegen. Mehr Leute für den Servicedesk?';
-        return n === 0 ? 'Noch keine Wartungskunden.' : n <= cap * 0.7 ? 'Dein Team kommt locker hinterher.' : n <= cap ? 'Dein Team ist gut ausgelastet.' : n <= cap * 1.4 ? 'Dein Team kommt kaum hinterher, die Kunden merken das.' : 'Dein Team ist hoffnungslos überlastet.';
+        return n === 0 ? 'Noch keine Wartungskunden.' : r <= 0.6 ? 'Dein Team kommt locker hinterher.' : r <= 1 ? 'Dein Team ist gut ausgelastet.' : r <= 1.4 ? 'Dein Team kommt kaum hinterher, die Kunden merken das.' : 'Dein Team ist hoffnungslos überlastet.';
       })(),
       value: value(C, W), negSince: C.negSince, loan: Math.round(C.loan || 0), creditRoom: creditRoom(C, W),
       staff: C.staff.map((e) => {

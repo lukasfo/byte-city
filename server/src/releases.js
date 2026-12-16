@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.3.2',
+    date: '2026-12-16',
+    title: 'Ehrlicher Servicedesk',
+    fixes: [
+      'Bei den Kunden stand manchmal „Dein Team ist hoffnungslos überlastet“, obwohl kaum Tickets offen waren. Die Einschätzung richtet sich jetzt danach, wie viel Ticketarbeit deine Kunden wirklich machen und wer gerade Tickets annehmen kann.',
+      'Managed Services verloren an Zufriedenheit, weil dein Team auf dem Papier überlastet war, auch wenn alle Tickets rechtzeitig erledigt wurden. Jetzt sinkt die Zufriedenheit nur noch, wenn dein Servicedesk wirklich nicht hinterherkommt.',
+    ],
+  },
+  {
     version: '1.3.1',
     date: '2026-12-16',
     title: 'Sauberes Bürohaus',

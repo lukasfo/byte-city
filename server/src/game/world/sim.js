@@ -13,7 +13,7 @@ import { generateCity, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP
 import { book } from '../finance.js';
 import {
   rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, chron, clog,
-  worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, msLoad, hasCert, q9, contractsOf, value, monthOf,
+  worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, q9, contractsOf, value, monthOf,
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm
 } from './core.js';
 import {
@@ -21,7 +21,7 @@ import {
 } from './market.js';
 import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf } from './boss.js';
-import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder } from './company.js';
+import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder, supportBalance } from './company.js';
 import { newBusiness, addNeeds, addCourse, stepCustomerLife } from './customers.js';
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
@@ -125,13 +125,9 @@ function stepTickets(W, h) {
 }
 
 function stepContracts(W, h) {
-  const load = {};
-  for (const [cid, ct] of Object.entries(W.contracts)) load[ct.co] = (load[ct.co] || 0) + ctLoad(customer(W, Number(cid)));
-  for (const [cid, m] of Object.entries(W.managed || {})) for (const [s, x] of Object.entries(m)) load[x.co] = (load[x.co] || 0) + msLoad(customer(W, Number(cid)), s);
-  const cap = {};
-  for (const C of Object.values(W.companies)) {
-    cap[C.id] = 2 + C.staff.reduce((a, e) => a + (e.sickUntil > W.t ? 0 : e.role === 'desk' ? 2 + e.skill * 0.6 : e.pid ? 0 : 0.5), 0);
-  }
+  // Servicedesk-Auslastung je Firma aus der echten Ticketarbeit (siehe supportBalance)
+  const over = {};
+  for (const C of Object.values(W.companies)) { const b = supportBalance(W, C); over[C.id] = b.load > b.cap; }
   for (const [cid, ct] of Object.entries(W.contracts)) {
     const C = W.companies[ct.co];
     if (!C) { delete W.contracts[cid]; continue; }
@@ -164,12 +160,12 @@ function stepContracts(W, h) {
       const ucu = customer(W, Number(cid)); clog(C, W, `${ucu.name} ${pick(UNHAPPY)}${spice(MOOD_QUOTES.bad, 0.4)}`, 'ko');
     } else if (ct.sat >= 60) ct.warned = false;
   }
-  stepManaged(W, h, load, cap);
+  stepManaged(W, h, over);
   stepTickets(W, h);
 }
 
 // Managed Services: Einnahmen, Zufriedenheit, Kündigungen
-function stepManaged(W, h, load, cap) {
+function stepManaged(W, h, overloaded) {
   for (const k of ['msCool', 'msEnded', 'msLost']) for (const [key, until] of Object.entries(W[k] || {})) if (until <= W.t) delete W[k][key];
   for (const [cid, m] of Object.entries(W.managed || {})) {
     const cu = customer(W, Number(cid)), ct = W.contracts[cid];
@@ -180,7 +176,7 @@ function stepManaged(W, h, load, cap) {
       // Überlastung schadet dem Dienst. Beim eigenen Wartungskunden zählt aber auch, wie zufrieden er insgesamt ist:
       // Ein rundum zufriedener Kunde kündigt nicht wegen eines Dienstes, solange keine Tickets liegen bleiben.
       const mine = ct?.co === x.co, late = W.tickets?.some((t) => t.c === cu.id && t.late);
-      const over = (load[x.co] || 0) > (cap[x.co] || 0), floor = mine && !late ? ct.sat - 25 : 0;
+      const over = !!overloaded[x.co], floor = mine && !late ? ct.sat - 25 : 0;
       x.sat = !over ? Math.min(100, x.sat + 0.3 * h) : Math.max(0, floor, x.sat - (mine && !late ? 0.4 : 1) * h);
       if (x.sat >= 50) x.warned = false;
       else if (!x.warned && !P.bot) { x.warned = true; clog(P, W, `${cu.name} ist mit ${M.name} nicht mehr zufrieden. Der Servicedesk kommt kaum hinterher.`, 'ko'); }
