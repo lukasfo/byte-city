@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.2.4',
+    date: '2026-12-16',
+    title: 'Ruhige Symbole',
+    fixes: [
+      'Die neuen Symbole in der Kopfzeile und der Leiste blitzen nicht mehr kurz auf, wenn sich zum Beispiel der Kontostand ändert.',
+    ],
+  },
+  {
     version: '1.2.3',
     date: '2026-12-16',
     title: 'Aufgeräumte Gärten',

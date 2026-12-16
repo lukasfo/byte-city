@@ -173,6 +173,7 @@
   /* ---------- Spiel starten und abfragen ---------- */
   async function startGame() {
     if (!K) K = await api('/api/catalog');
+    await loadIcons();
     $('auth').hidden = true; $('game').hidden = false;
     await refresh();
     clearInterval(pollTimer);
@@ -339,20 +340,33 @@
   }
 
   /* ---------- Kopfleiste, Leiste links, Freischalten ---------- */
-  // Bereiche: [Schlüssel, Name, Symbol, Einleitung]
+  // Bereiche: [Schlüssel, Name, Symbol (Name in img/icons.svg), Einleitung]
   // Einheitliche Symbole statt Emojis (sehen auf jedem Gerät gleich aus), siehe img/icons.svg
-  const ico = (n) => `<svg class="ico" aria-hidden="true"><use href="img/icons.svg#${n}"/></svg>`;
+  // Die Symbole werden einmal geladen und direkt ins HTML geschrieben. Ein Verweis per <use href="img/icons.svg#..."> auf die
+  // externe Datei hat beim Neuzeichnen der Kopfzeile kurz aufgeblitzt.
+  const ICONS = {};
+  async function loadIcons() {
+    if (Object.keys(ICONS).length) return;
+    try {
+      const doc = new DOMParser().parseFromString(await (await fetch('img/icons.svg')).text(), 'image/svg+xml');
+      for (const s of doc.querySelectorAll('symbol')) {
+        const attrs = [...s.attributes].filter((x) => x.name !== 'id').map((x) => ` ${x.name}="${x.value}"`).join('');
+        ICONS[s.id] = [attrs, s.innerHTML];
+      }
+    } catch { /* ohne Symbole geht es auch, dann bleibt die Stelle leer */ }
+  }
+  const ico = (n) => { const i = ICONS[n]; return `<svg class="ico" aria-hidden="true"${i ? i[0] : ''}>${i ? i[1] : ''}</svg>`; };
   const SEASON_ICO = { abschluss: 'jahresabschluss', ferien: 'ferien' };
   const TABS = [
-    ['boss', 'Chefsachen', ico('chefsachen'), 'Hier landet alles, was keine Richtlinie für dich entscheidet. Entscheidest du nicht rechtzeitig, gilt die vorsichtigere Antwort.'],
-    ['tenders', 'Anfragen', ico('anfragen'), 'Hier fragen Kunden nach Angeboten. Deine Angebote sind verdeckt, also gut überlegen.'],
-    ['projects', 'Projekte', ico('projekte'), 'Gewonnene Aufträge. Wer daran arbeitet, entscheidest du (oder deine Richtlinie).'],
-    ['team', 'Team', ico('team'), 'Deine Leute und wer gerade einen Job sucht.'],
-    ['customers', 'Kunden', ico('kunden'), 'Deine Wartungskunden bringen jeden Tag Geld, solange sie zufrieden sind.'],
-    ['soft', 'Software', ico('software'), 'Deine Softwaresparte: Entwickler, Software-Aufträge und dein eigenes Produkt.'],
-    ['firm', 'Firma', ico('firma'), ''],
-    ['rank', 'Rangliste', ico('rangliste'), 'So stehen die Firmen der Stadt gerade da.'],
-    ['log', 'Neues', ico('neues'), ''],
+    ['boss', 'Chefsachen', 'chefsachen', 'Hier landet alles, was keine Richtlinie für dich entscheidet. Entscheidest du nicht rechtzeitig, gilt die vorsichtigere Antwort.'],
+    ['tenders', 'Anfragen', 'anfragen', 'Hier fragen Kunden nach Angeboten. Deine Angebote sind verdeckt, also gut überlegen.'],
+    ['projects', 'Projekte', 'projekte', 'Gewonnene Aufträge. Wer daran arbeitet, entscheidest du (oder deine Richtlinie).'],
+    ['team', 'Team', 'team', 'Deine Leute und wer gerade einen Job sucht.'],
+    ['customers', 'Kunden', 'kunden', 'Deine Wartungskunden bringen jeden Tag Geld, solange sie zufrieden sind.'],
+    ['soft', 'Software', 'software', 'Deine Softwaresparte: Entwickler, Software-Aufträge und dein eigenes Produkt.'],
+    ['firm', 'Firma', 'firma', ''],
+    ['rank', 'Rangliste', 'rangliste', 'So stehen die Firmen der Stadt gerade da.'],
+    ['log', 'Neues', 'neues', ''],
   ];
   const TAB = Object.fromEntries(TABS.map((t) => [t[0], t]));
   // Wann sich ein Bereich zeigt. Am Anfang nur das Nötigste, der Rest kommt mit dem Wachstum.
@@ -510,7 +524,7 @@
     const idleProjects = m.projects.filter((P) => !m.staff.some((e) => e.pid === P.id)).length;
     const unhappy = S.customers.filter((c) => c.holder === m.id && c.mood && /unzufrieden|kündigen/.test(c.mood.text)).length;
     const badge = { tenders: open, projects: idleProjects, boss: m.decisions.length, customers: unhappy };
-    const btn = ([k, n, ic]) => `<button class="dk${ui.fresh?.has(k) ? ' new' : ''}${ui.hint === k ? ' hint' : ''}" data-act="tab" data-k="${k}" aria-pressed="${ui.drawer && ui.tab === k}" title="${n}"><span class="ic" aria-hidden="true">${ic}</span>${n}${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</button>`;
+    const btn = ([k, n, ic]) => `<button class="dk${ui.fresh?.has(k) ? ' new' : ''}${ui.hint === k ? ' hint' : ''}" data-act="tab" data-k="${k}" aria-pressed="${ui.drawer && ui.tab === k}" title="${n}"><span class="ic" aria-hidden="true">${ico(ic)}</span>${n}${badge[k] ? `<span class="badge">${badge[k]}</span>` : ''}</button>`;
     // Handy: höchstens fünf Knöpfe in der Leiste, der Rest steckt hinter „Mehr“
     const all = visibleTabs(), narrow = matchMedia('(max-width:760px)').matches, cut = narrow && all.length > 5;
     const main = cut ? all.slice(0, 4) : all, rest = cut ? all.slice(4) : [];
@@ -523,7 +537,7 @@
     if (menu.dataset.h !== mh) { menu.innerHTML = mh; menu.dataset.h = mh; }
     menu.hidden = !ui.moreOpen;
     const t = TAB[ui.tab] || TAB.tenders;
-    $('dicon').innerHTML = t[2]; $('dtitle').textContent = t[1];
+    if ($('dicon').dataset.ic !== t[2]) { $('dicon').innerHTML = ico(t[2]); $('dicon').dataset.ic = t[2]; } $('dtitle').textContent = t[1];
     document.body.classList.toggle('drawer-open', !!ui.drawer);
   }
   // Aufklappbarer Abschnitt, der sich seinen Zustand merkt
@@ -1575,7 +1589,7 @@
   function keyHelp() {
     const rows = [...Object.entries(KEYS).filter(([, k]) => unlocked?.has(k)).map(([key, k]) => [key.toUpperCase(), TAB[k][1], TAB[k][2]]),
       ['Leertaste', '🏠 Zur eigenen Firma auf der Karte'], ['+ / −', '🔍 Hinein- und herauszoomen'], ['V', '🗺️ Revier-Ansicht: wer betreut welchen Kunden'], ['H', '📖 Handbuch'], ['Esc', 'Fenster oder Bereich schließen'], ['?', 'Diese Übersicht']];
-    showModal(`<h2>⌨️ Tastaturkürzel</h2><table class="keys">${rows.map(([k, t, ic]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${ic ? `${ic} ` : ''}${esc(t)}</td></tr>`).join('')}</table><button class="btn" data-act="close" style="margin-top:12px">Alles klar</button>`);
+    showModal(`<h2>⌨️ Tastaturkürzel</h2><table class="keys">${rows.map(([k, t, ic]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${ic ? `${ico(ic)} ` : ''}${esc(t)}</td></tr>`).join('')}</table><button class="btn" data-act="close" style="margin-top:12px">Alles klar</button>`);
   }
   function handbook(open) {
     const hb = window.BCHandbook || [];
