@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.3.8',
+    date: '2026-12-16',
+    title: 'Mehr Platz oben am Handy',
+    fixes: [
+      'Am Handy rutschte das geöffnete Fenster in manchen Browsern unter die Kopfzeile, sodass Titel und Schließen-Knopf verdeckt waren. Das Fenster passt jetzt immer unter die Kopfzeile.',
+    ],
+  },
+  {
     version: '1.3.7',
     date: '2026-12-16',
     title: 'Erst überlegen, dann verkaufen',
