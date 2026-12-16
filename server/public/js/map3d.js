@@ -135,9 +135,10 @@ function dispose(o) {
 }
 
 // Ein Rahmen: lokale Koordinaten (lx nach rechts, lz nach vorn zur Straße), gedreht in 90°-Schritten
-function frame(M, ox, oz, rot = 0, s = 1) {
+// y0 hebt den Rahmen an (Gebäude auf Grundstücksplatten stehen auf der Platte, nicht in ihr)
+function frame(M, ox, oz, rot = 0, s = 1, y0 = 0) {
   const c = Math.round(Math.cos(rot)), sn = Math.round(Math.sin(rot));
-  const T = (x, y, z) => [ox + (x * c + z * sn) * s, y * s, oz + (-x * sn + z * c) * s];
+  const T = (x, y, z) => [ox + (x * c + z * sn) * s, y0 + y * s, oz + (-x * sn + z * c) * s];
   const F = {
     M, T, s, rot,
     // skip: Seite, die an einer Wand anliegt und nie zu sehen ist ('f' = +z, 'b' = -z, 'r' = +x, 'l' = -x)
@@ -241,7 +242,7 @@ function awning(F, x, y, z, w, cols) {
 }
 function sign(F, x, y, z, w, col, txt = '#ffffff') { F.box(x, y, z, w, .08, .02, col); F.box(x, y + .025, z + .012, w * .7, .03, .005, txt); }
 // Unter-Rahmen: verschoben und skaliert, gleiche Drehung
-function sub(F, x, z, k) { const q = F.T(x, 0, z); return frame(F.M, q[0], q[2], F.rot, F.s * k); }
+function sub(F, x, z, k) { const q = F.T(x, 0, z); return frame(F.M, q[0], q[2], F.rot, F.s * k, q[1]); }
 function roofUnits(F, w, d, y, seed) { const r = (k) => hxy(seed, k, 3); for (let i = 0; i < 2 + Math.floor(r(1) * 2); i++) F.box((r(i + 2) - .5) * w * .6, y, (r(i + 5) - .5) * d * .6, .08 + r(i + 8) * .06, .05, .07, i % 2 ? '#c9cdd2' : '#dfe2e5'); }
 function parapet(F, w, d, y, col) { const t = .025; F.box(0, y, d / 2 - t / 2, w, .04, t, col); F.box(0, y, -d / 2 + t / 2, w, .04, t, col); F.box(w / 2 - t / 2, y, 0, t, .04, d, col); F.box(-w / 2 + t / 2, y, 0, t, .04, d, col); }
 
@@ -259,7 +260,7 @@ function roofExtras(F, w, z0, d, h, rh, roof, r, o = {}) {
   } else if (k < .5 && h > .3 && rh > .18) { // Gaube
     const xd = -w * .12, [zf, yf] = at(.78), [zb] = at(.2), dw = .12, top = yf + .085, wall = o.wall || '#f4f0e8';
     F.box(xd, yf - .03, (zf + zb) / 2, dw, top - yf + .03, zf - zb, wall);
-    const q = F.T(xd, 0, (zf + zb) / 2), G = frame(F.M, q[0], q[2], F.rot + Math.PI / 2, F.s);
+    const q = F.T(xd, 0, (zf + zb) / 2), G = frame(F.M, q[0], q[2], F.rot + Math.PI / 2, F.s, q[1]);
     G.gable(0, top, 0, zf - zb + .03, dw + .04, .05, roof, wall, { noRidge: true });
     GLOW = .04 + hxy(++winSeed, 0, 77) * .95; F.box(xd, yf + .012, zf + .004, .06, .055, .01, P.win); GLOW = 0;
   }
@@ -439,7 +440,7 @@ const B = {
   baustoff(F, r) {
     F.box(0, 0, 0, .94, .006, .94, '#c9c2b4');
     walls(F, -.25, -.25, .34, .18, .3, '#e9e1cf'); F.gable(-.25, .18, -.25, .38, .34, .08, '#e0874a', '#e9e1cf'); sign(F, -.25, .1, -.1, .2, '#e0874a');
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { pallets(F, .05 + i * .14, -.25 + j * .18, r(i * 2 + j)); F.box(.05 + i * .14, .03, -.25 + j * .18, .1, .08, .1, pick(['#b8432f', '#c96f4a', '#d9d4c8', '#9aa3ab'], r(10 + i * 2 + j))); }
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const px = .05 + i * .14, pz = -.25 + j * .18; F.box(px, 0, pz, .11, .025, .11, '#c8a272'); F.box(px, .025, pz, .1, .08, .1, pick(['#b8432f', '#c96f4a', '#d9d4c8', '#9aa3ab'], r(10 + i * 2 + j))); }
     F.cone(-.2, 0, .25, .16, .1, '#d9c79a', 8); F.cone(.15, 0, .26, .14, .09, '#9aa3ab', 8);
   },
   school(F, r) {
@@ -817,7 +818,7 @@ const B = {
     walls(F, 0, z0, w, h, d, wall); F.gable(0, h, z0, w + .07, d + .1, rh, roof, wall);
     const wx = .14, ww = .22, wz0 = z0 - .02, wz1 = .2, wl = wz1 - wz0, wzc = (wz0 + wz1) / 2, wh = .24;
     walls(F, wx, wzc, ww, wh, wl, wall);
-    const q = F.T(wx, 0, wzc), S2 = frame(F.M, q[0], q[2], F.rot + Math.PI / 2, F.s);
+    const q = F.T(wx, 0, wzc), S2 = frame(F.M, q[0], q[2], F.rot + Math.PI / 2, F.s, q[1]);
     S2.gable(0, wh, 0, wl + .05, ww + .08, .12, roof, wall);
     const S = sub(F, 0, z0, 1), zf = z0 + d / 2;
     windows(sub(F, -.2, zf, 1), 0, 0, .17, 1, 'f', { w: .07 }); door(F, -.06, zf, pick(P.doors, r(7)), .08, .16, shade(roof, .9));
@@ -1507,7 +1508,7 @@ function customer(M, G, c) {
   const grow = c.kind === 'corp' || c.kind === 'stadium' ? 1 : Math.max(.92, Math.min(1.18, .9 + Math.log10(1 + (c.seats || 5)) * .12));
   const F = M(c.x, c.y, faceCam(c.x, c.y), SC * grow), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
   const T = frame(G, c.x, c.y);
-  T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); T.box(0, 0, 0, .96, .012, .96, '#e9e3d4');
+  T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); if (c.kind !== 'corp' && c.kind !== 'stadium') T.box(0, 0, 0, .96, PLATE, .96, '#e9e3d4');
   if (c.kind === 'corp') corp(F.M, c, r);
   else if (c.kind === 'stadium') stadium(F.M, c, r);
   else if (/klinik|krankenhaus/.test(n)) B.hospital(F, r);
@@ -1651,27 +1652,52 @@ function corp(M, c, r) {
 function firm(M, G, f) {
   const F = M(f.x, f.y, faceCam(f.x, f.y), SC), r = (k) => hxy(f.id, k, 9), col = f.color || '#ff7a1a', st = f.stage || 1;
   const T = frame(G, f.x, f.y); T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0');
-  T.box(0, 0, 0, .98, .014, .98, shade(col, 1.5));
+  T.box(0, 0, 0, .98, PLATE, .98, shade(col, 1.5));
   if (f.branch) { B.branch(F, r, col); F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Niederlassung)' }); labels.push({ x: f.x, y: f.y, h: .55, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
   if (f.dev) { B.devhouse(F, r, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Entwicklerhaus)' }); labels.push({ x: f.x, y: f.y, h: .6, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
+  // Mit Softwarebude rücken große Firmensitze etwas zusammen, damit der Container hinten rechts auf das Grundstück passt
+  const H = f.bude && st >= 4 ? sub(F, -.07, .07, .82) : F;
   if (st <= 1) { // Garage
     walls(F, -.12, -.06, .36, .26, .34, '#fbefd9'); F.gable(-.12, .26, -.06, .42, .42, .16, col, '#fbefd9'); door(F, -.18, .11); windows(sub(F, -.12, -.06, 1), .36, .34, .14, 1, 'l');
     F.box(.22, 0, -.02, .3, .22, .38, '#e6e1d6'); F.box(.22, .22, -.02, .32, .03, .4, shade(col, .8)); F.box(.22, 0, .17 + .004, .24, .17, .012, col);
     for (let i = 1; i < 5; i++) F.box(.22, i * .034, .17 + .01, .24, .005, .004, shade(col, .8));
   } else if (st === 2) B.shop(F, r, { col: '#fbefd9', awn: [col, '#ffffff'] });
   else if (st === 3) { B.modern(F, r); F.box(-.06, .2, .165, .3, .06, .012, col); }
-  else if (st === 4) B.tower(F, r, { floors: 6, col: '#f6e6cc' });
-  else { F.box(0, 0, 0, .96, .01, .96, '#8dcf55'); for (const [x, z, w, d, h] of [[-.18, -.18, .5, .4, .42], [.24, -.12, .3, .5, .3], [-.12, .26, .5, .22, .22]]) { F.box(x, 0, z, w, h, d, P.glass2, '#f4f4f4'); F.box(x, h, z, w + .02, .02, d + .02, col); } F.cyl(.28, 0, .3, .1, .01, '#d9d4c8', 12, '#5fd0f2'); }
-  if (st > 1) F.box(0, 0, .44, .5, .012, .06, col);
+  else if (st === 4) B.tower(H, r, { floors: 6, col: '#f6e6cc' });
+  else { F.box(0, 0, 0, .74, .006, .74, '#8dcf55'); for (const [x, z, w, d, h] of [[-.16, -.18, .44, .38, .42], [.2, -.12, .28, .46, .3], [-.12, .24, .44, .2, .22]]) { H.box(x, 0, z, w, h, d, P.glass2, '#f4f4f4'); H.box(x, h, z, w + .02, .02, d + .02, col); } H.cyl(.26, 0, .28, .08, .012, '#d9d4c8', 12, '#5fd0f2'); }
   F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col);
-  if (f.bude) { // Softwarebude: Bauwagen hinterm Haus, im Bau mit Pylonen
-    F.box(.28, .04, -.36, .3, .13, .13, '#f2c14e'); F.box(.28, .17, -.36, .32, .015, .15, shade(col, .8)); F.box(.2, .08, -.29 + .004, .06, .05, .006, P.glass2); F.box(.34, .08, -.29 + .004, .06, .05, .006, P.glass2);
-    for (const dx of [.18, .38]) F.cyl(.28 + dx - .28, 0, -.36, .03, .04, '#333', 8);
-    if (f.bude === 2) for (const dx of [.08, .48]) F.cyl(dx, 0, -.22, .018, .06, '#ff7a1a', 6);
-  }
+  if (f.bude) softBude(F, col, f.bude === 2);
   if (f.construction) scaffold(F, r);
   picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .35, name: f.name });
   labels.push({ x: f.x, y: f.y, h: st >= 4 ? 1.3 : .8, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: f.titles || [] });
+}
+
+// Softwarebude: Bürocontainer hinten rechts auf dem Firmengelände (ganz auf dem Grundstück), Fenster und Tür zum Hof,
+// Streifen in Firmenfarbe, Klimagerät, Antenne und Kabel ins Haupthaus. Im Aufbau: Pylonen und Absperrband
+function softBude(F, col, building) {
+  const x = .2, z = -.315, w = .28, d = .12, h = .13, y = .02, fz = z + d / 2, ex = x + w / 2, rail = shade(col, .85), t = .012;
+  F.box(x + .01, 0, z, w + .05, .01, d + .03, '#bdb7ab'); // Schotterbett
+  for (const dx of [-.1, .1]) F.box(x + dx, .01, z, .03, y - .01, d, '#4a525c'); // Kufen
+  F.box(x, y, z, w, h, d, '#f4f6f8', '#dde2e7');
+  for (let i = 0; i < 8; i++) F.box(x - w / 2 + .035 + i * .03, y + .014, fz + .002, .006, h - .028, .004, '#dfe4ea'); // Sicken
+  // Rahmen in Firmenfarbe: Eckpfosten, Sockel und Dachkante
+  for (const dx of [-1, 1]) for (const dz of [-1, 1]) F.box(x + dx * (w / 2 - .006), y, z + dz * (d / 2 - .006), .015, h + .006, .015, rail);
+  F.box(x, y, z, w + .006, t, d + .006, rail);
+  F.box(x, y + h - t + .006, fz - .003, w + .006, t, .012, rail); F.box(x, y + h - t + .006, z - d / 2 + .003, w + .006, t, .012, rail);
+  F.box(x - w / 2 + .003, y + h - t + .006, z, .012, t, d, rail); F.box(ex - .003, y + h - t + .006, z, .012, t, d, rail);
+  // Fenster zum Hof, Tür mit Stufen an der Stirnseite
+  GLOW = .02; for (const dx of [-.08, .01]) F.box(x + dx, y + .045, fz + .006, .06, .045, .006, P.glass2); F.box(ex + .006, y + .05, z - .03, .006, .045, .04, P.glass2); GLOW = 0;
+  F.box(ex + .006, y + t, z + .03, .006, .1, .042, '#5c6a78'); F.box(ex + .01, y + .06, z + .015, .004, .006, .006, '#e8e8e8');
+  F.box(ex + .02, 0, z + .03, .03, .012, .06, '#9aa3ab'); F.box(ex + .012, .012, z + .03, .015, .01, .06, '#9aa3ab');
+  // Schild mit Code-Klammern, Klimagerät, Antenne und Kabel Richtung Haus
+  F.box(x + .08, y + .05, fz + .006, .06, .04, .006, '#2a2f36'); GLOW = .03; F.box(x + .08, y + .065, fz + .01, .04, .01, .004, col); GLOW = 0;
+  F.box(x - .08, y + h, z - .015, .06, .03, .05, '#c9cdd2'); F.box(x - .08, y + h + .03, z - .015, .045, .004, .035, '#9aa3ab');
+  F.cyl(x + .09, y + h, z - .02, .004, .09, '#9aa3ab', 4); F.box(x + .09, y + h + .07, z - .02, .03, .004, .004, '#9aa3ab');
+  F.box(x - w / 2 - .02, y + .1, z, .04, .006, .006, '#353b45');
+  if (building) {
+    for (const [px, pz] of [[x - .13, fz + .06], [x + .13, fz + .06], [x - .17, z]]) F.cone(px, 0, pz, .022, .06, '#ff7a1a', 6);
+    F.box(x, .045, fz + .06, .26, .008, .004, '#e8473f');
+  }
 }
 
 /* ---------- Autos und Leute ---------- */
@@ -2060,10 +2086,12 @@ function scaffold(F, r) {
   F.box(.2, 0, .42, .12, .06, .08, '#e8473f');
 }
 
+const PLATE = .012;
 /* ---------- Kunden und Firmen: eigenes Netz, wird bei Änderungen neu gebaut ---------- */
 function buildDyn() {
   winSeed = 5e5;
-  const S = new Mesher(true), G = new Mesher(true, true), M = (x, y, rot, s) => frame(S, x, y, rot, s);
+  // Kunden und Firmen stehen auf einer 0,012 hohen Grundstücksplatte: Rahmen darauf anheben, sonst flimmern flache Teile (Wege, Rasen) mit der Platte
+  const S = new Mesher(true), G = new Mesher(true, true), M = (x, y, rot, s) => frame(S, x, y, rot, s, PLATE);
   labels = []; picks = [];
   NO_ANIM = true;
   for (const c of view.customers) customer(M, G, c);
@@ -2071,7 +2099,7 @@ function buildDyn() {
   // Neubaugebiet: Baustellen mit Bauzaun, Gerüst und Kran
   for (const [x, y] of view.map.sites || []) {
     const F = M(x, y, faceCam(x, y), .85), T = frame(G, x, y);
-    T.box(0, 0, 0, .9, .012, .9, '#b9a27e'); F.box(-.1, 0, -.08, .5, .08, .44, '#cfc6b6');
+    T.box(0, 0, 0, .9, PLATE, .9, '#b9a27e'); F.box(-.1, 0, -.08, .5, .08, .44, '#cfc6b6');
     for (const [fx, fz, w, d] of [[0, -.42, .84, .02], [0, .42, .84, .02], [-.42, 0, .02, .84], [.42, 0, .02, .84]]) F.box(fx, 0, fz, w, .12, d, '#f2a531');
     scaffold(F, () => 0);
   }
@@ -2545,7 +2573,8 @@ function ui() {
   tip = document.createElement('div'); tip.className = 'bcmap3d-tip'; parent.appendChild(tip);
   const box = document.createElement('div'); box.className = 'bcmap-zoom';
   box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Karte zeigen">Alles</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
-  box.addEventListener('click', (e) => { const z = e.target.closest('button'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; if (z.dataset.z === 'in') zoomAt(w, h, 1.35); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / 1.35); else if (z.dataset.z === 'rev') { if (!(revOn && popWasOpen)) setRevier(!revOn); } else fit(); });
+  // Zahnrad und Einstellungen liegen auch in der Leiste: nur Knöpfe mit data-z zoomen
+  box.addEventListener('click', (e) => { const z = e.target.closest('button[data-z]'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; if (z.dataset.z === 'in') zoomAt(w, h, 1.35); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / 1.35); else if (z.dataset.z === 'rev') { if (!(revOn && popWasOpen)) setRevier(!revOn); } else fit(); });
   // War das Einstellungsmenü offen, verdeckt es die Legende nur: dann den Klick aufs Revier nicht als Ausschalten werten
   let popWasOpen = false;
   box.addEventListener('pointerdown', () => { popWasOpen = !!box.querySelector('.bcsound-pop:not([hidden])'); }, true);

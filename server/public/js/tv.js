@@ -70,12 +70,22 @@
 
   /* ---------- Uhr: Spielzeit (läuft zwischen den Abfragen weiter) ---------- */
   const SEC_PER_HOUR = { normal: 3600, taeglich: 86400 / 168, schnell: 60, test: 10 };
-  let gotAt = 0;
+  let gotAt = 0, clockPh = '';
+  // Tageszeit als flaches Symbol im Stil der Karte (Emojis sehen je nach Gerät anders und oft unruhig aus)
+  const ray = (n, r0, r1, col) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return `<line x1="${(16 + c * r0).toFixed(1)}" y1="${(16 + s * r0).toFixed(1)}" x2="${(16 + c * r1).toFixed(1)}" y2="${(16 + s * r1).toFixed(1)}" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/>`; }).join('');
+  const horizon = (sun, sky) => `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="hz-${sun.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#hz-${sun.slice(1)})"/><circle cx="16" cy="20" r="7" fill="${sun}"/>${[-60, -90, -120, -30, -150].map((d) => { const a = d * Math.PI / 180; return `<line x1="${(16 + Math.cos(a) * 9.5).toFixed(1)}" y1="${(20 + Math.sin(a) * 9.5).toFixed(1)}" x2="${(16 + Math.cos(a) * 12).toFixed(1)}" y2="${(20 + Math.sin(a) * 12).toFixed(1)}" stroke="${sun}" stroke-width="2.2" stroke-linecap="round"/>`; }).join('')}<rect x="0" y="21" width="32" height="11" fill="#5aa63f"/><path d="M0 21h32v2.2H0z" fill="#7cc24f"/></svg>`;
+  const SKY = {
+    day: `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#bfe6fb"/>${ray(8, 9.5, 12.5, '#f6b93b')}<circle cx="16" cy="16" r="6.5" fill="#ffd23f"/><circle cx="16" cy="16" r="6.5" fill="none" stroke="#f6b93b" stroke-width="1.2"/></svg>`,
+    dawn: horizon('#ffb347', ['#ffd9a8', '#ffe9c9']),
+    dusk: horizon('#ff7a3d', ['#f7a07a', '#fbd0a6']),
+    night: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#26375e"/><path d="M19.5 7.5a9 9 0 1 0 5 15.2A9.5 9.5 0 0 1 19.5 7.5z" fill="#f4e7b5"/><circle cx="9" cy="9" r="1.1" fill="#fff"/><circle cx="24.5" cy="10" r=".9" fill="#fff"/><circle cx="12" cy="25" r=".8" fill="#fff" opacity=".8"/></svg>',
+  };
   function tickClock() {
     if (!S) return;
     const t = S.t + (Date.now() - gotAt) / 1000 / (SEC_PER_HOUR[S.speed] || 3600), h = ((t % 24) + 24) % 24, m = Math.floor((h % 1) * 60);
     $('gtime').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    $('clockic').textContent = h < 5 || h >= 21 ? '🌙' : h < 8 ? '🌅' : h < 18 ? '☀️' : '🌇';
+    const ph = h < 5 || h >= 21 ? 'night' : h < 8 ? 'dawn' : h < 18 ? 'day' : 'dusk';
+    if (ph !== clockPh) { clockPh = ph; const ic = $('clockic'); ic.innerHTML = SKY[ph]; ic.className = 'ic ' + ph; ic.title = { night: 'Nacht', dawn: 'Morgen', day: 'Tag', dusk: 'Abend' }[ph]; }
     // Datum steht nur hier (früher doppelt auch unter dem Logo); ein Spieljahr hat 12 Wochen zu 168 Stunden
     $('gdate').textContent = `Tag ${Math.floor(t / 24) + 1} · ${S.calendar.month} · Woche ${Math.floor(t / 168) + 1} · Jahr ${Math.floor(t / (168 * 12)) + 1}`;
   }

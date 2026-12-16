@@ -16,6 +16,17 @@
 
 export const RELEASES = [
   {
+    version: '1.1.1',
+    date: '2026-12-16',
+    title: 'Aufgeräumte Karte',
+    fixes: [
+      'Flache Teile auf Grundstücken wie Wege, Rasen und Paletten flimmern nicht mehr, weil nichts mehr doppelt übereinander liegt.',
+      'Die Softwarebude ist jetzt ein richtiger Bürocontainer mit Fenstern, Tür und Rahmen in Firmenfarbe und steht ganz auf dem eigenen Grundstück statt auf dem Gehweg.',
+      'Ein Klick auf die Einstellungen zoomt die Karte nicht mehr ganz heraus.',
+      'Im Infoscreen zeigt die Uhr die Tageszeit mit einem eigenen Symbol statt eines Emojis.',
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-16',
     title: 'Hackerangriffe',
