@@ -92,6 +92,30 @@ Bereiche der Verwaltung: **Überblick** (Hinweise, was Aufmerksamkeit braucht, u
 
 In der Verwaltung unter **Welt → Infoscreen** einen Link erzeugen (`/tv#<schlüssel>`) und im Browser des Bildschirms öffnen. Die Seite läuft ohne Bedienung und ohne Konto, kann nur zuschauen und lädt sich alle sechs Stunden neu. Ein neuer Link macht den alten ungültig. Für schwache Rechner: `/tv?gfx=niedrig#<schlüssel>`.
 
+### Wartungsseite
+
+`deploy/maintenance.html` ist eine eigenständige Wartungsseite im Stil des Spiels (alles inline, keine externen Dateien). Sie prüft alle 30 Sekunden, ob das Spiel wieder antwortet, und lädt sich dann selbst neu. Einbindung in Nginx Proxy Manager:
+
+1. Datei in den Datenordner von NPM kopieren, z. B. `./data/wartung/maintenance.html` (im Container `/data/wartung/maintenance.html`).
+2. Im Proxy Host unter **Advanced → Custom Nginx Configuration** eintragen:
+
+```nginx
+# Wartungsseite, wenn das Spiel nicht erreichbar ist
+error_page 502 503 504 @wartung;
+location @wartung {
+    root /data/wartung;
+    add_header Retry-After 120 always;
+    add_header Cache-Control "no-store" always;
+    try_files /maintenance.html =503;
+}
+# Wartungsmodus erzwingen: diese drei Zeilen einkommentieren
+#location / {
+#    return 503;
+#}
+```
+
+Ohne den `location /`-Block erscheint die Seite nur, wenn das Spiel nicht antwortet. Mit dem Block sehen alle Besucher die Wartungsseite (Status 503).
+
 ## Entwicklung
 
 Der Server ist Node.js (ab Version 22) ohne Framework, das Frontend reines JavaScript mit Canvas, ohne Build-Schritt.
