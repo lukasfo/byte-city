@@ -40,6 +40,10 @@ export const RELEASES = [
         title: 'Reviere auch von weitem erkennbar',
         text: 'In der Revier-Ansicht leuchtet die Farbe der betreuenden Firma jetzt ein Stück über das Grundstück hinaus, und die Nadeln über den Kunden sind etwas größer. So siehst du auch weit herausgezoomt auf einen Blick, wem welcher Teil der Stadt gehört.',
       },
+      {
+        title: 'Neue Firmengebäude',
+        text: 'Alle Firmensitze sind neu gebaut und viel detailreicher: von der Garage mit halb offenem Rolltor über das Ladenbüro mit Schaufenstern und das moderne Bürohaus bis zur gläsernen Firmenzentrale und dem Tech-Campus mit Teich und Gründach. Auch Niederlassungen und Entwicklerhäuser sehen neu aus. Deine Firmenfarbe findest du an Tor, Markise, Treppenhaus oder Dachkante, und nachts leuchten die Büros Fenster für Fenster.',
+      },
     ],
   },
   {
