@@ -100,7 +100,9 @@ export function finishJob(C, W) {
     AW.note(C, 'prodLaunch');
     adm(W, 'soft', `${C.name}: ${P.name} 1.0 veröffentlicht, verdeckte Fehler ${Math.round(P.bugs)}`, C.id);
     worldLog(W, `📱 Neu in der Stadt: ${P.name} von ${C.name}, ${PRODUCTS[P.k].name.replace(/^./, (x) => x.toLowerCase())} für ${whoText(P.k)}.`);
+    P.hype = W.t + PROD.launchHype; // Neues Produkt in der Stadt: in den ersten Tagen schauen mehr Kunden hin
     if (!C.bot) clog(C, W, `Version 1.0 von ${P.name} ist draußen! Passende Kunden schauen es sich jetzt nach und nach an. Wie viele Fehler drinstecken, zeigt sich erst bei echten Nutzern.${spiceRel(C)}`, 'ok');
+    if (!C.bot) pilotUser(C, W);
     for (const F of Object.values(W.companies)) if (F !== C && F.prod?.k === P.k && !F.bot) clog(F, W, `Konkurrenz: ${C.name} bringt mit ${P.name} auch ein Produkt für ${whoText(P.k)} heraus.`, 'ko');
     if (!C.bot && W.botProdAt == null) W.botProdAt = W.t + ri(72, 144);
   } else if (j.kind === 'minor') {
@@ -121,6 +123,18 @@ export function finishJob(C, W) {
   // Das Update wandert sichtbar zu den Nutzern
   for (const [cid] of subs.slice(0, 10)) { const cu = customer(W, Number(cid)); if (cu) pop(W, cu.x, cu.y, 'star', `Update ${verText(P)}`, C); }
   pop(W, C.soft?.x ?? C.x, C.soft?.y ?? C.y, 'star', `${P.name} ${verText(P)}`, C);
+}
+// Pilotkunde: Beim Start von 1.0 steigt sofort ein passender Kunde ein, am liebsten ein eigener Vertragskunde.
+function pilotUser(C, W) {
+  const free = targetsOf(W, C).filter((cu) => !W.subs?.[cu.id]);
+  if (!free.length) return;
+  const own = free.filter((cu) => W.contracts[cu.id]?.co === C.id);
+  const cu = pick(own.length ? own : free), P = C.prod;
+  (W.subs ||= {})[cu.id] = { co: C.id, sat: 72, since: W.t };
+  AW.note(C, 'appNew');
+  adm(W, 'soft', `${C.name}: Pilotkunde ${cu.name} für ${P.name}`, C.id);
+  clog(C, W, `📱 ${cu.name} hat auf ${P.name} gewartet und steigt als erster Kunde ein (+${eur(prodFee(C, cu))} pro Tag).`, 'ok');
+  pop(W, cu.x, cu.y, 'star', P.name, C);
 }
 // Wunsch erfüllt: Nutzer freuen sich, Interessenten schauen sich das Produkt jetzt genauer an
 function fulfil(C, W, f) {
@@ -385,7 +399,7 @@ function appeal(W, C, cu, stats) {
   const featF = 0.8 + 0.2 * P.feat, eff = prodEff(P);
   const effF = (1 + eff.app) * (1 + (isBig(cu) ? eff.big : eff.small));
   const starF = P.stars != null ? 0.6 + 0.1 * P.stars : 1;
-  const fan = P.fans?.[cu.id] > W.t ? 3 : 1, hype = P.hype > W.t ? 1.3 : 1;
+  const fan = P.fans?.[cu.id] > W.t ? 3 : 1, hype = P.hype > W.t ? PROD.hypeF : 1;
   const ownF = W.contracts[cu.id]?.co === C.id ? 2 : 1;
   const near = st.byD.get(cu.d) || { fans: 0, haters: 0 };
   const buzz = Math.min(2.5, 1 + 0.15 * near.fans) * Math.max(0.4, 1 - 0.15 * near.haters);

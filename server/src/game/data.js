@@ -279,7 +279,7 @@ export const PRODUCTS = {
     text: 'Kasse, Reservierung und Lager in einem, für Läden, Cafés und Gastronomie. Im Sommer brummt es, im Winter ist es ruhiger.' },
 };
 // Arbeit in Stunden (eine Person Stufe 3 schafft rund 1 Stunde pro Spielstunde), host = Hosting je Nutzer und Tag (mit Serverraum günstiger)
-export const PROD = { v1: 150, minor: 40, major: 120, host: 4, hostRoom: 2.5, maxShare: 0.5, protect: 48, patience: 30 };
+export const PROD = { v1: 150, minor: 40, major: 120, host: 4, hostRoom: 2.5, maxShare: 0.5, protect: 48, patience: 30, launchHype: 72, hypeF: 1.5 };
 export const TEMPO = {
   fast: { name: 'Schnell raus', pace: 1.35, bugs: 1.6, text: 'Geht schneller, aber es bleiben mehr Fehler drin.' },
   normal: { name: 'Normal', pace: 1, bugs: 1, text: 'Ein guter Mittelweg.' },

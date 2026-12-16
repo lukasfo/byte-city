@@ -16,6 +16,21 @@
 
 export const RELEASES = [
   {
+    version: '1.3.6',
+    date: '2026-12-16',
+    title: 'Der erste Softwarekunde wartet schon',
+    features: [
+      {
+        title: 'Ein Kunde von Anfang an',
+        text: 'Sobald Version 1.0 deines eigenen Produkts erscheint, steigt sofort ein passender Kunde ein. Am liebsten ist das einer deiner Vertragskunden, der schon darauf gewartet hat.',
+      },
+      {
+        title: 'Neu in der Stadt',
+        text: 'In den ersten Tagen nach dem Start ist dein Produkt Stadtgespräch, deshalb schauen es sich mehr Kunden an als sonst. Auch der Rummel nach einem erfüllten Kundenwunsch wirkt jetzt etwas stärker.',
+      },
+    ],
+  },
+  {
     version: '1.3.5',
     date: '2026-12-16',
     title: 'Mehr Luft bei der Produktauswahl',

@@ -59,6 +59,8 @@ test('Eigenes Produkt: entwickeln, veröffentlichen, Nutzer, Einnahmen', () => {
   for (let i = 0; i < 80 && !C.prod.launched; i++) advance(W, 1);
   assert.ok(C.prod.launched, 'Version 1.0 fertig');
   assert.equal(view(W, C.id).me.soft.prod.ver, '1.0');
+  assert.ok(Object.values(W.subs || {}).some((x) => x.co === C.id), 'Pilotkunde gleich beim Start');
+  assert.ok(C.prod.hype > W.t, 'Start-Rummel');
   const cash = C.cash;
   for (let i = 0; i < 240; i++) advance(W, 1);
   const users = Object.values(W.subs || {}).filter((x) => x.co === C.id).length;
