@@ -16,6 +16,21 @@
 
 export const RELEASES = [
   {
+    version: '1.1.0',
+    date: '2026-12-16',
+    title: 'Hackerangriffe',
+    features: [
+      {
+        title: 'Die Konkurrenz angreifen',
+        text: 'Ab Stufe 2 können deine Security-Leute andere Firmen angreifen: Website verunstalten, Server lahmlegen oder mit einer gefälschten Rechnung Geld abzweigen. Du findest das im Firmenprofil, wenn du eine andere Firma auf der Karte antippst.',
+      },
+      {
+        title: 'Vorsicht, Polizei',
+        text: 'Ein Angriff kann scheitern und auffliegen, manchmal erst Stunden später. Dann kommt die Polizei: eine saftige Strafe, viel Ruf weg und die ganze Stadt erfährt davon. Wer gute Security-Leute, Firewall-Wissen oder ISO 27001 hat, ist selbst besser geschützt.',
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-15',
     title: 'Die Softwaresparte',
