@@ -2242,22 +2242,51 @@ function revierTiles() {
   for (const f of view.firms) out.push({ x: f.x, y: f.y, s: .94, col: f.color || '#2f6fd6', own: true, hq: true });
   return out;
 }
+// weicher Hof um das Grundstück: innen voll, nach außen ausblendend (eine Textur für alle Farben)
+let revHaloTex = null;
+function revHaloTexture() {
+  if (revHaloTex) return revHaloTex;
+  const n = 64, c = document.createElement('canvas'); c.width = c.height = n;
+  const x = c.getContext('2d'), img = x.createImageData(n, n), core = REV_CORE / 2, r = .12;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    // Abstand vom abgerundeten Quadrat des Grundstücks (in Anteilen der Hof-Breite)
+    const u = Math.abs((i + .5) / n - .5), v = Math.abs((j + .5) / n - .5);
+    const qx = Math.max(u - (core - r), 0), qy = Math.max(v - (core - r), 0), d = Math.max(0, Math.hypot(qx, qy) - r);
+    const t = Math.min(1, d / (.5 - core)), a = 1 - t * t * (3 - 2 * t);
+    const o = (j * n + i) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = Math.round(a * 255);
+  }
+  x.putImageData(img, 0, 0); revHaloTex = new THREE.CanvasTexture(c); return revHaloTex;
+}
+const REV_CORE = .55; // Anteil des Grundstücks an der Hof-Breite: Hof ist knapp doppelt so breit wie das Grundstück
 function buildRevier() {
   dispose(revGroup); revGroup = null; revMats = [];
   if (!view || (!revOn && revFade <= 0)) return;
   revGroup = new THREE.Group();
-  const byCol = new Map();
-  for (const t of revierTiles()) { if (!byCol.has(t.col)) byCol.set(t.col, []); byCol.get(t.col).push(t); }
-  const geos = new Map(), geo = (s, ring) => { const k = s + ':' + ring; if (!geos.has(k)) geos.set(k, plateGeo(s, ring)); return geos.get(k); };
-  for (const [col, ts] of byCol) {
+  // Eine Instanz-Gruppe je Farbe und Größe: wenige Zeichenaufrufe, auch auf dem Handy
+  const groups = new Map();
+  for (const t of revierTiles()) { const k = t.col + '|' + t.s + '|' + (t.hq ? 1 : 0); if (!groups.has(k)) groups.set(k, { col: t.col, s: t.s, hq: t.hq, ts: [] }); groups.get(k).ts.push(t); }
+  const mats = new Map(), geos = new Map();
+  const geo = (s, ring) => { const k = s + ':' + ring; if (!geos.has(k)) geos.set(k, plateGeo(s, ring)); return geos.get(k); };
+  const halo = new THREE.PlaneGeometry(1, 1); halo.rotateX(-Math.PI / 2); geos.set('halo', halo);
+  const matsFor = (col) => {
+    if (mats.has(col)) return mats.get(col);
     const free = col === FREE_COL;
+    const glow = new THREE.MeshBasicMaterial({ color: col, alphaMap: revHaloTexture(), transparent: true, opacity: 0, depthWrite: false });
     const fill = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false });
     const edge = new THREE.MeshBasicMaterial({ color: shade(col, .78), transparent: true, opacity: 0, depthWrite: false });
-    fill.userData.max = free ? .32 : .62; edge.userData.max = free ? .5 : .95; revMats.push(fill, edge);
-    for (const t of ts) {
-      const a = new THREE.Mesh(geo(t.s, 0), fill); a.position.set(t.x, .045, t.y); a.renderOrder = 3; revGroup.add(a);
-      const b = new THREE.Mesh(geo(t.s, t.hq ? .11 : .06), edge); b.position.set(t.x, .05, t.y); b.renderOrder = 3; revGroup.add(b);
-    }
+    glow.userData.max = free ? .22 : .6; fill.userData.max = free ? .32 : .7; edge.userData.max = free ? .5 : .95; revMats.push(glow, fill, edge);
+    const m = { glow, fill, edge }; mats.set(col, m); return m;
+  };
+  const M = new THREE.Matrix4(), inst = (g, m, ts, y, sc, order) => {
+    const im = new THREE.InstancedMesh(g, m, ts.length);
+    ts.forEach((t, i) => { M.makeScale(sc, 1, sc).setPosition(t.x, y, t.y); im.setMatrixAt(i, M); });
+    im.renderOrder = order; im.frustumCulled = false; revGroup.add(im);
+  };
+  for (const { col, s, hq, ts } of groups.values()) {
+    const m = matsFor(col);
+    inst(halo, m.glow, ts, .04, s / REV_CORE, 2);
+    inst(geo(s, 0), m.fill, ts, .045, 1, 3);
+    inst(geo(s, hq ? .11 : .06), m.edge, ts, .05, 1, 3);
   }
   scene.add(revGroup); setRevOpacity(); overlayDirty = true;
   renderLegend();
@@ -2563,7 +2592,7 @@ function drawOverlay(now) {
   // Revier-Ansicht: farbige Stecknadeln über den Kunden
   if (revFade > 0 && view) {
     octx.globalAlpha = revFade * revFade * (3 - 2 * revFade);
-    const R = Math.max(3.5, Math.min(9, tilePx * .2)) * K;
+    const R = Math.max(4.5, Math.min(9, tilePx * .2)) * K;
     for (const c of view.customers) {
       const big = c.kind === 'corp' || c.kind === 'stadium';
       const [x, y] = toScreen(c.x, big ? 1.3 : c.kind === 'airport' ? .9 : .62, c.y); if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;

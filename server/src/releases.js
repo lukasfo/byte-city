@@ -28,6 +28,10 @@ export const RELEASES = [
         title: 'Mehr Aufträge in der offenen Börse',
         text: 'Ist bei einer Firma gerade niemand Passendes frei, wollen Stammkunden oft nicht warten und fragen lieber alle an, statt nur bei ihrem Dienstleister. Das gilt auch für Empfehlungen. So bekommen auch kleinere Firmen öfter etwas ab.',
       },
+      {
+        title: 'Reviere auch von weitem erkennbar',
+        text: 'In der Revier-Ansicht leuchtet die Farbe der betreuenden Firma jetzt ein Stück über das Grundstück hinaus, und die Nadeln über den Kunden sind etwas größer. So siehst du auch weit herausgezoomt auf einen Blick, wem welcher Teil der Stadt gehört.',
+      },
     ],
   },
   {
