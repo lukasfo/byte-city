@@ -71,8 +71,9 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-// Was ein Spieler noch nicht bestätigt hat. Wer noch nie etwas bestätigt hat, sieht nur die neueste Version.
+// Was ein Spieler noch nicht bestätigt hat (höchstens die neuesten drei). Wer noch nie etwas bestätigt hat,
+// spielt schon länger als es Versionen gibt und sieht alles ab 1.0.0.
 export function unseenReleases(seen, max = 3) {
-  if (!seen) return RELEASES.slice(0, 1);
+  if (!seen) return RELEASES.slice(0, max);
   return RELEASES.filter((r) => compareVersions(r.version, seen) > 0).slice(0, max);
 }

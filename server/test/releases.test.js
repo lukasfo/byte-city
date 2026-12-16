@@ -30,6 +30,6 @@ test('Versionen vergleichen und ungelesene Einträge finden', () => {
   assert.ok(compareVersions('1.0.0', '1.0.1') < 0);
   assert.equal(compareVersions('2.0.0', '2.0.0'), 0);
   assert.deepEqual(unseenReleases(VERSION), [], 'aktuelle Version bestätigt: nichts zu zeigen');
-  assert.deepEqual(unseenReleases(null), RELEASES.slice(0, 1), 'noch nie bestätigt: nur die neueste');
+  assert.deepEqual(unseenReleases(null), RELEASES.slice(0, 3), 'noch nie bestätigt: alles ab 1.0.0');
   assert.deepEqual(unseenReleases('0.0.1').map((r) => r.version), RELEASES.slice(0, 3).map((r) => r.version));
 });
