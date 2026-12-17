@@ -7,7 +7,7 @@ import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, clamp, own, eur, DIRECT_SAT, CARE_GRACE, CARE_DROP, CARE_MIN, special, WORK_FACTOR, nextId, chron, clog,
   worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, kritisLock, certPower, certMs, kursGroups, stageOf,
-  eventFor, lockReason, marketFee, adm, softLvl, realPlayer, TEST_BLOCK
+  eventFor, lockReason, certUnlock, noteCertMiss, marketFee, adm, softLvl, realPlayer, TEST_BLOCK
 } from './core.js';
 import { planStaff } from './staff.js';
 
@@ -358,6 +358,11 @@ export function resolveTender(W, T) {
   if (T.direct) return resolveDirect(W, T);
   W.tenders = W.tenders.filter((x) => x !== T);
   const cu = customer(W, T.c), sv = SERVICES[T.s];
+  for (const F of Object.values(W.companies)) {
+    if (F.bot || T.bids[F.id]) continue;
+    const k = certUnlock(F, W, T);
+    if (k) noteCertMiss(F, W, k);
+  }
   const ids = Object.keys(T.bids).filter((id) => {
     const F = W.companies[id];
     if (!F) return false;

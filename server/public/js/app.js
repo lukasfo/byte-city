@@ -819,6 +819,7 @@
         <div class="mute">Startet, sobald ${esc(e.name)} Luft hat. Bis dahin plant die Automatik ${esc(e.name)} für nichts Neues ein. Schon bezahlt, beim Abbrechen gibt es das Geld zurück.</div></div>` : ''}${certRow(e, m)}</div>` : ''}</div>`;
     }).join('');
     let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
+    h += certPanel(m);
     const apps = [...S.apps].sort((a, b) => b.cvMax - a.cvMax);
     const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? '<div class="card small"><b>Im Büro ist kein Platz mehr.</b> Die freien Plätze in der Softwarebude sind nur für Entwickler. Für alle anderen Rollen bau deinen Firmensitz aus.</div>' : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
@@ -1549,6 +1550,7 @@
       case 'hire': await act({ type: 'hire', appId: Number(b.dataset.a) }); return;
       case 'train': await act({ type: 'train', employeeId: id }); return;
       case 'plantrain': await act({ type: 'plan', employeeId: id }); return;
+      case 'certgo': { const k = b.dataset.k, e = me().staff.find((x) => x.id === Number(document.querySelector(`[data-certwho="${k}"]`)?.value)); if (e) await act({ type: staffBusy(e) ? 'plan' : 'certify', employeeId: e.id, cert: k }); return; }
       case 'unplan': await act({ type: 'unplan', employeeId: id }); return;
       case 'plancert': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'plan', employeeId: id, cert: sel?.value }); return; }
       case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
@@ -1629,6 +1631,38 @@
     showModal(`<h2>⌨️ Tastaturkürzel</h2><table class="keys">${rows.map(([k, t, ic]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${ic ? `${ico(ic)} ` : ''}${esc(t)}</td></tr>`).join('')}</table><button class="btn" data-act="close" style="margin-top:12px">Alles klar</button>`);
   }
   // Übersicht im Handbuch: welche Rolle welches Zertifikat machen kann, dazu die Firmenzertifikate
+  // Zertifikate im Überblick: wer hat es, wer lernt, wer könnte. Vorschlag nur nach Rolle, Vorstufe und ob jemand frei ist,
+  // nie nach der verdeckten Stufe. Hinweise auf verpasste Anfragen kommen vom Server (nur echte Sperrgründe).
+  function certPanel(m) {
+    const C = K.CERTS || {}, miss = m.certMiss || { past: {}, open: {} }, cut = m.rooms.schulung ? 0.7 : 1;
+    const learning = (e, k) => (e.training && e.trainCert === k) || e.plan?.cert === k;
+    const fits = (e, k) => { const c = C[k]; return c.roles.includes(e.role) && !e.certs.includes(k) && !learning(e, k) && !e.plan && (!c.need || e.certs.includes(c.need)); };
+    const rows = Object.entries(C).map(([k, c]) => {
+      const has = m.staff.filter((e) => e.certs.includes(k)), learn = m.staff.filter((e) => learning(e, k));
+      const cand = m.staff.filter((e) => fits(e, k)).sort((a, b) => staffBusy(a) - staffBusy(b) || a.certs.length - b.certs.length || a.id - b.id);
+      const past = has.length ? 0 : miss.past[k] || 0, open = miss.open[k] || 0;
+      const roleOk = m.staff.some((e) => c.roles.includes(e.role)), near = c.topics.some((s) => svc(s)?.lvl <= m.lvl + 1);
+      if (!past && !open && !(roleOk && near && (has.length || learn.length || cand.length))) return null; // Folgestufen erst zeigen, wenn jemand die Vorstufe hat
+      return { k, c, has, learn, cand, past, open, prio: (past + open) * 10 + (c.gate && !has.length ? 2 : 0) - (has.length ? 5 : 0) };
+    }).filter(Boolean).sort((a, b) => b.prio - a.prio);
+    if (!rows.length) return '';
+    const names = (l) => l.map((e) => esc(e.name)).join(', ');
+    const body = rows.map(({ k, c, has, learn, cand, past, open }) => {
+      const hint = [past ? `${past === 1 ? 'Eine Anfrage' : `${past} Anfragen`} in den letzten 7 Tagen verpasst` : '', open ? `${open === 1 ? 'eine offene Anfrage' : `${open} offene Anfragen`} gerade gesperrt` : ''].filter(Boolean).join(', ');
+      const who = [has.length ? `<span class="ok">✓ ${names(has)}</span>` : '', learn.length ? `🎓 lernt: ${names(learn)}` : ''].filter(Boolean).join(' · ');
+      const prev = c.need && !m.staff.some((e) => e.certs.includes(c.need)) ? `Vorher braucht jemand ${esc(C[c.need].name)}.` : '';
+      const nobody = has.length || learn.length ? '' : m.staff.some((e) => c.roles.includes(e.role)) ? '' : `Das machen nur ${c.roles.map((r) => K.ROLES[r]).join(' oder ')}, die hast du gerade nicht.`;
+      const pickRow = cand.length ? `<div class="certpick"><select data-certwho="${k}" aria-label="Wer macht ${esc(c.name)}?">${cand.map((e, i) => `<option value="${e.id}">${esc(e.name)} · ${K.ROLES[e.role]} · ${staffBusy(e) ? 'beschäftigt, wird vorgemerkt' : 'frei'}${i === 0 ? ' (Vorschlag)' : ''}</option>`).join('')}</select>
+        <button class="btn sec small" data-act="certgo" data-k="${k}">${eur(Math.round(c.cost * cut))}</button></div>`
+        : nobody || prev ? `<div class="mute">${[nobody, prev].filter(Boolean).join(' ')}</div>` : '';
+      return `<div class="card small"><div class="row"><b>${c.icon} ${esc(c.name)}${c.gate ? ' 🔓' : ''}</b><span class="mute">${c.hours} Std.</span></div>
+        ${hint ? `<div class="ko">${hint}</div>` : ''}
+        <div class="mute">${[c.gate ? `Nötig für ${c.gate.map((s) => svc(s).name).join(' und ')}` : '', (() => { const l = c.topics.filter((s) => !c.gate?.includes(s)).map((s) => svc(s)?.name).filter(Boolean).slice(0, 4); return l.length ? `${c.gate ? 'Hilft auch bei' : 'Hilft bei'} ${l.join(', ')}` : ''; })()].filter(Boolean).join('. ')}.</div>
+        ${who ? `<div>${who}</div>` : ''}${pickRow}</div>`;
+    }).join('');
+    const n = rows.filter((r) => (r.past || r.open) && !r.has.length && !r.learn.length).length;
+    return sec('certs', '🎓 Zertifikate im Überblick', `<p class="mute small" style="margin-top:0">Was dein Team schon hat und wer welches Zertifikat machen könnte. Oben stehen die, für die dir zuletzt Anfragen entgangen sind. Geht jemand, ist sein Zertifikat weg.</p>${body}`, false, n ? `⚠️ ${n}` : '');
+  }
   function certOverview() {
     const C = K.CERTS || {}, R = K.ROLES || {};
     const firm = Object.values(K.FIRM_CERTS || {}).map((A) => `<li>${A.icon} <b>${esc(A.name)}</b>: ab Stufe ${A.lvl}, ${eur(A.price)}${A.staff ? `, jemand im Team braucht das ${esc(C[A.staff]?.name || A.staff)}` : ''}. ${esc(A.text)}</li>`).join('');

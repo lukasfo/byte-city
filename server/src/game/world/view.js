@@ -13,7 +13,7 @@ import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
   autoBidCap, poachMot, customer, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
-  currentEvent, lockReason, marketFee, softLvl, prodIncome, subsOf
+  currentEvent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf
 } from './core.js';
 import {
   msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, pkgKey, CARE, careText,
@@ -156,6 +156,7 @@ export function view(W, companyId, names = {}) {
         };
       }),
       projects: C.projects.map(({ subBad, ...P }) => P), log: C.log.slice(0, 80), certs: Object.keys(CERTS).filter((k) => hasCert(C, k)), refs: C.refs || {},
+      certMiss: { past: certMissed(C, W), open: W.tenders.reduce((o, T) => { const k = certUnlock(C, W, T); if (k) o[k] = (o[k] || 0) + 1; return o; }, {}) },
       decisions: (C.decisions || []).map(({ id, kind, text, options, until, def }) => ({ id, kind, text, options, until, def })),
       autoBidCap: autoBidCap(C), autoBidMax: AUTO_BID_CAP[C.lvl],
       soft: softView(W, C),

@@ -424,6 +424,25 @@ export function lockReason(C, W, T) {
   return '';
 }
 
+// Zertifikat, das als einziges fehlt, damit die Firma auf diese Anfrage bieten darf (sonst null).
+// Geprüft wird mit einer gedachten Person, die nur dieses Zertifikat mitbringt.
+export function certUnlock(C, W, T) {
+  if (T.direct && T.direct !== C.id) return null;
+  const cu = customer(W, T.c), sv = SERVICES[T.s];
+  const keys = [cu.corp != null && !sv.contract ? CORPS[cu.corp].cert : null, certFor(T.s), C.iso ? KRITIS.cert.staff : null]
+    .filter((k) => k && !hasCert(C, k));
+  if (!keys.length || !lockReason(C, W, T)) return null;
+  return keys.find((k) => !lockReason({ ...C, staff: [...C.staff, { role: '', certs: [k] }] }, W, T)) || null;
+}
+const MISS_HOURS = 7 * 24;
+// Merkt sich, dass eine Anfrage nur am fehlenden Zertifikat gescheitert ist (für die Zertifikate-Übersicht)
+export function noteCertMiss(C, W, k) {
+  const m = (C.certMiss ||= {});
+  m[k] = [...(m[k] || []).filter((t) => t > W.t - MISS_HOURS), W.t].slice(-30);
+}
+export const certMissed = (C, W) => Object.fromEntries(Object.entries(C.certMiss || {})
+  .map(([k, ts]) => [k, ts.filter((t) => t > W.t - MISS_HOURS).length]).filter(([k, n]) => n && CERTS[k]));
+
 // ---------- Anfragen ----------
 
 // Marktüblicher Wartungspreis pro Tag für einen Kunden (Vergleichsmaßstab, wird nie als Zahl angezeigt)
