@@ -1026,6 +1026,15 @@
     // Verkaufen
     if (P.launched && !P.offer) h += `<div class="card"><b>💰 Produkt verkaufen</b><div class="mute small">Du kannst dich nach Käufern umhören. Was sie bieten, hängt an Einnahmen, Bewertungen und daran, wie viel Markt noch frei ist. Ein schwaches Produkt will vielleicht niemand.</div>
       <button class="btn sec small" style="margin-top:6px" data-act="prodoffer" ${P.offerWait ? 'disabled' : ''}>${P.offerWait ? `Wieder in ${dur(P.offerWait)}` : 'Käufer suchen'}</button></div>`;
+    // Einstellen
+    h += `<div class="card"><b>🗑️ ${P.launched ? 'Produkt einstellen' : 'Entwicklung abbrechen'}</b><div class="mute small">${P.launched
+      ? 'Läuft es nicht, kannst du das Produkt auch einfach einstellen. Dafür gibt es kein Geld, und die Nutzer sind verärgert. Danach kannst du ein neues Produkt anfangen.'
+      : 'Doch eine andere Idee? Brich die Arbeit ab und fang ein anderes Produkt an. Was schon programmiert ist, geht dabei verloren.'}</div>
+      ${ui.confirm === 'drop'
+    ? `<div class="card small" style="margin:8px 0 0"><b>Wirklich ${esc(P.name)} ${P.launched ? 'einstellen' : 'aufgeben'}?</b>
+      <div class="mute">${P.launched && P.users ? `${P.users === 1 ? 'Dein Nutzer verliert' : `Alle ${P.users} Nutzer verlieren`} das Produkt, ${eur(P.income)} Abo-Einnahmen pro Tag fallen weg, und dein Ruf leidet etwas. ` : ''}${P.feats.length ? 'Alle eingebauten Funktionen sind weg. ' : ''}Das lässt sich nicht rückgängig machen.</div>
+      <div class="row" style="margin-top:6px;justify-content:flex-start;gap:6px"><button class="btn small" data-act="proddrop">Ja, ${P.launched ? 'einstellen' : 'aufgeben'}</button><button class="btn sec small" data-act="sellcancel">Doch nicht</button></div></div>`
+    : `<button class="btn sec small" style="margin-top:6px" data-act="proddrop">${P.launched ? 'Einstellen …' : 'Abbrechen …'}</button>`}</div>`;
     return h;
   }
   function pSoft() {
@@ -1512,7 +1521,7 @@
     if (ui.moreOpen && b?.dataset.act !== 'more' && !e.target.closest('#moremenu')) { ui.moreOpen = false; if (S) tabs(); }
     if (!b || !S && !['close', 'logout'].includes(b.dataset.act)) return;
     const a = b.dataset.act, id = Number(b.dataset.e);
-    if (!['fire', 'endservice', 'prodsell'].includes(a)) ui.confirm = '';
+    if (!['fire', 'endservice', 'prodsell', 'proddrop'].includes(a)) ui.confirm = '';
     switch (a) {
       case 'tab': ui.moreOpen = false; if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'more': ui.moreOpen = !ui.moreOpen; tabs(); return;
@@ -1571,6 +1580,7 @@
       case 'prodfeat': ui.featOpen = false; await act({ type: 'prodVersion', kind: 'major', f: b.dataset.k }); return;
       case 'prodoffer': await act({ type: 'prodOffer' }); return;
       case 'prodsell': if (ui.confirm === 'sell') { ui.confirm = ''; await act({ type: 'prodSell' }); return; } ui.confirm = 'sell'; break;
+      case 'proddrop': if (ui.confirm === 'drop') { ui.confirm = ''; await act({ type: 'prodDrop', name: me().soft?.prod?.name }); return; } ui.confirm = 'drop'; break;
       case 'sellcancel': ui.confirm = ''; break;
       case 'proddecline': await act({ type: 'prodDecline' }); return;
       case 'gorooms': openTab('firm'); ui.secs.rooms = true; break;

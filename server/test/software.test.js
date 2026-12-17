@@ -187,6 +187,28 @@ test('Produkt verkaufen: kein Interesse bei schlechtem Produkt, sonst Angebot un
   assert.throws(() => act(W, C.id, { type: 'prodSell' }), GameError);
 });
 
+test('Produkt einstellen: ohne Erlös, Nutzer weg, neues Produkt sofort möglich', () => {
+  const { W, C } = launched();
+  const k = C.prod.k, name = C.prod.name;
+  const subs = Object.entries(W.subs).filter(([, x]) => x.co === C.id).map(([cid]) => cid);
+  assert.ok(subs.length, 'hat Nutzer');
+  const cash = C.cash, rep = C.rep;
+  assert.throws(() => act(W, C.id, { type: 'prodDrop' }), /bestätige/);
+  act(W, C.id, { type: 'prodDrop', name });
+  assert.equal(C.prod, null);
+  assert.equal(C.cash, cash);
+  assert.ok(C.rep < rep);
+  assert.ok(subs.every((cid) => !W.subs[cid]));
+  assert.ok(C.staff.every((e) => e.pid !== -1));
+  assert.ok(!(C.decisions || []).some((D) => D.kind === 'prodwish'));
+  assert.throws(() => act(W, C.id, { type: 'prodDrop', name }), GameError);
+  act(W, C.id, { type: 'prodStart', k });
+  act(W, C.id, { type: 'prodDrop', name: C.prod.name });
+  assert.equal(C.prod, null);
+  act(W, C.id, { type: 'prodStart', k: 'gastro' });
+  assert.ok(C.prod);
+});
+
 test('Immer mindestens ein Entwickler unter den Bewerbern', () => {
   const { W } = freshWorld();
   for (let i = 0; i < 100; i++) {

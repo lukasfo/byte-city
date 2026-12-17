@@ -389,6 +389,25 @@ function sellProduct(W, C) {
   clog(C, W, `Verkauft! ${P.name} bringt dir ${eur(O.price)}. Laut Vertrag darfst du zwei Wochen lang kein neues Produkt für ${whoText(P.k)} anfangen, alles andere geht sofort.`, 'ok');
 }
 
+// Produkt einstellen: kein Erlös, Nutzer verlieren ihr Werkzeug und sind sauer. Danach ist der Weg frei für ein neues Produkt.
+function dropProduct(W, C) {
+  const P = C.prod, subs = subsOf(W, C.id), n = subs.length;
+  for (const e of C.staff) if (onProduct(e)) { e.pid = 0; e.auto = false; }
+  for (const [cid] of subs) { delete W.subs[cid]; (W.subCool ||= {})[`${cid}:${C.id}`] = W.t + 336; }
+  C.decisions = (C.decisions || []).filter((D) => D.kind !== 'prodwish');
+  const loss = P.launched ? Math.min(15, Math.ceil(n / 2)) : 0;
+  C.rep = Math.max(0, C.rep - loss);
+  if (P.launched) {
+    worldLog(W, `🗑️ ${C.name} stellt ${P.name} ein.${n ? ` ${n === 1 ? 'Ein Nutzer muss' : `${n} Nutzer müssen`} sich etwas Neues suchen.` : ''}`);
+    chron(C, W, '🗑️', `${P.name} eingestellt`);
+  }
+  adm(W, 'soft', `${C.name} stellt ${P.name} ein (${n} Nutzer)`, C.id);
+  C.prod = null;
+  clog(C, W, P.launched
+    ? `${P.name} ist eingestellt.${n ? ` ${n === 1 ? 'Ein Nutzer ist' : `${n} Nutzer sind`} verärgert, das kostet etwas Ruf.` : ''} Deine Entwickler sind wieder frei, und du kannst ein neues Produkt anfangen.`
+    : `Die Arbeit an ${P.name} ist abgebrochen. Deine Entwickler sind wieder frei, und du kannst ein neues Produkt anfangen.`, 'ok');
+}
+
 // ---------- Nutzer: abonnieren, zahlen, melden Fehler, kündigen ----------
 
 function appeal(W, C, cu, stats) {
@@ -634,6 +653,13 @@ export function softAct(W, C, a) {
       const price = P.offer.price;
       sellProduct(W, C);
       return `Verkauft für ${eur(price)}`;
+    }
+    case 'prodDrop': {
+      if (!P) throw new GameError('Du hast kein eigenes Produkt.');
+      if (a.name !== P.name) throw new GameError('Bitte bestätige, welches Produkt du einstellen willst.');
+      const name = P.name;
+      dropProduct(W, C);
+      return `${name} eingestellt`;
     }
     case 'prodDecline': {
       if (!P?.offer) throw new GameError('Es liegt kein Kaufangebot vor.');

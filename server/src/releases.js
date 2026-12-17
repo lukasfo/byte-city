@@ -18,10 +18,11 @@ export const RELEASES = [
   {
     version: '1.3.9',
     date: '2026-12-17',
-    title: 'Zertifikate im Überblick',
+    title: 'Zertifikate im Überblick und Neustart fürs Produkt',
     features: [
       { title: 'Alle Zertifikate auf einen Blick', text: 'Im Bereich Team gibt es jetzt den Abschnitt „Zertifikate im Überblick“. Dort siehst du, wer im Team welches Zertifikat hat, wer gerade dafür lernt und wer es als Nächstes machen könnte. Du kannst die Schulung direkt dort starten. Ist die Person gerade beschäftigt, wird sie vorgemerkt.' },
       { title: 'Was dir entgangen ist', text: 'Ist dir eine Anfrage nur deshalb entgangen, weil im Team ein Zertifikat fehlte, steht das bei diesem Zertifikat. Solche Zertifikate rutschen in der Liste nach oben. Der Vorschlag, wer es machen soll, richtet sich nach Rolle, Vorkenntnissen und danach, wer gerade frei ist.' },
+      { title: 'Produkt einstellen', text: 'Dein eigenes Softwareprodukt läuft nicht oder du hast eine bessere Idee? Du kannst es jetzt einstellen oder die Entwicklung abbrechen. Geld gibt es dafür keins, und bisherige Nutzer sind verärgert, aber danach kannst du sofort ein neues Produkt anfangen.' },
     ],
   },
   {
