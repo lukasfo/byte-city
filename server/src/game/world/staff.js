@@ -30,7 +30,7 @@ export function planStaff(C, W, quiet) {
   // Wer gerade an einem Ticket sitzt, macht es erst fertig
   // Entwickler, die von der Automatik ans eigene Produkt gesetzt wurden, gelten als frei: Kundenprojekte gehen vor
   const onProd = (e) => e.pid === -1 && e.auto && !(e.sickUntil > W.t) && !e.plan;
-  const free = () => C.staff.filter((e) => (autoFree(e, W) || onProd(e)) && e.role !== 'desk' && !onTicketHold(e, C, W) && !holdsTicket(e, W));
+  const free = () => C.staff.filter((e) => (autoFree(e, W) || onProd(e)) && e.role !== 'desk' && e.role !== 'sales' && !onTicketHold(e, C, W) && !holdsTicket(e, W));
   const best = (list, P) => list.sort((a, b) => pace(b, P) - pace(a, P))[0];
   const notes = [];
   const put = (e, P, out) => { e.pid = P.id; e.auto = true; notes.push(out ? `${e.name} löst ${out.name} bei ${customer(W, P.c).name} ab` : `${e.name} arbeitet jetzt an ${customer(W, P.c).name}`); };

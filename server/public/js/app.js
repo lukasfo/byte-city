@@ -111,7 +111,7 @@
   const me = () => S.me;
   const dname = (d) => K.DISTRICTS[d].name;
   const svc = (s) => K.SERVICES[s];
-  const freeStaff = (roles) => me().staff.filter((e) => !e.pid && !e.sick && !e.training && (!roles || roles.includes(e.role)));
+  const freeStaff = (roles) => me().staff.filter((e) => !e.pid && !e.sick && !e.training && e.role !== 'sales' && (!roles || roles.includes(e.role)));
   // Spielzeit läuft zwischen zwei Abfragen weiter, damit Fristen flüssig herunterzählen
   const now = () => S.t + (Date.now() - receivedAt) / 1000 / K.SPEEDS[S.speed].secPerHour;
 
@@ -786,6 +786,7 @@
   function staffWhere(e) {
     const m = me(); if (e.sick) return undefined;
     const P = m.projects.find((p) => p.id === e.pid); if (P) return P.c;
+    if (e.tour) return e.tour.c;
     const T = (m.tickets || []).find((x) => x.wid === e.id); if (T && e.role !== 'desk') return T.c;
     return null;
   }
@@ -799,6 +800,8 @@
       if (e.pid === -1) return `🧑‍💻 am eigenen Produkt${m.soft?.prod ? ` (${esc(m.soft.prod.name)})` : ''}`;
       const T = (m.tickets || []).find((x) => x.wid === e.id);
       if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
+      if (e.tour) return `💼 beim Kunden ${esc(e.tour.name)}`;
+      if (e.role === 'sales') return m.pol.sales === false ? '💼 im Büro, Kundenbesuche sind ausgeschaltet' : '💼 im Büro, plant den nächsten Kundenbesuch';
       if (e.away) return '🏖️ hat gerade frei';
       if (e.ticketHold) return '🎫 bleibt bei den Tickets, bis sie erledigt sind';
       return '😎 frei, im Büro';
@@ -825,6 +828,7 @@
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
       + (apps.length ? apps.map((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
         <div class="small">${a.back ? `🪃 Kennst du schon${a.back.skill ? `: Stufe ${a.cvMin}` : `, laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.back.trait ? ` · <b class="${a.back.trait.good ? 'ok' : 'ko'}">${esc(a.back.trait.name)}</b>` : ''}` : `Laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.note ? ` · <i>${esc(a.note)}</i>` : ''}</div>
+        ${a.role === 'sales' ? '<div class="small mute" style="margin-top:4px">💼 Besucht Kunden, bietet Managed Services an und bietet automatisch auf Anfragen. Arbeitet nicht an Projekten oder Tickets.</div>' : ''}
         ${a.role === 'dev' && !m.soft?.lvl ? '<div class="small mute" style="margin-top:4px">🔒 Entwickler brauchen einen Platz in einer Softwarebude (Bereich Firma, Firmensitz).</div>' : ''}
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
         <button class="btn small" data-act="hire" data-a="${a.id}" ${full || (a.role !== 'dev' && m.officeFull) || (a.role === 'dev' && !m.soft?.lvl) ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
@@ -1189,11 +1193,18 @@
     if (S.year?.years?.length) h += sec('years', '📜 Jahresberichte', S.year.years.map((y) => yearReport(y, false)).join(''), false, S.year.cups ? '🏆'.repeat(Math.min(5, S.year.cups)) : '');
     h += sec('fin', '📊 Finanzen', ui.secs.fin ? finSection(m) : '', false, m.avgNet == null ? '' : `${sgn(m.avgNet)} pro Tag`);
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), true, m.build ? 'im Bau' : '');
-    const on = [p.autoAssign, p.autoBid, p.autoHire].filter(Boolean).length;
+    const seller = m.staff.some((e) => e.role === 'sales');
+    const on = [p.autoAssign, seller && p.autoBid, seller && p.sales !== false, p.autoHire].filter(Boolean).length;
     h += sec('pol', '🤖 Richtlinien (Automatik)', `<p class="mute small" style="margin-top:0">Richtlinien erledigen Routine, auch wenn du nicht da bist. Alles, was sie tun, steht unter „Neues“ (🤖). Große Aufträge, Ausbau, Abwerben, Schulungen, Kündigungen und Chefsachen bleiben deine Sache.</p>
       <div class="card"><label class="sw"><input type="checkbox" data-pol="autoAssign" ${p.autoAssign ? 'checked' : ''}> Freie Leute automatisch auf Projekte verteilen</label></div>
-      <div class="card"><label class="sw"><input type="checkbox" data-pol="autoBid" ${p.autoBid ? 'checked' : ''}> Automatisch auf Aufträge bieten</label>
-        ${p.autoBid ? `<div class="bidrow"><input type="range" min="60" max="120" step="5" value="${p.pct}" data-pol="pct" aria-label="Preis für automatische Angebote"><output id="polpct">${p.pct} % vom Budget</output></div>
+      <div class="card"><b>💼 Vertrieb</b>
+        ${seller ? '' : '<div class="mute small" style="margin-top:4px">Dafür brauchst du jemanden mit der Rolle Vertrieb (Bereich Team, Bewerber). Der Vertrieb besucht deine Kunden, bietet Managed Services an und bietet für dich auf Anfragen.</div>'}
+        <label class="sw"><input type="checkbox" data-pol="sales" ${p.sales !== false ? 'checked' : ''} ${seller ? '' : 'disabled'}> Kunden besuchen und Managed Services anbieten</label>
+        ${seller && p.sales !== false ? `<div class="bidrow"><input type="range" min="60" max="160" step="5" value="${p.msPct ?? 100}" data-pol="msPct" aria-label="Preis für Managed Services"><output id="polmspct">${p.msPct ?? 100} % vom üblichen Preis</output></div>
+        <label class="sw"><input type="checkbox" data-pol="salesRivals" ${p.salesRivals !== false ? 'checked' : ''}> Auch unzufriedene Kunden der Konkurrenz besuchen</label>
+        <div class="mute small">Jeder Kunde höchstens einmal pro Woche. Ist dein Servicedesk ausgelastet, verkauft der Vertrieb deinen Kunden nichts Neues.</div>` : ''}
+        <label class="sw" style="margin-top:8px"><input type="checkbox" data-pol="autoBid" ${p.autoBid ? 'checked' : ''} ${seller ? '' : 'disabled'}> Automatisch auf Aufträge bieten</label>
+        ${seller && p.autoBid ? `<div class="bidrow"><input type="range" min="60" max="120" step="5" value="${p.pct}" data-pol="pct" aria-label="Preis für automatische Angebote"><output id="polpct">${p.pct} % vom Budget</output></div>
         <label class="sw"><input type="checkbox" data-pol="onlyFree" ${p.onlyFree ? 'checked' : ''}> Nur, wenn ein passender Mitarbeiter frei ist</label>
         <label class="field">Nur bis zu diesem Budget (€). Mit Stufe ${m.lvl} höchstens ${eur(m.autoBidMax)}, größere Aufträge sind Chefsache.<input type="number" min="0" step="500" value="${m.autoBidCap}" data-pol="maxBudget"></label>
         <div class="mute small">Nur in diesen Bereichen (nichts gewählt = alle):</div>
@@ -1724,6 +1735,7 @@
       if (T) { const PK = K.PACKAGES?.[tPkg(T)] || { price: 1, mat: 1 }, price = Math.round((T.bud * v * PK.price) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10; t.nextElementSibling.textContent = `${v} % = ${eur(price)}${mat ? ` (Marge ${eur(price - mat)})` : ''}`; }
     }
     if (t.dataset.pol === 'pct') $('polpct').textContent = `${t.value} % vom Budget`;
+    if (t.dataset.pol === 'msPct') $('polmspct').textContent = `${t.value} % vom üblichen Preis`;
     if (t.dataset.prodpct) { ui.prodPct = Number(t.value); t.nextElementSibling.textContent = `${t.value} % · rund ${eur((Number(t.dataset.prodpct) * Number(t.value)) / 100)} pro Kunde und Tag`; }
   });
   document.addEventListener('change', async (e) => {

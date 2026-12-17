@@ -137,7 +137,8 @@ export function stepCompany(C, W, h) {
 
   if (C.pol.autoHire && C.staff.length < maxStaff(C)) {
     if (!C.bot && C.cash > 0 && !C.bridge) {
-      const roles = (C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES)).filter((r) => r !== 'dev' || softLvl(C));
+      const roles = (C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES)).filter((r) => r !== 'dev' || softLvl(C))
+        .filter((r) => r !== 'sales' || !C.staff.some((e) => e.role === 'sales') || C.pol.hireRoles?.includes('sales'));
       const a = W.apps.filter((x) => roles.includes(x.role) && seatFree(C, x.role) && payroll(C) + x.sal <= C.pol.maxPayroll).sort((x, y) => (y.claimed ?? y.skill) - (x.claimed ?? x.skill) || x.sal - y.sal)[0];
       if (a) { const e = hire(C, W, a); clog(C, W, `Richtlinie: ${e.name} automatisch eingestellt (${ROLES[e.role]}, ${eur(e.sal)} pro Tag).`, 'auto'); }
     } else if (C.bot && !C.bridge && C.cash > 4000 + payroll(C) * 5 && C.projects.length >= freeStaff(C, W).length + C.staff.length / 2 && rnd() < 0.01 * h * pushOf(C)) {
@@ -192,7 +193,7 @@ function ticketRoles(txt) { return (TICKET_FIT.find(([re]) => re.test(txt)) || [
 export const ticketFit = (e, t) => { const r = (t.roles || ['desk', 'tech']).indexOf(e.role); return (r === 0 ? 3 : r === 1 ? 2 : e.role === 'desk' ? 1.5 : 1) * (0.6 + e.skill * 0.08); };
 // Wer gerade Tickets bearbeiten kann: Servicedesk immer, andere freie Leute nur mit der Richtlinie
 export function ticketWorkers(C, W) {
-  return C.staff.filter((e) => avail(e, W) && (e.role === 'desk' || C.pol.ticketHelp !== false));
+  return C.staff.filter((e) => avail(e, W) && e.role !== 'sales' && (e.role === 'desk' || C.pol.ticketHelp !== false));
 }
 export const ticketSpeed = (e) => (e.role === 'desk' ? 0.8 + e.skill * 0.08 : 0.45 + e.skill * 0.04) * ((e.certs || []).some((k) => CERTS[k]?.tickets) ? 1.25 : 1);
 // Auslastung des Servicedesks in Arbeitsstunden pro Spielstunde: erwartete Ticketarbeit der Wartungskunden

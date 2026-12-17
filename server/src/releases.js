@@ -16,6 +16,16 @@
 
 export const RELEASES = [
   {
+    version: '1.4.0',
+    date: '2026-12-17',
+    title: 'Der Vertrieb ist da',
+    features: [
+      { title: 'Neue Rolle: Vertrieb', text: 'Unter den Bewerbern gibt es jetzt Leute für den Vertrieb. Sie arbeiten nicht an Projekten oder Tickets, sondern fahren mit dem Firmenwagen zu deinen Wartungskunden und bieten ihnen den Managed Service an, der gerade am besten passt. Wie gut jemand verkauft, merkst du nur an den Ergebnissen.' },
+      { title: 'Ein Auge auf die Konkurrenz', text: 'Der Vertrieb hört sich auch in der Stadt um: Ist ein Kunde mit seinem Dienstleister unzufrieden, fährt er hin und macht ein Angebot. Jeder Kunde wird höchstens einmal pro Woche besucht, und hat dein Servicedesk schon genug zu tun, verkauft er deinen Kunden nichts Neues.' },
+      { title: 'Automatisch bieten übernimmt der Vertrieb', text: 'Die Richtlinie „Automatisch auf Aufträge bieten“ arbeitet jetzt nur noch, wenn jemand im Vertrieb ist. Du findest alles im Bereich Firma unter Richtlinien im neuen Abschnitt Vertrieb, auch den Preis für die Managed-Services-Angebote. Außerdem kommen deine Angebote mit Vertrieb bei Anfragen ein kleines bisschen besser an.' },
+    ],
+  },
+  {
     version: '1.3.9',
     date: '2026-12-17',
     title: 'Zertifikate im Überblick und Neustart fürs Produkt',

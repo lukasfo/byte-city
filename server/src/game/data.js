@@ -15,6 +15,7 @@ export const ROLES = {
   berater: 'Berater',
   desk: 'Servicedesk',
   dev: 'Entwickler',
+  sales: 'Vertrieb',
 };
 
 // mat = Anteil Hardware/Lizenzen am Budget (Einkauf beim Großhändler, wird bei Auftragsstart fällig)

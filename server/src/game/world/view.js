@@ -24,6 +24,7 @@ import { avgNet, ticketBill, patience, ticketOrder, supportBalance } from './com
 import { awardHelpers, goalHelpers } from './sim.js';
 import { softView, subOf, verText, starsOf } from './software.js';
 import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js';
+import { salesTrips } from './sales.js';
 
 // ---------- Ansicht für einen Spieler ----------
 
@@ -120,7 +121,7 @@ export function view(W, companyId, names = {}) {
       trips: Object.values(W.companies).flatMap((F) => F.projects.filter((P) => F.staff.some((e) => e.pid === P.id)).map((P) => {
         const cu = customer(W, P.c);
         return { firmId: F.id, color: F.color, from: baseFor(F, cu), to: [cu.x, cu.y], kind: 'project', mine: F.id === companyId };
-      })),
+      })).concat(salesTrips(W, companyId)),
     },
   };
   if (C) {
@@ -152,6 +153,7 @@ export function view(W, companyId, names = {}) {
           sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, away: e.busyUntil > W.t,
           plan: e.plan ? { cert: e.plan.cert || null, cost: e.plan.cost } : null,
           ticketHold: onTicketHold(e, C, W),
+          tour: e.tour && e.busyUntil > W.t ? { c: e.tour.c, name: customer(W, e.tour.c)?.name || '' } : null,
           trainCost: (C.rooms.schulung ? 150 : 250) * shownLevel(e),
         };
       }),
@@ -211,7 +213,10 @@ export function tvView(W, names = {}) {
         // Gründer heißt im Spiel „Du (Gründer)“; hier steht für alle der Anzeigename des Spielers
         const who = F.staff.filter((e) => e.pid === P.id).map((e) => (e.founder && !F.bot ? `${(F.userId != null && names[F.userId]) || 'Die Chefetage'} (Chef)` : e.name)), cu = customer(W, P.c);
         return who.length && cu ? { firmId: F.id, color: F.color, from: baseFor(F, cu), to: [cu.x, cu.y], kind: 'project', who, cust: cu.name, job: P.big?.title || SERVICES[P.s]?.name || '' } : null;
-      }).filter(Boolean)),
+      }).filter(Boolean)).concat(Object.values(W.companies).flatMap((F) => F.staff.filter((e) => e.tour && e.busyUntil > W.t).map((e) => {
+        const cu = customer(W, e.tour.c);
+        return cu ? { firmId: F.id, color: F.color, from: baseFor(F, cu), to: [cu.x, cu.y], kind: 'sales', who: [e.name], cust: cu.name, job: 'Vertriebsbesuch' } : null;
+      }).filter(Boolean))),
     },
   };
 }

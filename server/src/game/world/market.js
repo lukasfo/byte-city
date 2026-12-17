@@ -10,6 +10,7 @@ import {
   eventFor, lockReason, certUnlock, noteCertMiss, marketFee, adm, softLvl, realPlayer, TEST_BLOCK
 } from './core.js';
 import { planStaff } from './staff.js';
+import { hasSales, SALES_BID } from './sales.js';
 
 // ---------- Managed Services ----------
 // Laufende Zusatzdienste für Kunden (W.managed[kundenId][dienst] = { co, fee, sat, since }). Unabhängig vom Wartungsvertrag:
@@ -69,6 +70,7 @@ export function msResolve(W, O) {
   else chance = interest * clamp(1.6 - ratio, 0.1, 1.1) * (own ? 0.6 + (sat - 40) / 100 : 0.45);
   if (O.pushy) chance *= 0.6;
   if (certMs(C, O.s)) chance *= 1.15;
+  if (O.sales) chance *= 0.94 + O.sales * 0.025; // ein guter Vertriebler überzeugt etwas besser (verdeckt)
   if (cur && cur.co !== C.id) chance *= (cur.fee > fee * 1.1 ? 1 : 0.4) * (cur.sat < 55 ? 1.3 : 0.6);
   if (rnd() < chance) {
     const H = cur && W.companies[cur.co];
@@ -285,7 +287,7 @@ function score(W, C, T) {
   const z = freeStaff(C, W, sv.roles).length ? 1 : 0.2;
   const r = C.rep / (C.rep + 300);
   const near = C.d === cu.d || C.branches?.some((b) => b.d === cu.d && !b.until) ? 0.08 : 0;
-  const sales = (C.rooms.vertrieb ? 0.04 : 0) + BUILDINGS[stageOf(C)].bonus;
+  const sales = (C.rooms.vertrieb ? 0.04 : 0) + (hasSales(C) ? SALES_BID : 0) + BUILDINGS[stageOf(C)].bonus;
   // Abnehmender Ertrag: viele eigene Projekte im selben Stadtteil verschlechtern den Score
   const load = C.projects.length * 0.07 + C.projects.filter((P) => customer(W, P.c)?.d === cu.d).length * 0.03;
   // Kunden entscheiden nicht ganz rational: etwas Zufall gibt auch Außenseitern eine Chance

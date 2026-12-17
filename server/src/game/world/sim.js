@@ -25,6 +25,7 @@ import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, t
 import { newBusiness, addNeeds, addCourse, stepCustomerLife } from './customers.js';
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
+import { stepSales, hasSales } from './sales.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
 function newBigJob(W) {
@@ -289,6 +290,11 @@ function stepWorld(W, h) {
     W.msOffers = (W.msOffers || []).filter((O, i, a) => a.findIndex((x) => x.c === O.c && x.s === O.s && x.co === O.co) === i);
     for (const ct of Object.values(W.contracts)) if (ct.hint === 'monitor') ct.hint = 'patch';
   }
+  // 2026-12-17: Automatisch geboten wird nur noch mit jemandem im Vertrieb. Betroffene Firmen einmal darauf hinweisen.
+  if (!W.sales1) {
+    W.sales1 = true;
+    for (const C of Object.values(W.companies)) if (!C.bot && C.pol.autoBid && !hasSales(C)) clog(C, W, 'Neu: Automatisch auf Anfragen bieten übernimmt jetzt der Vertrieb. Stell jemanden mit der Rolle Vertrieb ein, dann bietet deine Richtlinie wieder mit. Der Vertrieb fährt außerdem selbst zu deinen Kunden und bietet Managed Services an.', 'ask');
+  }
   // 2026-12-15: Schon offene erste Eröffnungs-Anfragen bekommen nachträglich das schnelle Verhalten (kurze Frist, sofortige Zusage)
   if (!W.quickFirst) {
     W.quickFirst = true;
@@ -318,6 +324,7 @@ function stepWorld(W, h) {
   if (W.msOffers?.length) { const due = W.msOffers.filter((O) => O.at <= W.t); W.msOffers = W.msOffers.filter((O) => O.at > W.t); due.forEach((O) => msResolve(W, O)); }
   // Aufgeflogene Hackerangriffe: Die Polizei kommt
   stepHackCases(W);
+  stepSales(W);
   // Ab und zu ein Cyberangriff irgendwo in der Stadt
   for (const cu of W.customers) if (W.contracts[cu.id] && rnd() < 0.0012 * h) cyberAttack(W, cu);
   // Computer-Firmen machen nebenbei Zertifikate
@@ -369,6 +376,7 @@ function stepWorld(W, h) {
   for (const T of [...W.tenders]) {
     for (const C of Object.values(W.companies)) {
       if (!C.pol.autoBid || T.bids[C.id] || lockReason(C, W, T) || C.cash < -2000) continue;
+      if (!C.bot && !hasSales(C)) continue; // automatisch geboten wird nur, wenn jemand im Vertrieb arbeitet
       const areas = polAreas(C);
       if (areas.length && !areas.includes(AREA_OF[T.s])) continue;
       if (C.pol.onlyFree && !SERVICES[T.s].contract && (C.bot ? !freeStaff(C, W, SERVICES[T.s].roles).length : spareStaff(C, W, SERVICES[T.s].roles) <= 0)) continue; // Computer-Firmen wie bisher, damit die Balance bleibt

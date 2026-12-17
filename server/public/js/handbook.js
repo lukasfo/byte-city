@@ -14,7 +14,7 @@ window.BCHandbook = [
   ]],
   ['🛠️', 'Projekte und Team', [
     'Gewonnene Aufträge landen unter „Projekte“. Bei Start gibt es eine Anzahlung, den Rest bei Abgabe. Wer zu spät fertig wird, bekommt weniger Geld und verliert Ruf.',
-    'Leute mit passender Rolle arbeiten schneller: Techniker für Hardware, Systemadmins für Server und Netzwerk, Security für Schutz, Berater für Microsoft 365, DATEV und Digitalisierung, der Servicedesk für Tickets.',
+    'Leute mit passender Rolle arbeiten schneller: Techniker für Hardware, Systemadmins für Server und Netzwerk, Security für Schutz, Berater für Microsoft 365, DATEV und Digitalisierung, der Servicedesk für Tickets. Der Vertrieb arbeitet nicht an Projekten: Er besucht Kunden, bietet Managed Services an und bietet für dich auf Anfragen.',
     'Während eines Projekts kommt manchmal eine Chefsache dazu: Der Kunde will mehr, der Lieferant hat bessere Hardware, jemand entdeckt ein weiteres Problem oder dein Projektleiter will einen Teil auslagern. Entscheidest du nicht, bleibt alles, wie es ist.',
     'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',
   ]],
@@ -52,6 +52,7 @@ window.BCHandbook = [
   ]],
   ['🤖', 'Richtlinien und Chefsachen', [
     'Richtlinien verteilen Leute auf Projekte, bieten auf kleine Aufträge und stellen ein, auch wenn du offline bist. Alles Automatische steht mit 🤖 unter „Neues“.',
+    'Automatisch bieten und Kundenbesuche brauchen jemanden im Vertrieb. Der fährt sichtbar auf der Karte zu deinen Wartungskunden, bietet den passenden Managed Service an und schaut auch bei unzufriedenen Kunden der Konkurrenz vorbei. Jeder Kunde höchstens einmal pro Woche.',
     'Chefsachen wie Gehaltswünsche, Headhunter oder Zusatzwünsche entscheidest nur du. Wer die Frist verpasst, bekommt die vorsichtigere Antwort. Offene Chefsachen siehst du auch im Browser-Tab.',
   ]],
   ['💶', 'Geld und Hausbank', [

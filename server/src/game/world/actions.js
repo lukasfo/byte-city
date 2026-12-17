@@ -41,6 +41,7 @@ export function act(W, companyId, a) {
       if (e.sickUntil > W.t) throw new GameError(`${e.name} ist krank.`);
       if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in einer Schulung.`);
       if (e.busyUntil > W.t) throw new GameError(`${e.name} ist gerade nicht im Büro.`);
+      if (e.role === 'sales') throw new GameError(`${e.name} ist im Vertrieb und arbeitet nicht an Projekten.`);
       e.pid = P.id; e.auto = false; delete e.ticketHold;
       return null;
     }
@@ -246,6 +247,9 @@ export function act(W, companyId, a) {
       if ('onlyFree' in p) C.pol.onlyFree = !!p.onlyFree;
       if ('autoHire' in p) C.pol.autoHire = !!p.autoHire;
       if ('ticketHelp' in p) C.pol.ticketHelp = !!p.ticketHelp;
+      if ('sales' in p) C.pol.sales = !!p.sales;
+      if ('salesRivals' in p) C.pol.salesRivals = !!p.salesRivals;
+      if ('msPct' in p) C.pol.msPct = clamp(Math.round(Number(p.msPct) / 5) * 5 || 100, 60, 160);
       if ('pct' in p) C.pol.pct = clamp(Math.round(Number(p.pct) / 5) * 5 || 90, 60, 120);
       if ('maxBudget' in p) C.pol.maxBudget = clamp(Math.round(Number(p.maxBudget)) || 0, 0, 1e6);
       if ('maxPayroll' in p) C.pol.maxPayroll = clamp(Math.round(Number(p.maxPayroll)) || 0, 0, 1e6);
@@ -300,7 +304,7 @@ export function act(W, companyId, a) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
         if (e.plan) { book(F, 'schul', e.plan.cost); delete e.plan; }
         e.pid = 0; e.sal = offer; e.mot = 85; e.worked = 0; e.hiredAt = W.t; e.traitKnown = false; e.lowSince = null;
-        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.busyUntil;
+        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.busyUntil; delete e.tour; delete e.salesNext;
         C.staff.push(e);
         AW.note(C, 'poachE');
         clog(C, W, `${e.name} wechselt von ${F.name} zu dir (${eur(offer)} pro Tag). Was ${e.name} wirklich kann, zeigt sich in den nächsten Tagen.${spice(FLAVOR.poachYes, 0.5)}`, 'ok');

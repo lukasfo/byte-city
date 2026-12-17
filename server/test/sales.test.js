@@ -1,0 +1,87 @@
+// Vertrieb: Kundenbesuche mit Managed-Services-Angeboten und automatisches Bieten nur mit Vertrieb
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { act, advance, view } from '../src/game/world.js';
+import { stepSales, SALES_COOL } from '../src/game/world/sales.js';
+import { newTender } from '../src/game/world/market.js';
+import { ticketWorkers } from '../src/game/world/company.js';
+import { freshWorld, finiteNumbers } from './helpers.js';
+
+function setup() {
+  const { W, C } = freshWorld();
+  W.t += 100; C.cash = 50000;
+  W.contracts = {}; W.managed = {}; W.msOffers = []; W.tenders = [];
+  const near = W.customers.filter((cu) => cu.d === C.d);
+  for (const cu of near.slice(0, 3)) W.contracts[cu.id] = { co: C.id, fee: 50, sat: 80, since: W.t, care: W.t };
+  const e = { id: 9101, name: 'Mia Korn', role: 'sales', skill: 5, mot: 80, sal: 400, xp: 0, pid: 0, certs: [] };
+  C.staff.push(e);
+  return { W, C, e, near };
+}
+
+test('Vertrieb fährt zu einem eigenen Kunden und bietet dort einen Managed Service an', () => {
+  const { W, C, e, near } = setup();
+  stepSales(W);
+  assert.ok(e.tour, 'Vertrieb ist unterwegs');
+  assert.ok(near.slice(0, 3).some((cu) => cu.id === e.tour.c));
+  assert.ok(e.busyUntil > W.t);
+  const v = view(W, C.id);
+  assert.ok(v.activity.trips.some((t) => t.kind === 'sales' && t.mine), 'Wagen auf der Karte');
+  assert.ok(v.me.staff.find((x) => x.id === e.id).tour);
+  const target = e.tour.c;
+  W.t = e.tour.at; stepSales(W);
+  assert.equal(e.tour, undefined);
+  const O = W.msOffers.find((x) => x.c === target && x.co === C.id);
+  assert.ok(O, 'Angebot liegt beim Kunden');
+  assert.equal(O.sales, 5);
+  assert.equal(O.pct, 100);
+  assert.ok(C.log.some((l) => /Vertrieb: Mia Korn war bei/.test(l.text)));
+  // Derselbe Kunde kommt frühestens nach einer Woche wieder dran
+  assert.ok(W.salesSeen[`${target}:${C.id}`] + SALES_COOL > W.t);
+  assert.deepEqual(finiteNumbers(C), []);
+});
+
+test('Vertrieb besucht keinen Kunden zweimal in der Woche und lässt sich abschalten', () => {
+  const { W, C, e } = setup();
+  const seen = new Set();
+  for (let i = 0; i < 3; i++) { stepSales(W); assert.ok(e.tour); seen.add(e.tour.c); W.t = e.tour.at; stepSales(W); W.t = e.salesNext; }
+  assert.equal(seen.size, 3, 'drei verschiedene Kunden');
+  stepSales(W); assert.equal(e.tour, undefined, 'alle Kunden waren gerade dran');
+  W.t += SALES_COOL; C.pol.sales = false; e.salesNext = 0;
+  stepSales(W); assert.equal(e.tour, undefined, 'abgeschaltet');
+  act(W, C.id, { type: 'policy', policy: { sales: true, msPct: 123 } });
+  assert.equal(C.pol.msPct, 125);
+  stepSales(W); assert.ok(e.tour);
+});
+
+test('unzufriedene Kunden der Konkurrenz werden besucht, zufriedene nicht', () => {
+  const { W, C, e, near } = setup();
+  const B = Object.values(W.companies).find((x) => x.bot);
+  W.contracts = {};
+  const [happy, sad] = near;
+  W.contracts[happy.id] = { co: B.id, fee: 50, sat: 80, since: W.t, care: W.t };
+  W.contracts[sad.id] = { co: B.id, fee: 50, sat: 30, since: W.t, care: W.t };
+  C.pol.salesRivals = false; stepSales(W); assert.equal(e.tour, undefined);
+  C.pol.salesRivals = true; e.salesNext = 0; stepSales(W);
+  assert.equal(e.tour?.c, sad.id);
+  assert.ok(C.log.some((l) => /unzufrieden/.test(l.text)));
+});
+
+test('Vertrieb arbeitet nicht an Projekten oder Tickets', () => {
+  const { W, C, e } = setup();
+  assert.ok(!ticketWorkers(C, W).includes(e));
+  C.projects.push({ id: 777, c: W.customers[0].id, s: 'stoerung', work: 4, done: 0, due: W.t + 48, bud: 300 });
+  assert.throws(() => act(W, C.id, { type: 'assign', employeeId: e.id, projectId: 777 }), /Vertrieb/);
+});
+
+test('automatisch geboten wird nur mit jemandem im Vertrieb', () => {
+  const { W, C, e } = setup();
+  C.pol.autoBid = true; C.pol.onlyFree = false; C.pol.areas = [];
+  C.staff = C.staff.filter((x) => x !== e);
+  const cu = W.customers.find((x) => x.d === C.d && !W.contracts[x.id]);
+  const T1 = newTender(W, cu, 'stoerung');
+  advance(W, 0.2);
+  assert.equal(T1.bids[C.id], undefined, 'ohne Vertrieb kein automatisches Angebot');
+  C.staff.push(e);
+  advance(W, 0.2);
+  assert.ok(T1.bids[C.id], 'mit Vertrieb bietet die Richtlinie');
+});
