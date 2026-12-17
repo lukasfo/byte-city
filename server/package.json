@@ -1,6 +1,6 @@
 {
   "name": "byte-city-server",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "description": "Spielserver für Byte City, ein Multiplayer-Aufbauspiel um IT-Systemhäuser",
   "type": "module",

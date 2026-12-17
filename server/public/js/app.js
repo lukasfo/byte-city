@@ -834,7 +834,7 @@
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
         <button class="btn small" data-act="hire" data-a="${a.id}" ${full || (a.role !== 'dev' && m.officeFull) || (a.role === 'dev' && !m.soft?.lvl) ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
         : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
-    h += sec('apps', '📮 Bewerber', market, true, apps.length ? `${apps.length}` : '');
+    h += sec('apps', '📮 Bewerber', market, false, apps.length ? `${apps.length}` : '');
     if (m.lvl >= 2 || S.rumors.length) {
       const rum = '<p class="mute small" style="margin-top:0">Man hört so einiges über die Leute bei der Konkurrenz. Wer unzufrieden ist und ein gutes Angebot bekommt, wechselt vielleicht.</p>'
         + (S.rumors.length ? S.rumors.map((r) => { const offer = ui.offer?.[r.id] ?? Math.round((r.salHint * 1.2) / 10) * 10; return `<div class="card"><div class="row"><b>${esc(r.name)}</b><span class="tag">${K.ROLES[r.role]}</span></div>
@@ -869,7 +869,7 @@
     const waiting = list.filter((t) => !t.who).length, desk = m.staff.filter((e) => e.role === 'desk').length;
     const why = !waiting ? '' : !desk ? 'Du hast noch niemanden am Servicedesk' : 'Am Servicedesk sind alle beschäftigt';
     const rest = !m.ticketHelp ? 'und andere helfen gerade nicht aus.' : 'und alle anderen stecken in Projekten.';
-    const hint = why && !m.staff.some((e) => e.role !== 'desk' && !staffBusy(e) && m.ticketHelp) ? `<div class="small mute" style="margin-top:8px">⏳ ${why}, ${rest} <button class="linkbtn small" data-act="tab" data-k="team">Bewerber ansehen</button></div>` : '';
+    const hint = why && !m.staff.some((e) => e.role !== 'desk' && !staffBusy(e) && m.ticketHelp) ? `<div class="small mute" style="margin-top:8px">⏳ ${why}, ${rest} <button class="linkbtn small" data-act="tab" data-k="team" data-open="apps">Bewerber ansehen</button></div>` : '';
     return sec('tickets', `🎫 Tickets`, `${rows || '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>'}${hint}<div style="margin-top:10px">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm'), list.length ? `${list.length}` : '');
   }
   function pCustomers() {
@@ -1535,7 +1535,7 @@
     const a = b.dataset.act, id = Number(b.dataset.e);
     if (!['fire', 'endservice', 'prodsell', 'proddrop'].includes(a)) ui.confirm = '';
     switch (a) {
-      case 'tab': ui.moreOpen = false; if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
+      case 'tab': ui.moreOpen = false; if (b.dataset.open) ui.secs[b.dataset.open] = true; if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'more': ui.moreOpen = !ui.moreOpen; tabs(); return;
       case 'goals-toggle': { const G = S.goals, o = !goalsPref().open; localStorage.setItem('bc.goals', JSON.stringify({ open: o, w: G?.weekEnd, seen: G ? G.list.filter((g) => g.done).length : 0 })); tutorial(); return; }
       case 'close-drawer': ui.drawer = false; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; break;
@@ -1558,7 +1558,7 @@
       }
       case 'opentender': { const t = Number(b.dataset.t); openTab('tenders'); ui.open[`t${t}`] = true; ui.selT = t; ui.boerse = { d: 'all', open: false, sort: localStorage.getItem('bc.tsort') || 'end' }; renderAll(true); document.querySelector(`[data-x="t${t}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
       case 'pickfirm': ui.selFirm = Number(b.dataset.f); ui.sel = null; inspector(); return;
-      case 'tut-go': { const k = b.dataset.k; if (unlocked.has(k)) { openTab(k); if (k === 'firm') ui.secs.pol = true; } else { ui.hint = k; toast('Dieser Bereich taucht auf, sobald es so weit ist.', 'unlock'); } break; }
+      case 'tut-go': { const k = b.dataset.k; if (unlocked.has(k)) { openTab(k); if (k === 'firm') ui.secs.pol = true; if (k === 'team') ui.secs.apps = true; } else { ui.hint = k; toast('Dieser Bereich taucht auf, sobald es so weit ist.', 'unlock'); } break; }
       case 'tut-hide': tutState.hidden = true; tutSave(); tutorial(); toast('Tutorial ausgeblendet. Du schaffst das auch so.', 'ok'); return;
       case 'tut-toggle': ui.tutMin = !ui.tutMin; tutorial(); return;
       case 'evtoggle': ui.evOpen = !ui.evOpen; banners(); return;

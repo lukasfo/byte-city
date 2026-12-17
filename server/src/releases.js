@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.4.2',
+    date: '2026-12-17',
+    title: 'Aufgeräumter Bereich Team',
+    fixes: [
+      'Im Bereich Team sind jetzt alle Abschnitte zugeklappt, auch die Bewerber. So siehst du dein Team auf einen Blick. Ein Tipp aufs Wort „Bewerber“ klappt die Liste auf, und Hinweise wie „Bewerber ansehen“ öffnen sie direkt.',
+    ],
+  },
+  {
     version: '1.4.1',
     date: '2026-12-17',
     title: 'Leichterer Start für neue Firmen',
