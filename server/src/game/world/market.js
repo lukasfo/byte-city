@@ -162,7 +162,7 @@ export function retender(W, cu, ct) {
 
 // Software-Aufträge, die zu diesem Kunden passen (Gebäudeart, höchstens eine Stufe über dem Stadtteil)
 export const softFor = (cu) => (special(cu) ? [] : Object.keys(SERVICES).filter((k) => SERVICES[k].soft && SERVICES[k].kinds.includes(cu.kind) && SERVICES[k].lvl <= DISTRICTS[cu.d].lvl + 1));
-export function newTender(W, cu, s, opener) {
+export function newTender(W, cu, s, opener, starter) {
   // Gibt es in der Stadt eine Softwarebude, fragen Kunden ab und zu auch Software an
   if (!s && !opener && rnd() < SOFT_SHARE * (Object.values(W.companies).some((C) => softLvl(C)) ? 1 : 0.4)) { const soft = softFor(cu); if (soft.length) s = pick(soft); } // ohne Bude in der Stadt seltener, dann stehen sie gesperrt in der Liste
   // Meist kleinere Aufträge, die zur Freischaltstufe des Stadtteils passen, ab und zu größere
@@ -173,14 +173,20 @@ export function newTender(W, cu, s, opener) {
   const groups = sv.kurs ? kursGroups(cu) : 0;
   const kr = kritisOf(cu);
   const mult = (ev?.budget || 1) * (groups || 1 + (sz(cu) - 1) * 0.25) * (kr ? KRITIS.budget : 1);
-  const T = { id: nextId(W), c: cu.id, s, ...(groups ? { groups } : {}), bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : ri(4, 10)), bids: {} };
+  const T = { id: nextId(W), c: cu.id, s, ...(groups ? { groups } : {}), bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : DISTRICTS[cu.d].lvl === 1 && sv.lvl === 1 ? ri(8, 16) : ri(4, 10)), bids: {} };
   if (kr) T.kritis = kr;
   if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`); }
   if (cu.kind === 'stadium') worldLog(W, `${STADIUM.icon} ${fill(variant(W, 'stadium', STADIUM.lines), { s: sv.name })}`);
   if (cu.kind === 'airport') worldLog(W, `${AIRPORT.icon} ${fill(variant(W, 'airport', AIRPORT.lines), { s: sv.name })}`);
   // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
   const ct = W.contracts[cu.id], H = ct && W.companies[ct.co];
-  if (opener) {
+  if (opener && starter) {
+    // Nachbarschafts-Anfrage: Solange eine Firma auf Stufe 1 ist, fragen Kunden aus der Gegend ab und zu direkt an
+    T.direct = opener.id; T.starter = true; T.end = W.t + ri(10, 16);
+    clog(opener, W, `🏠 ${cu.name} braucht Hilfe bei einer kleinen Sache und fragt direkt bei dir an: ${sv.name}. Bei einem fairen Preis ist der Auftrag so gut wie sicher.${spice(FLAVOR.starter, 0.5)}`, 'ask');
+    pop(W, cu.x, cu.y, 'bid', 'Fragt bei dir an', opener, true);
+    adm(W, 'start', `Nachbarschafts-Anfrage an ${opener.name}: ${cu.name} (${H ? `Kunde von ${H.name}` : 'ohne Dienstleister'}), ${sv.name}, Budget ${eur(T.bud)}`, opener.id, H?.id);
+  } else if (opener) {
     // Eröffnungs-Anfrage: Der Kunde will die neue Firma ausprobieren
     T.direct = opener.id; T.opening = true; T.end = W.t + ri(10, 16);
     if (!opener.openStat?.sent) { T.quick = true; T.end = W.t + QUICK_HOURS; } // erste Anfrage: kurze Frist, Zusage sofort beim Angebot, kurzer Einsatz
@@ -213,7 +219,7 @@ export function newTender(W, cu, s, opener) {
 // Eröffnungs-Anfragen: Jede neue Spielerfirma bekommt in den ersten Tagen garantiert 2 bis 3 Direktanfragen.
 // Bevorzugt Kunden ohne Dienstleister in der Nähe, sonst auch Kunden, die schon bei der Konkurrenz sind.
 export const QUICK_HOURS = 4; // Frist der allerersten Anfrage einer neuen Firma
-export function openingTender(W, C) {
+export function openingTender(W, C, starter = false) {
   const cands = W.customers.filter((cu) => !special(cu) && !W.tenders.some((T) => T.c === cu.id) && W.contracts[cu.id]?.co !== C.id
     && !C.projects.some((P) => P.c === cu.id) && DISTRICTS[cu.d].lvl <= C.lvl);
   const rank = (cu) => (W.contracts[cu.id] ? 100 : 0) + ((W.busyUntil[cu.id] || 0) > W.t ? 50 : 0) + (cu.d === C.d ? 0 : 20) + Math.abs(cu.x - C.x) + Math.abs(cu.y - C.y) + rnd() * 6;
@@ -221,6 +227,7 @@ export function openingTender(W, C) {
     const ok = cu.services.filter((s) => !SERVICES[s].contract && !lockReason(C, W, { c: cu.id, s }));
     if (!ok.length) continue;
     const small = ok.filter((s) => SERVICES[s].lvl <= 1);
+    if (starter) { if (!small.length || (W.contracts[cu.id] && !W.companies[W.contracts[cu.id].co]?.bot)) continue; return newTender(W, cu, pick(small), C, true); } // nur kleine Aufträge, nie bei Kunden anderer Spieler
     // Die allererste Anfrage: kleinster Auftrag, schnell erledigt, damit die erste Sitzung ein Erfolgserlebnis hat
     if (!C.openStat?.sent) return newTender(W, cu, (small.length ? small : ok).sort((a, b) => SERVICES[a].work - SERVICES[b].work)[0], C);
     return newTender(W, cu, pick(small.length ? small : ok), C);
@@ -273,7 +280,7 @@ function noteRivals(W, WC, losers, cu) {
 
 // Neulingsbonus: voll bis 3 erledigte Aufträge, dann läuft er bis zum 8. Auftrag langsam aus
 export const NEWBIE_FULL = 3, NEWBIE_END = 8;
-export const newbieBonus = (C) => 0.06 * clamp((NEWBIE_END - C.done) / (NEWBIE_END - NEWBIE_FULL), 0, 1);
+export const newbieBonus = (C) => Math.max(C.lvl === 1 ? 0.04 : 0, 0.06 * clamp((NEWBIE_END - C.done) / (NEWBIE_END - NEWBIE_FULL), 0, 1));
 function score(W, C, T) {
   const cu = customer(W, T.c), sv = SERVICES[T.s], b = T.bids[C.id];
   // Kundencharakter verschiebt die Gewichtung ein wenig (Sparfuchs schaut mehr auf den Preis usw.)
@@ -343,11 +350,11 @@ const fairPct = (sat) => 100 + Math.max(0, sat - DIRECT_SAT) / 3;
 // Direktanfrage am Fristende: fairer Preis wird fast immer angenommen, sonst fragt der Kunde alle
 function resolveDirect(W, T) {
   const cu = customer(W, T.c), H = W.companies[T.direct], ct = W.contracts[T.c], b = H && T.bids[H.id];
-  const sat = ct && ct.co === H?.id ? ct.sat : T.tip || T.opening ? TIP_SAT : 0, fair = fairPct(sat);
+  const sat = ct && ct.co === H?.id ? ct.sat : T.tip || T.opening || T.starter ? TIP_SAT : 0, fair = fairPct(sat);
   const seen = b && seenPct(cu, T, b);
   const yes = b && (T.quick ? b.pct <= fair + 10 : sat >= DIRECT_SAT - 10 && rnd() < (seen <= fair ? 0.95 : clamp(0.95 - (seen - fair) / 12, 0.05, 0.9)));
-  const what = T.opening ? 'Eröffnungs-Anfrage' : T.tip ? 'Empfehlung' : 'Direktanfrage';
-  if (H) adm(W, T.opening ? 'start' : 'direkt', `${what} ${cu.name} bei ${H.name}: ${!b ? 'kein Angebot abgegeben, geht in die offene Börse' : yes ? `angenommen (${b.pct} %, fair bis ${Math.round(fair)} %)` : `abgelehnt, zu teuer (${b.pct} %, fair bis ${Math.round(fair)} %), geht in die offene Börse`}`, H.id);
+  const what = T.opening ? 'Eröffnungs-Anfrage' : T.starter ? 'Nachbarschafts-Anfrage' : T.tip ? 'Empfehlung' : 'Direktanfrage';
+  if (H) adm(W, T.opening || T.starter ? 'start' : 'direkt', `${what} ${cu.name} bei ${H.name}: ${!b ? 'kein Angebot abgegeben, geht in die offene Börse' : yes ? `angenommen (${b.pct} %, fair bis ${Math.round(fair)} %)` : `abgelehnt, zu teuer (${b.pct} %, fair bis ${Math.round(fair)} %), geht in die offene Börse`}`, H.id);
   if (yes && T.opening) (H.openStat ||= { sent: 0, won: 0 }).won++;
   if (yes) { T.bids = { [H.id]: b }; T.direct = null; T.wasDirect = H.id; return resolveTender(W, T); }
   T.direct = null; T.wasDirect = H?.id ?? null; T.end = W.t + ri(4, 8);
@@ -387,7 +394,7 @@ export function resolveTender(W, T) {
   const ev = eventFor(W, T.s, cu.d);
   let work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1) * PK.work;
   if (T.quick) work = Math.min(work, 1.5); // erster Auftrag einer neuen Firma: in gut einer Spielstunde erledigt
-  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + work * 1.4 + 4, late: false, start: W.t, ...(T.big ? { big: T.big } : {}), ...(pkgOk(sv) && !T.quick ? { pkg } : {}) };
+  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + (WC.lvl === 1 ? work * 1.8 + 8 : work * 1.4 + 4), late: false, start: W.t, ...(T.big ? { big: T.big } : {}), ...(pkgOk(sv) && !T.quick ? { pkg } : {}) };
   WC.projects.push(P);
   adm(W, 'auftrag', `${sv.name} für ${cu.name} an ${WC.name} (${eur(price)}${T.wasDirect === WC.id && sc.length === 1 ? ', Direktvergabe' : ''}). Angebote: ${bidders}`, ...sc.map((x) => x.id));
   if (!WC.firstWin) { WC.firstWin = true; chron(WC, W, '🤝', `Erster Auftrag: ${sv.name} für ${cu.name}`); }

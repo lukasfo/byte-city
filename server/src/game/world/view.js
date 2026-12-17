@@ -86,7 +86,7 @@ export function view(W, companyId, names = {}) {
       };
     }),
     tenders: W.tenders.filter((T) => !T.direct || T.direct === companyId).map((T) => ({
-      direct: !!T.direct, corp: !!T.corp, kritis: kritisOf(customer(W, T.c)) ? KRITIS.sectors[kritisOf(customer(W, T.c))].name : null, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && T.opening ? fairText(TIP_SAT) : T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : T.direct && T.tip ? fairText(TIP_SAT) : null, opening: !!(T.direct && T.opening), quick: !!(T.direct && T.quick), tip: T.direct && T.tip ? customer(W, T.tip)?.name || null : null,
+      direct: !!T.direct, corp: !!T.corp, kritis: kritisOf(customer(W, T.c)) ? KRITIS.sectors[kritisOf(customer(W, T.c))].name : null, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && (T.opening || T.starter) ? fairText(TIP_SAT) : T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : T.direct && T.tip ? fairText(TIP_SAT) : null, opening: !!(T.direct && T.opening), starter: !!(T.direct && T.starter), quick: !!(T.direct && T.quick), tip: T.direct && T.tip ? customer(W, T.tip)?.name || null : null,
       id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, groups: T.groups || null, market: T.market || null, incumbent: T.incumbent || null,
       // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
       buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),

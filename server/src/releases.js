@@ -16,6 +16,18 @@
 
 export const RELEASES = [
   {
+    version: '1.4.1',
+    date: '2026-12-17',
+    title: 'Leichterer Start für neue Firmen',
+    intro: 'Auf Stufe 1 war oft zu wenig los, und bis zur nächsten Stufe dauerte es lange. Das ist jetzt deutlich angenehmer.',
+    features: [
+      { title: 'Aufträge aus der Nachbarschaft', text: 'Solange deine Firma auf Stufe 1 ist, fragen Kunden aus der Gegend regelmäßig direkt bei dir an, immer kleine Aufträge. Mit einem fairen Preis sind sie so gut wie sicher. Damit hast du am Anfang immer etwas zu tun.' },
+      { title: 'Schneller auf Stufe 2', text: 'Für Stufe 2 reicht jetzt ein deutlich kleinerer Ruf, und auf Stufe 1 bringt jeder fertige Auftrag mehr Ruf als bisher. Wer am Anfang fleißig ist, steigt nach wenigen Tagen auf.' },
+      { title: 'Mehr Zeit und mehr Nachsicht', text: 'Kleine Anfragen im Dorf und im Weiler bleiben länger offen, sodass du sie auch siehst, wenn du nur ab und zu reinschaust. Auf Stufe 1 haben deine Projekte großzügigere Termine, und wird doch mal etwas zu spät fertig, leidet dein Ruf weniger.' },
+      { title: 'Weniger Gedränge im Dorf', text: 'Bietet eine Firma auf Stufe 1 mit, halten sich die Computer-Firmen meist heraus. Kleine Aufträge im Weiler sind jetzt wie im Dorf ab Stufe 3 den kleineren Firmen vorbehalten.' },
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-17',
     title: 'Der Vertrieb ist da',

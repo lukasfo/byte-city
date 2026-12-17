@@ -662,6 +662,7 @@
     if (sv.ms?.length) body += `<div class="small" style="margin-top:6px">🔁 Danach betreut ihr das weiter: ${sv.ms.map((k) => K.MANAGED?.[k] ? `${K.MANAGED[k].icon} ${esc(K.MANAGED[k].name)}` : '').filter(Boolean).join(', ')}. Läuft als Managed Service im Wartungsvertrag.</div>`;
     if (T.direct) body += T.quick ? '<div class="small" style="margin-top:6px">🎉 Dein erster Kunde! Er braucht schnell Hilfe und sagt bei einem fairen Preis (bis etwa 115 %) sofort zu. Der Einsatz dauert nur gut eine Stunde.</div>'
       : T.opening ? `<div class="small" style="margin-top:6px">🎉 Ihr seid neu in der Stadt und der Kunde will euch ausprobieren, deshalb fragt er erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
+      : T.starter ? `<div class="small" style="margin-top:6px">🏠 Ein Kunde aus der Gegend fragt erst nur bei dir an. Solange deine Firma auf Stufe 1 ist, kommen solche kleinen Aufträge regelmäßig. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : T.tip ? `<div class="small" style="margin-top:6px">💬 ${esc(T.tip)} hat dich empfohlen, deshalb fragt der Kunde erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
     if (T.lock) body += `<div class="mute small" style="margin-top:8px">${esc(T.lock)}${/Zertifikat|zertifiziert|kritischen Infrastruktur/.test(T.lock) ? ` ${hbLink('Welche Zertifikate gibt es?')}` : ''}</div>`;

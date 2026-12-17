@@ -82,7 +82,7 @@ export function finishProject(C, W, P) {
   // Paket und Entscheidungen während des Projekts wirken auf Zufriedenheit und Ruf
   const PK = PACKAGES[P.pkg] || PACKAGES.premium;
   const charm = (team.some((e) => e.trait === 'fluesterer' || e.trait === 'perfektionist') ? 10 : 0) + PK.sat + (P.hw ? 8 : 0) + (P.fix ? 8 : 0) - (P.subBad ? 10 : 0);
-  const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1) * PK.rep * (P.hw ? 1.15 : 1));
+  const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1) * PK.rep * (P.hw ? 1.15 : 1) * (C.lvl === 1 ? STARTER_REP : 1));
   // Offene Entscheidungen zu diesem Projekt haben sich mit der Abgabe erledigt
   if (C.decisions) C.decisions = C.decisions.filter((D) => D.p !== P.id);
   const rest = P.price * (P.late ? 0.7 - LATE_CUT : 0.7); // Verspätung: der Kunde behält einen Teil ein
@@ -143,10 +143,12 @@ function msFromProject(C, W, cu, sv, extra = []) {
   if (got.length) clog(C, W, `${cu.name}: Was ihr eingerichtet habt, betreut ihr jetzt weiter. Neu im Vertrag: ${got.join(', ')}.`, 'ok');
   else if (later.length && !C.bot) clog(C, W, `${cu.name} hätte ${later.join(' und ')} gern gleich mit dazu gehabt. Dafür fehlt dir noch die Stufe oder die passende Person.`);
 }
+export const STARTER_REP = 1.5; // Auf Stufe 1 spricht sich gute Arbeit im Dorf schnell herum
+export const LVL2_REP = 60; // Stufe 2 kommt schnell, damit der Anfang nicht zäh wird
 export function checkLevel(C, W) {
   const fees = contractsOf(W, C.id).length;
   let nl = C.lvl;
-  if (C.lvl === 1 && C.rep >= 100 && C.done >= 5) nl = 2;
+  if (C.lvl === 1 && C.rep >= LVL2_REP && C.done >= 5) nl = 2;
   else if (C.lvl === 2 && C.rep >= 400 && C.earned >= 20000) nl = 3;
   else if (C.lvl === 3 && C.rep >= 1200 && fees >= 8) nl = 4;
   else if (C.lvl === 4 && C.rep >= 3000 && value(C, W) >= 1000000) nl = 5;

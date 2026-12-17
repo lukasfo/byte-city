@@ -10,6 +10,7 @@ export const FLAVOR = {
     escape: ['Nach 58 Minuten draußen. Knapp, aber gemeinsam.', 'Das letzte Rätsel war ein Passwort. Natürlich wusste es die Security.', 'Raus nach 41 Minuten. Rekord des Monats.', 'Am Ende hat jemand einfach den Code am Schloss ausprobiert. 1234.'],
   },
   // Eröffnungs-Anfragen für neue Firmen
+  starter: ['Im Dorf kennt man sich eben.', 'Die Nachbarin hat von euch erzählt.', 'Der Kunde hat euren Wagen schon öfter vorbeifahren sehen.', 'Wer klein anfängt, bekommt auch die kleinen Sachen.', 'Hauptsache, jemand kommt vorbei.'],
   opening: ['Neue Besen kehren gut, sagt man im Dorf.', 'Ein bisschen Neugier ist auch dabei.', 'Der alte Dienstleister geht seit Wochen nicht ans Telefon.',
     'Wer neu ist, gibt sich noch Mühe. Hofft der Kunde.', 'Den Flyer im Briefkasten hat tatsächlich jemand gelesen.'],
   // Mundpropaganda ({c} der Kunde, der dich empfohlen hat)

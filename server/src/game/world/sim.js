@@ -232,8 +232,10 @@ function placeAirport(W) {
 }
 
 // Junge Spielerfirma (noch im Neulingsbonus) hat bei dieser Anfrage schon geboten
-const BOT_HOLD = 0.3;
-const youngBidder = (W, T) => Object.keys(T.bids).some((id) => { const F = W.companies[id]; return F && !F.bot && F.done < NEWBIE_END; });
+const BOT_HOLD = 0.3, BOT_HOLD_LVL1 = 0.1;
+const STARTER_GAP = [8, 14]; // Stunden zwischen zwei Nachbarschafts-Anfragen
+// Bietet eine junge Spielerfirma mit, halten sich Computer-Firmen zurück, bei Firmen auf Stufe 1 noch deutlich mehr
+const botHold = (W, T) => Math.min(1, ...Object.keys(T.bids).map((id) => { const F = W.companies[id]; return !F || F.bot ? 1 : F.lvl === 1 ? BOT_HOLD_LVL1 : F.done < NEWBIE_END ? BOT_HOLD : 1; }));
 
 function stepWorld(W, h) {
   const year = Math.floor(W.t / 2016); // 12 Spielwochen = 1 Jahr
@@ -354,6 +356,12 @@ function stepWorld(W, h) {
     }
     if (C.opening.left <= 0) delete C.opening;
   }
+  // Nachbarschafts-Anfragen: Solange eine Spielerfirma auf Stufe 1 ist, kommt regelmäßig ein kleiner Auftrag direkt zu ihr
+  for (const C of Object.values(W.companies)) {
+    if (C.bot || C.test || C.lvl !== 1 || C.opening || W.t < (C.starterNext || 0)) continue;
+    if (W.tenders.some((T) => T.starter && T.direct === C.id) || C.projects.length > C.staff.length) { C.starterNext = W.t + 2; continue; } // nicht stapeln, nicht überladen
+    C.starterNext = W.t + (openingTender(W, C, true) ? ri(STARTER_GAP[0], STARTER_GAP[1]) : 3);
+  }
   // Neue Anfragen
   const ev = currentEvent(W);
   // Mehr Firmen in der Stadt = etwas mehr Nachfrage, damit am Anfang alle eine Chance haben
@@ -381,7 +389,7 @@ function stepWorld(W, h) {
       if (areas.length && !areas.includes(AREA_OF[T.s])) continue;
       if (C.pol.onlyFree && !SERVICES[T.s].contract && (C.bot ? !freeStaff(C, W, SERVICES[T.s].roles).length : spareStaff(C, W, SERVICES[T.s].roles) <= 0)) continue; // Computer-Firmen wie bisher, damit die Balance bleibt
       // Bietet schon eine junge Spielerfirma mit, halten sich Computer-Firmen meist zurück
-      if (C.bot) { if (rnd() > 0.5 * h * pushOf(C) * (youngBidder(W, T) ? BOT_HOLD : 1)) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; const k = rnd() < 0.75 ? guessPkg(W, C, T) : 'premium'; if (k !== 'premium') T.bids[C.id].pkg = k; }
+      if (C.bot) { if (rnd() > 0.5 * h * pushOf(C) * botHold(W, T)) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; const k = rnd() < 0.75 ? guessPkg(W, C, T) : 'premium'; if (k !== 'premium') T.bids[C.id].pkg = k; }
       else {
         if (T.bud > autoBidCap(C)) continue; // große Aufträge bleiben Chefsache
         placeBid(W, C, T, C.pol.pct);

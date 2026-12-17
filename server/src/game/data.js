@@ -104,7 +104,7 @@ export const SERVICES = {
 export const LEVELS = [
   null,
   { name: 'Garagen-Startup' },
-  { name: 'Kleines Systemhaus', need: 'Ruf 100 und 5 fertige Projekte' },
+  { name: 'Kleines Systemhaus', need: 'Ruf 60 und 5 fertige Projekte' },
   { name: 'IT-Dienstleister', need: 'Ruf 400 und 20.000 € Umsatz' },
   { name: 'Regionales Systemhaus', need: 'Ruf 1.200 und 8 Wartungsverträge' },
   { name: 'Systemhaus-Gruppe', need: 'Ruf 3.000 und Firmenwert 1 Mio. €' },
