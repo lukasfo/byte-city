@@ -392,6 +392,9 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
 .aimsg.err{align-self:center;background:transparent;color:var(--mute);font-size:13px;text-align:center}
 .aimsg.wait{color:var(--mute)}.aimsg.wait i{display:inline-block;animation:aidot 1s infinite}.aimsg.wait i:nth-child(2){animation-delay:.15s}.aimsg.wait i:nth-child(3){animation-delay:.3s}
 @keyframes aidot{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.aido{margin-top:8px}
+.aido button{border:0;background:var(--you);color:#fff;border-radius:10px;padding:7px 12px;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;text-align:left}
+.aido button:disabled{opacity:.6;cursor:wait}
 .aigo{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;white-space:normal}
 .aigo button{border:1px solid color-mix(in srgb,var(--you) 40%,var(--line));background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer}
 .aigo button:hover{background:color-mix(in srgb,var(--you) 14%,var(--panel))}

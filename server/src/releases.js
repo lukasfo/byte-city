@@ -21,6 +21,7 @@ export const RELEASES = [
     title: 'Ein Assistent, der mitliest',
     features: [
       { title: 'Byte-Assistent kennt deine Firma', text: 'Der Assistent sieht jetzt alles, was du im Spiel siehst: Neues, Team, Projekte, Kunden, Anfragen und Bewerber. Frag ihn zum Beispiel, was in deiner Abwesenheit passiert ist oder warum ein Kunde gegangen ist. Er weiß außerdem mehr über die Zusammenhänge im Spiel.' },
+      { title: 'Kleine Aufgaben per Knopf', text: 'Bitte den Assistenten um eine einzelne kleine Sache, etwa ein Angebot abzugeben oder jemanden einzustellen. Er legt dir einen Knopf hin, und erst dein Klick führt es aus.' },
     ],
   },
   {

@@ -1887,6 +1887,14 @@
       case 'ai-toggle': aiShow(!ai.open); return;
       case 'ai-sugg': aiAsk(b.textContent); return;
       case 'ai-go': aiGo(b.dataset.k); return;
+      case 'ai-do': {
+        const m = ai.msgs[Number(b.dataset.i)];
+        if (!m?.a || m.done || b.disabled) return;
+        const a = { ...m.a }; delete a.label;
+        b.disabled = true;
+        act(a).then((ok) => { if (ok) { m.done = true; aiSave(); } if (ai.open) aiRender(); });
+        return;
+      }
       case 'ai-reset': ai.msgs = []; ai.hi = null; aiSave(); aiRender(); api('/api/assistant/reset', {}).catch(() => {}); $('aiq').focus(); return;
       case 'news-ok': ui.news = null; $('modal').hidden = true; await api('/api/news/seen', {}).catch(() => {}); return;
       case 'bfilter-reset': ui.boerse = null; break;
@@ -2057,11 +2065,13 @@
     ai.hi ??= AI_HI[Math.floor(Math.random() * AI_HI.length)];
     const hello = `<div class="aimsg bot">${esc(ai.hi)}</div>`
       + (ai.msgs.length ? '' : `<div class="aisugg">${AI_SUGG.map((q) => `<button type="button" data-act="ai-sugg">${esc(q)}</button>`).join('')}</div>`);
-    const msgs = ai.msgs.map((m) => {
+    const msgs = ai.msgs.map((m, i) => {
       if (m.r === 'me') return `<div class="aimsg me">${esc(m.t)}</div>`;
       if (m.r === 'err') return `<div class="aimsg err">${esc(m.t)}</div>`;
       const go = (m.g || []).filter((k) => AI_GO[k]);
-      return `<div class="aimsg bot">${esc(m.t)}${go.length ? `<div class="aigo"><span class="small mute" style="width:100%">Hier geht's lang:</span>${go.map((k) => `<button type="button" data-act="ai-go" data-k="${esc(k)}">→ ${esc(AI_GO[k])}</button>`).join('')}</div>` : ''}</div>`;
+      // Vorgeschlagene Aktion: passiert erst mit dem Klick, über dieselbe Aktion wie im Menü
+      const doIt = m.a ? `<div class="aido">${m.done ? `<span class="small mute">✓ Erledigt: ${esc(m.a.label)}</span>` : `<button type="button" data-act="ai-do" data-i="${i}">✓ ${esc(m.a.label)}</button>`}</div>` : '';
+      return `<div class="aimsg bot">${esc(m.t)}${doIt}${go.length ? `<div class="aigo"><span class="small mute" style="width:100%">Hier geht's lang:</span>${go.map((k) => `<button type="button" data-act="ai-go" data-k="${esc(k)}">→ ${esc(AI_GO[k])}</button>`).join('')}</div>` : ''}</div>`;
     }).join('');
     log.innerHTML = hello + msgs + (ai.busy ? '<div class="aimsg bot wait" aria-label="Der Assistent schreibt">Denke nach <i>.</i><i>.</i><i>.</i></div>' : '');
     log.scrollTop = log.scrollHeight;
@@ -2074,7 +2084,7 @@
     ai.msgs.push({ r: 'me', t: q }); ai.busy = true; $('aiq').value = ''; aiGrow(); aiRender();
     try {
       const r = await api('/api/assistant', { text: q, tabs: [...(unlocked || [])] });
-      ai.msgs.push({ r: 'bot', t: r.text, g: r.goals || [] }); ai.left = r.left; ai.max = r.max;
+      ai.msgs.push({ r: 'bot', t: r.text, g: r.goals || [], a: r.action || null }); ai.left = r.left; ai.max = r.max;
     } catch (err) {
       ai.msgs.push({ r: 'err', t: err.message });
     }

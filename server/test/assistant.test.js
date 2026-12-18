@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { advance, view } from '../src/game/world.js';
 import { freshWorld } from './helpers.js';
 import { RELEASES } from '../src/releases.js';
-import { SYSTEM, AI, TARGETS, envVal, modelName, adminView, resetUsage, cleanQuestion, cleanAnswer, stateSummary, playerView, ask, AssistantError } from '../src/assistant.js';
+import { SYSTEM, AI, TARGETS, envVal, modelName, adminView, resetUsage, cleanQuestion, cleanAnswer, stateSummary, playerView, cleanAction, ask, AssistantError } from '../src/assistant.js';
 
 test('Fragen werden gesäubert und begrenzt', () => {
   assert.equal(cleanQuestion('  Wie stelle ich\u0007 ein?  ').q, 'Wie stelle ich  ein?');
@@ -68,6 +68,33 @@ test('Assistent sieht die ganze Spieleransicht, aber nicht mehr', () => {
   assert.match(s, /## Firmen in der Stadt/);
   assert.doesNotMatch(s, /undefined|NaN|\[object/);
   assert.ok(s.length < 80000);
+});
+
+test('Assistent schlägt höchstens eine kleine, gültige Aktion vor', () => {
+  const { W, C } = freshWorld();
+  advance(W, 24 * 2);
+  const v = view(W, C.id, {});
+  const T = v.tenders.find((x) => !x.lock);
+  assert.ok(T);
+  const bid = cleanAction({ typ: 'bid', werte: JSON.stringify({ tenderId: T.id, pct: 93 }) }, v);
+  assert.equal(bid.type, 'bid');
+  assert.equal(bid.pct, 95);
+  assert.match(bid.label, /Angebot 95 %/);
+  // Unbekannte Kennungen, große oder gefährliche Aktionen und kaputte Werte gibt es nicht
+  assert.equal(cleanAction({ typ: 'bid', werte: JSON.stringify({ tenderId: 999999, pct: 90 }) }, v), null);
+  assert.equal(cleanAction({ typ: 'fire', werte: JSON.stringify({ employeeId: v.me.staff[0].id }) }, v), null);
+  assert.equal(cleanAction({ typ: 'room', werte: JSON.stringify({ room: 'kueche' }) }, v), null);
+  assert.equal(cleanAction({ typ: 'hack', werte: '{}' }, v), null);
+  assert.equal(cleanAction({ typ: 'bid', werte: 'kein JSON' }, v), null);
+  assert.equal(cleanAction({ typ: 'bid', werte: JSON.stringify({ tenderId: T.id, pct: 'viel' }) }, v), null);
+  if (v.apps[0]) assert.equal(cleanAction({ typ: 'hire', werte: JSON.stringify({ appId: v.apps[0].id }) }, v).appId, v.apps[0].id);
+  const founder = v.me.staff[0];
+  assert.equal(cleanAction({ typ: 'certify', werte: JSON.stringify({ employeeId: founder.id, cert: 'Drucksysteme-Techniker' }) }, v)?.cert, founder.role === 'tech' ? 'pr1' : undefined);
+  // In der Antwort: nur bei Spielfragen, sonst fällt die Aktion weg
+  const raw = { antwort: 'Mach ich klar.', ziele: [], spiel: true, aktion: { typ: 'bid', werte: JSON.stringify({ tenderId: T.id, pct: 90 }) } };
+  assert.equal(cleanAnswer(JSON.stringify(raw), [], v).action.tenderId, T.id);
+  assert.equal(cleanAnswer(JSON.stringify({ ...raw, spiel: false }), [], v).action, undefined);
+  assert.equal(cleanAnswer(JSON.stringify({ ...raw, aktion: null }), [], v).action, undefined);
 });
 
 test('Assistent kennt Handbuch und Versionshinweise', () => {
