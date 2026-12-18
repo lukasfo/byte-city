@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, view } from '../src/game/world.js';
 import { freshWorld } from './helpers.js';
-import { AI, TARGETS, cleanQuestion, cleanAnswer, stateSummary, ask, AssistantError } from '../src/assistant.js';
+import { AI, TARGETS, envVal, modelName, cleanQuestion, cleanAnswer, stateSummary, ask, AssistantError } from '../src/assistant.js';
 
 test('Fragen werden gesäubert und begrenzt', () => {
   assert.equal(cleanQuestion('  Wie stelle ich\u0007 ein?  ').q, 'Wie stelle ich  ein?');
@@ -36,4 +36,13 @@ test('ohne API-Schlüssel ist der Assistent aus', async () => {
   if (AI.on) return;
   const { W, C } = freshWorld();
   await assert.rejects(ask(1, 'Hallo?', view(W, C.id, {}), []), (e) => e instanceof AssistantError && e.code === 503);
+});
+
+test('Werte aus der .env vertragen Kommentare und Leerzeichen', () => {
+  assert.equal(envVal('# leer = claude-haiku-5-5'), '');
+  assert.equal(envVal('  claude-sonnet-5-5   # klüger '), 'claude-sonnet-5-5');
+  assert.equal(envVal(undefined), '');
+  assert.equal(modelName(''), 'claude-haiku-5-5');
+  assert.equal(modelName('kaputt mit leerzeichen'), 'claude-haiku-5-5');
+  assert.equal(modelName('claude-sonnet-5-5'), 'claude-sonnet-5-5');
 });

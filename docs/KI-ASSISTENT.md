@@ -45,13 +45,13 @@ In der `.env` neben `docker-compose.yml`:
 
 ```bash
 ANTHROPIC_API_KEY=sk-ant-...
-# optional:
-ASSISTANT_MODEL=            # leer = claude-haiku-5-5
+# optional (leer = Standard): Modell, Fragen pro Spieler und Tag, Fragen aller Spieler pro Tag
+ASSISTANT_MODEL=claude-haiku-5-5
 ASSISTANT_PER_DAY=30
 ASSISTANT_DAILY_LIMIT=1000
 ```
 
-Die `.env` gehört nicht ins Git-Repository und sollte nur für den Server-Benutzer lesbar sein (`chmod 600 .env`).
+Kommentare immer in eine eigene Zeile schreiben, nicht hinter einen Wert. Die `.env` gehört nicht ins Git-Repository und sollte nur für den Server-Benutzer lesbar sein (`chmod 600 .env`).
 
 ### 4. Neu starten
 

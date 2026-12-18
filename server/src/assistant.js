@@ -8,11 +8,15 @@ import Anthropic from '@anthropic-ai/sdk';
 import { config } from './config.js';
 import { LEVELS, ROLES } from './game/data.js';
 
-const env = process.env;
-const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : d);
+// Werte aus der .env: Leerzeichen und Kommentare dahinter (# …) abschneiden, leere Werte gelten als nicht gesetzt
+export const envVal = (v) => String(v ?? '').replace(/\s+#.*$|^#.*$/, '').trim();
+const env = Object.fromEntries(['ANTHROPIC_API_KEY', 'ASSISTANT', 'ASSISTANT_MODEL', 'ASSISTANT_PER_DAY', 'ASSISTANT_DAILY_LIMIT'].map((k) => [k, envVal(process.env[k])]));
+const num = (v, d) => (v !== '' && Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : d);
+export const DEFAULT_MODEL = 'claude-haiku-5-5';
+export const modelName = (v) => (/^[a-z0-9][a-z0-9.@:_-]{2,80}$/i.test(v) ? v : DEFAULT_MODEL);
 export const AI = {
-  on: !!env.ANTHROPIC_API_KEY && !/^(0|false|nein|no|aus)$/i.test(env.ASSISTANT || ''),
-  model: env.ASSISTANT_MODEL || 'claude-haiku-5-5',
+  on: !!env.ANTHROPIC_API_KEY && !/^(0|false|nein|no|aus)$/i.test(env.ASSISTANT),
+  model: modelName(env.ASSISTANT_MODEL),
   perDay: num(env.ASSISTANT_PER_DAY, 30), // Fragen pro Spieler und Tag
   allDay: num(env.ASSISTANT_DAILY_LIMIT, 1000), // Fragen aller Spieler zusammen pro Tag
 };
