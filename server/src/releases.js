@@ -6,9 +6,8 @@
 // mit allen Einträgen, die sie noch nicht bestätigt haben.
 //
 // Versionsnummer MAJOR.MINOR.PATCH:
-// - PATCH (1.0.0 -> 1.0.1): nur Fehlerbehebungen und kleine Anpassungen
-// - MINOR (1.0.1 -> 1.1.0): neue Funktionen
-// - MAJOR (1.1.0 -> 2.0.0): sehr große Umbauten, z. B. wenn eine neue Welt startet
+// - PATCH (1.6.0 -> 1.6.1): Normalfall, auch für neue Funktionen
+// - MINOR und MAJOR: nur, wenn der Maintainer es ausdrücklich festlegt (siehe CLAUDE.md)
 //
 // Texte: für Spieler geschrieben, nicht für Entwickler. Erklären, was sich für sie ändert und warum,
 // ein bis drei Sätze pro Punkt, keine internen Namen oder Zahlen aus dem Code.
