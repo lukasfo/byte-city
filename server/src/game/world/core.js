@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import {
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, VENUES, VENUE_LVL
+  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, VENUES, VENUE_LVL, ONSITE
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -31,7 +31,9 @@ const nf = new Intl.NumberFormat('de-DE');
 export const eur = (v) => `${nf.format(Math.round(v))} €`;
 
 const START_CASH = 8000;
-export const CORP_FEE = 0.012; // Konzerne zahlen für Wartung anteilig weniger, aber absolut sehr viel
+export const CORP_FEE = 0.022; // Konzerne zahlen für Wartung sehr viel, wollen dafür aber regelmäßig Techniker vor Ort (siehe onsite.js)
+export const CORP_FEE_OLD = 0.012; // bis 1.5.10, für bestehende Verträge
+export const CORP_SAT = 70, CORP_QUIT = 20; // Konzerne schauen sich unter dieser Stimmung um und kündigen früher als andere
 export const CORP_RATE = 0.012; // Anfragen pro Stunde je Konzern
 export const DIRECT_SAT = 55; // ab dieser Zufriedenheit fragen Stammkunden zuerst nur ihren Dienstleister
 export const CARE_GRACE = 168, CARE_DROP = 3, CARE_MIN = 42, CARE_COOL = 72; // Kundenpflege: nach 7 Tagen ohne Kontakt sinkt die erreichbare Stimmung
@@ -431,6 +433,8 @@ export function lockReason(C, W, T) {
     const K = CORPS[cu.corp];
     if (C.lvl < 4) return 'Konzerne arbeiten erst mit Firmen ab Stufe 4 zusammen.';
     if (!sv.contract && (C.refs?.industrie || 0) < 2) return `${K.name} will Referenzen aus dem Industriegebiet sehen (${C.refs?.industrie || 0} von 2 Projekten).`;
+    const techs = C.staff.filter((e) => e.role === 'tech').length;
+    if (sv.contract && techs < ONSITE.minTech) return `${K.name} will regelmäßig Techniker vor Ort sehen. Für einen Wartungsvertrag brauchst du mindestens ${ONSITE.minTech} Techniker (du hast ${techs}).`;
     if (!sv.contract && !hasCert(C, K.cert)) return `${K.name} arbeitet nur mit Firmen, die ${CERTS[K.cert].name} sind. Das Zertifikat macht jemand aus deinem Team über eine Schulung.`;
   }
   if (dd.lvl > C.lvl) return `Den Stadtteil ${dd.name} schaltest du mit Stufe ${dd.lvl} frei.`;

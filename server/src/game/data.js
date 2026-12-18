@@ -686,6 +686,16 @@ export const CORPS = [
   { name: 'Bohnenstern Kaffeehäuser', icon: '☕', d: ['innenstadt', 'stadt'], look: 'tower', cert: 'microsoft', services: ['rollout', 'workplace', 'm365', 'netz', 'ki'], hint: 'schreibt deinen Namen falsch auf jeden Becher' },
 ];
 
+// Vor-Ort-Einsätze bei Konzernen: Wer einen Konzern wartet, muss regelmäßig mehrere Techniker hinschicken.
+// rate = Einsätze pro Stunde und Konzernvertrag, techs/hours = Spannen je Einsatz (Arbeit = Leute × Stunden),
+// wait = Spielstunden bis zur Frist, pay = € je Technikerstunde, minTech = so viele Techniker braucht man für den Vertrag
+export const ONSITE = {
+  rate: 0.016, techs: [2, 3], hours: [4, 7], wait: 30, again: 12, pay: 60, minTech: 3, urgent: 8, good: 6, miss: 14,
+  jobs: ['Umzug einer ganzen Abteilung', 'neue Etage mit 80 Arbeitsplätzen', 'Netzwerkschränke im Neubau verkabeln', 'Hardwaretausch in der Filiale',
+    'Besprechungsräume mit Konferenztechnik ausstatten', 'Inventur aller Geräte', 'neue Drucker in jedem Stockwerk', 'Notfallübung im Serverraum',
+    'Messestand mit Technik ausrüsten', 'Vorstandsetage bekommt neue Laptops', 'WLAN-Ausleuchtung im Lager', 'Kassen in allen Filialen tauschen'],
+};
+
 // Leistungsbereiche für die Automatik: statt jeder einzelnen Leistung wählt man nur grob, worauf automatisch geboten wird
 export const AREAS = {
   support: { name: 'Support und Wartung', icon: '🛟', services: ['stoerung', 'wartung'] },

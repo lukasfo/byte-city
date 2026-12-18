@@ -26,6 +26,7 @@ import { awardHelpers, goalHelpers } from './sim.js';
 import { softView, subOf, verText, starsOf, hostTotal } from './software.js';
 import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js';
 import { salesTrips } from './sales.js';
+import { onsiteTrips, onsiteOf, onsiteJob } from './onsite.js';
 
 // ---------- Ansicht für einen Spieler ----------
 
@@ -126,7 +127,7 @@ export function view(W, companyId, names = {}) {
       trips: Object.values(W.companies).flatMap((F) => F.projects.filter((P) => F.staff.some((e) => e.pid === P.id)).map((P) => {
         const cu = customer(W, P.c);
         return { firmId: F.id, color: F.color, from: baseFor(F, cu), to: [cu.x, cu.y], kind: 'project', mine: F.id === companyId };
-      })).concat(salesTrips(W, companyId)),
+      })).concat(salesTrips(W, companyId), onsiteTrips(W, companyId)),
     },
   };
   if (C) {
@@ -141,6 +142,9 @@ export function view(W, companyId, names = {}) {
         return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, wid: e ? e.id : null, sla: t.sla, flat: msHas(W, t.c, 'helpdesk'), bill: ticketBill(W, t), prog: t.work ? clamp(1 - t.left / t.work, 0, 1) : null,
           mood: t.late >= 2 ? 'angry' : t.late ? 'late' : left < patience(W, cu) * 0.35 ? 'soon' : 'calm' };
       }),
+      // Vor-Ort-Einsätze bei Konzernen: wie viele Techniker gebraucht werden und wie viele schon da sind
+      onsite: onsiteOf(W, C).sort((a, b) => a.due - b.due).map((J) => ({ id: J.id, c: J.c, name: customer(W, J.c)?.name || '', txt: J.txt, need: J.need, have: J.who.length,
+        prog: clamp(1 - J.left / J.work, 0, 1), late: J.late, left: J.due - W.t })),
       ticketHelp: C.pol.ticketHelp !== false, ticketStats: C.tk || { done: 0, late: 0 },
       support: (() => {
         const { load, cap } = supportBalance(W, C), n = mc.length + msBy(W, C.id).length, r = load / cap;
@@ -160,6 +164,7 @@ export function view(W, companyId, names = {}) {
           plan: e.plan ? { cert: e.plan.cert || null, cost: e.plan.cost } : null,
           ticketHold: onTicketHold(e, C, W),
           tour: e.tour && e.busyUntil > W.t ? { c: e.tour.c, name: customer(W, e.tour.c)?.name || '' } : null,
+          onsite: (() => { const J = onsiteJob(W, e); return J ? { c: J.c, name: customer(W, J.c)?.name || '' } : null; })(),
           trainCost: (C.rooms.schulung ? 150 : 250) * shownLevel(e),
         };
       }),
@@ -223,7 +228,10 @@ export function tvView(W, names = {}) {
       }).filter(Boolean)).concat(Object.values(W.companies).flatMap((F) => F.staff.filter((e) => e.tour && e.busyUntil > W.t).map((e) => {
         const cu = customer(W, e.tour.c);
         return cu ? { firmId: F.id, color: F.color, from: baseFor(F, cu), to: [cu.x, cu.y], kind: 'sales', who: [e.name], cust: cu.name, job: 'Vertriebsbesuch' } : null;
-      }).filter(Boolean))),
+      }).filter(Boolean)), (W.onsite || []).map((J) => {
+        const F = W.companies[J.co], cu = customer(W, J.c), who = F ? J.who.map((id) => F.staff.find((e) => e.id === id)?.name).filter(Boolean) : [];
+        return F && cu && who.length ? { firmId: F.id, color: F.color, from: baseFor(F, cu), to: [cu.x, cu.y], kind: 'project', who, cust: cu.name, job: `Vor-Ort-Einsatz: ${J.txt}` } : null;
+      }).filter(Boolean)),
     },
   };
 }

@@ -627,7 +627,7 @@
   }
   // Charakter des Kunden: nur ein Eindruck, keine Zahlen
   function personaLine(c) {
-    if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div>`;
+    if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div><div class="small mute">🔧 Zahlt für die Wartung sehr gut, will aber regelmäßig mehrere Techniker vor Ort sehen und ist schnell verärgert.</div>`;
     const kr = c.kritis ? `<div class="small">${c.kritis.icon} Kritische Infrastruktur (${esc(c.kritis.name)}): nimmt nur Angebote von Firmen mit ${hbLink(K.FIRM_CERTS?.[K.KRITIS?.cert]?.name || 'ISO 27001')} an und zahlt dafür gut.</div>` : '';
     if (c.airport) return `<div class="small mute">${c.airport.icon} Flughafen: ${esc(c.airport.hint)}</div>${kr}${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     if (kr) return kr + (c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '');
@@ -837,6 +837,7 @@
     const m = me(); if (e.sick) return undefined;
     const P = m.projects.find((p) => p.id === e.pid); if (P) return P.c;
     if (e.tour) return e.tour.c;
+    if (e.onsite) return e.onsite.c;
     const T = (m.tickets || []).find((x) => x.wid === e.id); if (T && e.role !== 'desk') return T.c;
     return null;
   }
@@ -851,6 +852,7 @@
       const T = (m.tickets || []).find((x) => x.wid === e.id);
       if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
       if (e.tour) return `💼 beim Kunden ${esc(e.tour.name)}`;
+      if (e.onsite) return `🔧 im Vor-Ort-Einsatz bei ${esc(e.onsite.name)}`;
       if (e.role === 'sales') return m.pol.sales === false ? '💼 im Büro, Kundenbesuche sind ausgeschaltet' : '💼 im Büro, plant den nächsten Kundenbesuch';
       if (e.away) return '🏖️ hat gerade frei';
       if (e.ticketHold) return '🎫 bleibt bei den Tickets, bis sie erledigt sind';
@@ -919,7 +921,12 @@
     const why = !waiting ? '' : !desk ? 'Du hast noch niemanden am Servicedesk' : 'Am Servicedesk sind alle beschäftigt';
     const rest = !m.ticketHelp ? 'und andere helfen gerade nicht aus.' : 'und alle anderen stecken in Projekten.';
     const hint = why && !m.staff.some((e) => e.role !== 'desk' && !staffBusy(e) && m.ticketHelp) ? `<div class="small mute" style="margin-top:8px">⏳ ${why}, ${rest} <button class="linkbtn small" data-act="tab" data-k="team" data-open="apps">Bewerber ansehen</button></div>` : '';
-    return sec('tickets', `🎫 Tickets`, `${rows || '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>'}${hint}<div style="margin-top:10px">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm'), list.length ? `${list.length}` : '');
+    // Vor-Ort-Einsätze bei Konzernen: Wer ist schon da, wie dringend ist es?
+    const os = m.onsite || [];
+    const osRows = os.map((J) => { const bad = J.late || (J.have < J.need && J.left < 8); return `<div class="tk${bad ? ' bad' : ''}"><span aria-hidden="true">${J.late ? '😠' : J.have >= J.need ? '🔧' : '🏢'}</span>
+      <span><button class="linkbtn tkname" data-act="showmap" data-c="${J.c}" title="Auf der Karte zeigen">📍 ${esc(J.name)}</button> <span class="tag">Vor Ort</span><span class="sub">„${esc(J.txt)}“ · ${J.have ? `${J.have} von ${J.need} Technikern vor Ort` : `braucht ${J.need} Techniker, noch niemand da`}${J.late ? ', der Konzern ist verärgert' : J.have < J.need && J.left < 8 ? ', die Zeit wird knapp' : ''}</span>${J.have ? `<span class="bar tkbar"><i style="width:${Math.round(4 + J.prog * 96)}%"></i></span>` : ''}</span></div>`; }).join('');
+    const osHint = os.some((J) => J.have < J.need) ? '<div class="small mute" style="margin-top:8px">🔧 Konzerne wollen Techniker vor Ort. Die Automatik schickt freie Techniker hin und holt bei knapper Zeit auch welche von Projekten.</div>' : '';
+    return sec('tickets', `🎫 Tickets`, `${osRows}${rows || (os.length ? '' : '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>')}${osHint}${hint}<div style="margin-top:10px">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm') || os.some((J) => J.late || J.have < J.need), list.length + os.length ? `${list.length + os.length}` : '');
   }
   function pCustomers() {
     const m = me();
