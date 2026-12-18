@@ -16,6 +16,22 @@
 
 export const RELEASES = [
   {
+    version: '1.5.8',
+    date: '2026-12-18',
+    title: 'Stufe 6: IT-Konzern',
+    intro: 'Für alle, die oben angekommen sind, geht es jetzt noch eine Stufe weiter. Mit neuen Bauten, großen Aufträgen der Stadt und einem eigenen Platz auf der Karte.',
+    features: [
+      { title: 'Neue Firmenstufe 6', text: 'IT-Konzern wirst du mit Ruf 6.000, einem Firmenwert von 3 Millionen Euro, dem Zertifikat ISO 27001 und einem Konzern als Wartungskunden. Was dir noch fehlt, steht wie gewohnt im Bereich Firma. Computer-Firmen bleiben auf Stufe 5.' },
+      { title: 'Eigenes Rechenzentrum', text: 'Als IT-Konzern baust du ein Rechenzentrum auf einem eigenen Grundstück. Es kostet viel, macht deine Managed Services aber günstiger im Betrieb und bringt einen neuen Dienst: Hosting im eigenen Rechenzentrum.' },
+      { title: 'Das Rathaus schreibt aus', text: 'Byte City hat jetzt ein Rathaus. Ab Stufe 5 und mit ISO 9001 kannst du bei öffentlichen Ausschreibungen mitbieten. Dort gewinnt nicht der beste Eindruck, sondern das günstigste Angebot.' },
+      { title: 'Wahrzeichen für die Stadt', text: 'Ab und zu vergibt das Rathaus ein riesiges Vorhaben, etwa einen Funkturm für WLAN auf der ganzen Insel. Nur IT-Konzerne dürfen bieten, und jedes Wahrzeichen gibt es nur einmal. Wer es baut, hat es für immer in seiner Farbe auf der Karte stehen.' },
+      { title: 'Neue große Leistungen', text: 'Industrie, Innenstadt und Konzerne fragen jetzt auch nach KI-Einführung, Zero Trust, einem Notfall-Rechenzentrum und KI-Schulungen. Das gibt es nur für IT-Konzerne.' },
+      { title: 'Campus gestalten', text: 'Auf dem Campus kannst du ein Solardach, eine Kantine, eine Kita und ein Fitnessstudio bauen. Man sieht sie auf der Karte, und jedes hilft dem Team auf seine Weise ein bisschen.' },
+      { title: 'Zwei eigene Produkte', text: 'Als IT-Konzern kannst du das Entwicklerhaus zur Software-Zentrale ausbauen. Dann ist Platz für mehr Entwickler und ein zweites eigenes Produkt für eine andere Zielgruppe.' },
+      { title: 'Neue Abzeichen und Ziele', text: 'Für Stufe 6, das Rechenzentrum, einen voll ausgebauten Campus und Wahrzeichen gibt es eigene Abzeichen und passende Ziele.' },
+    ],
+  },
+  {
     version: '1.5.7',
     date: '2026-12-18',
     title: 'Stufe 5 mit Ruf 3.000',

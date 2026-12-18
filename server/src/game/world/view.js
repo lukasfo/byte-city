@@ -5,7 +5,7 @@ import * as GL from '../goals.js';
 import * as YR from '../year.js';
 import {
   AREAS, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, TRAITS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS,
-  FIRM_COLORS, MONTHS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT, SOFT, PRODUCTS, TEMPO, PROD, HACKS, HACK, PACKAGES
+  FIRM_COLORS, MONTHS, STADIUM, KRITIS, FIRM_CERTS, AIRPORT, SOFT, PRODUCTS, TEMPO, PROD, HACKS, HACK, PACKAGES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARKS, LANDMARK, LVL6
 } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtRects } from '../city.js';
@@ -13,8 +13,9 @@ import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
   autoBidCap, poachMot, customer, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
-  currentEvent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf
+  currentEvent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf, rzReady, hqRent, extrasRent, hasIso
 } from './core.js';
+import { corpClient } from './staff.js';
 import {
   msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, pkgKey, CARE, careText,
   fairText
@@ -55,6 +56,7 @@ export function view(W, companyId, names = {}) {
         stadium: cu.kind === 'stadium' ? { icon: STADIUM.icon, hint: STADIUM.hint } : null,
         kritis: kritisOf(cu) ? { name: KRITIS.sectors[kritisOf(cu)].name, icon: KRITIS.sectors[kritisOf(cu)].icon } : null,
         airport: cu.kind === 'airport' ? { icon: AIRPORT.icon, hint: AIRPORT.hint } : null,
+        cityhall: cu.kind === 'cityhall' ? { icon: CITYHALL.icon, hint: CITYHALL.hint } : null,
         holder: ct ? ct.co : null, lastWinner: W.lastWinner[cu.id] || null, app: subOf(W, cu, C),
         // Nur Eindrücke: eigene Kunden mit Stimmung und Preisgefühl, fremde nur, wenn sie sichtbar unzufrieden sind
         fee: ct && mine ? ct.fee : null, mood: ct && mine ? moodOf(ct.sat) : null,
@@ -82,11 +84,12 @@ export function view(W, companyId, names = {}) {
         construction: F.build ? { stage: F.build.stage, progress: clamp((W.t - F.build.start) / (F.build.end - F.build.start), 0, 1) } : null,
         branches: (F.branches || []).map((b) => ({ x: b.x, y: b.y, d: b.d, building: !!b.until })),
         hack: C && F !== C ? { block: hackBlock(C, W, F), guard: hackPower(C, W) ? guardText(hackGuard(F, W)) : null } : null,
-        soft: softMap(F), prod: F.prod?.launched ? { name: F.prod.name, icon: PRODUCTS[F.prod.k].icon, ver: verText(F.prod), users: subsOf(W, F.id).length, stars: starsOf(F.prod), feats: (F.prod.feats || []).length, revs: (F.prod.revs || []).slice(0, 2) } : null,
+        rz: F.rz ? { x: F.rz.x, y: F.rz.y, d: F.rz.d, building: !!F.rz.until } : null, extras: Object.keys(F.extras || {}),
+        soft: softMap(F), prod: pubProd(W, F, F.prod, 1), prod2: pubProd(W, F, F.prod2, 2),
       };
     }),
     tenders: W.tenders.filter((T) => !T.direct || T.direct === companyId).map((T) => ({
-      direct: !!T.direct, corp: !!T.corp, kritis: kritisOf(customer(W, T.c)) ? KRITIS.sectors[kritisOf(customer(W, T.c))].name : null, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && (T.opening || T.starter) ? fairText(TIP_SAT) : T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : T.direct && T.tip ? fairText(TIP_SAT) : null, opening: !!(T.direct && T.opening), starter: !!(T.direct && T.starter), quick: !!(T.direct && T.quick), tip: T.direct && T.tip ? customer(W, T.tip)?.name || null : null,
+      direct: !!T.direct, corp: !!T.corp, pub: !!T.pub, lm: T.lm || SERVICES[T.s].lm ? T.s : null, kritis: kritisOf(customer(W, T.c)) ? KRITIS.sectors[kritisOf(customer(W, T.c))].name : null, big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && (T.opening || T.starter) ? fairText(TIP_SAT) : T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : T.direct && T.tip ? fairText(TIP_SAT) : null, opening: !!(T.direct && T.opening), starter: !!(T.direct && T.starter), quick: !!(T.direct && T.quick), tip: T.direct && T.tip ? customer(W, T.tip)?.name || null : null,
       id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, groups: T.groups || null, market: T.market || null, incumbent: T.incumbent || null,
       // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
       buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),
@@ -94,7 +97,7 @@ export function view(W, companyId, names = {}) {
     })),
     // Flurfunk: wechselwillige Leute bei der Konkurrenz (nur vage Infos)
     rumors: C ? Object.values(W.companies).filter((F) => F !== C && W.t - F.created >= PROTECT_HOURS).flatMap((F) => F.staff
-      .filter((e) => !e.founder && e.mot < poachMot(e) && !(e.hiredAt != null && W.t - e.hiredAt < 48))
+      .filter((e) => !e.founder && e.mot < poachMot(e, F) && !(e.hiredAt != null && W.t - e.hiredAt < 48))
       .map((e) => ({ id: e.id, name: e.name, role: e.role, firm: F.id, firmName: F.name, color: F.color,
         hint: e.skill >= 6 ? 'gilt als richtig gut' : e.skill >= 4 ? 'soll solide arbeiten' : 'eher noch Junior',
         mood: e.mot < 25 ? 'will dringend weg' : 'soll sich nach etwas Neuem umschauen',
@@ -110,6 +113,8 @@ export function view(W, companyId, names = {}) {
     announce: W.announce && Date.now() - W.announce.at < 3 * 86400000 ? { id: W.announce.id, text: W.announce.text } : null,
     worldLog: W.log.slice(0, 30).map((l) => ({ id: l.id ?? null, t: l.t, text: l.text,
       r: l.r ? Object.entries(l.r).filter(([, ids]) => ids.length).map(([e, ids]) => ({ e, n: ids.length, me: !!C && ids.includes(C.id), who: ids.map((i) => W.companies[i]?.name).filter(Boolean) })) : [] })),
+    // Wahrzeichen der Stadt: stehen für immer auf der Karte, in der Farbe der Firma, die sie gebaut hat
+    landmarks: (W.landmarks || []).filter((L) => L.x != null).map((L) => ({ k: L.k, x: L.x, y: L.y, co: L.co, name: LANDMARKS[L.k]?.name || '', icon: LANDMARKS[L.k]?.icon || '', color: W.companies[L.co]?.color || '#9aa3ab', firm: W.companies[L.co]?.name || '' })),
     awards: AW.viewFor(W, C, awardHelpers),
     goals: GL.viewFor(W, C, goalHelpers(W)),
     year: YR.viewFor(W, C),
@@ -129,7 +134,8 @@ export function view(W, companyId, names = {}) {
     out.me = {
       id: C.id, name: C.name, color: C.color, d: C.d, x: C.x, y: C.y, cash: C.cash, rep: C.rep, lvl: C.lvl, done: C.done, earned: C.earned,
       rooms: C.rooms, teamEventNext: (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
-      dailyCost: dailyCost(C), avgNet: avgNet(C, W), contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), officeFull: !seatFree(C, 'tech'), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
+      dailyCost: dailyCost(C), avgNet: avgNet(C, W), rz: C.rz ? { d: C.rz.d, start: C.rz.start, until: C.rz.until || 0, ready: rzReady(C) } : null, extras: C.extras || {}, hqRent: hqRent(C),
+      lvl6: C.lvl === 5 ? { iso: hasIso(C), corp: corpClient(W, C) } : null, contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), officeFull: !seatFree(C, 'tech'), contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
       tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
         const cu = customer(W, t.c), e = t.who && C.staff.find((x) => x.id === t.who), left = t.due - W.t;
         return { id: t.id, c: t.c, name: cu.name, d: cu.d, txt: t.txt, age: W.t - t.at, who: e ? e.name : null, wid: e ? e.id : null, sla: t.sla, flat: msHas(W, t.c, 'helpdesk'), bill: ticketBill(W, t), prog: t.work ? clamp(1 - t.left / t.work, 0, 1) : null,
@@ -186,7 +192,7 @@ export function financeView(W, companyId) {
       wart: mc.reduce((a, [, ct]) => a + ct.fee, 0), wartN: mc.length,
       ms: ms.reduce((a, [, , x]) => a + x.fee, 0), msN: ms.length,
       geh: payroll(C), gehN: C.staff.length,
-      miete: BUILDINGS[stageOf(C)].rent, filiale: br * BRANCH.rent, filialeN: br,
+      miete: hqRent(C), extras: extrasRent(C), rz: rzReady(C) ? RZ.rent : 0, filiale: br * BRANCH.rent, filialeN: br,
       soft: prodIncome(W, C), softN: subsOf(W, C.id).length, softRent: SOFT[softLvl(C)]?.rent || 0, softName: SOFT[softLvl(C)]?.name || null,
       host: Math.round(hostTotal(W, C)),
     },
@@ -200,7 +206,8 @@ export function tvView(W, names = {}) {
     t: v.t, speed: v.speed, generation: v.generation, calendar: v.calendar, event: v.event && { id: v.event.id, name: v.event.name, text: v.event.text, good: v.event.good, icon: v.event.icon, until: v.event.until, district: v.event.district, districtName: v.event.districtName }, map: v.map,
     customers: v.customers.map((c) => ({ id: c.id, name: c.name, d: c.d, x: c.x, y: c.y, kind: c.kind, look: c.look, seats: c.seats, holder: c.holder, corp: c.corp ? { icon: c.corp.icon } : null, ms: c.ms.length, app: c.app ? { color: c.app.color } : null })),
     firms: v.firms.filter((f) => !f.test).map((f) => ({ id: f.id, name: f.name, color: f.color, bot: f.bot, owner: f.owner, lvl: f.lvl, stage: f.stage, rep: f.rep, value: f.value, contracts: f.contracts, staff: f.staff,
-      logo: f.logo, slogan: f.slogan, titles: f.titles, x: f.x, y: f.y, d: f.d, rooms: f.rooms, construction: f.construction, branches: f.branches, soft: f.soft })),
+      logo: f.logo, slogan: f.slogan, titles: f.titles, x: f.x, y: f.y, d: f.d, rooms: f.rooms, construction: f.construction, branches: f.branches, soft: f.soft, rz: f.rz, extras: f.extras })),
+    landmarks: v.landmarks,
     tenders: v.tenders.filter((T) => !T.direct).length,
     titles: v.awards.titles.map((t) => ({ id: t.id, icon: t.icon, name: t.name })),
     week: v.awards.week, weekEnd: v.awards.weekEnd,
@@ -222,13 +229,16 @@ export function tvView(W, names = {}) {
 }
 
 export const CARE_KINDS = Object.fromEntries(Object.entries(CARE).map(([k, v]) => [k, { name: v.name, trip: v.trip }]));
+// Öffentliche Kurzinfo zu einem veröffentlichten Produkt (s = 1 oder 2)
+const pubProd = (W, F, P, s) => (P?.launched ? { name: P.name, icon: PRODUCTS[P.k].icon, ver: verText(P), users: subsOf(W, F.id, s).length, stars: starsOf(P), feats: (P.feats || []).length, revs: (P.revs || []).slice(0, 2) } : null);
 // Softwaresparte auf der Karte: Bude am Firmensitz (Stufe 1) oder Entwicklerhaus auf eigenem Grundstück
 function softMap(F) {
   const lvl = softLvl(F), b = F.soft?.build;
   if (!lvl && !b) return null;
   return { lvl, building: b ? b.lvl : 0, x: F.soft.x ?? null, y: F.soft.y ?? null };
 }
-export const catalog = { PACKAGES: Object.fromEntries(Object.entries(PACKAGES).map(([k, { name, icon, price, work, mat, ms, text }]) => [k, { name, icon, price, work, mat, ms, text }])), HACKS, HACK, SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS };
+export const catalog = { PACKAGES: Object.fromEntries(Object.entries(PACKAGES).map(([k, { name, icon, price, work, mat, ms, text }]) => [k, { name, icon, price, work, mat, ms, text }])), HACKS, HACK, SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, FIRM_COLORS,
+  RZ, EXTRAS, EXTRA, LVL6, LANDMARK, LANDMARKS, CITYHALL: { name: CITYHALL.name, icon: CITYHALL.icon, lvl: CITYHALL.lvl, cert: CITYHALL.cert, hint: CITYHALL.hint } };
 
 // ---------- Hintergrund für die Verwaltung (/admin) ----------
 // Zeigt, was sonst verdeckt bleibt: Neulingshilfen, Eröffnungs-Anfragen, Bot-Schub, Angebote und das Hintergrund-Protokoll.

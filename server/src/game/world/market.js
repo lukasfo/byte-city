@@ -1,13 +1,13 @@
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, KRITIS, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk } from '../data.js';
+import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, KRITIS, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
 import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, clamp, own, eur, DIRECT_SAT, CARE_GRACE, CARE_DROP, CARE_MIN, special, WORK_FACTOR, nextId, chron, clog,
   worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, kritisLock, certPower, certMs, kursGroups, stageOf,
-  eventFor, lockReason, certUnlock, noteCertMiss, marketFee, adm, softLvl, realPlayer, TEST_BLOCK
+  eventFor, lockReason, certUnlock, noteCertMiss, marketFee, adm, softLvl, realPlayer, TEST_BLOCK, rzReady, landmarksOf
 } from './core.js';
 import { planStaff } from './staff.js';
 import { hasSales, SALES_BID } from './sales.js';
@@ -43,6 +43,7 @@ export function msBlock(C, W, cu, s) {
   const M = own(MANAGED, s);
   if (!M) return 'Diesen Dienst gibt es nicht.';
   if (M.lvl > C.lvl) return `${M.name} schaltest du mit Stufe ${M.lvl} frei.`;
+  if (M.rz && !rzReady(C)) return `Dafür brauchst du ein eigenes ${RZ.name} (Bereich Firma).`;
   if (DISTRICTS[cu.d].lvl > C.lvl) return `Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`;
   const kl = kritisLock(C, cu);
   if (kl) return kl;
@@ -167,7 +168,7 @@ export function newTender(W, cu, s, opener, starter) {
   if (!s && !opener && rnd() < SOFT_SHARE * (Object.values(W.companies).some((C) => softLvl(C)) ? 1 : 0.4)) { const soft = softFor(cu); if (soft.length) s = pick(soft); } // ohne Bude in der Stadt seltener, dann stehen sie gesperrt in der Liste
   // Meist kleinere Aufträge, die zur Freischaltstufe des Stadtteils passen, ab und zu größere
   const basic = cu.services.filter((x) => SERVICES[x].lvl <= DISTRICTS[cu.d].lvl);
-  s = s || (basic.length && rnd() < 0.65 ? pick(basic) : pick(cu.services));
+  s = s || (basic.length && rnd() < 0.65 && cu.kind !== 'cityhall' ? pick(basic) : pick(cu.services));
   const sv = SERVICES[s];
   const ev = eventFor(W, s, cu.d);
   const groups = sv.kurs ? kursGroups(cu) : 0;
@@ -178,6 +179,12 @@ export function newTender(W, cu, s, opener, starter) {
   if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`); }
   if (cu.kind === 'stadium') worldLog(W, `${STADIUM.icon} ${fill(variant(W, 'stadium', STADIUM.lines), { s: sv.name })}`);
   if (cu.kind === 'airport') worldLog(W, `${AIRPORT.icon} ${fill(variant(W, 'airport', AIRPORT.lines), { s: sv.name })}`);
+  // Rathaus: öffentliche Ausschreibung, keine Direktanfragen, der günstigste zugelassene Preis gewinnt
+  if (cu.kind === 'cityhall') {
+    T.pub = true;
+    if (sv.lm) { T.end = W.t + ri(36, 60); worldLog(W, `${CITYHALL.icon} Großes Vorhaben im Rathaus: ${sv.name}. Mitbieten dürfen nur IT-Konzerne, und wer es baut, setzt der Stadt ein Wahrzeichen.`); }
+    else worldLog(W, `${CITYHALL.icon} ${fill(variant(W, 'cityhall', CITYHALL.lines), { s: sv.name })}`);
+  }
   // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
   const ct = W.contracts[cu.id], H = ct && W.companies[ct.co];
   if (opener && starter) {
@@ -195,7 +202,7 @@ export function newTender(W, cu, s, opener, starter) {
       : `🎉 ${cu.name} hat gehört, dass ${opener.name} neu in der Stadt ist, und fragt direkt bei dir an: ${sv.name}. Mit einem fairen Preis ist das so gut wie sicher.${spice(FLAVOR.opening, 0.6)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Will euch ausprobieren', opener, true);
     adm(W, 'start', `Eröffnungs-Anfrage an ${opener.name}: ${cu.name} (${H ? `Kunde von ${H.name}` : 'ohne Dienstleister'}), ${sv.name}, Budget ${eur(T.bud)}`, opener.id, H?.id);
-  } else if (H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000 && !tooBusy(W, H, sv, cu, H.id)) {
+  } else if (!T.pub && H && ct.sat >= DIRECT_SAT && !lockReason(H, W, T) && H.cash >= -2000 && !tooBusy(W, H, sv, cu, H.id)) {
     T.direct = H.id; T.end = W.t + ri(6, 12);
     if (!H.bot) clog(H, W, `Stammkunde ${cu.name} fragt direkt bei dir an: ${sv.name}. Die Konkurrenz bekommt davon nichts mit, solange dein Angebot fair ist.${spice(FLAVOR.direct, 0.35)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Fragt direkt an', H, true);
@@ -294,7 +301,7 @@ function score(W, C, T) {
   const z = freeStaff(C, W, sv.roles).length ? 1 : 0.2;
   const r = C.rep / (C.rep + 300);
   const near = C.d === cu.d || C.branches?.some((b) => b.d === cu.d && !b.until) ? 0.08 : 0;
-  const sales = (C.rooms.vertrieb ? 0.04 : 0) + (hasSales(C) ? SALES_BID : 0) + BUILDINGS[stageOf(C)].bonus;
+  const sales = (C.rooms.vertrieb ? 0.04 : 0) + (hasSales(C) ? SALES_BID : 0) + BUILDINGS[stageOf(C)].bonus + landmarksOf(W, C).length * LANDMARK.bonus;
   // Abnehmender Ertrag: viele eigene Projekte im selben Stadtteil verschlechtern den Score
   const load = C.projects.length * 0.07 + C.projects.filter((P) => customer(W, P.c)?.d === cu.d).length * 0.03;
   // Kunden entscheiden nicht ganz rational: etwas Zufall gibt auch Außenseitern eine Chance
@@ -384,6 +391,9 @@ export function resolveTender(W, T) {
   if (realIn) for (const id of ids.filter((x) => W.companies[x].test)) { ids.splice(ids.indexOf(id), 1); clog(W.companies[id], W, `🧪 Dein Angebot für ${cu.name} zählt nicht: Testfirmen spielen außer Konkurrenz.`, 'ko'); }
   if (!ids.length) { adm(W, 'leer', `${cu.name}: ${sv.name} ohne Angebot verfallen (Budget ${eur(T.bud)})`); return; }
   const sc = ids.map((id) => score(W, W.companies[id], T)).sort((a, b) => b.total - a.total);
+  // Öffentliche Ausschreibung (Rathaus): Es zählt nur der Preis, bei Gleichstand die bessere Wertung
+  const paid = (id) => T.bids[id].pct * PACKAGES[pkgKey(T, T.bids[id].pkg)].price;
+  if (T.pub) sc.sort((a, b) => paid(a.id) - paid(b.id) || b.total - a.total);
   const bidders = sc.map((x) => `${W.companies[x.id].name} ${T.bids[x.id].pct} % (Wertung ${x.total.toFixed(2).replace(".", ",")})`).join(', ');
   const win = sc[0], WC = W.companies[win.id];
   AW.note(WC, 'won'); for (const x of sc.slice(1)) AW.note(W.companies[x.id], 'lost');
@@ -401,7 +411,7 @@ export function resolveTender(W, T) {
   else if (price > (WC.bestJob || 0) && price >= 5000) chron(WC, W, '💰', `Größter Auftrag bisher: ${sv.name} für ${cu.name} (${eur(price)})`);
   WC.bestJob = Math.max(WC.bestJob || 0, price);
   W.lastWinner[T.c] = WC.id;
-  W.busyUntil[T.c] = P.due + 2;
+  if (!sv.lm) W.busyUntil[T.c] = P.due + 2; // Wahrzeichen blockieren das Rathaus nicht für andere Ausschreibungen
   if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; news(W, 'bigWon', { i: T.big.icon, f: WC.name, t: T.big.title, s: sv.name }); }
   const mat = materialCost(WC, T, W, pkg);
   P.mat = mat;
@@ -416,6 +426,7 @@ export function resolveTender(W, T) {
     let worst = 'p', gap = -9;
     for (const k of 'pqrz') { const g = (win[k] - s[k]) * w[k]; if (g > gap) { gap = g; worst = k; } }
     pop(W, cu.x, cu.y, 'lose', 'Verloren', C, true);
+    if (T.pub) { clog(C, W, `Verloren: ${sv.name} für ${cu.name} ging an ${WC.name}. Bei öffentlichen Ausschreibungen zählt nur der Preis, und ${WC.name} war ${paid(win.id) === paid(s.id) ? 'genauso günstig, hatte aber das bessere Angebot drumherum' : 'günstiger'}.`, 'ko'); continue; }
     clog(C, W, `Verloren: ${sv.name} für ${cu.name} ging an ${WC.name}. ${win.total - s.total < 0.05 ? 'Das war knapp.' : win.total - s.total < 0.15 ? 'Du warst nicht weit weg.' : 'Da fehlte einiges.'} Am meisten hakte es beim ${FACTOR[worst]}.${spice(FLAVOR.lost, 0.3)}`, 'ko');
   }
 }

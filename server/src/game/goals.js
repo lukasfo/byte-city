@@ -41,8 +41,11 @@ const CAREER = [
   { t: 'Erreiche Stufe 4', ok: (C) => C.lvl >= 4 },
   { t: 'Bau eine Firmenzentrale', ok: (C) => (C.stage || 1) >= 4 },
   { t: 'Gewinne einen Konzern als Kunden', ok: (C) => (stats(C).corpWon || 0) >= 1 },
-  { t: 'Erreiche die höchste Stufe', ok: (C) => C.lvl >= 5 },
+  { t: 'Erreiche Stufe 5', ok: (C) => C.lvl >= 5 },
   { t: 'Bau den Tech-Campus', ok: (C) => (C.stage || 1) >= 5 },
+  { t: 'Werde IT-Konzern (Stufe 6)', ok: (C) => C.lvl >= 6 },
+  { t: 'Bau ein eigenes Rechenzentrum', ok: (C) => !!C.rz && !C.rz.until },
+  { t: 'Bau der Stadt ein Wahrzeichen', ok: (C) => (stats(C).landmark || 0) >= 1 },
 ];
 
 const reward = (lvl) => ({ cash: 100 + lvl * 150, rep: 2 + lvl });

@@ -1,12 +1,12 @@
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
-import { ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS } from '../data.js';
+import { ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA } from '../data.js';
 import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
   rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
-  freeStaff, customer, sz, ctLoad, msLoad, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl
+  freeStaff, customer, sz, ctLoad, msLoad, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady
 } from './core.js';
 import { tkRecent, msHas, msBy, msDisrupt } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
@@ -37,7 +37,7 @@ export function workPace(e, W) {
 }
 // Was eine Arbeitsstunde mit einer Person macht: Laune sinkt, Erfahrung wächst, Können und Eigenschaft zeigen sich
 export function staffWork(C, W, e, h, mentor, drain = 1) {
-  e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1) * drain);
+  e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1) * drain * (hasExtra(C, 'kantine') ? EXTRA.kantine : 1));
   YR.noteWork(C, e, h);
   e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentor ? 1.3 : 1);
   if (e.worked != null) {
@@ -80,7 +80,7 @@ export function stepCompany(C, W, h) {
     if (e.trainUntil && e.trainUntil <= W.t && e.trainCert) { const k = e.trainCert; e.trainUntil = 0; delete e.trainCert; (e.certs ||= []).includes(k) || e.certs.push(k); e.mot = Math.min(100, e.mot + 15); if (!C.bot) clog(C, W, `${e.name} hat bestanden: ${CERTS[k].name} und ist sichtlich stolz.${CERTS[k].gate ? ` Damit kannst du jetzt ${CERTS[k].gate.map((x) => SERVICES[x].name).join(' und ')} anbieten.` : ''} Bei diesen Themen geht es jetzt schneller, und Kunden schätzen das.`, 'ok'); }
     if (e.trainUntil && e.trainUntil <= W.t) { e.trainUntil = 0; if (e.skill < 10) { e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; } clog(C, W, `${e.name} hat die Schulung abgeschlossen und ist eine Stufe besser geworden.${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
     if (e.plan && avail(e, W) && !holdsTicket(e, W)) startPlan(C, W, e);
-    if (!e.founder && !(e.sickUntil > W.t) && rnd() < 0.0015 * h * (wev?.sick || 1)) {
+    if (!e.founder && !(e.sickUntil > W.t) && rnd() < 0.0015 * h * (wev?.sick || 1) * (hasExtra(C, 'fitness') ? EXTRA.fitness : 1)) {
       e.sickUntil = W.t + ri(6, 14);
       pop(W, C.x, C.y, 'sick', e.name, C, true);
       clog(C, W, `${e.name} ist krank und fällt etwa ${Math.round(e.sickUntil - W.t)} Stunden aus.${spice(FLAVOR.sick, 0.55, { n: e.name })}`, 'ko');
@@ -112,6 +112,15 @@ export function stepCompany(C, W, h) {
     clog(C, W, `Fertig gebaut: Dein neuer Firmensitz ist ${b.ein} ${b.name}! Platz für ${maxStaff(C)} Mitarbeiter.${spice(FLAVOR.buildDone, 0.5)}`, 'ok');
     news(W, 'build', { f: C.name, b: `${b.zu} ${b.name}` });
     pop(W, C.x, C.y, 'build', b.name, C);
+  }
+  // Eigenes Rechenzentrum (Stufe 6)
+  if (C.rz?.until && W.t >= C.rz.until) {
+    C.rz.until = 0;
+    chron(C, W, '🗄️', `Eigenes ${RZ.name} im Stadtteil ${DISTRICTS[C.rz.d].name} eröffnet`);
+    clog(C, W, `🗄️ Dein ${RZ.name} läuft! Deine Kunden können jetzt Hosting im eigenen Rechenzentrum buchen, und die Betreuung aller Managed Services geht deinem Team leichter von der Hand. Kosten: ${eur(RZ.rent)} pro Tag.`, 'ok');
+    worldLog(W, `🗄️ ${C.name} hat ein eigenes Rechenzentrum im Stadtteil ${DISTRICTS[C.rz.d].name} eröffnet. Die Kühltürme brummen.`);
+    pop(W, C.rz.x, C.rz.y, 'build', RZ.name, C);
+    adm(W, 'stufe', `${C.name}: Rechenzentrum fertig`, C.id);
   }
   // Audits für Firmenzertifikate: manchmal gibt es eine Nachprüfung
   for (const A of Object.values(FIRM_CERTS)) {
@@ -209,7 +218,8 @@ export function ticketDemand(W, cid) {
 export function supportBalance(W, C) {
   let load = 0;
   for (const [cid, ct] of Object.entries(W.contracts)) if (ct.co === C.id) load += ticketDemand(W, cid);
-  for (const [cid, s] of msBy(W, C.id)) { const cu = customer(W, cid); if (cu) load += MS_UPKEEP * msLoad(cu, s); }
+  const rz = rzReady(C) ? RZ.load : 1; // eigenes Rechenzentrum: Managed Services machen weniger Arbeit
+  for (const [cid, s] of msBy(W, C.id)) { const cu = customer(W, cid); if (cu) load += MS_UPKEEP * msLoad(cu, s) * rz; }
   const cap = 0.15 + ticketWorkers(C, W).reduce((a, e) => a + ticketSpeed(e), 0);
   return { load, cap };
 }

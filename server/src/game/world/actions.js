@@ -1,13 +1,14 @@
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS } from '../data.js';
+import { AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, RZ, EXTRAS, EXTRA } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK
+  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra
 } from './core.js';
+import { freeLot } from './customers.js';
 import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
 import { hire, certLoss, leave } from './staff.js';
 import { REACTIONS, decide, LOAN_FEE, creditRoom } from './boss.js';
@@ -192,6 +193,29 @@ export function act(W, companyId, a) {
       clog(C, W, `Die Bauarbeiten ${nb.zu} ${nb.name} haben begonnen (${eur(nb.price)}, ${nb.hours} Spielstunden). Bis dahin geht der Betrieb normal weiter.`, 'ok');
       return `Ausbau ${nb.zu} ${nb.name} gestartet`;
     }
+    case 'rzbuild': {
+      if (C.lvl < RZ.lvl) throw new GameError(`Ein eigenes ${RZ.name} gibt es ab Firmenstufe ${RZ.lvl}.`);
+      if (C.rz) throw new GameError(`Du hast schon ein ${RZ.name}.`);
+      if (C.cash < RZ.price) throw new GameError(`Das ${RZ.name} kostet ${eur(RZ.price)}.`);
+      let lot = null, d = null;
+      for (const x of RZ.d) if (DISTRICTS[x] && (lot = freeLot(W, x))) { d = x; break; }
+      if (!lot) throw new GameError('In der Stadt ist gerade kein passendes Grundstück frei.');
+      book(C, 'ausb', -RZ.price);
+      C.rz = { x: lot[0], y: lot[1], d, start: W.t, until: W.t + RZ.hours };
+      clog(C, W, `Der Bau deines ${RZ.name}s im Stadtteil ${DISTRICTS[d].name} hat begonnen (${eur(RZ.price)}, ${RZ.hours} Spielstunden). Server, Kühlung, Notstrom: Das dauert.`, 'ok');
+      return `${RZ.name} wird gebaut`;
+    }
+    case 'extra': {
+      const X = own(EXTRAS, a.k);
+      if (!X) throw new GameError('Unbekanntes Extra');
+      if (C.lvl < EXTRA.lvl || stageOf(C) < EXTRA.stage) throw new GameError(`Campus-Extras gibt es ab Firmenstufe ${EXTRA.lvl} mit fertigem ${BUILDINGS[EXTRA.stage].name}.`);
+      if (hasExtra(C, a.k)) throw new GameError(`${X.name} hast du schon.`);
+      if (C.cash < X.price) throw new GameError(`${X.name} kostet ${eur(X.price)}.`);
+      book(C, 'ausb', -X.price); (C.extras ||= {})[a.k] = W.t;
+      clog(C, W, `${X.icon} ${X.name} gebaut (${eur(X.price)}). ${X.text}`, 'ok');
+      pop(W, C.x, C.y, 'build', X.name, C);
+      return `${X.name} gebaut`;
+    }
     case 'branch': {
       const d = own(DISTRICTS, a.d);
       if (!d) throw new GameError('Unbekannter Stadtteil');
@@ -287,7 +311,7 @@ export function act(W, companyId, a) {
       if (e.founder) throw new GameError('Gründer lassen sich nicht abwerben.');
       if (C.test && realPlayer(F)) throw new GameError(TEST_BLOCK);
       // Nur wer im Flurfunk auftaucht, ist offen für einen Wechsel (gleiche Regel wie in der Ansicht)
-      if (e.mot >= poachMot(e) || (e.hiredAt != null && W.t - e.hiredAt < 48)) throw new GameError(`${e.name} denkt gerade nicht an einen Wechsel.`);
+      if (e.mot >= poachMot(e, F) || (e.hiredAt != null && W.t - e.hiredAt < 48)) throw new GameError(`${e.name} denkt gerade nicht an einen Wechsel.`);
       if (W.t - F.created < PROTECT_HOURS) throw new GameError(`${F.name} ist neu in der Stadt und noch geschützt.`);
       if (!seatFree(C, e.role)) throw new GameError(fullText(C, e.role));
       if (C.cash < 0) throw new GameError('Mit negativem Kontostand kann man niemanden locken.');

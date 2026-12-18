@@ -2,13 +2,14 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
-import { ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES } from '../data.js';
+import { ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, RZ, LANDMARKS, LANDMARK } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, eur, CORP_FEE, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
-  holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl, marketFee
+  holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl, marketFee, hasIso, rzReady, worldLog, fx
 } from './core.js';
+import { freeLot } from './customers.js';
 import { newTicket } from './company.js';
 import { msFee } from './market.js';
 
@@ -29,7 +30,7 @@ export function planStaff(C, W, quiet) {
   const rate = (P) => team(P).reduce((a, e) => a + pace(e, P), 0);
   // Wer gerade an einem Ticket sitzt, macht es erst fertig
   // Entwickler, die von der Automatik ans eigene Produkt gesetzt wurden, gelten als frei: Kundenprojekte gehen vor
-  const onProd = (e) => e.pid === -1 && e.auto && !(e.sickUntil > W.t) && !e.plan;
+  const onProd = (e) => (e.pid === -1 || e.pid === -2) && e.auto && !(e.sickUntil > W.t) && !e.plan;
   const free = () => C.staff.filter((e) => (autoFree(e, W) || onProd(e)) && e.role !== 'desk' && e.role !== 'sales' && !onTicketHold(e, C, W) && !holdsTicket(e, W));
   const best = (list, P) => list.sort((a, b) => pace(b, P) - pace(a, P))[0];
   const notes = [];
@@ -123,7 +124,23 @@ export function finishProject(C, W, P) {
   // Übersehenes Zusatzproblem: meldet sich manchmal nach der Abgabe als Ticket
   if (P.flaw && rnd() < 0.5) { newTicket(W, C, cu, P.flaw); const ct = W.contracts[P.c]; if (ct?.co === C.id) ct.sat = Math.max(0, ct.sat - 6); }
   msFromProject(C, W, cu, sv, PK.ms);
+  if (sv.lm) buildLandmark(C, W, P.s);
   clog(C, W, `Fertig: ${sv.name}${P.pkg && P.pkg !== 'premium' ? ` (${PK.name})` : ''} für ${cu.name}. Restzahlung ${eur(rest)}${P.late ? ' (der Kunde behält wegen der Verspätung etwas ein)' : ''}, der Ruf steigt${P.late ? ' nur ein bisschen' : ''}.${spice(FLAVOR.done, 0.55)}`, 'ok');
+}
+
+// Wahrzeichen: steht nach dem fertigen Auftrag für immer auf der Karte, in der Farbe der Firma
+export function buildLandmark(C, W, k) {
+  const L = LANDMARKS[k];
+  if (!L || (W.landmarks || []).some((x) => x.k === k)) return;
+  let lot = null;
+  for (const d of LANDMARK.d) if (DISTRICTS[d] && (lot = freeLot(W, d))) break;
+  (W.landmarks ||= []).push({ k, co: C.id, x: lot ? lot[0] : null, y: lot ? lot[1] : null, t: W.t });
+  C.rep += 50; AW.note(C, 'landmark');
+  chron(C, W, L.icon, `Wahrzeichen gebaut: ${L.name} (${SERVICES[k].name})`);
+  clog(C, W, `${L.icon} Ein Wahrzeichen für Byte City! ${L.text} Es steht ab jetzt für immer auf der Karte, und die ganze Stadt weiß, wer es gebaut hat. Bei Anfragen hast du dadurch einen kleinen Vorteil.`, 'ok');
+  worldLog(W, `${L.icon} ${C.name} hat ein Wahrzeichen für die Stadt gebaut: ${SERVICES[k].name}. Der Bürgermeister hat ein Band durchgeschnitten und eine Rede gehalten, die etwas zu lang war.`);
+  if (lot) { pop(W, lot[0], lot[1], 'build', L.name, C); fx(W, { type: 'pop', x: lot[0], y: lot[1], icon: 'star', text: L.name, color: C.color, firm: C.id }); }
+  adm(W, 'auftrag', `Wahrzeichen ${L.name} für ${C.name} ${lot ? `bei ${lot[0]},${lot[1]}` : 'ohne freien Platz'}`, C.id);
 }
 
 // Was ein Projekt einrichtet, betreut die Firma danach als Managed Service weiter (z. B. Backup → Managed Backup)
@@ -134,7 +151,7 @@ function msFromProject(C, W, cu, sv, extra = []) {
     const M = MANAGED[s], cur = W.managed?.[cu.id]?.[s];
     if (!M || cur?.co === C.id) continue;
     if (got.length >= 1 + extra.length) break; // höchstens ein Dienst pro Projekt (Komplettpaket: mehr)
-    if (M.lvl > C.lvl || !C.staff.some((e) => M.roles.includes(e.role))) { later.push(M.name); continue; }
+    if (M.lvl > C.lvl || (M.rz && !rzReady(C)) || !C.staff.some((e) => M.roles.includes(e.role))) { later.push(M.name); continue; }
     const H = cur && W.companies[cur.co], fee = msFee(cu, s);
     ((W.managed ||= {})[cu.id] ||= {})[s] = { co: C.id, fee, sat: 80, since: W.t }; AW.note(C, 'msSold');
     if (H && H !== C) clog(H, W, `${cu.name} hat ${M.name} gekündigt: ${C.name} hat das neu eingerichtet und betreut es jetzt.`, 'ko');
@@ -143,6 +160,8 @@ function msFromProject(C, W, cu, sv, extra = []) {
   if (got.length) clog(C, W, `${cu.name}: Was ihr eingerichtet habt, betreut ihr jetzt weiter. Neu im Vertrag: ${got.join(', ')}.`, 'ok');
   else if (later.length && !C.bot) clog(C, W, `${cu.name} hätte ${later.join(' und ')} gern gleich mit dazu gehabt. Dafür fehlt dir noch die Stufe oder die passende Person.`);
 }
+// Stufe 6: mindestens ein Konzern als Wartungskunde
+export const corpClient = (W, C) => contractsOf(W, C.id).some(([cid]) => customer(W, Number(cid))?.corp != null);
 export const STARTER_REP = 1.5; // Auf Stufe 1 spricht sich gute Arbeit im Dorf schnell herum
 export const LVL2_REP = 60; // Stufe 2 kommt schnell, damit der Anfang nicht zäh wird
 export function checkLevel(C, W) {
@@ -152,6 +171,7 @@ export function checkLevel(C, W) {
   else if (C.lvl === 2 && C.rep >= 400 && C.earned >= 20000) nl = 3;
   else if (C.lvl === 3 && C.rep >= 1500 && fees >= 10) nl = 4;
   else if (C.lvl === 4 && C.rep >= 3000 && value(C, W) >= 1500000) nl = 5;
+  else if (C.lvl === 5 && !C.bot && C.rep >= LVL6.rep && hasIso(C) && corpClient(W, C) && value(C, W) >= LVL6.value) nl = 6; // Computer-Firmen bleiben auf Stufe 5
   if (nl > C.lvl) {
     adm(W, 'stufe', `${C.name} steigt auf Stufe ${nl}`, C.id);
     C.lvl = nl;
@@ -163,6 +183,7 @@ export function checkLevel(C, W) {
     if (sv.length) parts.push(`Neue Leistungen: ${sv.join(', ')}.`);
     if (nb) parts.push(`Du kannst deinen Firmensitz jetzt ${nb.zu} ${nb.name} ausbauen (Tab Firma).`);
     if (nl === BRANCH.lvl) parts.push('Außerdem kannst du Niederlassungen in anderen Stadtteilen eröffnen.');
+    if (nl === RZ.lvl) parts.push(`Du kannst ein eigenes ${RZ.name} bauen, deinen Campus mit Extras ausstatten und bei Wahrzeichen der Stadt mitbieten (Bereich Firma).`);
     chron(C, W, '⭐', `Aufgestiegen zu Stufe ${nl}: ${LEVELS[nl].name}`);
     clog(C, W, `Aufgestiegen: ${LEVELS[nl].name}! ${parts.join(' ')}${spice(FLAVOR.levelUp, 0.6)}`, 'ok');
     news(W, 'level', { f: C.name, l: LEVELS[nl].name });

@@ -6,7 +6,7 @@ import * as YR from '../year.js';
 import * as GR from '../growth.js';
 import {
   AREA_OF, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
-  STADIUM, FIRM_CERTS, AIRPORT
+  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
 import { generateCity, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from '../city.js';
@@ -22,7 +22,7 @@ import {
 import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf, botMarkup, botPayout } from './boss.js';
 import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder, supportBalance } from './company.js';
-import { newBusiness, addNeeds, addCourse, stepCustomerLife } from './customers.js';
+import { newBusiness, addNeeds, addCourse, stepCustomerLife, freeLot } from './customers.js';
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
 import { stepSales, hasSales } from './sales.js';
@@ -231,6 +231,31 @@ function placeAirport(W) {
   worldLog(W, `${AIRPORT.icon} Am Inselrand hinter dem Stadtteil ${DISTRICTS[d].name} hat der ${AIRPORT.name} eröffnet. Ab und zu sieht man jetzt Flugzeuge über der Stadt.`);
 }
 
+// Rathaus: einmal pro Welt, auf einem freien Platz in der Innenstadt (sonst in einem anderen Stadtteil)
+function placeCityhall(W) {
+  let lot = null, d = null;
+  for (const x of CITYHALL.d) if (DISTRICTS[x] && (lot = freeLot(W, x))) { d = x; break; }
+  if (!lot) return false;
+  const id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
+  W.customers.push({ id, name: CITYHALL.name, d, x: lot[0], y: lot[1], kind: 'cityhall', services: [...CITYHALL.services], size: 3, scale: CITYHALL.scale, seats: seatsFor(CITYHALL.scale, rnd()), persona: 'perfektionist', since: W.t });
+  if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - lot[0]), Math.abs(ty - lot[1])) > 0);
+  worldLog(W, `${CITYHALL.icon} Das ${CITYHALL.name} im Stadtteil ${DISTRICTS[d].name} schreibt ab jetzt IT-Aufträge öffentlich aus. Mitbieten dürfen große Systemhäuser mit ${FIRM_CERTS[CITYHALL.cert].name}, und am Ende zählt nur der Preis.`);
+  return true;
+}
+// Wahrzeichen: Gibt es IT-Konzerne in der Stadt, schreibt das Rathaus ab und zu eins aus (jedes nur einmal pro Welt)
+function stepLandmarks(W) {
+  const hall = W.customers.find((c) => c.kind === 'cityhall');
+  if (!hall || W.t < (W.nextLandmark ?? 0)) return;
+  W.nextLandmark = W.t + 6;
+  if (!Object.values(W.companies).some((C) => !C.bot && !C.test && C.lvl >= LANDMARK.lvl)) return;
+  if (W.tenders.some((T) => T.c === hall.id)) return;
+  const taken = new Set([...(W.landmarks || []).map((L) => L.k), ...Object.values(W.companies).flatMap((C) => C.projects.map((P) => P.s))]);
+  const left = Object.keys(LANDMARKS).filter((k) => !taken.has(k));
+  if (!left.length) return;
+  newTender(W, hall, pick(left));
+  W.nextLandmark = W.t + ri(LANDMARK.gap[0], LANDMARK.gap[1]);
+}
+
 // Junge Spielerfirma (noch im Neulingsbonus) hat bei dieser Anfrage schon geboten
 const BOT_HOLD = 0.3, BOT_HOLD_LVL1 = 0.1;
 const STARTER_GAP = [8, 14]; // Stunden zwischen zwei Nachbarschafts-Anfragen
@@ -311,6 +336,18 @@ function stepWorld(W, h) {
   if (!W.corps) { W.corps = true; placeCorps(W); }
   if (!W.stadium) { W.stadium = true; placeStadium(W); }
   if (!W.airport) { W.airport = true; placeAirport(W); }
+  if (!W.cityhall && W.t >= (W.cityhallTry || 0)) { W.cityhall = placeCityhall(W); W.cityhallTry = W.t + 24; }
+  // Stufe 6 (2026-12-18): Konzerne und große Kunden bestehender Welten fragen auch die neuen Großprojekte an
+  if (!W.lvl6) {
+    W.lvl6 = true;
+    for (const cu of W.customers) {
+      if (cu.corp != null) { for (const s of CORPS[cu.corp].services) if (!cu.services.includes(s)) cu.services.push(s); continue; }
+      if (special(cu) || !['industrie', 'innenstadt'].includes(cu.d) || rnd() > 0.5) continue;
+      const s = pick(['ki', 'zerotrust', 'notfallrz']);
+      if (!cu.services.includes(s)) cu.services.push(s);
+    }
+  }
+  stepLandmarks(W);
   // Stadtgeflüster: ab und zu eine harmlose Meldung über eine Firma
   if (W.nextGossip == null) W.nextGossip = W.t + ri(4, 8);
   if (W.t >= W.nextGossip) {
@@ -370,7 +407,7 @@ function stepWorld(W, h) {
   const demand = clamp(0.6 + Object.keys(W.companies).length * 0.1, 1, 3) * spread * 0.8; // Balancing 2026-12: mehr Projektarten und Großaufträge, dafür etwas weniger Einzelanfragen
   for (const cu of W.customers) {
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
-    let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
+    let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
     let s;
     if (ev?.rate && applies(ev, null, cu.d)) {
       const hit = ev.services ? cu.services.filter((x) => ev.services.includes(x)) : cu.services;
@@ -454,11 +491,12 @@ const NBG_NAMES = ['Am Sonnenhang', 'Wiesengrund', 'Lindenhof', 'Neue Mitte', 'A
 const growthHelpers = {
   rnd, ri, worldLog, newBusiness, districtName: (d) => DISTRICTS[d].name,
   busy: (W) => [...W.customers.map((c) => [c.x, c.y, c.kind === 'corp' || c.kind === 'stadium' ? 3 : 2]), ...W.plots.map((p) => [p.x, p.y, 3]),
-    ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3])]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])],
+    ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : [])]),
+    ...(W.landmarks || []).filter((L) => L.x != null).map((L) => [L.x, L.y, 3]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])],
   areaName: (W) => { const used = new Set(W.nbgNames || []); const n = pick(NBG_NAMES.filter((x) => !used.has(x))) || `Neubaugebiet ${(W.nbgCount || 0) + 1}`; (W.nbgNames ||= []).push(n); return n; },
 };
 const yearHelpers = { chron, clog, worldLog, pop, value: (C, W) => value(C, W), customerName: (W, id) => customer(W, id)?.name || null };
-export const awardHelpers = { clog, worldLog, pop, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length };
+export const awardHelpers = { clog, worldLog, pop, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length, extraCount: Object.keys(EXTRAS).length };
 export const goalHelpers = (W) => ({ clog, pop, eur, book, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
 
 export function advance(W, hours) {

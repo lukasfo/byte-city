@@ -4,7 +4,7 @@
 import { FIRM_CERTS } from '../data.js';
 import { book } from '../finance.js';
 import { GameError, clog, adm, eur } from './core.js';
-import { finishJob } from './software.js';
+import { finishJob, slots } from './software.js';
 
 const MONEY = [10000, 100000];
 const REP = [50, 500];
@@ -15,6 +15,7 @@ function skip(C, W) {
   if (C.build && C.build.end > W.t) { C.build.end = W.t; n++; }
   if (C.soft?.build && C.soft.build.end > W.t) { C.soft.build.end = W.t; n++; }
   for (const br of C.branches || []) if (br.until > W.t) { br.until = W.t; n++; }
+  if (C.rz?.until > W.t) { C.rz.until = W.t; n++; }
   for (const A of Object.values(FIRM_CERTS)) {
     const au = C[A.run];
     // redo = Nachprüfung schon erledigt: so besteht das Audit sicher, statt neu zu warten
@@ -45,11 +46,12 @@ export function testAction(W, C, a) {
     }
     case 'product': {
       // Laufende Version des eigenen Softwareprodukts sofort veröffentlichen (über die normale Release-Logik)
-      const P = C.prod;
+      // bei zwei Produkten das erste, an dem gerade eine Version entsteht
+      const S = slots(C).find((X) => X.prod?.job) || C, P = S.prod;
       if (!P) throw new GameError('Du hast noch kein eigenes Softwareprodukt.');
       if (!P.job) throw new GameError(`Gerade wird an ${P.name} keine neue Version entwickelt.`);
       P.job.done = P.job.work;
-      finishJob(C, W);
+      finishJob(S, W);
       msg = `${P.name} ist fertig entwickelt`;
       break;
     }
@@ -66,7 +68,7 @@ export function testAction(W, C, a) {
       break;
     }
     case 'level': {
-      if (C.lvl >= 5) throw new GameError('Deine Firma ist schon auf der höchsten Stufe.');
+      if (C.lvl >= 6) throw new GameError('Deine Firma ist schon auf der höchsten Stufe.');
       C.lvl += 1;
       msg = `Firmenstufe ${C.lvl}`;
       break;

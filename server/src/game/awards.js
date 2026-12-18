@@ -38,11 +38,15 @@ export const BADGES = [
   { id: 'hire10', icon: '🧲', name: 'Personalmagnet', text: '10 Leute eingestellt.', test: (C, s) => s.hire + s.poachE >= 10 },
   { id: 'stage2', icon: '🚪', name: 'Raus aus der Garage', text: 'Ins erste richtige Büro gezogen.', test: (C) => (C.stage || 1) >= 2 },
   { id: 'stage4', icon: '🏢', name: 'Glaspalast', text: 'Eine richtige Firmenzentrale gebaut.', test: (C) => (C.stage || 1) >= 4 },
-  { id: 'stage5', icon: '🚁', name: 'Tech-Campus', text: 'Ganz ausgebaut. Mehr Gebäude geht nicht.', test: (C) => (C.stage || 1) >= 5 },
+  { id: 'stage5', icon: '🚁', name: 'Tech-Campus', text: 'Den Firmensitz ganz ausgebaut. Mehr Turm geht nicht.', test: (C) => (C.stage || 1) >= 5 },
+  { id: 'rz', icon: '🗄️', name: 'Eigenes Rechenzentrum', text: 'Die Server der Kunden laufen jetzt bei dir.', test: (C) => !!C.rz && !C.rz.until },
+  { id: 'campus', icon: '🔋', name: 'Rundum-Campus', text: 'Alle Campus-Extras gebaut.', test: (C, s, x) => Object.keys(C.extras || {}).length >= x.maxExtras },
   { id: 'rooms', icon: '🛋️', name: 'Rundum-Ausstattung', text: 'Alle Räume gebaut.', test: (C, s, x) => x.rooms >= x.maxRooms },
   { id: 'branch', icon: '📍', name: 'Expansion', text: 'Die erste Niederlassung eröffnet.', test: (C) => (C.branches || []).some((b) => !b.until) },
   { id: 'lvl3', icon: '📈', name: 'Auf dem Weg nach oben', text: 'Firmenstufe 3 erreicht.', test: (C) => C.lvl >= 3 },
-  { id: 'lvl5', icon: '⭐', name: 'Ganz oben', text: 'Die höchste Firmenstufe erreicht.', test: (C) => C.lvl >= 5 },
+  { id: 'lvl5', icon: '⭐', name: 'Systemhaus-Gruppe', text: 'Firmenstufe 5 erreicht.', test: (C) => C.lvl >= 5 },
+  { id: 'lvl6', icon: '👑', name: 'Ganz oben', text: 'IT-Konzern: die höchste Firmenstufe erreicht.', test: (C) => C.lvl >= 6 },
+  { id: 'landmark', icon: '🗼', name: 'Wahrzeichen', text: 'Der Stadt ein Wahrzeichen gebaut. Steht für immer auf der Karte.', test: (C, s) => (s.landmark || 0) >= 1 },
   { id: 'fox', icon: '🦊', name: 'Schlauer Fuchs', text: 'Der Konkurrenz einen Kunden abgeworben.', test: (C, s) => s.poachC >= 1 },
   { id: 'headhunter', icon: '🎣', name: 'Kopfjäger', text: 'Jemanden von der Konkurrenz abgeworben.', test: (C, s) => s.poachE >= 1 },
   { id: 'oops', icon: '🙈', name: 'Lehrgeld', text: 'Beim Kunden ist etwas schiefgegangen. Passiert den Besten.', test: (C, s) => s.incident >= 1 },
@@ -94,7 +98,7 @@ function extra(W, C, H) {
   const mc = H.contractsOf(W, C.id).map(([, ct]) => ct.sat);
   return {
     contracts: mc.length, minSat: mc.length ? Math.min(...mc) : 0, avgSat: mc.length ? mc.reduce((a, b) => a + b, 0) / mc.length : 0,
-    rooms: Object.keys(C.rooms || {}).length, maxRooms: H.roomCount, age: W.t - (C.created || 0),
+    rooms: Object.keys(C.rooms || {}).length, maxRooms: H.roomCount, maxExtras: H.extraCount || 4, age: W.t - (C.created || 0),
   };
 }
 // Wer führt gerade? Liefert pro Titel die Sieger-Firma (oder null)

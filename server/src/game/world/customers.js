@@ -34,9 +34,9 @@ export function newBusiness(W, d, x, y) {
   addNeeds(N);
   return N;
 }
-function freeLot(W, d) {
+export function freeLot(W, d) {
   const road = new Set((W.map.roads || []).map(([x, y]) => `${x},${y}`)), water = new Set((W.map.water || []).map(([x, y]) => `${x},${y}`));
-  const busy = [...W.customers.map((c) => [c.x, c.y, c.kind === 'corp' || c.kind === 'stadium' ? 3 : 2]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3])]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])];
+  const busy = [...W.customers.map((c) => [c.x, c.y, c.kind === 'corp' || c.kind === 'stadium' ? 3 : 2]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : [])]), ...(W.landmarks || []).filter((L) => L.x != null).map((L) => [L.x, L.y, 3]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])];
   const out = [];
   for (let y = 1; y < (W.map.h || MAP_H) - 1; y++) for (let x = 1; x < (W.map.w || MAP_W) - 1; x++) {
     const k = `${x},${y}`;

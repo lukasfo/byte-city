@@ -1504,6 +1504,7 @@ function customer(M, G, c) {
   if (c.it) { F.M.rec = []; F.M.win = []; }
   if (c.kind === 'corp') corp(F.M, c, r);
   else if (c.kind === 'stadium') stadium(F.M, c, r);
+  else if (c.kind === 'cityhall') cityhall(F, r);
   else if (/klinik|krankenhaus/.test(n)) B.hospital(F, r);
   else if (/praxis|physio|apothek|pflege|zahnarzt|tierarzt/.test(n)) B.clinic(F, r, { cross: /apothek/.test(n) ? '#e8473f' : '#2f9e5b' });
   else if (/kanzlei|steuer|notar|anwält|versicherung/.test(n)) B.kanzlei(F, r);
@@ -1657,6 +1658,25 @@ function dish(F, rec) {
 }
 
 // Fußballstadion über 3×3 Kacheln: hohe Tribünen hinten und links, niedrige vorn und rechts, damit man aufs Spielfeld sieht
+// Rathaus: Sandsteinbau mit Säulen, Freitreppe, Walmdach und Uhrturm, davor Stadtfahnen
+function cityhall(F, r) {
+  const stone = '#efe2c4', stone2 = '#ddc9a2', w = .66, d = .4, z0 = -.1, h = .34, zf = z0 + d / 2;
+  lot0(F, 0, .3, .8, .16, '#e6dfcf');
+  walls(F, 0, z0, w, h, d, stone, stone2);
+  const Wf = sub(F, 0, z0, 1); windows(Wf, w, d, .07, 5, 'f', { skip: (i) => i === 2 }); windows(Wf, w, d, .2, 5, 'f'); windows(Wf, w, d, .12, 3, 'r'); windows(Wf, w, d, .12, 3, 'l');
+  F.hip(0, h, z0, w + .04, d + .04, .14, '#5f7f9a');
+  // Säulenvorbau mit Giebel
+  F.box(0, 0, zf + .05, .3, .02, .1, stone2); F.box(0, .02, zf + .05, .26, .015, .08, stone2);
+  for (let i = 0; i < 4; i++) F.cyl(-.105 + i * .07, .035, zf + .07, .014, .22, '#f7efdc', 8);
+  F.box(0, .255, zf + .05, .3, .03, .1, stone2); F.gable(0, .285, zf + .05, .3, .1, .06, stone, stone, { flat: true });
+  door(F, 0, zf, '#6b4a33', .07, .14);
+  // Uhrturm
+  F.box(0, h, z0, .14, .3, .14, stone, stone2); F.cone(0, h + .3, z0, .11, .16, '#5f7f9a', 4);
+  F.cyl(0, h + .2, z0 + .072, .04, .006, '#ffffff', 12); if (!LOW) { F.box(0, h + .2, z0 + .078, .004, .03, .002, '#2a2f36'); F.box(.01, h + .21, z0 + .078, .02, .004, .002, '#2a2f36'); }
+  for (const [x, c2] of [[-.3, '#e8473f'], [-.22, '#ffffff'], [.3, '#2f6fd6']]) flag(F, x, .38, .42, c2);
+  if (!LOW) { planter(F, -.16, .3, r(3)); planter(F, .16, .3, r(4)); bench(F, .24, .26); }
+}
+
 function stadium(M, c, r) {
   const F = frame(M, c.x, c.y, 0, 1), red = '#d63a3a', red2 = '#b92f30', wall = '#e6e1d6', wall2 = '#cfc8b8';
   F.box(0, 0, 0, 2.9, .012, 2.9, '#d6d0c2');
@@ -1900,10 +1920,29 @@ const HQ = {
     parapet(sub(F, 0, z0, 1), w, d, h, '#c9cdd2'); hvac(F, .1, h, z0 - .04);
     F.box(.12, 0, .3, .3, .007, .14, '#8e939b'); car(F, .06, .3, col); if (!LOW) { car(F, .2, .3, pick(P.car, r(5))); planter(F, -.04, .3, r(6)); }
   },
+  // Eigenes Rechenzentrum (Stufe 6): flache Halle mit Band in Firmenfarbe, Kühlgeräte auf dem Dach, Notstrom-Container,
+  // Zaun und blinkende Lämpchen an der Fassade
+  rz(F, r, col) {
+    const w = .62, d = .42, z0 = -.06, h = .24, zf = z0 + d / 2;
+    lot0(F, 0, 0, .9, .9, '#d6d3cc');
+    F.box(0, 0, z0, w, h, d, '#dfe3e8', '#c9ced6');
+    F.box(0, h - .05, zf + .004, w, .035, .006, col); F.box(w / 2 + .004, h - .05, z0, .006, .035, d, col); F.box(-w / 2 - .004, h - .05, z0, .006, .035, d, col);
+    F.box(-.2, 0, zf + .006, .09, .13, .008, '#4a4f58'); plate(F, .05, .1, zf + .008, .14, col);
+    GLOW = 1; for (let i = 0; i < 6; i++) F.box(.14 + (i % 3) * .05, .05 + Math.floor(i / 3) * .05, zf + .008, .02, .008, .003, i % 2 ? '#59c3ff' : '#7dff9a'); GLOW = 0;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = -.2 + i * .2, z = z0 - .1 + j * .2; F.box(x, h, z, .14, .05, .12, '#eef0f2', '#dfe2e5'); if (!LOW) F.cyl(x, h + .05, z, .045, .005, '#4a4f58', 10); }
+    F.box(.38, 0, -.3, .1, .1, .2, '#7a828c', '#6a727c'); F.box(.38, .1, -.36, .02, .06, .02, '#4a4f58');
+    if (!LOW) {
+      for (const s of [-1, 1]) F.box(s * .43, 0, .05, .006, .07, .78, '#9aa3ab'); F.box(0, 0, .43, .86, .07, .006, '#9aa3ab');
+      F.cyl(-.36, 0, .33, .008, .45, '#9aa3ab', 4); F.box(-.33, .38, .33, .07, .05, .008, col);
+      car(F, .22, .33, col);
+    }
+  },
   // Entwicklerhaus im Technologiepark: Glaswürfel mit Holzrahmen, Dachterrasse mit Sonnenschirm und Code-Klammern an der Fassade
-  dev(F, r, col) {
+  dev(F, r, col, big) {
     const w = .52, d = .4, z0 = -.08, h = .36, zf = z0 + d / 2;
     lot0(F, 0, .28, .7, .18, '#d9d4c8');
+    // Software-Zentrale (Stufe 6): höherer zweiter Flügel hinter dem Entwicklerhaus
+    if (big) { curtain(F, .16, 0, -.3, .3, .6, .24, 3, '#8f6648', { glass: P.glass, pane: '#8fd0e6', top: '#cfc6b8' }); F.box(.16, .59, -.3, .33, .025, .27, col, '#cfc6b8'); }
     curtain(F, 0, 0, z0, w, h, d, 2, '#b98257', { glass: P.glass, pane: '#8fd0e6', top: '#cfc6b8' });
     F.box(0, h - .01, z0, w + .03, .025, d + .03, col, '#cfc6b8');
     // </> an der Fassade
@@ -1921,17 +1960,65 @@ const HQ = {
   },
 };
 
+// Wahrzeichen (Stufe 6): stehen für immer auf der Karte, in der Farbe der Firma, die sie gebaut hat
+function landmark(F, k, col, r) {
+  lot0(F, 0, 0, .9, .9, '#e3ddd0');
+  if (k === 'inselwlan') { // Funkturm: Fachwerk-Mast mit Bändern in Firmenfarbe, Antennen und Warnlicht
+    F.box(0, 0, 0, .3, .04, .3, '#c9cdd2');
+    F.cyl(0, .04, 0, .09, 1.5, '#d9dde2', 4, '#d9dde2', .03);
+    for (let i = 0; i < 4; i++) F.cyl(0, .25 + i * .32, 0, .08 - i * .013, .05, i % 2 ? '#ffffff' : col, 4, col);
+    F.cyl(0, 1.12, 0, .06, .08, '#eef0f2', 8, '#eef0f2');
+    if (!LOW) for (const [x, z] of [[.07, 0], [-.07, 0], [0, .07]]) F.box(x, 1.2, z, .025, .09, .012, '#ffffff');
+    GLOW = 1; F.box(0, 1.54, 0, .025, .025, .025, '#ff4a3d'); GLOW = 0;
+    if (!LOW) { F.box(.25, 0, .2, .14, .1, .12, '#e6e1d6', col); bench(F, -.25, .3); }
+  } else if (k === 'glasfaserring') { // Glasfaser-Knoten: runder Bau mit Glaskuppel, leuchtender Ring in Firmenfarbe
+    F.cyl(0, 0, 0, .3, .2, '#eef0f2', 16, '#dfe2e5');
+    F.cyl(0, .2, 0, .24, .16, P.glass2, 14, '#9bd3e6', .08);
+    GLOW = .6; F.cyl(0, .12, 0, .305, .03, col, 18, col); GLOW = 0;
+    if (!LOW) {
+      GLOW = .8; for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28 + .4; F.box(Math.cos(a) * .38, .005, Math.sin(a) * .38, .16, .006, .02, col); } GLOW = 0;
+      F.box(0, .02, .31, .09, .12, .01, '#4a4f58'); tree(F, .34, .32, (q) => r(20 + q), 'round'); tree(F, -.34, -.3, (q) => r(30 + q), 'round');
+    }
+  } else { // Leitstelle: Glasbau mit Bildschirmwand, Hubschrauberlandeplatz auf dem Dach, Feuerwehr und Rettungswagen davor
+    curtain(F, 0, 0, -.12, .6, .36, .4, 3, '#eceae4', { glass: '#3f86a8', pane: '#6db6d4', top: '#d9dcd8' });
+    F.box(0, .36, -.12, .62, .02, .42, col);
+    F.cyl(0, .38, -.12, .14, .006, '#4a4f58', 14); if (!LOW) { F.box(0, .387, -.12, .1, .002, .016, '#ffffff'); F.box(-.04, .387, -.12, .016, .002, .08, '#ffffff'); F.box(.04, .387, -.12, .016, .002, .08, '#ffffff'); }
+    GLOW = .5; F.box(0, .1, .085, .4, .12, .006, '#59c3ff'); GLOW = 0;
+    F.box(-.16, .01, .27, .2, .09, .1, '#e8473f', '#d33a32'); F.box(-.08, .01, .27, .05, .07, .102, P.glass);
+    F.box(.16, .01, .27, .17, .09, .1, '#ffffff', '#f2f2f2'); F.box(.16, .06, .27, .172, .02, .102, '#f2a531');
+    GLOW = 1; F.box(-.16, .1, .27, .03, .012, .03, '#4aa3ff'); F.box(.16, .1, .27, .03, .012, .03, '#4aa3ff'); GLOW = 0;
+    F.cyl(.36, 0, .36, .008, .5, '#9aa3ab', 4); F.box(.39, .42, .36, .07, .05, .008, col);
+  }
+}
+// Campus-Extras (Stufe 6) auf dem Tech-Campus: Solardach, Kantine mit Sonnenschirmen, Kita-Spielplatz, Fitnessraum
+function campusExtras(F, list, col, r) {
+  const has = (k) => list.includes(k);
+  if (has('solar') && !LOW) { solar(F, -.13, .64, -.2, .36, .22); solar(F, -.2, .19, .14, .12, .1); }
+  if (has('kantine')) {
+    F.box(.42, 0, .06, .1, .1, .14, '#f4efe6', col); F.box(.42, .025, .132, .08, .05, .004, P.glass2); F.box(.42, .1, .06, .11, .014, .15, col);
+    if (!LOW) for (const [x, z] of [[.39, .19], [.45, .19]]) { F.cyl(x, 0, z, .004, .07, '#9aa3ab', 4); F.cone(x, .07, z, .035, .016, col, 6); }
+  }
+  if (has('kita')) {
+    F.box(-.32, .006, .33, .12, .006, .1, '#e9d7a6');
+    if (!LOW) { F.box(-.35, 0, .3, .012, .07, .012, '#e8473f'); F.box(-.31, .035, .3, .07, .008, .03, '#f2a531'); F.box(-.29, 0, .36, .04, .02, .04, '#2f6fd6'); F.blob(-.36, .02, .37, .015, '#e8473f', 3, 1); }
+  }
+  if (has('fitness')) { F.box(.41, 0, -.36, .12, .11, .1, P.glass2, '#e8e8e4'); F.box(.41, .11, -.36, .124, .014, .104, col); }
+}
+
 function firm(M, G, f) {
   const F = M(f.x, f.y, faceCam(f.x, f.y), SC), r = (k) => hxy(f.id, k, 9), col = f.color || '#ff7a1a', st = f.stage || 1;
   const T = frame(G, f.x, f.y); T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0');
   T.box(0, 0, 0, .98, PLATE, .98, shade(col, 1.5));
+  if (f.lm) { landmark(F, f.lm, col, r); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .4, name: `${f.lmName || 'Wahrzeichen'} (gebaut von ${f.name})` }); labels.push({ x: f.x, y: f.y, h: f.lm === 'inselwlan' ? 1.65 : .6, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: false }); return; }
+  if (f.rz) { HQ.rz(F, r, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Rechenzentrum)' }); labels.push({ x: f.x, y: f.y, h: .5, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
+  if (f.dev) { HQ.dev(F, r, col, f.big); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Entwicklerhaus)' }); labels.push({ x: f.x, y: f.y, h: .6, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
   if (f.branch) { HQ.branch(F, r, col); F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Niederlassung)' }); labels.push({ x: f.x, y: f.y, h: .55, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
-  if (f.dev) { HQ.dev(F, r, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Entwicklerhaus)' }); labels.push({ x: f.x, y: f.y, h: .6, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
   // Mit Softwarebude rückt der Firmensitz etwas zusammen, damit der Container hinten rechts auf das Grundstück passt
   const H = f.bude ? sub(F, -.06, .06, .84) : F;
   HQ[['garage', 'shop', 'office', 'tower', 'campus'][Math.min(5, Math.max(1, st)) - 1]](H, r, col);
   if (st !== 4) { F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); }
   if (f.bude) softBude(F, col, f.bude === 2);
+  if (st === 5 && f.extras?.length) campusExtras(H, f.extras, col, r);
   if (f.construction) scaffold(F, r);
   picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .35, name: f.name });
   labels.push({ x: f.x, y: f.y, h: [.8, .8, .9, 1.45, 1.05][Math.min(5, Math.max(1, st)) - 1], name: f.name, color: col, logo: f.logo, mine: f.mine, titles: f.titles || [] });
@@ -3235,7 +3322,7 @@ function update(v) {
   if (v.clock && (!clock || v.clock.t !== clock.t)) clock = { t: v.clock.t, speed: v.clock.speed, at: performance.now() };
   setSeason(monthNow(), dayNow());
   const sStatic = SEASON + SEASON_K + JSON.stringify([v.map.w, v.map.h, v.map.roads || '', v.map.water || '', (v.map.districts || []).map((d) => [d.x0, d.y0, d.x1, d.y1, d.style]), v.map.trees ? v.map.trees.length : 0, v.map.sites || [], v.customers.map((c) => c.x + ',' + c.y), v.firms.map((f) => f.x + ',' + f.y)]);
-  const sDyn = SEASON + SEASON_K + JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale, c.it, c.app]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, f.dev, f.bude, !!f.construction, f.mine, f.logo, f.titles]), v.map.sites || []]);
+  const sDyn = SEASON + SEASON_K + JSON.stringify([v.customers.map((c) => [c.id, c.name, c.kind, c.look, c.holderColor, c.seats, c.scale, c.it, c.app]), v.firms.map((f) => [f.id, f.name, f.color, f.stage, f.branch, f.dev, f.big, f.rz, f.lm, (f.extras || []).join(), f.bude, !!f.construction, f.mine, f.logo, f.titles]), v.map.sites || []]);
   const sLock = (v.map.districts || []).map((d) => (d.unlocked === false ? 0 : 1)).join('');
   const sSel = v.customers.filter((c) => c.selected).map((c) => c.id).join(',');
   // Kleine Hinweise über eigenen Kunden (offenes Ticket, verärgert), bleiben stehen bis das Problem weg ist

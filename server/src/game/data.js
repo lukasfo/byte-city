@@ -96,6 +96,20 @@ export const SERVICES = {
   dashboard: { name: 'Kennzahlen-Dashboard für die Chefetage', lvl: 3, work: 22, bud: [5500, 9500], roles: ['dev'], rep: 16, mat: 0, soft: true, kinds: ['factory', 'office'] },
   intranet: { name: 'Intranet für die Belegschaft', lvl: 3, work: 28, bud: [7000, 12000], roles: ['dev'], rep: 20, mat: 0, soft: true, kinds: ['office', 'factory', 'school'] },
   maschinen: { name: 'Maschinendaten auswerten', lvl: 4, work: 40, bud: [14000, 24000], roles: ['dev'], rep: 30, mat: 0, soft: true, kinds: ['factory'] },
+  // Stufe 6 (IT-Konzern): große Vorhaben für Industrie, Innenstadt und Konzerne. rz = braucht ein eigenes Rechenzentrum
+  ki: { name: 'KI-Assistenten im Unternehmen einführen', lvl: 6, work: 40, bud: [18000, 32000], roles: ['berater', 'admin'], rep: 40, mat: 0.15, ms: ['m365', 'docu'] },
+  zerotrust: { name: 'Zero-Trust-Umbau der ganzen IT', lvl: 6, work: 60, bud: [28000, 50000], roles: ['sec', 'admin'], rep: 55, mat: 0.2, ms: ['firewall', 'sla'] },
+  notfallrz: { name: 'Ausweich-Rechenzentrum für den Notfall', lvl: 6, work: 66, bud: [32000, 56000], roles: ['admin', 'sec'], rep: 60, mat: 0.4, rz: true, ms: ['rzhost', 'backup'] },
+  kurski: { name: 'Schulung: KI sicher im Arbeitsalltag', lvl: 6, work: 8, bud: [2000, 3600], roles: ['berater'], rep: 8, mat: 0, room: 'schulung', kurs: true, ms: ['awareness'] },
+  // Nur beim Rathaus (hall): öffentliche Ausschreibungen, der günstigste Preis gewinnt
+  buergeramt: { name: 'Bürgeramt online: Termine und Anträge', lvl: 5, work: 30, bud: [10000, 18000], roles: ['admin', 'berater'], rep: 26, mat: 0.15, hall: true, ms: ['helpdesk'] },
+  eakte: { name: 'Elektronische Akte für alle Ämter', lvl: 5, work: 40, bud: [14000, 24000], roles: ['berater', 'admin'], rep: 32, mat: 0.15, hall: true, ms: ['docu', 'backup'] },
+  ratsnetz: { name: 'Netz und WLAN im Rathaus erneuern', lvl: 5, work: 24, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 22, mat: 0.4, hall: true, ms: ['network'] },
+  wahl: { name: 'IT für die Kommunalwahl', lvl: 5, work: 16, bud: [7000, 12000], roles: ['admin', 'sec', 'tech'], rep: 20, mat: 0.3, hall: true, ms: ['firewall'] },
+  // Wahrzeichen (lm): riesige Vorhaben der Stadt, jedes nur einmal pro Welt, nur für IT-Konzerne (Stufe 6). Vergibt das Rathaus.
+  inselwlan: { name: 'Freies WLAN für die ganze Insel', lvl: 6, work: 110, bud: [150000, 210000], roles: ['admin', 'tech'], rep: 160, mat: 0.4, lm: true, hall: true },
+  glasfaserring: { name: 'Glasfaserring rund um die Insel', lvl: 6, work: 120, bud: [160000, 230000], roles: ['admin', 'tech', 'sec'], rep: 170, mat: 0.45, lm: true, hall: true },
+  leitstelle: { name: 'Neue Leitstelle für Feuerwehr und Rettungsdienst', lvl: 6, work: 100, bud: [140000, 200000], roles: ['admin', 'sec', 'tech'], rep: 150, mat: 0.35, lm: true, hall: true },
   // Neuvergabe eines Wartungsvertrags (kein Projekt, nur der laufende Vertrag)
   wartung: { name: 'Wartungsvertrag', lvl: 1, work: 0, bud: [0, 0], roles: ['desk', 'tech', 'admin'], rep: 0, mat: 0, contract: true },
 };
@@ -108,7 +122,10 @@ export const LEVELS = [
   { name: 'IT-Dienstleister', need: 'Ruf 400 und 20.000 € Umsatz' },
   { name: 'Regionales Systemhaus', need: 'Ruf 1.500 und 10 Wartungsverträge' },
   { name: 'Systemhaus-Gruppe', need: 'Ruf 3.000 und Firmenwert 1,5 Mio. €' },
+  { name: 'IT-Konzern', need: 'Ruf 6.000, Firmenwert 3 Mio. €, ISO 27001 und ein Konzern als Wartungskunde' },
 ];
+// Voraussetzungen für Stufe 6 (Computer-Firmen bleiben auf Stufe 5)
+export const LVL6 = { rep: 6000, value: 3000000 };
 
 // Gebäudestufen des Firmensitzes: werden gekauft und gebaut, sobald die Firmenstufe reicht.
 // max = Arbeitsplätze, rent = laufende Kosten pro Tag, hours = Bauzeit in Spielstunden, bonus = Punkte bei Anfragen
@@ -123,6 +140,38 @@ export const BUILDINGS = [
 
 // Niederlassungen: kleines Büro in einem anderen Stadtteil, bringt dort den Nähe-Bonus und 2 Arbeitsplätze
 export const BRANCH = { price: 20000, lvl: 3, rent: 300, hours: 12, max: 2 };
+// Campus-Extras (ab Stufe 6 mit Tech-Campus): einmal kaufen, sichtbar auf dem Firmengelände, kleine verdeckte Wirkung.
+// rent = laufende Kosten pro Tag (Solardach: spart stattdessen Miete)
+export const EXTRAS = {
+  solar: { name: 'Solardach', icon: '🔋', price: 60000, rent: 0, text: 'Module auf allen Dächern. Senkt die laufenden Kosten des Firmensitzes.' },
+  kantine: { name: 'Kantine', icon: '🍽️', price: 45000, rent: 400, text: 'Warmes Essen für alle. Die Leute bleiben bei langen Projekten besser gelaunt.' },
+  kita: { name: 'Betriebs-Kita', icon: '🎒', price: 70000, rent: 500, text: 'Mit Spielplatz im Hof. Deine Leute hängen an der Firma und lassen sich schwerer abwerben.' },
+  fitness: { name: 'Fitnessraum', icon: '🏃', price: 35000, rent: 250, text: 'Laufbänder mit Blick auf den Teich. Deine Leute sind seltener krank.' },
+};
+export const EXTRA = { lvl: 6, stage: 5, solar: 0.3, kantine: 0.8, kita: 12, fitness: 0.6 };
+// Eigenes Rechenzentrum (ab Stufe 6): eigenes Grundstück, Hosting als Managed Service, weniger Betreuungsaufwand
+export const RZ = { name: 'Rechenzentrum', lvl: 6, price: 400000, hours: 72, rent: 3500, load: 0.75,
+  d: ['industrie', 'gewerbe', 'technologiepark', 'seeufer', 'innenstadt'],
+  text: 'Eigenes Rechenzentrum mit Kühltürmen und Notstrom. Kunden-Server laufen bei dir (Hosting als Managed Service), die Betreuung aller Managed Services wird leichter.' };
+// Rathaus: ein besonderer Kunde pro Welt. Öffentliche Ausschreibungen: Unter den zugelassenen Angeboten gewinnt der günstigste Preis.
+export const CITYHALL = {
+  name: 'Rathaus Byte City', icon: '🏛️', lvl: 5, cert: 'iso9001', scale: 4, d: ['innenstadt', 'stadt', 'vorstadt', 'seeufer', 'gewerbe'],
+  services: ['buergeramt', 'eakte', 'ratsnetz', 'wahl', 'security', 'notfall', 'archiv', 'arbeitsplatz', 'm365', 'stoerung'],
+  hint: 'Die Stadtverwaltung. Schreibt öffentlich aus: Wer zugelassen ist und am günstigsten anbietet, gewinnt.',
+  lines: [
+    'Das Rathaus schreibt öffentlich aus: {s}.',
+    'Öffentliche Ausschreibung der Stadtverwaltung: {s}. Formulare in dreifacher Ausfertigung, bitte.',
+    'Die Bürgermeisterin braucht {s}. Das Rathaus holt Angebote ein, der günstigste Preis gewinnt.',
+    'Im Amtsblatt steht es schwarz auf weiß: Das Rathaus vergibt {s}.',
+  ],
+};
+// Wahrzeichen: Was nach einem fertigen Wahrzeichen-Auftrag dauerhaft auf der Karte steht. bonus = Punkte bei Anfragen
+export const LANDMARKS = {
+  inselwlan: { name: 'Funkturm', icon: '📡', text: 'Ein Funkturm in Firmenfarbe versorgt die ganze Insel mit WLAN.' },
+  glasfaserring: { name: 'Glasfaser-Knoten', icon: '🔌', text: 'Der Knotenpunkt des Glasfaserrings, mit leuchtendem Logo.' },
+  leitstelle: { name: 'Leitstelle', icon: '🚨', text: 'Die Leitstelle für Feuerwehr und Rettungsdienst, gebaut und betreut von dir.' },
+};
+export const LANDMARK = { lvl: 6, bonus: 0.02, gap: [96, 168], fit: 6, d: ['innenstadt', 'stadt', 'seeufer', 'vorstadt', 'technologiepark', 'gewerbe'] };
 
 // Hackerangriffe auf andere Firmen. Braucht jemanden aus der Security im Team.
 // cost = Werkzeug aus dem Darknet (auch bei Misserfolg weg), odds = Zu- oder Abschlag auf die Erfolgschance,
@@ -144,7 +193,7 @@ export const DISTRICTS = {
   gewerbe: { name: 'Gewerbegebiet', lvl: 3, style: 'industry', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
     focus: 'auf Preis, Qualität und Ruf gleichermaßen', services: ['netz', 'telefon', 'm365', 'security', 'proddruck', 'iaas', 'digital', 'arbeitsplatz', 'backup', 'mfa', 'mdm', 'os', 'server', 'video', 'archiv', 'notfall', 'kamera', 'glasfaser'] },
   industrie: { name: 'Industriegebiet', lvl: 4, style: 'industry', w: { p: 0.15, q: 0.35, r: 0.35, z: 0.15 },
-    focus: 'auf Qualität und Ruf, der Preis ist zweitrangig', services: ['soc', 'rz', 'workplace', 'iaas', 'netz', 'security', 'digital', 'proddruck', 'archiv', 'notfall', 'kamera', 'video', 'mdm', 'standorte', 'server'] },
+    focus: 'auf Qualität und Ruf, der Preis ist zweitrangig', services: ['soc', 'rz', 'workplace', 'iaas', 'netz', 'security', 'digital', 'proddruck', 'archiv', 'notfall', 'kamera', 'video', 'mdm', 'standorte', 'server', 'ki', 'zerotrust', 'notfallrz'] },
   // Erweiterung 2026-12: fünf Stadtteile rund um die alte Karte
   weiler: { name: 'Weiler', lvl: 1, style: 'rural', w: { p: 0.42, q: 0.26, r: 0.14, z: 0.18 },
     focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security', 'nas', 'headsets', 'hwtausch', 'passwort', 'gastwlan'] },
@@ -155,7 +204,7 @@ export const DISTRICTS = {
   seeufer: { name: 'Seeufer', lvl: 3, style: 'lake', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
     focus: 'auf Qualität und einen guten Ruf', services: ['netz', 'telefon', 'm365', 'iaas', 'security', 'digital', 'arbeitsplatz', 'backup', 'gastwlan', 'kasse', 'mdm', 'video', 'kamera', 'glasfaser', 'dsgvo'] },
   innenstadt: { name: 'Innenstadt', lvl: 4, style: 'city', w: { p: 0.15, q: 0.3, r: 0.4, z: 0.15 },
-    focus: 'auf einen guten Ruf, dann auf Qualität', services: ['soc', 'workplace', 'rz', 'iaas', 'm365', 'security', 'digital', 'datev', 'archiv', 'notfall', 'video', 'mdm', 'standorte', 'kasse', 'kamera'] },
+    focus: 'auf einen guten Ruf, dann auf Qualität', services: ['soc', 'workplace', 'rz', 'iaas', 'm365', 'security', 'digital', 'datev', 'archiv', 'notfall', 'video', 'mdm', 'standorte', 'kasse', 'kamera', 'ki', 'zerotrust', 'notfallrz'] },
 };
 
 // Kundenarten je Stadtteil: [Name, Muster, Gebäudeart, eigene Leistungen (optional)]
@@ -262,6 +311,7 @@ export const SOFT = [
   null,
   { name: 'Softwarebude', lvl: 1, price: 5000, hours: 4, rent: 100, max: 2, text: 'Ein Bauwagen auf dem Firmengelände: zwei Schreibtische, viel Kabel und eine Kaffeemaschine. Hier entstehen Webseiten, Shops und Apps für Kunden.' },
   { name: 'Entwicklerhaus', lvl: 3, price: 20000, hours: 12, rent: 300, max: 4, text: 'Ein eigenes Gebäude im Technologiepark für ein ganzes Entwicklerteam. Hier baust du ein eigenes Software-Produkt, das Kunden im Abo nutzen.' },
+  { name: 'Software-Zentrale', lvl: 6, price: 250000, hours: 48, rent: 1200, max: 8, text: 'Das Entwicklerhaus bekommt einen zweiten Flügel mit Platz für ein großes Team. Damit kannst du zwei eigene Produkte gleichzeitig entwickeln und anbieten.' },
 ];
 export const SOFT_DISTRICT = 'technologiepark';
 export const SOFT_SHARE = 0.18; // Anteil der Anfragen, die Software betreffen, sobald es in der Stadt eine Softwarebude gibt
@@ -477,6 +527,8 @@ export const MANAGED = {
     text: 'Schulungen und Phishing-Tests für die Belegschaft. Weniger erfolgreiche Angriffe.', need: { townhouse: 0.5, house: 0.45, school: 0.45, office: 0.6, factory: 0.55 } },
   workplace: { name: 'Managed Workplace', icon: '🖥️', lvl: 3, fee: 33, load: 0.7, roles: ['tech', 'desk'],
     text: 'Geräte zur Miete inklusive Betreuung und Austausch. Teuer, aber Kunden lieben es.', need: { townhouse: 0.4, house: 0.4, school: 0.55, office: 0.5, factory: 0.45 } },
+  rzhost: { name: 'Hosting im eigenen Rechenzentrum', icon: '🗄️', lvl: 6, fee: 45, load: 0.2, roles: ['admin'], rz: true,
+    text: 'Die Server des Kunden laufen in deinem Rechenzentrum. Bringt jeden Tag gutes Geld, braucht ein eigenes Rechenzentrum.', need: { office: 0.6, factory: 0.65, townhouse: 0.4, house: 0.35, school: 0.35, shop: 0.15, workshop: 0.15 } },
   sla: { name: 'Notfall-SLA 24/7', icon: '🚑', lvl: 4, fee: 30, per: 'site', load: 0.4, roles: ['admin', 'sec', 'desk'],
     text: 'Garantierte Reaktionszeit, auch nachts. Notfälle erledigt dein Team dann von selbst.', need: { factory: 0.75, office: 0.6, house: 0.5, townhouse: 0.35, school: 0.3 } },
 };
@@ -488,19 +540,19 @@ export const CERTS = {
   servicedesk: { name: 'Servicedesk-Profi', icon: '🎧', roles: ['desk', 'tech'], cost: 500, hours: 10, topics: ['stoerung', 'headsets'], ms: ['helpdesk'], tickets: true },
   pr1: { name: 'Drucksysteme-Techniker', icon: '🖨️', roles: ['tech'], cost: 500, hours: 10, topics: ['drucker', 'proddruck'], ms: ['print'] },
   bk1: { name: 'Datensicherung Basis', icon: '💾', roles: ['admin', 'tech'], cost: 600, hours: 12, topics: ['backup', 'nas'], ms: ['backup'] },
-  bk2: { name: 'Datensicherung Experte', icon: '💾', roles: ['admin'], cost: 1200, hours: 18, need: 'bk1', topics: ['backup', 'nas', 'archiv', 'iaas', 'notfall'], ms: ['backup'] },
+  bk2: { name: 'Datensicherung Experte', icon: '💾', roles: ['admin'], cost: 1200, hours: 18, need: 'bk1', topics: ['backup', 'nas', 'archiv', 'iaas', 'notfall', 'notfallrz', 'eakte'], ms: ['backup'] },
   net1: { name: 'Netzwerk Basis', icon: '🌐', roles: ['admin', 'tech'], cost: 600, hours: 12, topics: ['netz', 'gastwlan', 'schulnetz'], ms: ['network'] },
-  net2: { name: 'Netzwerk Profi', icon: '🌐', roles: ['admin', 'tech'], cost: 1100, hours: 16, need: 'net1', topics: ['netz', 'gastwlan', 'schulnetz', 'glasfaser', 'kamera'], ms: ['network'] },
-  net3: { name: 'Netzwerk Experte', icon: '🌐', roles: ['admin'], cost: 1800, hours: 22, need: 'net2', topics: ['netz', 'schulnetz', 'glasfaser', 'standorte', 'rz'], ms: ['network'] },
+  net2: { name: 'Netzwerk Profi', icon: '🌐', roles: ['admin', 'tech'], cost: 1100, hours: 16, need: 'net1', topics: ['netz', 'gastwlan', 'schulnetz', 'glasfaser', 'kamera', 'ratsnetz', 'inselwlan'], ms: ['network'] },
+  net3: { name: 'Netzwerk Experte', icon: '🌐', roles: ['admin'], cost: 1800, hours: 22, need: 'net2', topics: ['netz', 'schulnetz', 'glasfaser', 'standorte', 'rz', 'ratsnetz', 'inselwlan', 'glasfaserring'], ms: ['network'] },
   fw1: { name: 'Firewall Stufe 1', icon: '🧱', roles: ['sec', 'admin'], cost: 700, hours: 12, topics: ['netz', 'glasfaser'], ms: ['firewall'] },
   fw2: { name: 'Firewall Stufe 2', icon: '🧱', roles: ['sec', 'admin'], cost: 1300, hours: 18, need: 'fw1', topics: ['netz', 'glasfaser', 'standorte', 'security'], ms: ['firewall'] },
   fw3: { name: 'Firewall Stufe 3', icon: '🧱', roles: ['sec'], cost: 2000, hours: 24, need: 'fw2', topics: ['netz', 'standorte', 'soc', 'rz', 'security'], ms: ['firewall', 'sla'] },
   secbase: { name: 'Security-Grundlagen', icon: '🔐', roles: ['sec', 'admin', 'berater'], cost: 700, hours: 12, topics: ['security', 'passwort', 'mfa', 'dsgvo', 'kursphish', 'kursdsgvo'], ms: ['av', 'awareness'] },
-  security: { name: 'Security-Zertifikat', icon: '🛡️', roles: ['sec', 'admin'], cost: 1800, hours: 24, need: 'secbase', topics: ['security', 'soc', 'rz', 'secaudit', 'mfa', 'notfall'], ms: ['av', 'awareness', 'firewall'], gate: ['soc', 'rz'] },
-  m365s: { name: 'Modern-Work-Spezialist', icon: '☁️', roles: ['berater', 'admin', 'tech'], cost: 700, hours: 12, topics: ['m365', 'mfa', 'mdm', 'video', 'os', 'kurs365'], ms: ['m365'] },
-  microsoft: { name: 'Microsoft-Partner', icon: '🪟', roles: ['berater', 'admin', 'tech'], cost: 1400, hours: 20, need: 'm365s', topics: ['m365', 'workplace', 'rollout', 'os', 'mdm'], ms: ['m365', 'workplace'], gate: ['workplace'] },
+  security: { name: 'Security-Zertifikat', icon: '🛡️', roles: ['sec', 'admin'], cost: 1800, hours: 24, need: 'secbase', topics: ['security', 'soc', 'rz', 'secaudit', 'mfa', 'notfall', 'zerotrust', 'wahl'], ms: ['av', 'awareness', 'firewall'], gate: ['soc', 'rz', 'zerotrust'] },
+  m365s: { name: 'Modern-Work-Spezialist', icon: '☁️', roles: ['berater', 'admin', 'tech'], cost: 700, hours: 12, topics: ['m365', 'mfa', 'mdm', 'video', 'os', 'kurs365', 'kurski'], ms: ['m365'] },
+  microsoft: { name: 'Microsoft-Partner', icon: '🪟', roles: ['berater', 'admin', 'tech'], cost: 1400, hours: 20, need: 'm365s', topics: ['m365', 'workplace', 'rollout', 'os', 'mdm', 'ki', 'buergeramt'], ms: ['m365', 'workplace'], gate: ['workplace'] },
   cloud: { name: 'Cloud-Zertifikat', icon: '⛅', roles: ['admin'], cost: 1200, hours: 20, topics: ['iaas', 'server'], ms: ['patch'], gate: ['iaas'] },
-  cloud2: { name: 'Cloud-Architekt', icon: '⛅', roles: ['admin'], cost: 2000, hours: 24, need: 'cloud', topics: ['iaas', 'cloudmig', 'server', 'standorte'], ms: ['patch', 'backup'] },
+  cloud2: { name: 'Cloud-Architekt', icon: '⛅', roles: ['admin'], cost: 2000, hours: 24, need: 'cloud', topics: ['iaas', 'cloudmig', 'server', 'standorte', 'notfallrz'], ms: ['patch', 'backup'] },
   datev: { name: 'DATEV-Partner', icon: '🧾', roles: ['admin', 'berater'], cost: 800, hours: 16, topics: ['datev'], ms: ['backup'], gate: ['datev'] },
   datev2: { name: 'DATEV-Experte', icon: '🧾', roles: ['admin', 'berater'], cost: 1300, hours: 18, need: 'datev', topics: ['datev', 'archiv', 'dsgvo', 'kursdatev'], ms: ['docu'] },
   praxis: { name: 'Praxis-IT-Spezialist', icon: '💳', roles: ['admin', 'tech'], cost: 800, hours: 14, topics: ['praxis', 'kasse'], ms: ['backup', 'helpdesk'] },
@@ -570,23 +622,23 @@ export const AIRPORT = {
 // Konzerne: wenige, sehr große Kunden mit Augenzwinkern. Ab Stufe 4, hohe Anforderungen, viel Arbeit und viel Geld.
 // d = bevorzugte Stadtteile (der erste, den es in der Welt gibt, wird genommen), cert = Pflicht-Zertifikat für alle Aufträge
 export const CORPS = [
-  { name: 'Elchheim Möbel', icon: '🫎', d: ['gewerbe', 'seeufer'], look: 'store', cert: 'microsoft', services: ['rollout', 'workplace', 'netz', 'security'], hint: 'Möbel zum Selbstaufbauen, IT bitte fertig aufgebaut' },
-  { name: 'Gugelhupf Suchdienste', icon: '🔎', d: ['technologiepark', 'innenstadt', 'industrie'], look: 'campus', cert: 'cloud', services: ['cloudmig', 'iaas', 'soc', 'secaudit'], hint: 'weiß alles, findet nur das eigene WLAN-Passwort nicht' },
-  { name: 'Birnbaum Elektronik', icon: '🍐', d: ['innenstadt', 'technologiepark', 'industrie'], look: 'campus', cert: 'security', services: ['secaudit', 'workplace', 'soc', 'rollout'], hint: 'alles in Weiß, alles abgerundet, alles sehr teuer' },
-  { name: 'Dschungelpaket Versand', icon: '📦', d: ['seeufer', 'gewerbe', 'industrie'], look: 'tower', cert: 'cloud', services: ['cloudmig', 'rz', 'netz', 'rollout'], hint: 'liefert morgen, erwartet die IT gestern' },
-  { name: 'Volksflitzer Werke', icon: '🚗', d: ['industrie', 'seeufer'], look: 'plant', cert: 'security', services: ['rz', 'soc', 'secaudit', 'rollout'], hint: 'baut Autos, die angeblich sehr sauber sind' },
-  { name: 'Bohnenstern Kaffeehäuser', icon: '☕', d: ['innenstadt', 'stadt'], look: 'tower', cert: 'microsoft', services: ['rollout', 'workplace', 'm365', 'netz'], hint: 'schreibt deinen Namen falsch auf jeden Becher' },
+  { name: 'Elchheim Möbel', icon: '🫎', d: ['gewerbe', 'seeufer'], look: 'store', cert: 'microsoft', services: ['rollout', 'workplace', 'netz', 'security', 'ki'], hint: 'Möbel zum Selbstaufbauen, IT bitte fertig aufgebaut' },
+  { name: 'Gugelhupf Suchdienste', icon: '🔎', d: ['technologiepark', 'innenstadt', 'industrie'], look: 'campus', cert: 'cloud', services: ['cloudmig', 'iaas', 'soc', 'secaudit', 'notfallrz'], hint: 'weiß alles, findet nur das eigene WLAN-Passwort nicht' },
+  { name: 'Birnbaum Elektronik', icon: '🍐', d: ['innenstadt', 'technologiepark', 'industrie'], look: 'campus', cert: 'security', services: ['secaudit', 'workplace', 'soc', 'rollout', 'zerotrust'], hint: 'alles in Weiß, alles abgerundet, alles sehr teuer' },
+  { name: 'Dschungelpaket Versand', icon: '📦', d: ['seeufer', 'gewerbe', 'industrie'], look: 'tower', cert: 'cloud', services: ['cloudmig', 'rz', 'netz', 'rollout', 'notfallrz'], hint: 'liefert morgen, erwartet die IT gestern' },
+  { name: 'Volksflitzer Werke', icon: '🚗', d: ['industrie', 'seeufer'], look: 'plant', cert: 'security', services: ['rz', 'soc', 'secaudit', 'rollout', 'zerotrust'], hint: 'baut Autos, die angeblich sehr sauber sind' },
+  { name: 'Bohnenstern Kaffeehäuser', icon: '☕', d: ['innenstadt', 'stadt'], look: 'tower', cert: 'microsoft', services: ['rollout', 'workplace', 'm365', 'netz', 'ki'], hint: 'schreibt deinen Namen falsch auf jeden Becher' },
 ];
 
 // Leistungsbereiche für die Automatik: statt jeder einzelnen Leistung wählt man nur grob, worauf automatisch geboten wird
 export const AREAS = {
   support: { name: 'Support und Wartung', icon: '🛟', services: ['stoerung', 'wartung'] },
-  arbeitsplatz: { name: 'Arbeitsplatz, Telefonie und Modern Work', icon: '💻', services: ['arbeitsplatz', 'hwtausch', 'm365', 'os', 'mdm', 'video', 'workplace', 'rollout', 'telefon', 'headsets', 'kasse', 'stadionkasse', 'ticketscan', 'checkin', 'fids'] },
-  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'glasfaser', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung'] },
-  security: { name: 'Security', icon: '🛡️', services: ['security', 'mfa', 'passwort', 'soc', 'secaudit', 'notfall', 'kamera'] },
-  cloud: { name: 'Cloud und Datensicherung', icon: '☁️', services: ['iaas', 'cloudmig', 'backup', 'archiv'] },
+  arbeitsplatz: { name: 'Arbeitsplatz, Telefonie und Modern Work', icon: '💻', services: ['arbeitsplatz', 'hwtausch', 'm365', 'os', 'mdm', 'video', 'workplace', 'rollout', 'telefon', 'headsets', 'kasse', 'stadionkasse', 'ticketscan', 'checkin', 'fids', 'ki', 'buergeramt', 'eakte'] },
+  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'glasfaser', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung', 'ratsnetz', 'inselwlan', 'glasfaserring'] },
+  security: { name: 'Security', icon: '🛡️', services: ['security', 'mfa', 'passwort', 'soc', 'secaudit', 'notfall', 'kamera', 'zerotrust', 'wahl', 'leitstelle'] },
+  cloud: { name: 'Cloud und Datensicherung', icon: '☁️', services: ['iaas', 'cloudmig', 'backup', 'archiv', 'notfallrz'] },
   druck: { name: 'Drucken', icon: '🖨️', services: ['drucker', 'proddruck'] },
-  beratung: { name: 'Schulungen und Beratung', icon: '🎓', services: ['digital', 'dsgvo', 'kurs365', 'kursphish', 'kursdsgvo', 'kursazubi', 'kursdatev', 'kurstafel'] },
+  beratung: { name: 'Schulungen und Beratung', icon: '🎓', services: ['digital', 'dsgvo', 'kurs365', 'kursphish', 'kursdsgvo', 'kursazubi', 'kursdatev', 'kurstafel', 'kurski'] },
   branche: { name: 'Branchen-IT (Kanzlei, Schule, Praxis)', icon: '🏫', services: ['datev', 'praxis', 'tafeln', 'schulnetz'] },
   software: { name: 'Softwareentwicklung', icon: '🧑‍💻', services: ['web', 'webshop', 'flow', 'api', 'app', 'portal', 'newsletter', 'oldprog', 'booking', 'barrierefrei', 'dbmove', 'schulapp', 'dashboard', 'intranet', 'maschinen'] },
 };

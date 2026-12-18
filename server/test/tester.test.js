@@ -33,7 +33,7 @@ test('Ruf, Geld, Stufe und Projekte', () => {
   testAction(W, C, { type: 'projects' });
   assert.ok(C.projects.every((P) => P.done >= P.work));
   assert.throws(() => testAction(W, C, { type: 'quatsch' }), GameError);
-  C.lvl = 5;
+  C.lvl = 6;
   assert.throws(() => testAction(W, C, { type: 'level' }), GameError);
 });
 
