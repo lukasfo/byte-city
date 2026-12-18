@@ -131,7 +131,7 @@ const routes = {
     const u = await userFromToken(token(req));
     // Noch kein Admin-Konto und keine Spieler: Der Server muss erst unter /admin eingerichtet werden
     const setup = !(await adminCount()) && !(await playerCount());
-    return { user: u && u.role === 'player' ? publicUser(u) : null, setup, needsInvite: !!(await store.getSetting('invite_code')) };
+    return { user: u && u.role === 'player' ? publicUser(u) : null, setup, needsInvite: !!(await store.getSetting('invite_code')), ...(config.demo ? { demo: true } : {}) };
   },
 
   'GET /api/catalog': async () => catalog,
@@ -288,15 +288,26 @@ const routes = {
     return { ok: true, msg: 'Logo gespeichert', ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
   },
 
-  // Test-Werkzeuge: nur für Konten mit der Rolle "Tester" (vergibt der Admin)
+  // Test-Werkzeuge: nur für Konten mit der Rolle "Tester" (vergibt der Admin) oder für alle im Demo-Modus (TEST_TOOLS=1).
+  // Die erweiterten Werkzeuge gibt es nur im Demo-Modus, auch für Tester im Live-Spiel nicht.
   'POST /api/test': async (req) => {
     const u = await requireUser(req);
-    if (!u.tester) throw new HttpError(403, 'Die Test-Werkzeuge gibt es nur für Testkonten.');
+    if (!u.tester && !config.demo) throw new HttpError(403, 'Die Test-Werkzeuge gibt es nur für Testkonten.');
     // Höchstens 30 pro Minute, damit Testklicks das Hintergrund-Protokoll der Verwaltung nicht fluten
     if (hit(`test:${u.id}`, 30, 60000)) throw new HttpError(429, SLOW);
     const b = await readBody(req);
+    if (b?.type === 'reset') {
+      // Firma von vorne: wie „Firma zurücksetzen“ in der Verwaltung, nur für die eigene Firma
+      if (!config.demo) throw new HttpError(403, 'Dieses Werkzeug gibt es nur im Demo-Modus.');
+      if (b.confirm !== true) throw new HttpError(400, 'Bitte bestätigen');
+      if (!store.resetUserCompany(u.id)) throw new HttpError(400, 'Du hast noch keine Firma.');
+      await store.save();
+      console.log(`[test] ${u.username}: reset`);
+      const N = firmOf(u);
+      return { ok: true, msg: 'Deine Firma startet von vorne.', ...view(store.world(), N.id, store.userNames()), user: publicUser(u) };
+    }
     const C = firmOf(u);
-    const msg = testAction(store.world(), C, b);
+    const msg = testAction(store.world(), C, b, config.demo);
     store.markDirty();
     console.log(`[test] ${u.username}: ${b.type}`);
     return { ok: true, msg, ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
