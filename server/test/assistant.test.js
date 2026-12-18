@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { advance, view } from '../src/game/world.js';
 import { freshWorld } from './helpers.js';
 import { RELEASES } from '../src/releases.js';
-import { SYSTEM, AI, TARGETS, envVal, modelName, adminView, resetUsage, cleanQuestion, cleanAnswer, stateSummary, ask, AssistantError } from '../src/assistant.js';
+import { SYSTEM, AI, TARGETS, envVal, modelName, adminView, resetUsage, cleanQuestion, cleanAnswer, stateSummary, playerView, ask, AssistantError } from '../src/assistant.js';
 
 test('Fragen werden gesäubert und begrenzt', () => {
   assert.equal(cleanQuestion('  Wie stelle ich\u0007 ein?  ').q, 'Wie stelle ich  ein?');
@@ -54,6 +54,20 @@ test('Verwaltung sieht die Nutzung und kann zurücksetzen', () => {
   assert.equal(typeof v.perDay, 'number');
   assert.equal(resetUsage(999999), false);
   assert.equal(resetUsage(null), true);
+});
+
+test('Assistent sieht die ganze Spieleransicht, aber nicht mehr', () => {
+  const { W, C } = freshWorld();
+  advance(W, 24 * 6);
+  const v = view(W, C.id, {});
+  const s = playerView(v, ['tenders']);
+  assert.match(s, /## Neues/);
+  assert.ok(s.includes(v.me.log[0].text));
+  assert.match(s, /## Team/);
+  assert.match(s, /## Offene Anfragen/);
+  assert.match(s, /## Firmen in der Stadt/);
+  assert.doesNotMatch(s, /undefined|NaN|\[object/);
+  assert.ok(s.length < 80000);
 });
 
 test('Assistent kennt Handbuch und Versionshinweise', () => {
