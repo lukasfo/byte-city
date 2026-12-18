@@ -1,7 +1,8 @@
 // Versionen und Neuigkeiten von Byte City.
 //
-// Bei jeder Änderung, die Spieler merken, oben einen neuen Eintrag anlegen (oder den obersten,
-// noch nicht veröffentlichten ergänzen) und die Version in server/package.json gleich setzen.
+// Bei jeder Änderung, die Spieler merken: den obersten Eintrag ergänzen, solange er noch nicht
+// auf main veröffentlicht ist. Sonst oben einen neuen anlegen und die Version in
+// server/package.json gleich setzen. Alles bis zum nächsten Release teilt sich einen Eintrag.
 // Der oberste Eintrag ist die aktuelle Version. Spieler sehen nach dem Update einmal ein Fenster
 // mit allen Einträgen, die sie noch nicht bestätigt haben.
 //

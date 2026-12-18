@@ -39,7 +39,7 @@ cp .env.example .env        # mindestens POSTGRES_PASSWORD ändern
 docker compose up -d
 ```
 
-Compose holt dabei das fertige Image `ghcr.io/lukasfo/byte-city`, das GitHub bei jedem Update von `main` baut und vorher die Tests laufen lässt. Wer lieber selbst baut, startet mit `docker compose up -d --build`.
+Compose holt dabei das fertige Image `ghcr.io/lukasfo/byte-city`, das GitHub bei jedem Release auf `main` baut und vorher die Tests laufen lässt. Wer lieber selbst baut, startet mit `docker compose up -d --build`.
 
 Das Spiel ist danach unter `http://localhost:8080` erreichbar. Zuerst unter `http://localhost:8080/admin` das Admin-Konto anlegen. Es hat keine Firma und ist nur für die Verwaltung da. Dort steht auch der Einladungscode, mit dem sich die Spieler (du selbst eingeschlossen) im Spiel registrieren.
 
@@ -157,10 +157,18 @@ Das Spielkonzept mit Regeln und Balancing steht in [docs/KONZEPT.md](docs/KONZEP
 
 Byte City zählt Versionen als `MAJOR.MINOR.PATCH`. Jede Änderung, die Spieler bemerken, bekommt eine neue Version und einen kurzen Eintrag in [server/src/releases.js](server/src/releases.js):
 
-1. Oben einen neuen Eintrag anlegen, oder den obersten ergänzen, solange er noch nicht auf `main` veröffentlicht ist.
+1. Oben einen neuen Eintrag anlegen, wenn der oberste schon auf `main` veröffentlicht ist. Sonst den obersten ergänzen: Alle Änderungen, die bis zum nächsten Release in `develop` landen, teilen sich einen Eintrag und eine Version.
 2. Version wählen: in kleinen Schritten. Fehlerbehebungen und auch neue Funktionen erhöhen die letzte Stelle (1.6.0 → 1.6.1). Die mittlere oder erste Stelle steigt nur bei größeren Meilensteinen, die der Maintainer festlegt.
-3. Dieselbe Version in `server/package.json` eintragen (`npm version <x.y.z> --no-git-tag-version` im Ordner `server`). Ein Test prüft, dass beide gleich sind.
+3. Beim neuen Eintrag dieselbe Version in `server/package.json` eintragen (`npm version <x.y.z> --no-git-tag-version` im Ordner `server`). Ein Test prüft, dass beide gleich sind.
 4. Texte für Spieler schreiben: neue Funktionen mit kurzem Titel und ein bis drei Sätzen, was sich ändert und warum es nützt; Fehlerbehebungen als ein Satz. Keine internen Namen oder Zahlen aus dem Code, reine Verwaltungs- und Technikänderungen weglassen.
+
+### Branches und Releases
+
+- `develop` sammelt die Arbeit an der nächsten Version. Neue Branches zweigen von `develop` ab, Pull Requests zielen auf `develop`. Jeder Push auf `develop` baut ein Test-Image `ghcr.io/lukasfo/byte-city:develop`.
+- `main` ist das veröffentlichte Spiel. Nur aus `main` entstehen die Images `latest`, die Versionsnummer und der einzelne Build.
+- Release: Pull Request von `develop` nach `main` mit dem Titel „Version x.y.z“. Vorher in `develop` Titel und Datum des obersten Eintrags in `releases.js` festlegen. Beim Mergen „Create a merge commit“ wählen, damit `develop` und `main` danach auf demselben Stand sind. Danach auf dem Server wie gewohnt aktualisieren.
+- Hotfix für das laufende Spiel: Branch von `main`, Pull Request auf `main`, danach `main` per Pull Request in `develop` zurückführen.
+- Test-Image ausprobieren: auf einem Testserver in `.env` `BC_TAG=develop` setzen.
 
 Nach dem Update sieht jeder Spieler beim nächsten Besuch einmal ein Fenster mit allen Neuigkeiten, die er noch nicht bestätigt hat. Im Konto-Fenster steht unter „Was ist neu?“ die ganze Liste, in der Verwaltung unter Server, wie viele Spieler sie schon gelesen haben. Das fertige Image gibt es zusätzlich unter der Versionsnummer, z. B. `ghcr.io/lukasfo/byte-city:1.0.0`.
 

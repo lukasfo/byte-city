@@ -4,7 +4,10 @@ Diese Regeln gelten für alle, die am Code arbeiten, auch für KI-Assistenten.
 
 ## Ablauf
 
-- Arbeit auf einem eigenen Branch, Änderung per Pull Request. `main` ist geschützt und braucht eine Freigabe.
+- Zwei feste Branches: `develop` sammelt die Arbeit an der nächsten Version, `main` ist das veröffentlichte Spiel. Nur aus `main` entsteht das Docker-Image, das auf dem Server läuft.
+- Jede Arbeit auf einem eigenen Branch, der von `develop` abzweigt. Der Pull Request zielt auf `develop`, nie direkt auf `main`. Beide Branches sind geschützt und brauchen eine Freigabe.
+- Ein Release macht nur der Maintainer: ein Pull Request von `develop` nach `main` mit dem Titel „Version x.y.z“ (Ablauf in der README unter „Releases“).
+- Dringende Fehlerbehebungen für das laufende Spiel (Hotfix) nur auf Ansage des Maintainers: Branch von `main`, Pull Request auf `main`, danach `main` in `develop` zurückführen.
 - Vor dem Pull Request im Ordner `server`: `npm run lint` und `npm test`. Beides muss grün sein.
 - Kleine, abgeschlossene Pull Requests statt vieler Themen auf einmal.
 - Commit-Nachrichten auf Deutsch, kurz und sachlich. Keine Session-Zeilen, keine Links zu KI-Chats.
@@ -12,9 +15,13 @@ Diese Regeln gelten für alle, die am Code arbeiten, auch für KI-Assistenten.
 
 ## Versionen und Neuigkeiten
 
-- Jede Änderung, die Spieler bemerken, bekommt eine neue Version und einen Eintrag oben in `server/src/releases.js`. Dieselbe Version in `server/package.json` und `server/package-lock.json` (`npm version <x.y.z> --no-git-tag-version` im Ordner `server`). Ein Test prüft das.
-- Kleine Schritte: Auch neue Funktionen erhöhen nur die letzte Stelle (1.6.0 → 1.6.1 → 1.6.2). Die mittlere oder erste Stelle nur erhöhen, wenn der Maintainer es ausdrücklich sagt.
-- Solange der oberste Eintrag noch nicht auf `main` ist, ihn ergänzen statt einen weiteren anzulegen.
+- Eine Version ist alles, was zwischen zwei Releases in `develop` zusammenkommt. Spieler bekommen ein Update mit einem gemeinsamen Eintrag in `server/src/releases.js`, nicht einen pro Pull Request.
+- So geht das in einem Pull Request auf `develop`, wenn Spieler die Änderung bemerken:
+  - Ist der oberste Eintrag in `releases.js` schon auf `main` veröffentlicht, oben einen neuen Eintrag für die nächste Version anlegen und dieselbe Version in `server/package.json` und `server/package-lock.json` setzen (`npm version <x.y.z> --no-git-tag-version` im Ordner `server`). Ein Test prüft, dass sie gleich sind.
+  - Ist der oberste Eintrag noch nicht auf `main`, nur diesen Eintrag ergänzen (eigenen Punkt unter `features` oder `fixes`). Version nicht noch einmal erhöhen.
+  - Prüfen: `git show origin/main:server/package.json` zeigt die veröffentlichte Version.
+- Kleine Schritte: Auch neue Funktionen erhöhen nur die letzte Stelle (1.6.3 → 1.6.4). Die mittlere oder erste Stelle nur erhöhen, wenn der Maintainer es ausdrücklich sagt.
+- Titel und Datum des Eintrags legt der Maintainer beim Release fest. Bis dahin reicht ein vorläufiger Titel und das Datum des Pull Requests.
 - Hintergrund-Themen (Verwaltung unter `/admin`, Test-Rollen, Technik, Refactoring, Doku) kommen nicht in die Neuigkeiten und brauchen keine neue Version.
 - Stil: für Spieler geschrieben, Du-Form, verständlich und nicht zu detailliert. Neue Funktionen mit kurzem Titel und ein bis drei Sätzen, was sich ändert und warum es nützt; Fehlerbehebungen je ein Satz. Keine internen Namen oder Zahlen aus dem Code.
 
