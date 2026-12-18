@@ -11,6 +11,7 @@ import {
 } from './core.js';
 import { planStaff } from './staff.js';
 import { hasSales, SALES_BID } from './sales.js';
+import { catchUpOf } from './boss.js';
 
 // ---------- Managed Services ----------
 // Laufende Zusatzdienste für Kunden (W.managed[kundenId][dienst] = { co, fee, sat, since }). Unabhängig vom Wartungsvertrag:
@@ -307,7 +308,8 @@ function score(W, C, T) {
   const load = C.projects.length * 0.07 + C.projects.filter((P) => customer(W, P.c)?.d === cu.d).length * 0.03;
   // Kunden entscheiden nicht ganz rational: etwas Zufall gibt auch Außenseitern eine Chance
   let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + rnd() * 0.08;
-  total += newbieBonus(C); // Neue Gesichter: Kunden geben Neulingen gern eine Chance
+  // Neue Gesichter und kleinere Firmen: Kunden geben ihnen gern eine Chance (der größere Bonus zählt, nicht beide)
+  total += Math.max(newbieBonus(C), C.bot ? 0 : catchUpOf(C));
   if (T.wasDirect === C.id) total += 0.04; // kennt den Kunden schon
   if (T.incumbent === C.id) { const ct = W.contracts[T.c]; total += 0.06 + ((ct?.sat ?? 50) - 50) / 250; } // Bestandskunde: Zufriedenheit zählt
   return { id: C.id, p, q, r, z, total };

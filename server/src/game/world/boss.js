@@ -215,6 +215,7 @@ export function updateBotPush(W) {
   botPush.clear();
   const firms = Object.values(W.companies);
   const best = Math.max(0, ...firms.filter((c) => !c.bot).map((c) => value(c, W)));
+  updateCatchUp(W, firms);
   for (const C of firms) {
     if (!C.bot) continue;
     // Computer-Firmen passen sich an: weit hinter der besten Spielerfirma geben sie Gas, weit davor treten sie kürzer
@@ -223,6 +224,24 @@ export function updateBotPush(W) {
   }
 }
 export const pushOf = (C) => botPush.get(C.id) || 1;
+
+// Aufhol-Bonus für Spielerfirmen, die weit hinter der größten Spielerfirma liegen:
+// Kunden geben ihnen bei Anfragen etwas öfter eine Chance, damit kleinere Firmen nicht chancenlos sind.
+// Voll bis 15 % des Werts der größten Firma, ab 50 % kein Bonus mehr. Wird im selben Takt wie botPush berechnet.
+export const CATCH_UP = { max: 0.08, full: 0.15, end: 0.5, minBest: 100000 };
+const catchUp = new Map();
+function updateCatchUp(W, firms) {
+  catchUp.clear();
+  const players = firms.filter((c) => !c.bot);
+  const vals = new Map(players.map((c) => [c.id, value(c, W)]));
+  const best = Math.max(0, ...vals.values());
+  if (best < CATCH_UP.minBest) return;
+  for (const [id, v] of vals) {
+    const share = v / best;
+    if (share < CATCH_UP.end) catchUp.set(id, CATCH_UP.max * Math.min(1, (CATCH_UP.end - share) / (CATCH_UP.end - CATCH_UP.full)));
+  }
+}
+export const catchUpOf = (C) => catchUp.get(C.id) || 0;
 // Liegt eine Computer-Firma weit vorn, schüttet sie Gewinn an ihre Eigentümer aus, statt ihn anzuhäufen
 export function botPayout(C, h) {
   const p = pushOf(C), extra = C.cash - BOT_RESERVE;

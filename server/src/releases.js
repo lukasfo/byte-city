@@ -16,6 +16,16 @@
 
 export const RELEASES = [
   {
+    version: '1.6.8',
+    date: '2026-12-18',
+    title: 'Mehr Chancen für kleinere Firmen',
+    features: [
+      { title: 'Aufholen lohnt sich', text: 'Liegt deine Firma weit hinter der größten Firma der Stadt, geben dir Kunden bei Anfragen etwas öfter eine Chance. Je näher du herankommst, desto weniger brauchst du den Rückenwind.' },
+      { title: 'Platz in Kleinstadt, Vorstadt und Altstadt', text: 'Große Firmen ab Stufe 5 nehmen dort keine kleineren Aufträge mehr an, so wie es im Dorf schon ab Stufe 3 ist. Damit bleibt für wachsende Firmen mehr Arbeit, um Ruf für den nächsten Aufstieg zu sammeln.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.6.7',
     date: '2026-12-18',
     title: 'Kleine Verbesserungen',
