@@ -22,7 +22,7 @@ import {
 } from './market.js';
 import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf, botMarkup, botPayout } from './boss.js';
-import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder, supportBalance } from './company.js';
+import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder, supportBalance, deskOver } from './company.js';
 import { newBusiness, addNeeds, addCourse, stepCustomerLife, freeLot } from './customers.js';
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
@@ -129,7 +129,7 @@ function stepTickets(W, h) {
 function stepContracts(W, h) {
   // Servicedesk-Auslastung je Firma aus der echten Ticketarbeit (siehe supportBalance)
   const over = {};
-  for (const C of Object.values(W.companies)) { const b = supportBalance(W, C); over[C.id] = b.load > b.cap; }
+  for (const C of Object.values(W.companies)) { over[C.id] = deskOver(supportBalance(W, C)); }
   for (const [cid, ct] of Object.entries(W.contracts)) {
     const C = W.companies[ct.co];
     if (!C) { delete W.contracts[cid]; continue; }

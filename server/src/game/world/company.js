@@ -220,7 +220,12 @@ export function supportBalance(W, C) {
   for (const [cid, ct] of Object.entries(W.contracts)) if (ct.co === C.id) load += ticketDemand(W, cid);
   const rz = rzReady(C) ? RZ.load : 1; // eigenes Rechenzentrum: Managed Services machen weniger Arbeit
   for (const [cid, s] of msBy(W, C.id)) { const cu = customer(W, cid); if (cu) load += MS_UPKEEP * msLoad(cu, s) * rz; }
-  const cap = 0.15 + ticketWorkers(C, W).reduce((a, e) => a + ticketSpeed(e), 0);
-  return { load, cap };
+  const workers = ticketWorkers(C, W), cap = 0.15 + workers.reduce((a, e) => a + ticketSpeed(e), 0);
+  // Die Rechnung schaut nur auf diesen Moment: Sitzen alle in Projekten, ist die Kapazität fast null, obwohl
+  // vielleicht gar kein Ticket offen ist. Wirklich überlastet ist der Servicedesk erst, wenn Tickets auf jemanden warten.
+  const open = (W.tickets || []).filter((t) => t.co === C.id && !t.done), queue = open.filter((t) => !t.who).length;
+  return { load, cap, open: open.length, queue, workers: workers.length };
 }
+// Überlastet: mehr Ticketarbeit als Leute dafür und mindestens ein Ticket, um das sich niemand kümmert
+export const deskOver = (b, f = 1) => b.load > b.cap * f && b.queue > 0;
 export const ticketOrder = (a, b) => ((b.late || 0) - (a.late || 0)) || (b.sla - a.sla) || a.due - b.due;

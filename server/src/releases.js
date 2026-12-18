@@ -15,6 +15,15 @@
 
 export const RELEASES = [
   {
+    version: '1.6.3',
+    date: '2026-12-18',
+    title: 'Servicedesk ehrlich eingeschätzt',
+    fixes: [
+      'Bei den Kunden stand „Dein Team ist hoffnungslos überlastet“, obwohl kein einziges Ticket offen war, nur weil gerade alle in Projekten saßen. Überlastet ist dein Team jetzt erst, wenn Tickets wirklich auf jemanden warten; sonst steht dort, dass gerade niemand Zeit für Tickets hat.',
+      'Solange kein Ticket wartet, besucht dein Vertrieb deine Kunden weiter, und deine Managed Services verlieren keine Zufriedenheit mehr wegen einer Überlastung, die es gar nicht gibt.',
+    ],
+  },
+  {
     version: '1.6.2',
     date: '2026-12-18',
     title: 'Wie ausgelastet ist dein Vertrieb?',
