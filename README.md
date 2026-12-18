@@ -146,7 +146,7 @@ Das Spielkonzept mit Regeln und Balancing steht in [docs/KONZEPT.md](docs/KONZEP
 Byte City zählt Versionen als `MAJOR.MINOR.PATCH`. Jede Änderung, die Spieler bemerken, bekommt eine neue Version und einen kurzen Eintrag in [server/src/releases.js](server/src/releases.js):
 
 1. Oben einen neuen Eintrag anlegen, oder den obersten ergänzen, solange er noch nicht auf `main` veröffentlicht ist.
-2. Version wählen: Fehlerbehebungen erhöhen die letzte Stelle (1.0.0 → 1.0.1), neue Funktionen die mittlere (1.0.1 → 1.1.0), sehr große Umbauten wie eine neue Welt die erste.
+2. Version wählen: in kleinen Schritten. Fehlerbehebungen und auch neue Funktionen erhöhen die letzte Stelle (1.6.0 → 1.6.1). Die mittlere oder erste Stelle steigt nur bei größeren Meilensteinen, die der Maintainer festlegt.
 3. Dieselbe Version in `server/package.json` eintragen (`npm version <x.y.z> --no-git-tag-version` im Ordner `server`). Ein Test prüft, dass beide gleich sind.
 4. Texte für Spieler schreiben: neue Funktionen mit kurzem Titel und ein bis drei Sätzen, was sich ändert und warum es nützt; Fehlerbehebungen als ein Satz. Keine internen Namen oder Zahlen aus dem Code, reine Verwaltungs- und Technikänderungen weglassen.
 
