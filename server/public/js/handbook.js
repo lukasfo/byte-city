@@ -38,7 +38,7 @@ window.BCHandbook = [
     'Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen. Den Preis legst du im Bereich Kunden selbst fest. Erhöhungen ärgern den Kunden etwas, Senkungen freuen ihn.',
     'Ist der Preis hoch oder der Kunde unzufrieden, holt er irgendwann Vergleichsangebote ein. Dann darf die ganze Stadt bieten.',
     'Kundenpflege hilft: Wer sich lange nicht meldet, kann den Kunden nicht mehr ganz glücklich halten. Ein Besuch, ein Gespräch oder eine kleine Aufmerksamkeit wirken Wunder.',
-    'Zu jedem Kunden kannst du Managed Services anbieten, zum Beispiel Backup, Firewall oder Helpdesk. Ob er annimmt, hängt vom Preis und seinem Bedarf ab. Mit jemandem im Vertrieb geht das auch automatisch, siehe Richtlinien.',
+    'Zu jedem Kunden kannst du Managed Services anbieten, zum Beispiel Backup, Firewall oder Helpdesk. Ob er annimmt, hängt vom Preis und seinem Bedarf ab. Mit jemandem im Vertrieb geht das auch automatisch, siehe Firma, Vertrieb.',
     'Unter „Unzufrieden bei der Konkurrenz“ stehen Kunden anderer Firmen, die nicht glücklich wirken. Du kannst versuchen, sie abzuwerben. Das kostet dich einen Rabatt, und ob es klappt, weiß man vorher nie.',
   ]],
   ['🎫', 'Tickets und Servicedesk', [
@@ -66,8 +66,9 @@ window.BCHandbook = [
     'Läuft es nicht, kannst du das Produkt einstellen oder die Entwicklung abbrechen. Geld gibt es dafür keins, und bisherige Nutzer sind verärgert, aber du kannst sofort neu anfangen.',
   ]],
   ['🤖', 'Richtlinien und Chefsachen', [
-    'Richtlinien findest du unter Firma, „Richtlinien (Automatik)“. Sie verteilen Leute auf Projekte, bieten auf Aufträge und stellen ein, auch wenn du offline bist. Alles Automatische steht mit 🤖 unter „Neues“.',
+    'Richtlinien findest du unter Firma, „Richtlinien (Automatik)“. Sie verteilen Leute auf Projekte und stellen ein, auch wenn du offline bist. Was der Vertrieb automatisch tut, stellst du unter Firma, „Vertrieb“ ein. Alles Automatische steht mit 🤖 unter „Neues“.',
     'Automatisch bieten und Kundenbesuche brauchen jemanden im Vertrieb. Der fährt sichtbar auf der Karte zu deinen Wartungskunden, bietet den passenden Managed Service zu dem Preis an, den du einstellst, und schaut auf Wunsch auch bei unzufriedenen Kunden der Konkurrenz vorbei. Jeder Kunde höchstens einmal pro Woche, und ist dein Servicedesk ausgelastet, verkauft er deinen Kunden nichts Neues.',
+    'Unter Firma, „Vertrieb“ zeigt ein Balken, wie ausgelastet dein Vertrieb ist. Zur Arbeit zählen Kundenbesuche (jeder Kunde einmal pro Woche), automatische Angebote, Rechnungen für Wartung und Managed Services und die Auftragsplanung, wenn Leute automatisch verteilt werden. Ist der Balken rot, schafft der Vertrieb nicht alles: Büroarbeit geht vor, deine Kunden werden seltener besucht. Dann hilft eine weitere Person im Vertrieb. Darunter steht, wie viele Besuche und Angebote es in den letzten sieben Tagen gab.',
     'Beim automatischen Bieten legst du Preis, Höchstbudget und Bereiche fest und ob nur geboten wird, wenn jemand Passendes frei ist. Wie groß die Aufträge sein dürfen, hängt von deiner Stufe ab, größere bleiben Chefsache.',
     'Chefsachen wie Gehaltswünsche, Headhunter oder Zusatzwünsche entscheidest nur du. Wer die Frist verpasst, bekommt die vorsichtigere Antwort. Offene Chefsachen siehst du auch im Browser-Tab.',
   ]],
