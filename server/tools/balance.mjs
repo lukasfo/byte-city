@@ -1,8 +1,12 @@
 // Balancing-Simulation: verschiedene Spielertypen gegen 3 Computer-Firmen
 // Aufruf: node server/tools/balance.mjs [Pfad zu src/game] [Tage] [Läufe] [Strategien,kommagetrennt]
-const root = process.argv[2] || new URL('../src/game', import.meta.url).pathname;
-const { createWorld, advance, addCompany, act, ranking, value, lockReason, view } = await import(`${root}/world.js`);
-const { SERVICES, BUILDINGS, ROOMS, CERTS } = await import(`${root}/data.js`);
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+// Pfade über fileURLToPath/pathToFileURL: funktioniert auch unter Windows und mit Leer- oder Sonderzeichen im Pfad
+const root = process.argv[2] ? path.resolve(process.argv[2]) : fileURLToPath(new URL('../src/game', import.meta.url));
+const mod = (f) => import(pathToFileURL(path.join(root, f)).href);
+const { createWorld, advance, addCompany, act, ranking, value, lockReason, view } = await mod('world.js');
+const { SERVICES, BUILDINGS, ROOMS, CERTS } = await mod('data.js');
 const DAYS = Number(process.argv[3] || 60), RUNS = Number(process.argv[4] || 8);
 const STRATS = {
   Billig:    { pct: 70, payroll: 2500, upgrade: 1.3, rooms: true, manual: true },
