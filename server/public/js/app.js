@@ -106,6 +106,41 @@
   const ui = { tab: 'tenders', drawer: false, sel: null, selFirm: null, draft: {}, confirm: '', history: null, reportShown: false, open: {}, secs: {} };
   let pollTimer = null;
 
+  /* ---------- Neue Version ---------- */
+  // Stand der eigenen Skripte (das ?v=… an app.js, siehe server/src/assets.js). Meldet /api/state einen anderen
+  // Stand, läuft hier noch das alte Spiel: Dann laden wir neu, sobald es niemanden stört (Tab im Hintergrund oder
+  // 15 Sekunden keine Eingabe, kein Fenster offen, nichts halb getippt). Offenes Menü und Regler-Entwürfe kommen mit.
+  const BUILD = (() => { try { return new URL(document.currentScript.src).searchParams.get('v'); } catch { return null; } })();
+  let lastInput = Date.now();
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+  try { // nach dem Neuladen: Menü, aufgeklappte Abschnitte und Entwürfe wiederherstellen
+    const r = JSON.parse(sessionStorage.getItem('bc.resume') || 'null');
+    sessionStorage.removeItem('bc.resume');
+    if (r && Date.now() - r.at < 120000) for (const k of ['tab', 'drawer', 'secs', 'open', 'draft', 'feeDraft', 'msDraft']) if (r[k] !== undefined) ui[k] = r[k];
+  } catch { /* egal */ }
+  const typed = () => [...document.querySelectorAll('textarea, input:not([type]), input[type=text], input[type=search], input[type=email], input[type=password], input[type=number]')]
+    .some((el) => el.value && el.value !== el.defaultValue);
+  function reloadNow() {
+    try {
+      sessionStorage.setItem('bc.reloadFor', JSON.stringify({ b: ui.update, at: Date.now() }));
+      sessionStorage.setItem('bc.resume', JSON.stringify({ at: Date.now(), tab: ui.tab, drawer: ui.drawer, secs: ui.secs, open: ui.open, draft: ui.draft, feeDraft: ui.feeDraft, msDraft: ui.msDraft }));
+    } catch { /* dann eben ohne */ }
+    location.reload();
+  }
+  function checkUpdate(build) {
+    if (!BUILD || !build || build === BUILD) return;
+    if (ui.update !== build) {
+      ui.update = build;
+      // Schutzschalter: Kam nach dem letzten Neuladen trotzdem wieder das alte Spiel (z. B. ein Zwischenspeicher
+      // im Netz), nicht endlos neu laden, sondern nur den Hinweis mit Knopf zeigen
+      let last = null; try { last = JSON.parse(sessionStorage.getItem('bc.reloadFor') || 'null'); } catch { /* egal */ }
+      ui.updateManual = !!(last && last.b === build && Date.now() - last.at < 10 * 60000);
+    }
+    if (ui.updateManual || typed()) return;
+    const a = document.activeElement, field = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+    if (document.hidden || (Date.now() - lastInput > 15000 && $('modal').hidden && !field)) reloadNow();
+  }
+
   const cust = (id) => S.customers.find((c) => c.id === id);
   const firm = (id) => S.firms.find((f) => f.id === id);
   const me = () => S.me;
@@ -208,6 +243,7 @@
     const firstLoad = !S;
     if (!data.map && S) { data.map = S.map; data.mapKey = S.mapKey; } // Karte unverändert, der Server hat sie weggelassen
     S = data; receivedAt = Date.now();
+    checkUpdate(data.client);
     session.user = data.user;
     if (!firstLoad) feed(); else lastLogT = S.me?.log[0]?.t ?? 0;
     checkUnlocks(firstLoad);
@@ -224,7 +260,7 @@
     // Neuigkeiten nach einem Update: einmal pro Sitzung zeigen, bis der Spieler sie bestätigt
     if ('news' in data) ui.news = data.news;
     if (data.version) ui.version = data.version;
-    if (ui.news && !ui.newsShown && $('modal').hidden && localStorage.getItem('bc_intro')) { ui.newsShown = true; showModal(newsModal(ui.news)); }
+    if (ui.news && !ui.newsShown && !ui.update && $('modal').hidden && localStorage.getItem('bc_intro')) { ui.newsShown = true; showModal(newsModal(ui.news)); }
     // Ankündigung der Stadtverwaltung: einmal als Fenster, sobald gerade kein anderes offen ist
     const an = S.announce;
     if (an && localStorage.getItem('bc.announceSeen') !== String(an.id) && $('modal').hidden && localStorage.getItem('bc_intro')) {
@@ -505,7 +541,8 @@
     const ev = S.event, nd = me().decisions.length;
     const html = (nd && !(ui.drawer && ui.tab === 'boss') ? `<button class="banner boss" data-act="tab" data-k="boss">${ico('chefsachen')} ${nd} Chefsache${nd > 1 ? 'n warten' : ' wartet'} auf dich</button>` : '')
       + (ev ? `<button class="banner glass${ui.evOpen ? ' open' : ''}" data-act="evtoggle" aria-expanded="${!!ui.evOpen}"><span aria-hidden="true">${ev.good ? '🎉' : '🌩️'}</span><span class="t"><b>${esc(ev.name)}</b> · ${esc(ev.text)} Noch ${dur(ev.until - now())}.</span></button>` : '');
-    const html2 = awayCard() + html;
+    const upd = ui.update ? `<button class="banner glass upd" data-act="reload"><span aria-hidden="true">✨</span><span class="t"><b>Neue Version von Byte City ist da.</b> ${ui.updateManual ? 'Bitte einmal neu laden.' : 'Das Spiel lädt gleich kurz neu, oder jetzt tippen.'}</span></button>` : '';
+    const html2 = upd + awayCard() + html;
     if (html2 !== lastBanner) { morph($('banners'), html2); lastBanner = html2; }
   }
   function tabs() {
@@ -1539,6 +1576,7 @@
     switch (a) {
       case 'tab': ui.moreOpen = false; if (b.dataset.open) ui.secs[b.dataset.open] = true; if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'more': ui.moreOpen = !ui.moreOpen; tabs(); return;
+      case 'reload': reloadNow(); return;
       case 'goals-toggle': { const G = S.goals, o = !goalsPref().open; localStorage.setItem('bc.goals', JSON.stringify({ open: o, w: G?.weekEnd, seen: G ? G.list.filter((g) => g.done).length : 0 })); tutorial(); return; }
       case 'close-drawer': ui.drawer = false; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; break;
       case 'showmap': { // am Handy verdeckt das Panel die Karte: dann zuklappen

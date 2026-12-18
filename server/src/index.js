@@ -1,6 +1,6 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
-import { readFile, stat, readdir } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { config, weakDbPassword } from './config.js';
@@ -10,6 +10,7 @@ import { handleApi, announceSetup } from './api.js';
 import * as store from './game/store.js';
 import { cleanupSessions } from './auth.js';
 import { logError } from './errlog.js';
+import { clientBuild } from './assets.js';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon' };
@@ -30,14 +31,8 @@ async function health(res) {
 // kurz nach (no-cache) und bekommt per ETag ein leeres 304, solange sich nichts geändert hat. So gibt es nach
 // einem Update sofort das neue JS statt bis zu einer Stunde altes aus dem Browser-Cache.
 const files = new Map();
-// Die Skripte bekommen in index.html eine Versionsnummer angehängt (?v=…). Ändert sich eine Datei, ändert sich
-// die Adresse, und kein Browser kann mehr ein altes Skript aus seinem Cache nehmen.
-async function assetVersion() {
-  const dir = path.join(config.publicDir, 'js');
-  const parts = await Promise.all((await readdir(dir)).map(async (n) => { const s = await stat(path.join(dir, n)); return `${n}:${s.size}:${s.mtimeMs}`; }));
-  let h = 0; for (const ch of parts.sort().join('|')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h.toString(36);
-}
+// Die Skripte bekommen in index.html eine Versionsnummer angehängt (?v=…, siehe assets.js). Ändert sich eine Datei,
+// ändert sich die Adresse, und kein Browser kann mehr ein altes Skript aus seinem Cache nehmen.
 function cspFor(html) {
   const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
     .map((m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
@@ -60,7 +55,7 @@ async function serveStatic(req, res) {
   try {
     const s = await stat(file);
     if (!s.isFile()) throw new Error('kein Datei');
-    const isHtml = file.endsWith('.html'), v = isHtml ? await assetVersion() : '';
+    const isHtml = file.endsWith('.html'), v = isHtml ? await clientBuild() : '';
     let f = files.get(file);
     if (!f || f.mtime !== s.mtimeMs || f.size !== s.size || f.v !== v) {
       let body = await readFile(file);

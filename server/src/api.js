@@ -14,6 +14,7 @@ import { logError, listErrors, clearErrors } from './errlog.js';
 import { RELEASES, VERSION, unseenReleases } from './releases.js';
 import { cleanReport, addReport, listReports, setDone, removeReport } from './bugs.js';
 import * as assistant from './assistant.js';
+import { clientBuild } from './assets.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -231,7 +232,7 @@ const routes = {
     const u = await requireUser(req);
     const C = firmOf(u);
     const news = unseenReleases(u.notes_seen);
-    return withMapKey(req, { user: publicUser(u), version: VERSION, news: news.length ? news : null, ...view(store.world(), C.id, store.userNames()) });
+    return withMapKey(req, { user: publicUser(u), version: VERSION, client: await clientBuild(), news: news.length ? news : null, ...view(store.world(), C.id, store.userNames()) });
   },
 
   // Neuigkeiten gelesen: bis zur aktuellen Version nicht mehr zeigen

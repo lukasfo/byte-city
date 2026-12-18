@@ -152,6 +152,8 @@ Byte City zählt Versionen als `MAJOR.MINOR.PATCH`. Jede Änderung, die Spieler 
 
 Nach dem Update sieht jeder Spieler beim nächsten Besuch einmal ein Fenster mit allen Neuigkeiten, die er noch nicht bestätigt hat. Im Konto-Fenster steht unter „Was ist neu?“ die ganze Liste, in der Verwaltung unter Server, wie viele Spieler sie schon gelesen haben. Das fertige Image gibt es zusätzlich unter der Versionsnummer, z. B. `ghcr.io/lukasfo/byte-city:1.0.0`.
 
+Offene Spiele holen sich ein Update selbst: `/api/state` meldet den Stand der Skripte in `public/js`, und ein Browser mit älterem Stand zeigt einen Hinweis und lädt neu, sobald der Spieler gerade nichts tut (nicht während er tippt). Das offene Menü und eingestellte Regler kommen nach dem Neuladen wieder. Der Infoscreen lädt nach jedem Neustart des Servers neu.
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE). Die mitgelieferte Bibliothek three.js in `server/public/vendor/three/` steht unter ihrer eigenen Lizenz.

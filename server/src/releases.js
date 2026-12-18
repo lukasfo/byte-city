@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.5.5',
+    date: '2026-12-18',
+    title: 'Updates kommen von selbst',
+    features: [
+      { title: 'Immer die neueste Version', text: 'Wenn Byte City ein Update bekommt, merkt dein offenes Spiel das jetzt selbst und lädt kurz neu, sobald du gerade nichts tust. Ein Hinweis oben kündigt es an, und mit einem Tipp darauf geht es sofort. Halb getippte Texte gehen dabei nicht verloren: Solange du schreibst, wartet das Spiel, und offene Menüs und eingestellte Regler sind nach dem Neuladen wieder da.' },
+    ],
+  },
+  {
     version: '1.5.4',
     date: '2026-12-18',
     title: 'Der Assistent kennt die Neuigkeiten',
