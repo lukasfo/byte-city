@@ -973,16 +973,16 @@ function buildAnims() {
       U0.dinos.push({ g, legs, box, x: c.x - 1, z: c.y - .9, tx: c.x - 1, tz: c.y - .9, wait: 1, ph: 0, roar: 0 });
     }
     if (c.kind === 'park') {
-      const pts = coasterPts(c), len = [0];
+      const { pts, ups, lift } = coasterTrack(c), len = [0];
       for (let i = 1; i <= pts.length; i++) { const a = pts[i - 1], b = pts[i % pts.length]; len.push(len[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
       const top = Math.max(...pts.map((p) => p[1])), cars = [];
       for (let k = 0; k < 4; k++) {
         const M = new Mesher(), F = frame(M, 0, 0), col = k ? pick(['#2f6fd6', '#3aa365', '#7a4fd1'], k / 3 - .01) : '#f2c14e';
         F.box(0, 0, 0, .11, .05, .13, col); F.box(0, .05, -.03, .09, .025, .03, '#353b45'); F.box(0, .045, .04, .08, .02, .02, '#353b45');
         for (const sx of [-.025, .025]) { F.box(sx, .05, .005, .018, .02, .018, pick(P.shirt, hxy(k, sx > 0 ? 1 : 2, 81))); F.box(sx, .07, .005, .016, .016, .016, pick(P.skin, hxy(k, sx > 0 ? 3 : 4, 81))); }
-        const m = M.mesh(mat); m.rotation.order = 'YXZ'; animGroup.add(m); cars.push(m);
+        const m = M.mesh(mat); animGroup.add(m); cars.push(m);
       }
-      U0.trains.push({ pts, len, total: len[len.length - 1], top, cars, s: 0 });
+      U0.trains.push({ pts, ups, lift, len, total: len[len.length - 1], top, cars, s: 0, v: .3 });
     }
   }
   if (AP) { const pm = planeMesh('#2f6fd6'); pm.position.set(AP.gx - 1.2, 0, AP.zA); animGroup.add(pm); U0.plane = { m: pm, path: null, wait: 5 + Math.random() * 10, phase: 'parked' }; }
@@ -1073,27 +1073,37 @@ function stepDinos(list, t, dt) {
       d.g.rotation.y += a * Math.min(1, dt * 2.5);
       if (Math.abs(a) < .6) { const v = Math.min(l, dt * .28); d.x += dx / l * v; d.z += dz / l * v; walk = 1; }
     }
+    if (d.roar > 0) { d.roar -= dt; walk = 0; } // brüllt: bleibt stehen
     d.ph += dt * 7 * walk;
     d.g.position.set(d.x, Math.abs(Math.sin(d.ph)) * .02 * walk, d.z);
     d.g.rotation.z = Math.sin(d.ph) * .04 * walk;
     d.legs[0].rotation.x = Math.sin(d.ph) * .5 * walk; d.legs[1].rotation.x = -Math.sin(d.ph) * .5 * walk;
-    if (!walk) d.g.rotation.y += Math.sin(t * .9) * dt * .25; // im Stehen den Kopf ein bisschen hin und her
+    if (d.roar > 0) { const k = Math.sin(Math.min(1, (1.8 - d.roar) / .25) * Math.PI / 2) * Math.min(1, d.roar / .3); d.g.rotation.x = -.32 * k; d.g.rotation.z = Math.sin(t * 40) * .025 * k; d.g.position.y = .03 * k; }
+    else { d.g.rotation.x = 0; if (!walk) d.g.rotation.y += Math.sin(t * .9) * dt * .25; } // im Stehen den Kopf ein bisschen hin und her
   }
 }
 // Achterbahn: Tempo aus der Höhe (oben langsam, unten schnell), die Wagen folgen der Strecke mit Abstand
 function trackAt(T, s) {
   s = ((s % T.total) + T.total) % T.total;
   let i = 0; while (T.len[i + 1] < s) i++;
-  const a = T.pts[i], b = T.pts[(i + 1) % T.pts.length], u = (s - T.len[i]) / ((T.len[i + 1] - T.len[i]) || 1);
-  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const n = T.pts.length, j = (i + 1) % n, a = T.pts[i], b = T.pts[j], u = (s - T.len[i]) / ((T.len[i + 1] - T.len[i]) || 1), ua = T.ups[i], ub = T.ups[j];
+  return { p: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], f: [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+    up: [ua[0] + (ub[0] - ua[0]) * u, ua[1] + (ub[1] - ua[1]) * u, ua[2] + (ub[2] - ua[2]) * u], lift: T.lift[i] };
 }
+// Antippen des Tierparks: der Dino bleibt stehen, reckt den Kopf und brüllt (Ton kommt aus sound.js)
+function roarDino() { for (const d of animGroup?.userData.dinos || []) if (!(d.roar > 0)) d.roar = 1.8; }
+const tvF = new THREE.Vector3(), tvU = new THREE.Vector3(), tvR = new THREE.Vector3(), tM4 = new THREE.Matrix4();
 function stepTrains(list, dt) {
   for (const T of list || []) {
-    const h = trackAt(T, T.s)[1];
-    T.s += dt * (.35 + 1.5 * Math.sqrt(Math.max(0, T.top + .02 - h)));
+    const h = trackAt(T, T.s);
+    // Kettenlift: gleichmäßig hoch. Sonst Tempo aus der Höhe: oben (und oben im Looping) langsam, unten schnell
+    const want = h.lift ? .3 : .34 + 1.7 * Math.sqrt(Math.max(0, T.top + .02 - h.p[1]));
+    T.v += (want - T.v) * Math.min(1, dt * 3); T.s += dt * T.v;
     T.cars.forEach((m, k) => {
-      const [x, y, z, dx, dy, dz] = trackAt(T, T.s - k * .15);
-      m.position.set(x, y + .005, z); m.rotation.y = Math.atan2(dx, dz); m.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz));
+      const q = trackAt(T, T.s - k * .14);
+      tvF.set(...q.f).normalize(); tvU.set(...q.up); tvR.crossVectors(tvU, tvF).normalize(); tvU.crossVectors(tvF, tvR);
+      tM4.makeBasis(tvR, tvU, tvF); m.quaternion.setFromRotationMatrix(tM4);
+      m.position.set(q.p[0] + tvU.x * .005, q.p[1] + tvU.y * .005, q.p[2] + tvU.z * .005);
     });
   }
 }
@@ -1635,7 +1645,7 @@ function customer(M, G, c) {
   if (c.it && !bigKind(c)) itGear(F, c.it, roof, wins);
   // Nutzt ein Software-Produkt: kleines Handy-Schild am Weg, Bildschirm in der Farbe der Herstellerfirma
   if (c.app && !bigKind(c)) { F.cyl(.24, 0, .42, .008, .2, '#9aa3ab', 4); F.box(.24, .17, .42, .1, .16, .014, '#2a2f36'); F.box(.24, .19, .428, .08, .12, .004, c.app); }
-  picks.push({ kind: 'customer', id: c.id, x: c.x, y: c.y, h: bigKind(c) ? 1 : .3, big: bigKind(c), r: footR(c), name: c.name });
+  picks.push({ kind: 'customer', id: c.id, x: c.x, y: c.y, h: bigKind(c) ? 1 : .3, big: bigKind(c), r: footR(c), zoo: c.kind === 'zoo', name: c.name });
 }
 
 // Sichtbare IT bei betreuten Kunden: hinter einem Fenster im Erdgeschoss steht der Serverraum (dunkle Scheibe mit
@@ -1808,14 +1818,44 @@ function dinoParts(F, legs = true) {
   if (legs) for (const sx of [-1, 1]) dinoLeg(F, sx);
 }
 function dinoLeg(F, sx, y0 = 0) { F.box(sx * .065, y0, -.02, .06, .16, .09, '#4c9440'); F.box(sx * .065, y0, .03, .065, .025, .06, '#3f7f36'); }
-// Achterbahn: geschlossene Strecke über die hintere Hälfte des Parks, mit Lifthügel und kleineren Kuppen (Weltkoordinaten)
-function coasterPts(c) {
-  const N = 120, out = [];
-  for (let i = 0; i < N; i++) {
-    const a = i / N * 6.2832, x = c.x + 1.95 * Math.cos(a) + .25 * Math.sin(2 * a), z = c.y - .95 + 1.25 * Math.sin(a);
-    out.push([x, .16 + 1.25 * Math.pow(.5 + .5 * Math.cos(a - .5), 4) + .38 * Math.pow(.5 + .5 * Math.sin(3 * a + 1), 2), z]);
-  }
-  return out;
+// Achterbahn: Bahnhof vorn, Kettenlift hoch, Steilkurve hinunter, hinten ein Looping, dann eine Kuppe und zurück.
+// Gebaut wie mit einem Stift, der fährt (gerade, Kurve, Looping). Liefert Punkte, „oben“-Richtung und Lift-Abschnitte in Weltkoordinaten.
+function coasterTrack(c) {
+  const pts = [], ups = [], lift = []; let x = -1, z = .35, y = .15, yaw = 0;
+  const add = (up, l) => { pts.push([c.x + x, y, c.y + z]); ups.push(up); lift.push(!!l); };
+  const ease = (t) => .5 - .5 * Math.cos(Math.PI * t), norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((k) => k / l); };
+  const straight = (len, y1, l, hump = 0) => {
+    const n = Math.max(2, Math.round(len / .06)), dx = Math.cos(yaw), dz = Math.sin(yaw), y0 = y;
+    for (let i = 1; i <= n; i++) { const t = i / n; x += dx * len / n; z += dz * len / n; y = y0 + (y1 - y0) * (l ? t : ease(t)) + hump * Math.sin(Math.PI * t); add([0, 1, 0], l); }
+  };
+  const turn = (ang, R, y1, hump = 0, bank = .45) => {
+    const n = Math.max(6, Math.round(Math.abs(ang) * R / .06)), sg = Math.sign(ang), y0 = y, yw0 = yaw;
+    const cx = x - Math.sin(yaw) * R * sg, cz = z + Math.cos(yaw) * R * sg;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n; yaw = yw0 + ang * t; const nx = -Math.sin(yaw) * sg, nz = Math.cos(yaw) * sg; // nx/nz: zur Kurvenmitte
+      x = cx - nx * R; z = cz - nz * R; y = y0 + (y1 - y0) * ease(t) + hump * Math.sin(Math.PI * t);
+      const b = Math.sin(Math.PI * t) * bank; add(norm([nx * Math.sin(b), Math.cos(b), nz * Math.sin(b)]));
+    }
+  };
+  const loop = (R, adv, shift) => {
+    const n = Math.round(6.2832 * R / .045), dx = Math.cos(yaw), dz = Math.sin(yaw), sx = -dz, sz = dx, x0 = x, y0 = y, z0 = z;
+    for (let i = 1; i <= n; i++) {
+      const th = i / n * 6.2832, f = R * Math.sin(th) + adv * th / 6.2832, h = R * (1 - Math.cos(th)), sd = shift * (.5 - .5 * Math.cos(th / 2));
+      x = x0 + dx * f + sx * sd; z = z0 + dz * f + sz * sd; y = y0 + h;
+      add([-dx * Math.sin(th), Math.cos(th), -dz * Math.sin(th)]);
+    }
+    y = y0;
+  };
+  add([0, 1, 0]);
+  straight(.5, .15); // Bahnhof
+  straight(1.5, 1.55, true); // Kettenlift
+  turn(-Math.PI, 1.2, .2); // Steilkurve hinunter nach hinten
+  straight(.3, .2);
+  loop(.42, .3, -.16); // Looping, leicht versetzt
+  straight(1.4, .3, false, .38); // Kuppe
+  turn(-Math.PI, (.35 - (z)) / 2, .15, .3); // zurück nach vorn zum Bahnhof
+  pts.pop(); ups.pop(); lift.pop(); // letzter Punkt = erster Punkt
+  return { pts, ups, lift };
 }
 function zoo(M, c, r) {
   const F = frame(M, c.x, c.y, 0, 1), path = '#e4d6b6', fence = '#8a6a45', sand = '#e2c98f';
@@ -1872,17 +1912,19 @@ function park(M, c, r) {
   F.box(0, 0, 0, 4.9, .012, 4.9, pave);
   F.box(0, .012, -.95, 4.5, .008, 2.7, '#8dcf55'); // Wiese unter der Achterbahn
   // Achterbahn: Stützen und zwei Schienen als schmale Bänder, beidseitig sichtbar
-  const pts = coasterPts(c), n = pts.length, rail = '#e8473f', two = (a, b, cc, d, col) => { M.quad(a, b, cc, d, col); M.quad(d, cc, b, a, col); };
+  const { pts, ups } = coasterTrack(c), n = pts.length, rail = '#e8473f', two = (a, b, cc, d, col) => { M.quad(a, b, cc, d, col); M.quad(d, cc, b, a, col); };
+  const side = (i) => { const p = pts[(i + n - 1) % n], q = pts[(i + 1) % n], f = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], u = ups[i]; const r = [u[1] * f[2] - u[2] * f[1], u[2] * f[0] - u[0] * f[2], u[0] * f[1] - u[1] * f[0]], l = Math.hypot(...r) || 1; return r.map((k) => k / l); };
+  const off = (p, r, u, a, b) => [p[0] + r[0] * a + u[0] * b, p[1] + r[1] * a + u[1] * b, p[2] + r[2] * a + u[2] * b];
   for (let i = 0; i < n; i++) {
-    const p = pts[i], q = pts[(i + 1) % n], dx = q[0] - p[0], dz = q[2] - p[2], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
-    for (const o of [-.055, .055]) two([p[0] + nx * (o - .012), p[1], p[2] + nz * (o - .012)], [q[0] + nx * (o - .012), q[1], q[2] + nz * (o - .012)], [q[0] + nx * (o + .012), q[1], q[2] + nz * (o + .012)], [p[0] + nx * (o + .012), p[1], p[2] + nz * (o + .012)], rail);
-    two([p[0], p[1] - .005, p[2]], [q[0], q[1] - .005, q[2]], [q[0], q[1] - .05, q[2]], [p[0], p[1] - .05, p[2]], '#b92f30');
-    if (i % 4 === 0) F.cyl(p[0] - c.x, 0, p[2] - c.y, .014, p[1] - .04, '#9aa3ab', 4);
+    const j = (i + 1) % n, p = pts[i], q = pts[j], rp = side(i), rq = side(j), up = ups[i], uq = ups[j];
+    for (const o of [-.055, .055]) two(off(p, rp, up, o - .012, 0), off(q, rq, uq, o - .012, 0), off(q, rq, uq, o + .012, 0), off(p, rp, up, o + .012, 0), rail);
+    two(off(p, rp, up, 0, -.005), off(q, rq, uq, 0, -.005), off(q, rq, uq, 0, -.05), off(p, rp, up, 0, -.05), '#b92f30');
+    if (i % 3 === 0) two(off(p, rp, up, -.065, -.004), off(p, rp, up, .065, -.004), off(p, rp, up, .065, -.012), off(p, rp, up, -.065, -.012), '#7a828c'); // Schwellen
+    if (i % 5 === 0 && up[1] > .8 && p[1] > .12) F.cyl(p[0] - c.x, 0, p[2] - c.y, .014, p[1] - .045, '#9aa3ab', 4);
   }
-  if (LOW) for (let k = 0; k < 4; k++) { const p = pts[k * 2], q = pts[k * 2 + 1]; frame(M, p[0], p[2], Math.abs(q[0] - p[0]) > Math.abs(q[2] - p[2]) ? Math.PI / 2 : 0, 1, p[1]).box(0, 0, 0, .1, .06, .13, k ? '#2f6fd6' : '#f2c14e'); }
-  // Bahnhof der Achterbahn
-  const st = pts.reduce((m, p, i) => (p[1] < pts[m][1] ? i : m), 0), sp = pts[st];
-  F.box(sp[0] - c.x, 0, sp[2] - c.y + .28, .5, .14, .14, '#f4f6f8', '#2f6fd6');
+  // Bahnhof mit Dach am Anfang der Strecke, und bei Grafik niedrig steht der Zug dort
+  F.box(-.75, .012, .35, .55, .1, .2, '#f4f6f8'); for (const x of [-1, -.5]) for (const z of [.22, .48]) F.box(x, .012, z, .02, .32, .02, '#9aa3ab'); F.box(-.75, .33, .35, .62, .03, .34, '#2f6fd6');
+  if (LOW) for (let k = 0; k < 4; k++) frame(M, c.x - .6 - k * .15, c.y + .35, Math.PI / 2, 1, .16).box(0, 0, 0, .1, .06, .13, k ? '#2f6fd6' : '#f2c14e');
   // Riesenrad vorn rechts (in der Ebene x/y, beidseitig)
   const wx = c.x + 1.45, wz = c.y + 1.15, wy = .62, R = .46, ring = [];
   for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; ring.push([wx + Math.cos(a) * R, wy + Math.sin(a) * R, wz]); }
@@ -3113,7 +3155,7 @@ function bind() {
   const end = (e) => { ptrs.delete(e.pointerId); };
   cv.addEventListener('pointerup', (e) => {
     const tap = moved <= 6 && ptrs.size === 1; end(e);
-    if (tap) { const b = cv.getBoundingClientRect(), p = pickAt(e.clientX - b.left, e.clientY - b.top); if (p) sfx('click'); onPick(p ? { kind: p.kind, id: p.id } : null); }
+    if (tap) { const b = cv.getBoundingClientRect(), p = pickAt(e.clientX - b.left, e.clientY - b.top); if (p) sfx(p.zoo ? 'roar' : 'click'); if (p?.zoo) roarDino(); onPick(p ? { kind: p.kind, id: p.id } : null); }
   });
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('pointerleave', () => { if (tip) tip.style.display = 'none'; });

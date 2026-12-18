@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.5.11',
+    date: '2026-12-18',
+    title: 'Looping und Dino-Gebrüll',
+    features: [
+      { title: 'Achterbahn mit Looping', text: 'Die Achterbahn im Freizeitpark ist neu gebaut: Kettenlift hoch, Steilkurve hinunter und dann kopfüber durch den Looping. Oben wird sie langsam, unten richtig schnell.' },
+      { title: 'Der Dino brüllt', text: 'Tipp auf den Tierpark, dann bleibt der Dino stehen, reckt den Kopf und brüllt. Wer den Ton anhat, hört es auch.' },
+    ],
+  },
+  {
     version: '1.5.10',
     date: '2026-12-18',
     title: 'Tierpark und Freizeitpark',

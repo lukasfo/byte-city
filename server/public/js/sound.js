@@ -1,7 +1,7 @@
 /*
  * Byte City – Klänge (WebAudio, ohne Audiodateien)
  *
- *   BCSound.play(name)      'click' | 'coin' | 'win' | 'done' | 'build' | 'alert' | 'levelup' | 'hire' | 'lose' | 'notify'
+ *   BCSound.play(name)      'click' | 'coin' | 'win' | 'done' | 'build' | 'alert' | 'levelup' | 'hire' | 'lose' | 'notify' | 'roar'
  *   BCSound.setVolume(0..1), BCSound.setMuted(bool), BCSound.setAmbient(bool)
  *   BCSound.mount(el)       hängt einen Lautsprecher-Knopf mit Einstellungen an el an
  *
@@ -65,6 +65,20 @@
       [N.C5, N.E5, N.G5].forEach((f, i) => tone(f, 0.1 + i * 0.09, 0.5, { gain: 0.11, type: 'triangle' }));
       [N.C5, N.E5, N.G5, N.C6].forEach(f => tone(f, 0.42, 1.1, { gain: 0.06, type: 'triangle' }));
       tone(N.C6 * 2, 0.45, 0.8, { gain: 0.03 });
+    },
+    // Dino-Brüller: tiefes, raues Grollen, das ansteigt und abfällt, mit Rauschen für den Atem
+    roar: () => {
+      const t0 = ac.currentTime, out = ac.createGain(), fl = ac.createBiquadFilter();
+      fl.type = 'lowpass'; fl.frequency.setValueAtTime(500, t0); fl.frequency.linearRampToValueAtTime(1500, t0 + .35); fl.frequency.exponentialRampToValueAtTime(300, t0 + 1.6);
+      out.gain.setValueAtTime(0.0001, t0); out.gain.exponentialRampToValueAtTime(0.5, t0 + .18); out.gain.setValueAtTime(0.5, t0 + .7); out.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.7);
+      fl.connect(out); out.connect(master);
+      const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 28; lg.gain.value = 14; lfo.connect(lg); lfo.start(t0); lfo.stop(t0 + 1.8);
+      for (const [f, d] of [[95, 0], [142, 7], [61, -5]]) {
+        const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.detune.value = d;
+        o.frequency.setValueAtTime(f * .8, t0); o.frequency.linearRampToValueAtTime(f * 1.25, t0 + .3); o.frequency.exponentialRampToValueAtTime(f * .55, t0 + 1.6);
+        lg.connect(o.frequency); g.gain.value = .22; o.connect(g); g.connect(fl); o.start(t0); o.stop(t0 + 1.8);
+      }
+      noise(0, 1.5, { f: 700, to: 250, q: .7, gain: 0.12 });
     },
     levelup: () => {
       [N.C5, N.E5, N.G5, N.C6, N.E6, N.G6].forEach((f, i) => tone(f, i * 0.07, 0.3, { gain: 0.1, type: 'triangle' }));
