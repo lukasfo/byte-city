@@ -1355,6 +1355,8 @@
     h += `<div class="card"><b>⚙️ Was der Vertrieb tut</b>
         <label class="sw"><input type="checkbox" data-pol="sales" ${p.sales !== false ? 'checked' : ''} ${seller ? '' : 'disabled'}> Kunden besuchen und Managed Services anbieten</label>
         ${seller && p.sales !== false ? `<div class="bidrow"><input type="range" min="60" max="160" step="5" value="${p.msPct ?? 100}" data-pol="msPct" aria-label="Preis für Managed Services"><output id="polmspct">${p.msPct ?? 100} % vom üblichen Preis</output></div>
+        <label class="sw"><input type="checkbox" data-pol="salesFee" ${p.salesFee !== false ? 'checked' : ''}> Wartungspreise beim Besuch anpassen</label>
+        <div class="mute small">Findet ein Kunde die Wartung zu teuer, senkt der Vertrieb auf den üblichen Preis. Ist sie viel zu günstig, hebt er sie behutsam an.</div>
         <label class="sw"><input type="checkbox" data-pol="salesRivals" ${p.salesRivals !== false ? 'checked' : ''}> Auch unzufriedene Kunden der Konkurrenz besuchen</label>
         <div class="mute small">Jeder Kunde höchstens einmal pro Woche. Ist dein Servicedesk ausgelastet, verkauft der Vertrieb deinen Kunden nichts Neues.</div>` : ''}
         <label class="sw" style="margin-top:8px"><input type="checkbox" data-pol="autoBid" ${p.autoBid ? 'checked' : ''} ${seller ? '' : 'disabled'}> Automatisch auf Aufträge bieten</label>
