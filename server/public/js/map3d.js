@@ -961,6 +961,30 @@ function buildAnims() {
   // Vogelschwarm: ab und zu einer, quer über die Insel
   U0.birds = { im: inst(birdGeo(), new THREE.MeshLambertMaterial({ color: '#3d4350', side: THREE.DoubleSide, flatShading: true }), 7), next: performance.now() / 1000 + 20 + Math.random() * 30, fly: null };
   U0.birds.im.count = 0;
+  // Tierpark: der Dino stapft durch sein Gehege. Freizeitpark: der Achterbahnzug fährt seine Runden.
+  U0.dinos = []; U0.trains = [];
+  for (const c of view.customers) {
+    if (c.kind === 'zoo') {
+      const g = new THREE.Group(), M = new Mesher(); dinoParts(frame(M, 0, 0), false); g.add(M.mesh(mat));
+      const legs = [-1, 1].map((sx) => { const L = new Mesher(); dinoLeg(frame(L, 0, 0), sx, -.16); const m = L.mesh(mat); m.position.y = .16; g.add(m); return m; });
+      g.scale.setScalar(1.15); animGroup.add(g);
+      // Gehege in Weltkoordinaten (wie in zoo()), mit Abstand zum Zaun
+      const box = { x0: c.x - 2.05, x1: c.x - .1, z0: c.y - 2.05, z1: c.y - .6 };
+      U0.dinos.push({ g, legs, box, x: c.x - 1, z: c.y - .9, tx: c.x - 1, tz: c.y - .9, wait: 1, ph: 0, roar: 0 });
+    }
+    if (c.kind === 'park') {
+      const pts = coasterPts(c), len = [0];
+      for (let i = 1; i <= pts.length; i++) { const a = pts[i - 1], b = pts[i % pts.length]; len.push(len[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+      const top = Math.max(...pts.map((p) => p[1])), cars = [];
+      for (let k = 0; k < 4; k++) {
+        const M = new Mesher(), F = frame(M, 0, 0), col = k ? pick(['#2f6fd6', '#3aa365', '#7a4fd1'], k / 3 - .01) : '#f2c14e';
+        F.box(0, 0, 0, .11, .05, .13, col); F.box(0, .05, -.03, .09, .025, .03, '#353b45'); F.box(0, .045, .04, .08, .02, .02, '#353b45');
+        for (const sx of [-.025, .025]) { F.box(sx, .05, .005, .018, .02, .018, pick(P.shirt, hxy(k, sx > 0 ? 1 : 2, 81))); F.box(sx, .07, .005, .016, .016, .016, pick(P.skin, hxy(k, sx > 0 ? 3 : 4, 81))); }
+        const m = M.mesh(mat); m.rotation.order = 'YXZ'; animGroup.add(m); cars.push(m);
+      }
+      U0.trains.push({ pts, len, total: len[len.length - 1], top, cars, s: 0 });
+    }
+  }
   if (AP) { const pm = planeMesh('#2f6fd6'); pm.position.set(AP.gx - 1.2, 0, AP.zA); animGroup.add(pm); U0.plane = { m: pm, path: null, wait: 5 + Math.random() * 10, phase: 'parked' }; }
   scene.add(animGroup);
 }
@@ -1037,11 +1061,47 @@ function stepBirds(B, t) {
   }
   B.im.instanceMatrix.needsUpdate = true;
 }
+// Dino: läuft gemächlich zu zufälligen Punkten im Gehege, bleibt stehen, schaut sich um und wippt beim Gehen
+function stepDinos(list, t, dt) {
+  for (const d of list || []) {
+    const dx = d.tx - d.x, dz = d.tz - d.z, l = Math.hypot(dx, dz);
+    let walk = 0;
+    if (d.wait > 0) { d.wait -= dt; if (d.wait <= 0) { d.tx = d.box.x0 + Math.random() * (d.box.x1 - d.box.x0); d.tz = d.box.z0 + Math.random() * (d.box.z1 - d.box.z0); } }
+    else if (l < .05) d.wait = 1.5 + Math.random() * 4;
+    else {
+      const want = Math.atan2(dx, dz); let a = want - d.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
+      d.g.rotation.y += a * Math.min(1, dt * 2.5);
+      if (Math.abs(a) < .6) { const v = Math.min(l, dt * .28); d.x += dx / l * v; d.z += dz / l * v; walk = 1; }
+    }
+    d.ph += dt * 7 * walk;
+    d.g.position.set(d.x, Math.abs(Math.sin(d.ph)) * .02 * walk, d.z);
+    d.g.rotation.z = Math.sin(d.ph) * .04 * walk;
+    d.legs[0].rotation.x = Math.sin(d.ph) * .5 * walk; d.legs[1].rotation.x = -Math.sin(d.ph) * .5 * walk;
+    if (!walk) d.g.rotation.y += Math.sin(t * .9) * dt * .25; // im Stehen den Kopf ein bisschen hin und her
+  }
+}
+// Achterbahn: Tempo aus der Höhe (oben langsam, unten schnell), die Wagen folgen der Strecke mit Abstand
+function trackAt(T, s) {
+  s = ((s % T.total) + T.total) % T.total;
+  let i = 0; while (T.len[i + 1] < s) i++;
+  const a = T.pts[i], b = T.pts[(i + 1) % T.pts.length], u = (s - T.len[i]) / ((T.len[i + 1] - T.len[i]) || 1);
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+}
+function stepTrains(list, dt) {
+  for (const T of list || []) {
+    const h = trackAt(T, T.s)[1];
+    T.s += dt * (.35 + 1.5 * Math.sqrt(Math.max(0, T.top + .02 - h)));
+    T.cars.forEach((m, k) => {
+      const [x, y, z, dx, dy, dz] = trackAt(T, T.s - k * .15);
+      m.position.set(x, y + .005, z); m.rotation.y = Math.atan2(dx, dz); m.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz));
+    });
+  }
+}
 const aO = new THREE.Object3D();
 function stepAnims(now) {
   if (!animGroup) return;
   const t = now / 1000, U = animGroup.userData, dt = Math.min(.1, t - (U.last || t)); U.last = t;
-  stepBoats(U, t, dt); stepBirds(U.birds, t); stepPlane(U.plane, dt);
+  stepBoats(U, t, dt); stepBirds(U.birds, t); stepPlane(U.plane, dt); stepDinos(U.dinos, t, dt); stepTrains(U.trains, dt);
   for (const kind of ['turbine', 'mill']) {
     const A = U[kind]; if (!A) continue;
     A.list.forEach((a, i) => { aO.position.set(a.p[0], a.p[1], a.p[2]); aO.rotation.set(0, a.rot, a.a - t * (kind === 'turbine' ? .9 : .35), 'YXZ'); aO.scale.setScalar(a.s); aO.updateMatrix(); A.im.setMatrixAt(i, aO.matrix); });
@@ -1300,7 +1360,10 @@ function build() {
 let dirt = new Map(); // "x,y" -> Achse ('x' oder 'y')
 // An Straßen, an denen Kunden oder Firmen liegen, wird nicht gekürzt
 // Konzerne und Stadion belegen 3×3 Kacheln, alle anderen Kunden eine
-const custTiles = (c) => (c.kind === 'corp' || c.kind === 'stadium' ? [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => (c.x + dx) + ',' + (c.y + dy))) : [c.x + ',' + c.y]);
+// Tierpark und Freizeitpark belegen 5×5 Kacheln
+const footR = (c) => (c.kind === 'zoo' || c.kind === 'park' ? 2 : c.kind === 'corp' || c.kind === 'stadium' ? 1 : 0);
+const bigKind = (c) => footR(c) > 0;
+const custTiles = (c) => { const r = footR(c), out = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) out.push((c.x + dx) + ',' + (c.y + dy)); return out; };
 let busyTiles = new Set();
 const nearBusyTile = (x, y) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (busyTiles.has((x + dx) + ',' + (y + dy))) return true; return false; };
 function fray() {
@@ -1501,13 +1564,15 @@ function customer(M, G, c) {
     return;
   }
   // Größe wächst mit den Arbeitsplätzen leicht mit
-  const grow = c.kind === 'corp' || c.kind === 'stadium' ? 1 : Math.max(.92, Math.min(1.18, .9 + Math.log10(1 + (c.seats || 5)) * .12));
+  const grow = bigKind(c) ? 1 : Math.max(.92, Math.min(1.18, .9 + Math.log10(1 + (c.seats || 5)) * .12));
   const F = M(c.x, c.y, faceCam(c.x, c.y), SC * grow), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
   const T = frame(G, c.x, c.y);
-  T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); if (c.kind !== 'corp' && c.kind !== 'stadium') T.box(0, 0, 0, .96, PLATE, .96, '#e9e3d4');
+  T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); if (!bigKind(c)) T.box(0, 0, 0, .96, PLATE, .96, '#e9e3d4');
   if (c.it) { F.M.rec = []; F.M.win = []; }
   if (c.kind === 'corp') corp(F.M, c, r);
   else if (c.kind === 'stadium') stadium(F.M, c, r);
+  else if (c.kind === 'zoo') zoo(F.M, c, r);
+  else if (c.kind === 'park') park(F.M, c, r);
   else if (c.kind === 'cityhall') cityhall(F, r);
   else if (/klinik|krankenhaus/.test(n)) B.hospital(F, r);
   else if (/praxis|physio|apothek|pflege|zahnarzt|tierarzt/.test(n)) B.clinic(F, r, { cross: /apothek/.test(n) ? '#e8473f' : '#2f9e5b' });
@@ -1567,10 +1632,10 @@ function customer(M, G, c) {
   const roof = F.M.rec, wins = F.M.win; F.M.rec = F.M.win = null;
   // Markierung: Fahne in der Farbe des Vertragspartners
   if (c.holderColor) { F.cyl(.36, 0, .36, .008, .45, '#9aa3ab', 4); F.box(.4, .38, .36, .08, .06, .008, c.holderColor); }
-  if (c.it && c.kind !== 'corp' && c.kind !== 'stadium') itGear(F, c.it, roof, wins);
+  if (c.it && !bigKind(c)) itGear(F, c.it, roof, wins);
   // Nutzt ein Software-Produkt: kleines Handy-Schild am Weg, Bildschirm in der Farbe der Herstellerfirma
-  if (c.app && c.kind !== 'corp' && c.kind !== 'stadium') { F.cyl(.24, 0, .42, .008, .2, '#9aa3ab', 4); F.box(.24, .17, .42, .1, .16, .014, '#2a2f36'); F.box(.24, .19, .428, .08, .12, .004, c.app); }
-  picks.push({ kind: 'customer', id: c.id, x: c.x, y: c.y, h: c.kind === 'corp' || c.kind === 'stadium' ? 1 : .3, big: c.kind === 'corp' || c.kind === 'stadium', name: c.name });
+  if (c.app && !bigKind(c)) { F.cyl(.24, 0, .42, .008, .2, '#9aa3ab', 4); F.box(.24, .17, .42, .1, .16, .014, '#2a2f36'); F.box(.24, .19, .428, .08, .12, .004, c.app); }
+  picks.push({ kind: 'customer', id: c.id, x: c.x, y: c.y, h: bigKind(c) ? 1 : .3, big: bigKind(c), r: footR(c), name: c.name });
 }
 
 // Sichtbare IT bei betreuten Kunden: hinter einem Fenster im Erdgeschoss steht der Serverraum (dunkle Scheibe mit
@@ -1726,6 +1791,120 @@ function stadium(M, c, r) {
   F.box(0, 0, 1.33, .6, .22, .12, wall, red); sign(F, 0, .24, 1.39, .5, red);
   for (const x of [-.5, .5]) { F.cyl(x, 0, 1.4, .008, .4, '#9aa3ab', 4); F.box(x + .05, .3, 1.4, .1, .07, .008, x < 0 ? red : '#ffffff'); }
   for (let i = 0; i < 6; i++) car(F, .75 + (i % 3) * .14, 1.33 + Math.floor(i / 3) * .2 - .1, pick(P.car, r(80 + i)));
+}
+
+/* ---------- Tierpark und Freizeitpark (5×5 Kacheln) ----------
+   Der Dino und der Achterbahnzug bewegen sich in der bewegten Ebene (buildAnims). Bei Grafik „niedrig“ stehen sie still. */
+// Dino in lokalen Koordinaten, Blick nach +z. legs = false: Beine nicht mitbauen (die bewegt die Animation selbst)
+function dinoParts(F, legs = true) {
+  const g = '#5fae4e', g2 = '#4c9440', belly = '#cfe39a';
+  F.box(0, .15, 0, .17, .16, .3, g, g2); F.box(0, .14, .02, .13, .03, .24, belly); // Rumpf mit hellem Bauch
+  F.box(0, .19, -.22, .12, .1, .16, g); F.box(0, .2, -.36, .08, .07, .14, g); F.box(0, .21, -.48, .05, .05, .12, g2); // Schwanz
+  F.box(0, .27, .14, .11, .13, .11, g); // Hals
+  F.box(0, .35, .23, .13, .1, .2, g, g2); F.box(0, .33, .29, .11, .03, .14, belly); // Kopf mit Unterkiefer
+  for (const sx of [-1, 1]) { F.box(sx * .066, .4, .24, .012, .03, .03, '#ffffff'); F.box(sx * .072, .405, .245, .006, .016, .016, '#202428'); } // Augen
+  for (const sx of [-1, 1]) F.box(sx * .06, .22, .18, .025, .025, .07, g2); // kleine Arme
+  for (let i = 0; i < 5; i++) F.box(0, .31 - i * .03 + (i ? 0 : .02), .1 - i * .11, .02, .05, .05, '#e0874a'); // Zacken auf dem Rücken
+  if (legs) for (const sx of [-1, 1]) dinoLeg(F, sx);
+}
+function dinoLeg(F, sx, y0 = 0) { F.box(sx * .065, y0, -.02, .06, .16, .09, '#4c9440'); F.box(sx * .065, y0, .03, .065, .025, .06, '#3f7f36'); }
+// Achterbahn: geschlossene Strecke über die hintere Hälfte des Parks, mit Lifthügel und kleineren Kuppen (Weltkoordinaten)
+function coasterPts(c) {
+  const N = 120, out = [];
+  for (let i = 0; i < N; i++) {
+    const a = i / N * 6.2832, x = c.x + 1.95 * Math.cos(a) + .25 * Math.sin(2 * a), z = c.y - .95 + 1.25 * Math.sin(a);
+    out.push([x, .16 + 1.25 * Math.pow(.5 + .5 * Math.cos(a - .5), 4) + .38 * Math.pow(.5 + .5 * Math.sin(3 * a + 1), 2), z]);
+  }
+  return out;
+}
+function zoo(M, c, r) {
+  const F = frame(M, c.x, c.y, 0, 1), path = '#e4d6b6', fence = '#8a6a45', sand = '#e2c98f';
+  F.box(0, 0, 0, 4.9, .012, 4.9, path);
+  const pen = (x0, z0, x1, z1, ground) => { // Gehege mit Boden und Zaun (vorn offen gelassen ist nichts: rundum Pfosten)
+    F.box((x0 + x1) / 2, .012, (z0 + z1) / 2, x1 - x0, .012, z1 - z0, ground);
+    for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) {
+      const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.round(L / .22));
+      for (let i = 0; i <= n; i++) F.box(ax + (bx - ax) * i / n, .012, az + (bz - az) * i / n, .025, .11, .025, fence);
+      F.box((ax + bx) / 2, .085, (az + bz) / 2, Math.max(.012, Math.abs(bx - ax)), .012, Math.max(.012, Math.abs(bz - az)), fence);
+    }
+  };
+  // Dino-Gehege hinten links: Urwald mit Farnen, Felsen und einem Tümpel
+  pen(-2.35, -2.35, .25, .15, '#79b54a');
+  F.box(-1.75, .024, -1.7, .7, .008, .5, '#58b8e6');
+  for (let i = 0; i < 26; i++) {
+    const x = -2.2 + r(200 + i) * 2.3, z = -2.2 + r(220 + i) * 2.2; if (Math.hypot(x + .95, z + .9) < .6 || Math.hypot(x + 1.75, z + 1.7) < .4) continue;
+    if (i % 5 === 0) F.blob(x, .03, z, .08, '#9aa3ab', i * 7, .7);
+    else if (i % 3 === 0) F.blob(x, .04, z, .07, '#4f9a3a', i * 3, .6); // Farn
+    else tree(F, x, z, (k) => r(240 + i * 5 + k), i % 2 ? 'pine' : 'round');
+  }
+  F.cone(-2.0, .012, -.1, .3, .5, '#8c8478', 7); F.cyl(-2.0, .4, -.1, .07, .04, '#e8473f', 6, '#f2a531'); // kleiner Vulkan mit Glut
+  sign(F, -.6, .14, .19, .5, '#2f7d3a');
+  if (LOW) dinoParts(frame(M, c.x - 1, c.y - .9, 0, 1));
+  // Elefanten hinten rechts auf Sand
+  pen(.55, -2.35, 2.35, -.75, sand);
+  F.box(1.9, .024, -1.95, .55, .008, .4, '#58b8e6');
+  for (const [x, z, s] of [[1.1, -1.4, 1], [1.5, -1.15, .7]]) {
+    F.box(x, .08 * s, z, .14 * s, .14 * s, .26 * s, '#9aa3ab'); F.box(x, .13 * s, z + .16 * s, .12 * s, .12 * s, .09 * s, '#8a939b'); F.box(x, .03 * s, z + .23 * s, .04 * s, .11 * s, .04 * s, '#8a939b');
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) F.box(x + sx * .045 * s, 0, z + sz * .08 * s, .04 * s, .09 * s, .04 * s, '#8a939b');
+    for (const sx of [-1, 1]) F.box(x + sx * .075 * s, .14 * s, z + .15 * s, .015, .1 * s, .08 * s, '#a7afb6');
+  }
+  // Giraffen vorn rechts
+  pen(.55, -.45, 2.35, 1.15, '#a7cf62');
+  for (const [x, z] of [[1.2, .3], [1.8, .6]]) {
+    const y = '#f2c14e', b = '#b8742f';
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) F.box(x + sx * .035, 0, z + sz * .06, .022, .16, .022, y);
+    F.box(x, .16, z, .1, .08, .18, y); F.box(x, .2, z + .02, .102, .02, .06, b); F.box(x, .22, z + .09, .045, .26, .045, y); F.box(x, .26, z + .095, .047, .03, .047, b);
+    F.box(x, .46, z + .12, .06, .05, .1, y); F.box(x, .51, z + .1, .01, .03, .01, b);
+  }
+  tree(F, 2.05, -.1, (k) => r(300 + k), 'round');
+  // Pinguine vorn links
+  pen(-2.35, .55, -.75, 1.6, '#dfe7ea');
+  F.box(-1.55, .024, 1.1, 1.1, .006, .6, '#4fb3e8');
+  for (let i = 0; i < 6; i++) { const x = -2.15 + r(320 + i) * 1.25, z = .7 + r(330 + i) * .75; F.box(x, .024, z, .035, .06, .03, '#262a31'); F.box(x, .03, z + .016, .022, .04, .004, '#ffffff'); F.box(x, .06, z + .018, .01, .006, .012, '#f2a531'); }
+  // Eingang vorn mit Torbogen, Kasse und Besuchern auf den Wegen
+  F.box(-.35, .012, 2.05, .2, .38, .2, '#6b8f3a'); F.box(.35, .012, 2.05, .2, .38, .2, '#6b8f3a'); F.box(0, .39, 2.05, .95, .12, .22, '#6b8f3a', '#5a7c2f');
+  sign(F, 0, .41, 2.17, .7, '#2f7d3a');
+  F.box(1.3, .012, 2.0, .45, .22, .3, '#f7e3bf'); F.gable(1.3, .23, 2.0, .52, .36, .12, '#c9663c');
+  for (let i = 0; i < 14; i++) { const x = (r(400 + i) - .5) * 4.2, z = r(420 + i) < .5 ? .35 + (r(430 + i) - .5) * .25 : 1.85 + (r(440 + i) - .5) * .3; F.box(x, .012, z, .025, .045, .02, pick(P.shirt, r(450 + i))); F.box(x, .057, z, .018, .018, .018, pick(P.skin, r(460 + i))); }
+}
+function park(M, c, r) {
+  const F = frame(M, c.x, c.y, 0, 1), pave = '#e9dcc3';
+  F.box(0, 0, 0, 4.9, .012, 4.9, pave);
+  F.box(0, .012, -.95, 4.5, .008, 2.7, '#8dcf55'); // Wiese unter der Achterbahn
+  // Achterbahn: Stützen und zwei Schienen als schmale Bänder, beidseitig sichtbar
+  const pts = coasterPts(c), n = pts.length, rail = '#e8473f', two = (a, b, cc, d, col) => { M.quad(a, b, cc, d, col); M.quad(d, cc, b, a, col); };
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], q = pts[(i + 1) % n], dx = q[0] - p[0], dz = q[2] - p[2], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+    for (const o of [-.055, .055]) two([p[0] + nx * (o - .012), p[1], p[2] + nz * (o - .012)], [q[0] + nx * (o - .012), q[1], q[2] + nz * (o - .012)], [q[0] + nx * (o + .012), q[1], q[2] + nz * (o + .012)], [p[0] + nx * (o + .012), p[1], p[2] + nz * (o + .012)], rail);
+    two([p[0], p[1] - .005, p[2]], [q[0], q[1] - .005, q[2]], [q[0], q[1] - .05, q[2]], [p[0], p[1] - .05, p[2]], '#b92f30');
+    if (i % 4 === 0) F.cyl(p[0] - c.x, 0, p[2] - c.y, .014, p[1] - .04, '#9aa3ab', 4);
+  }
+  if (LOW) for (let k = 0; k < 4; k++) { const p = pts[k * 2], q = pts[k * 2 + 1]; frame(M, p[0], p[2], Math.abs(q[0] - p[0]) > Math.abs(q[2] - p[2]) ? Math.PI / 2 : 0, 1, p[1]).box(0, 0, 0, .1, .06, .13, k ? '#2f6fd6' : '#f2c14e'); }
+  // Bahnhof der Achterbahn
+  const st = pts.reduce((m, p, i) => (p[1] < pts[m][1] ? i : m), 0), sp = pts[st];
+  F.box(sp[0] - c.x, 0, sp[2] - c.y + .28, .5, .14, .14, '#f4f6f8', '#2f6fd6');
+  // Riesenrad vorn rechts (in der Ebene x/y, beidseitig)
+  const wx = c.x + 1.45, wz = c.y + 1.15, wy = .62, R = .46, ring = [];
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; ring.push([wx + Math.cos(a) * R, wy + Math.sin(a) * R, wz]); }
+  for (let i = 0; i < 16; i++) {
+    const a = ring[i], b = ring[(i + 1) % 16], t = .022;
+    two([a[0], a[1], a[2] - t], [b[0], b[1], b[2] - t], [b[0], b[1], b[2] + t], [a[0], a[1], a[2] + t], '#f4f6f8');
+    if (i % 2 === 0) { two([wx, wy - .008, wz], [a[0], a[1] - .008, wz], [a[0], a[1] + .008, wz], [wx, wy + .008, wz], '#cfd4da'); frame(M, a[0], a[2], 0, 1, a[1] - .1).box(0, 0, 0, .07, .07, .07, pick(['#e8473f', '#2f6fd6', '#f2c14e', '#3aa365'], i / 2 % 4 / 4 + .01)); }
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) two([wx, wy, wz + sz * .03], [wx + sx * .3, 0, wz + sz * .16], [wx + sx * .34, 0, wz + sz * .16], [wx + sx * .02, wy, wz + sz * .03], '#9aa3ab');
+  // Karussell vorn links
+  F.cyl(-1.35, .012, 1.15, .34, .05, '#f7e3bf', 12); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, x = -1.35 + Math.cos(a) * .25, z = 1.15 + Math.sin(a) * .25; F.cyl(x, .06, z, .006, .22, '#f2c14e', 4); F.box(x, .1, z, .03, .04, .07, i % 2 ? '#ffffff' : '#c9663c'); }
+  F.cyl(-1.35, .06, 1.15, .05, .24, '#f4a3b8', 6); F.cone(-1.35, .29, 1.15, .4, .22, '#e8473f', 12);
+  // Freifallturm in der Mitte der Achterbahn, mit Gondel und Ring
+  F.cyl(.1, .012, -1.0, .05, 1.35, '#f4f6f8', 6, '#e8473f'); F.cyl(.1, .65, -1.0, .13, .06, '#f2c14e', 10); F.cyl(.1, .012, -1.0, .2, .03, '#cfd4da', 10);
+  for (const [x, z] of [[-.7, -.6], [.9, -1.4], [-.9, -1.6], [1.2, -.5]]) tree(F, x, z, (k) => r(700 + x * 10 + z + k), 'round');
+  F.box(-.35, .02, -1.35, .45, .006, .3, '#58b8e6');
+  // Buden, Bäume, Eingang und Besucher
+  for (const [x, col] of [[-.45, '#f29572'], [.2, '#7fd0cf'], [.6, '#a8d06d']]) { F.box(x, .012, .75, .26, .18, .2, '#fbefd9'); F.box(x, .19, .78, .3, .03, .26, col); }
+  for (const [x, z] of [[-2.2, .6], [2.25, .45], [-.1, 1.4], [.4, 2.2], [-2.2, 2.2]]) tree(F, x, z, (k) => r(500 + x * 10 + z + k), 'round');
+  for (const x of [-.4, .4]) F.cyl(x, .012, 2.25, .06, .42, '#7a4fd1', 6, '#f2c14e');
+  F.box(0, .42, 2.25, 1.0, .1, .08, '#7a4fd1'); sign(F, 0, .3, 2.3, .6, '#e8473f');
+  for (let i = 0; i < 18; i++) { const x = (r(600 + i) - .5) * 4.2, z = .45 + r(620 + i) * 1.75; if (Math.hypot(x + 1.35, z - 1.15) < .42 || Math.hypot(x - 1.45, z - 1.15) < .35) continue; F.box(x, .012, z, .025, .045, .02, pick(P.shirt, r(650 + i))); F.box(x, .057, z, .018, .018, .018, pick(P.skin, r(660 + i))); }
 }
 
 function corp(M, c, r) {
@@ -2486,7 +2665,7 @@ function buildRings() {
   for (const r of rings) dispose(r); rings = [];
   const col = youColor();
   for (const c of view.customers) if (c.selected) {
-    const big = c.kind === 'corp' || c.kind === 'stadium' || c.kind === 'airport', g = new THREE.RingGeometry(big ? 1.55 : .56, big ? 1.72 : .66, 40); g.rotateX(-Math.PI / 2);
+    const big = footR(c) > 1 ? 2.55 : bigKind(c) || c.kind === 'airport' ? 1.55 : 0, g = new THREE.RingGeometry(big || .56, big ? big + .17 : .66, 40); g.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .95, depthWrite: false }));
     m.position.set(c.x, .03, c.y); m.renderOrder = 3; scene.add(m); rings.push(m);
   }
@@ -2506,8 +2685,7 @@ function plateGeo(s, ring) {
 function revierTiles() {
   const out = [];
   for (const c of view.customers) {
-    const big = c.kind === 'corp' || c.kind === 'stadium';
-    out.push({ x: c.x, y: c.y, s: big ? 2.9 : .94, col: c.holderColor || FREE_COL, own: !!c.holderColor });
+    out.push({ x: c.x, y: c.y, s: footR(c) ? footR(c) * 2 + .9 : .94, col: c.holderColor || FREE_COL, own: !!c.holderColor });
   }
   for (const f of view.firms) out.push({ x: f.x, y: f.y, s: .94, col: f.color || '#2f6fd6', own: true, hq: true });
   return out;
@@ -2822,7 +3000,7 @@ function pickAt(sx, sy) {
   let best = null, bd = Infinity;
   const tilePx = cv.clientHeight / (70 / state.zoom); // Bildpunkte je Kachel
   for (const p of picks) {
-    const [px, py] = toScreen(p.x, p.h, p.y), rad = Math.max(22, tilePx * (p.big ? 1.4 : .55)), d = Math.hypot(px - sx, py - sy);
+    const [px, py] = toScreen(p.x, p.h, p.y), rad = Math.max(22, tilePx * (p.r > 1 ? 2.4 : p.big ? 1.4 : .55)), d = Math.hypot(px - sx, py - sy);
     if (d < rad && d / rad < bd) { bd = d / rad; best = p; }
   }
   return best;
@@ -2864,7 +3042,7 @@ function drawOverlay(now) {
     octx.globalAlpha = revFade * revFade * (3 - 2 * revFade);
     const R = Math.max(4.5, Math.min(9, tilePx * .2)) * K;
     for (const c of view.customers) {
-      const big = c.kind === 'corp' || c.kind === 'stadium';
+      const big = bigKind(c);
       const [x, y] = toScreen(c.x, big ? 1.3 : c.kind === 'airport' ? .9 : .62, c.y); if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
       if (!c.holderColor && districts.find((d) => d.id === c.district)?.unlocked === false) continue; // gesperrte Stadtteile: freie Kunden nicht markieren
       const r = (big ? R * 1.35 : R) * (c.holderColor ? 1 : .9);
@@ -3331,7 +3509,7 @@ function update(v) {
   const sSel = v.customers.filter((c) => c.selected).map((c) => c.id).join(',');
   // Kleine Hinweise über eigenen Kunden (offenes Ticket, verärgert), bleiben stehen bis das Problem weg ist
   const fl = v.customers.filter((c) => c.flag), sFlag = fl.map((c) => c.id + c.flag).join(',');
-  if (sFlag !== sigFlag) { sigFlag = sFlag; cflags = fl.map((c) => ({ x: c.x, y: c.y, flag: c.flag, h: c.kind === 'corp' || c.kind === 'stadium' ? 1.5 : c.kind === 'airport' ? 1 : .75 })); overlayDirty = true; }
+  if (sFlag !== sigFlag) { sigFlag = sFlag; cflags = fl.map((c) => ({ x: c.x, y: c.y, flag: c.flag, h: bigKind(c) ? 1.5 : c.kind === 'airport' ? 1 : .75 })); overlayDirty = true; }
   view = v;
   if (sStatic !== sigStatic) {
     sigStatic = sStatic;

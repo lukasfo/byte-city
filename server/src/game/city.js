@@ -183,17 +183,22 @@ export function generateCity(seed, only, keep) {
   return { customers, plots, trees, roads, water };
 }
 
+// Wie weit ein Kunde über seine Kachel hinausreicht: Konzerne und Stadion 3×3, Tierpark und Freizeitpark 5×5
+export const footR = (p) => (p.kind === 'zoo' || p.kind === 'park' ? 2 : p.kind === 'corp' || p.kind === 'stadium' ? 1 : 0);
+// Alle Kacheln, die ein Kunde oder Grundstück belegt, plus pad Felder Rand
+export const footTiles = (p, pad = 0) => { const r = footR(p) ? footR(p) + pad : 0, out = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) out.push([p.x + dx, p.y + dy]); return out; };
+
 // Freie Kacheln für große Bauten (z. B. Konzerne): Mitte und alle acht Nachbarn frei (keine Straße, kein See,
 // kein Kunde, kein Grundstück), und die Mitte liegt höchstens zwei Kacheln von einer Straße entfernt.
-export function freeAreas(map, taken) {
+export function freeAreas(map, taken, r = 1) {
   const road = new Set((map.roads || []).map(([x, y]) => `${x},${y}`)), water = new Set((map.water || []).map(([x, y]) => `${x},${y}`));
   const busy = new Set(taken.map(([x, y]) => `${x},${y}`)), w = map.w || MAP_W, h = map.h || MAP_H, out = [];
   const blocked = (x, y) => road.has(`${x},${y}`) || water.has(`${x},${y}`) || busy.has(`${x},${y}`);
-  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+  for (let y = r + 1; y < h - r - 1; y++) for (let x = r + 1; x < w - r - 1; x++) {
     let ok = true;
-    for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1 && ok; dx++) if (blocked(x + dx, y + dy)) ok = false;
+    for (let dy = -r; dy <= r && ok; dy++) for (let dx = -r; dx <= r && ok; dx++) if (blocked(x + dx, y + dy) || (r > 1 && districtAt(x + dx, y + dy) !== districtAt(x, y))) ok = false;
     if (!ok) continue;
-    const near = [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => road.has(`${x + dx},${y + dy}`));
+    const near = [[r + 1, 0], [-r - 1, 0], [0, r + 1], [0, -r - 1]].some(([dx, dy]) => road.has(`${x + dx},${y + dy}`));
     if (near) out.push({ x, y, d: districtAt(x, y) });
   }
   return out;

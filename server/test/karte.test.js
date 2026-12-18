@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { advance, view } from '../src/game/world.js';
 import { districtAt, MAP_W } from '../src/game/city.js';
 import { patience } from '../src/game/world/company.js';
+import { lockReason } from '../src/game/world/core.js';
 import { freshWorld } from './helpers.js';
 
 test('neue Welt hat Altstadt und Ausflugsgebiet mit Kunden und Straßen', () => {
@@ -39,4 +40,25 @@ test('eine alte, 64 Felder breite Welt bekommt die Erweiterung dazu, alles Alte 
 test('Tickets haben in jedem Stadtteil eine Geduld', () => {
   const { W } = freshWorld();
   for (const cu of W.customers) assert.ok(Number.isFinite(patience(W, cu)), cu.d);
+});
+
+test('Tierpark und Freizeitpark stehen im Ausflugsgebiet, frei von anderen Bauten, und brauchen Stufe 4', () => {
+  const { W, C } = freshWorld();
+  advance(W, 1);
+  for (const kind of ['zoo', 'park']) {
+    const v = W.customers.filter((c) => c.kind === kind);
+    assert.equal(v.length, 1, kind);
+    const [cu] = v, road = new Set(W.map.roads.map(([x, y]) => `${x},${y}`));
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      assert.ok(!road.has(`${cu.x + dx},${cu.y + dy}`), `${kind}: keine Straße im Gelände`);
+      assert.ok(!W.customers.some((o) => o !== cu && o.x === cu.x + dx && o.y === cu.y + dy), `${kind}: kein anderer Kunde im Gelände`);
+    }
+    const T = { c: cu.id, s: cu.services[0], bids: {} };
+    C.lvl = 3; assert.match(lockReason(C, W, T) || '', /Stufe 4/);
+    C.lvl = 4; assert.doesNotMatch(lockReason(C, W, T) || '', /Stufe 4/);
+  }
+  const n = W.customers.length;
+  advance(W, 2);
+  assert.equal(W.customers.filter((c) => c.kind === 'zoo').length, 1, 'nur einmal pro Welt');
+  assert.ok(W.customers.length >= n);
 });

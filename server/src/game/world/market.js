@@ -1,7 +1,7 @@
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, KRITIS, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
+import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
 import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -178,6 +178,7 @@ export function newTender(W, cu, s, opener, starter) {
   if (kr) T.kritis = kr;
   if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`); }
   if (cu.kind === 'stadium') worldLog(W, `${STADIUM.icon} ${fill(variant(W, 'stadium', STADIUM.lines), { s: sv.name })}`);
+  if (VENUES[cu.kind]) worldLog(W, `${VENUES[cu.kind].icon} ${fill(variant(W, cu.kind, VENUES[cu.kind].lines), { s: sv.name })}`);
   if (cu.kind === 'airport') worldLog(W, `${AIRPORT.icon} ${fill(variant(W, 'airport', AIRPORT.lines), { s: sv.name })}`);
   // Rathaus: öffentliche Ausschreibung, keine Direktanfragen, der günstigste zugelassene Preis gewinnt
   if (cu.kind === 'cityhall') {

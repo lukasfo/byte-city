@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import {
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS
+  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, VENUES, VENUE_LVL
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -40,7 +40,7 @@ export const MAX_CATCHUP_HOURS = 72;
 // Wahrscheinlichkeit pro Spielstunde, dass ein freier Kunde etwas ausschreibt
 export const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion (und beim Flughafen)
 // Besondere Kunden (Konzerne, Stadion): ziehen nicht um, gehen nicht pleite, keine Großaufträge
-export const special = (cu) => cu.corp != null || cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall';
+export const special = (cu) => cu.corp != null || cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || cu.kind === 'zoo' || cu.kind === 'park';
 export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04, altstadt: 0.07, ausflug: 0.05 };
 // Balancing: Arbeitsaufwand je Projekt (vielfaches von SERVICES.work), Abzug bei Verspätung
 export const WORK_FACTOR = 3.4;
@@ -299,7 +299,7 @@ export const msLoad = (cu, s) => MANAGED[s].load * Math.pow(msSize(cu, s), 0.6);
 export const hasCert = (C, k) => C.staff.some((e) => e.certs?.includes(k));
 // KRITIS: Kunde aus der kritischen Infrastruktur (am Namen erkannt, Konzerne haben eigene Regeln)
 export const kritisOf = (cu) => {
-  if (!cu || cu.corp != null || cu.kind === 'stadium') return null;
+  if (!cu || cu.corp != null || cu.kind === 'stadium' || cu.kind === 'zoo' || cu.kind === 'park') return null;
   const n = String(cu.name || '').toLowerCase();
   return Object.keys(KRITIS.sectors).find((k) => KRITIS.sectors[k].re.test(n)) || (cu.kind === 'airport' ? 'verkehr' : null);
 };
@@ -425,6 +425,7 @@ export function lockReason(C, W, T) {
       if (C.projects.some((P) => SERVICES[P.s].lm)) return 'Du baust schon an einem Wahrzeichen. Erst das eine fertig machen.';
     }
   }
+  if (VENUES[cu.kind] && C.lvl < VENUE_LVL) return `Der ${VENUES[cu.kind].label} arbeitet erst mit Firmen ab Stufe ${VENUE_LVL} zusammen.`;
   if (sv.rz && !rzReady(C)) return `Dafür brauchst du ein eigenes ${RZ.name} (Bereich Firma, ab Stufe ${RZ.lvl}).`;
   if (cu.corp != null) {
     const K = CORPS[cu.corp];

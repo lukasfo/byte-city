@@ -603,7 +603,7 @@
   }
 
   /* ---------- Aufträge ---------- */
-  const SICON = { checkin: '🛄', terminalwlan: '📶', fids: '🪧', gepaeck: '🧳', towerleitung: '🗼', stadionwlan: '📶', ticketscan: '🎟️', stadionkasse: '🌭', videowand: '📺', presse: '🎙️', nas: '🗄️', headsets: '🎧', hwtausch: '🖥️', passwort: '🔑', gastwlan: '📶', mfa: '🔐', mdm: '📱', os: '🪟', kasse: '🛒', praxis: '💳', server: '🗄️', dsgvo: '📋', video: '📹', archiv: '🗃️', notfall: '🚨', kamera: '📷', glasfaser: '⚡', kurs365: '🎓', kursphish: '🎣', kursdsgvo: '🎓', kursdatev: '🎓', kursazubi: '🎓', kurstafel: '🎓', standorte: '🛰️', stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
+  const SICON = { zooticket: '🎟️', gehegecam: '📹', zoowlan: '📶', tierpflege: '🐾', zaun: '⚡', parkticket: '🎟️', fahrnetz: '🎢', wartezeit: '⏱️', parkwlan: '📶', fotopoint: '📸', checkin: '🛄', terminalwlan: '📶', fids: '🪧', gepaeck: '🧳', towerleitung: '🗼', stadionwlan: '📶', ticketscan: '🎟️', stadionkasse: '🌭', videowand: '📺', presse: '🎙️', nas: '🗄️', headsets: '🎧', hwtausch: '🖥️', passwort: '🔑', gastwlan: '📶', mfa: '🔐', mdm: '📱', os: '🪟', kasse: '🛒', praxis: '💳', server: '🗄️', dsgvo: '📋', video: '📹', archiv: '🗃️', notfall: '🚨', kamera: '📷', glasfaser: '⚡', kurs365: '🎓', kursphish: '🎣', kursdsgvo: '🎓', kursdatev: '🎓', kursazubi: '🎓', kurstafel: '🎓', standorte: '🛰️', stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
     tafeln: '🧑‍🏫', schulnetz: '📶', iaas: '🗄️', digital: '🧭', proddruck: '🏭', soc: '🚨', rz: '🏢', workplace: '🖥️', wartung: '🔧' };
   const sicon = (s) => SICON[s] || '💼';
   // Info-Karte zu einem Kunden (für die Karte)
@@ -632,7 +632,7 @@
     if (c.airport) return `<div class="small mute">${c.airport.icon} Flughafen: ${esc(c.airport.hint)}</div>${kr}${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     if (kr) return kr + (c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '');
     if (c.cityhall) return `<div class="small mute">${c.cityhall.icon} Rathaus: ${esc(c.cityhall.hint)} Mitbieten ab Stufe ${K.CITYHALL.lvl} mit ${hbLink(K.FIRM_CERTS?.[K.CITYHALL.cert]?.name || 'ISO 9001')}.</div>`;
-    if (c.stadium) return `<div class="small mute">${c.stadium.icon} Stadion: ${esc(c.stadium.hint)}</div>${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
+    if (c.stadium) return `<div class="small mute">${c.stadium.icon} ${esc(c.stadium.label || 'Stadion')}: ${esc(c.stadium.hint)}</div>${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     return c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '';
   }
   function poachButton(c) {

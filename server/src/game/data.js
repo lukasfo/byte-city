@@ -67,6 +67,18 @@ export const SERVICES = {
   stadionkasse: { name: 'Kassen und Bezahlkarten für die Imbissbuden', lvl: 3, work: 14, bud: [4500, 8000], roles: ['tech'], rep: 14, mat: 0.5, venue: true, ms: ['helpdesk'] },
   videowand: { name: 'Netz für Anzeigetafel und Videowand', lvl: 3, work: 18, bud: [6000, 11000], roles: ['tech', 'admin'], rep: 18, mat: 0.45, venue: true, ms: ['network'] },
   presse: { name: 'Pressetribüne mit schnellem Internet', lvl: 3, work: 10, bud: [3000, 5500], roles: ['admin', 'tech'], rep: 10, mat: 0.3, venue: true, ms: ['firewall'] },
+  // Nur im Tierpark (venue): Tickets, Kameras an den Gehegen, und der Zaun am Dino-Gehege muss halten
+  zooticket: { name: 'Online-Tickets und Drehkreuze am Zooeingang', lvl: 4, work: 18, bud: [6500, 11500], roles: ['tech', 'admin'], rep: 18, mat: 0.5, venue: true, ms: ['helpdesk'] },
+  gehegecam: { name: 'Live-Kameras in den Gehegen (mit Dino-Stream)', lvl: 4, work: 20, bud: [7000, 12500], roles: ['tech', 'admin'], rep: 20, mat: 0.5, venue: true, ms: ['network'] },
+  zoowlan: { name: 'WLAN im ganzen Tierpark', lvl: 4, work: 28, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 24, mat: 0.45, venue: true, ms: ['network'] },
+  tierpflege: { name: 'Software für Tierpflege und Fütterungsplan', lvl: 4, work: 16, bud: [5500, 9500], roles: ['berater', 'admin'], rep: 16, mat: 0.1, venue: true, ms: ['docu'] },
+  zaun: { name: 'Überwachung für den Elektrozaun am Dino-Gehege', lvl: 4, work: 22, bud: [9000, 15000], roles: ['sec', 'admin'], rep: 24, mat: 0.4, venue: true, ms: ['firewall'] },
+  // Nur im Freizeitpark (venue): Fahrgeschäfte, Wartezeiten und das Foto in der Abfahrt
+  parkticket: { name: 'Tageskarten und Scanner am Parkeingang', lvl: 4, work: 18, bud: [6500, 11500], roles: ['tech', 'admin'], rep: 18, mat: 0.5, venue: true, ms: ['helpdesk'] },
+  fahrnetz: { name: 'Abgeschottetes Netz für die Fahrgeschäfte', lvl: 4, work: 26, bud: [10000, 17000], roles: ['sec', 'admin'], rep: 26, mat: 0.35, venue: true, ms: ['firewall'] },
+  wartezeit: { name: 'Wartezeiten-Anzeigen und Park-App', lvl: 4, work: 20, bud: [7000, 12500], roles: ['tech', 'admin'], rep: 20, mat: 0.4, venue: true, ms: ['network'] },
+  parkwlan: { name: 'WLAN im ganzen Freizeitpark', lvl: 4, work: 28, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 24, mat: 0.45, venue: true, ms: ['network'] },
+  fotopoint: { name: 'Fotostation an der Achterbahn', lvl: 4, work: 12, bud: [4000, 7000], roles: ['tech'], rep: 12, mat: 0.55, venue: true, ms: ['helpdesk'] },
   // Kundenschulungen: Der Kunde bucht einen Kurs für seine Leute, gehalten im eigenen Schulungsraum (kurs = Schulung)
   kurs365: { name: 'Schulung: Microsoft 365 für Einsteiger', lvl: 2, work: 6, bud: [900, 1700], roles: ['berater'], rep: 6, mat: 0, room: 'schulung', kurs: true, ms: ['m365'] },
   kursphish: { name: 'Schulung: Phishing erkennen', lvl: 2, work: 5, bud: [800, 1500], roles: ['berater', 'sec'], rep: 6, mat: 0, room: 'schulung', kurs: true, ms: ['awareness'] },
@@ -621,6 +633,35 @@ export const STADIUM = {
   ],
 };
 
+// Tierpark und Freizeitpark: je einer pro Welt im Ausflugsgebiet, 5×5 Kacheln, Anfragen wie beim Stadion, aber erst ab Stufe 4.
+// Auf der Karte läuft im Tierpark ein Dino herum, im Freizeitpark fährt die Achterbahn.
+export const VENUE_LVL = 4;
+export const ZOO = {
+  kind: 'zoo', name: 'Tierpark Urzeitwald', icon: '🦕', d: ['ausflug', 'seeufer', 'weiler'], scale: 4, label: 'Tierpark',
+  services: ['zooticket', 'gehegecam', 'zoowlan', 'tierpflege', 'zaun', 'kasse', 'kamera', 'stoerung'],
+  hint: 'Elefanten, Giraffen und ein echter Dino. Fällt die Kamera am Dino-Gehege aus, rufen sofort hundert Eltern an.',
+  open: 'Im Ausflugsgebiet hat der {n} eröffnet. Der Star ist ein Dino, der durch sein Gehege stapft. Niemand weiß so genau, wo er herkommt.',
+  lines: [
+    'Der Tierpark Urzeitwald sucht Angebote: {s}.',
+    'Im Tierpark wird {s} vergeben. Der Dino schaut schon interessiert.',
+    'Die Zooleitung braucht {s}. Bitte nicht die Tiere füttern, nur die Server.',
+    'Der Tierpark Urzeitwald schreibt {s} aus. Die Erdmännchen stehen schon Wache.',
+  ],
+};
+export const PARK = {
+  kind: 'park', name: 'Freizeitpark Loopingland', icon: '🎢', d: ['ausflug', 'seeufer', 'technologiepark'], scale: 4, label: 'Freizeitpark',
+  services: ['parkticket', 'fahrnetz', 'wartezeit', 'parkwlan', 'fotopoint', 'kasse', 'kamera', 'stoerung'],
+  hint: 'Achterbahn, Riesenrad und Zuckerwatte. Steht die Bahn wegen der IT, ist die Schlange bis zum Parkplatz lang.',
+  open: 'Im Ausflugsgebiet hat der {n} eröffnet. Die Achterbahn rattert schon, man hört das Kreischen bis in die Altstadt.',
+  lines: [
+    'Der Freizeitpark Loopingland sucht Angebote: {s}.',
+    'Im Loopingland wird {s} vergeben. Bitte festhalten.',
+    'Die Parkleitung braucht {s}. Am Wochenende muss alles laufen.',
+    'Der Freizeitpark schreibt {s} aus. Mindestgröße für Angebote: keine.',
+  ],
+};
+export const VENUES = { zoo: ZOO, park: PARK };
+
 // Flughafen: ein besonderer Großkunde pro Welt am hinteren Inselrand, Anfragen wie beim Stadion
 export const AIRPORT = {
   name: 'Inselflughafen Byte City', icon: '✈️', scale: 4,
@@ -648,9 +689,9 @@ export const CORPS = [
 // Leistungsbereiche für die Automatik: statt jeder einzelnen Leistung wählt man nur grob, worauf automatisch geboten wird
 export const AREAS = {
   support: { name: 'Support und Wartung', icon: '🛟', services: ['stoerung', 'wartung'] },
-  arbeitsplatz: { name: 'Arbeitsplatz, Telefonie und Modern Work', icon: '💻', services: ['arbeitsplatz', 'hwtausch', 'm365', 'os', 'mdm', 'video', 'workplace', 'rollout', 'telefon', 'headsets', 'kasse', 'stadionkasse', 'ticketscan', 'checkin', 'fids', 'ki', 'buergeramt', 'eakte'] },
-  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'glasfaser', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung', 'ratsnetz', 'inselwlan', 'glasfaserring'] },
-  security: { name: 'Security', icon: '🛡️', services: ['security', 'mfa', 'passwort', 'soc', 'secaudit', 'notfall', 'kamera', 'zerotrust', 'wahl', 'leitstelle'] },
+  arbeitsplatz: { name: 'Arbeitsplatz, Telefonie und Modern Work', icon: '💻', services: ['arbeitsplatz', 'hwtausch', 'm365', 'os', 'mdm', 'video', 'workplace', 'rollout', 'telefon', 'headsets', 'kasse', 'stadionkasse', 'ticketscan', 'checkin', 'fids', 'zooticket', 'parkticket', 'fotopoint', 'tierpflege', 'ki', 'buergeramt', 'eakte'] },
+  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'glasfaser', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung', 'zoowlan', 'gehegecam', 'parkwlan', 'wartezeit', 'ratsnetz', 'inselwlan', 'glasfaserring'] },
+  security: { name: 'Security', icon: '🛡️', services: ['security', 'mfa', 'passwort', 'soc', 'secaudit', 'notfall', 'kamera', 'zerotrust', 'wahl', 'leitstelle', 'zaun', 'fahrnetz'] },
   cloud: { name: 'Cloud und Datensicherung', icon: '☁️', services: ['iaas', 'cloudmig', 'backup', 'archiv', 'notfallrz'] },
   druck: { name: 'Drucken', icon: '🖨️', services: ['drucker', 'proddruck'] },
   beratung: { name: 'Schulungen und Beratung', icon: '🎓', services: ['digital', 'dsgvo', 'kurs365', 'kursphish', 'kursdsgvo', 'kursazubi', 'kursdatev', 'kurstafel', 'kurski'] },

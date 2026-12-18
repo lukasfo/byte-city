@@ -6,10 +6,10 @@ import * as YR from '../year.js';
 import * as GR from '../growth.js';
 import {
   AREA_OF, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
-  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS
+  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
-import { generateCity, districtAt, seatsFor, customerName, freeAreas, roadTiles, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
+import { generateCity, districtAt, seatsFor, customerName, freeAreas, roadTiles, footTiles, footR, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
 import { book } from '../finance.js';
 import {
   rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, chron, clog,
@@ -193,7 +193,7 @@ function stepManaged(W, h, overloaded) {
 }
 
 function placeCorps(W, n = 4) {
-  const taken = [...W.customers, ...W.plots].flatMap((p) => (p.kind === 'corp' || p.kind === 'stadium' ? [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [p.x + dx, p.y + dy])) : [[p.x, p.y]]));
+  const taken = [...W.customers, ...W.plots].flatMap((p) => footTiles(p));
   let areas = freeAreas(W.map, taken);
   const order = CORPS.map((_, i) => i).sort(() => rnd() - 0.5).slice(0, n);
   let id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
@@ -212,13 +212,27 @@ function placeCorps(W, n = 4) {
 
 // Fußballstadion: einmal pro Welt, braucht Platz für 3×3 Kacheln
 function placeStadium(W) {
-  const taken = [...W.customers, ...W.plots].flatMap((p) => (p.kind === 'corp' || p.kind === 'stadium' ? [-2, -1, 0, 1, 2].flatMap((dy) => [-2, -1, 0, 1, 2].map((dx) => [p.x + dx, p.y + dy])) : [[p.x, p.y]]));
+  const taken = [...W.customers, ...W.plots].flatMap((p) => footTiles(p, 1));
   const areas = freeAreas(W.map, taken), d = STADIUM.d.find((x) => DISTRICTS[x] && areas.some((a) => a.d === x));
   if (!d) return false;
   const a = pick(areas.filter((b) => b.d === d)), id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
   W.customers.push({ id, name: STADIUM.name, d, x: a.x, y: a.y, kind: 'stadium', services: [...STADIUM.services], size: 3, scale: STADIUM.scale, seats: seatsFor(STADIUM.scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t });
   if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - a.x), Math.abs(ty - a.y)) > 1);
   worldLog(W, `${STADIUM.icon} Im Stadtteil ${DISTRICTS[d].name} steht jetzt die ${STADIUM.name}, Heimat des ${STADIUM.club}. Die Flutlichter sieht man bis ins Dorf.`);
+  return true;
+}
+
+// Tierpark und Freizeitpark: je einmal pro Welt, braucht eine freie Fläche von 5×5 Kacheln (plus Rand) im selben Stadtteil
+function placeVenue(W, K) {
+  const ring = (p) => { const r = footR(p) + 1, out = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) out.push([p.x + dx, p.y + dy]); return out; };
+  const taken = [...W.customers, ...W.plots].flatMap(ring).concat(Object.values(W.companies).flatMap((C) => [[C.x, C.y], ...(C.branches || []).map((b) => [b.x, b.y]),
+    ...(C.soft?.x != null ? [[C.soft.x, C.soft.y]] : []), ...(C.rz?.x != null ? [[C.rz.x, C.rz.y]] : [])]), W.map.sites || [], W.nbg ? W.nbg.lots : []);
+  const areas = freeAreas(W.map, taken, 2), d = K.d.find((x) => DISTRICTS[x] && areas.some((a) => a.d === x));
+  if (!d) return false;
+  const list = areas.filter((b) => b.d === d), a = list[Math.floor(rnd() * list.length)], id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
+  W.customers.push({ id, name: K.name, d, x: a.x, y: a.y, kind: K.kind, services: [...K.services], size: 3, scale: K.scale, seats: seatsFor(K.scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t });
+  if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - a.x), Math.abs(ty - a.y)) > 2);
+  worldLog(W, `${K.icon} ${fill(K.open, { n: K.name })}`);
   return true;
 }
 
@@ -350,6 +364,8 @@ function stepWorld(W, h) {
   if (!W.corps) { W.corps = true; placeCorps(W); }
   if (!W.stadium) { W.stadium = true; placeStadium(W); }
   if (!W.airport) { W.airport = true; placeAirport(W); }
+  // 1.5.10: Tierpark und Freizeitpark im Ausflugsgebiet (erst nach der Kartenerweiterung, damit Platz da ist)
+  if (!W.venues) { W.venues = true; for (const K of Object.values(VENUES)) if (!W.customers.some((c) => c.kind === K.kind)) placeVenue(W, K); }
   if (!W.cityhall && W.t >= (W.cityhallTry || 0)) { W.cityhall = placeCityhall(W); W.cityhallTry = W.t + 24; }
   // Stufe 6 (2026-12-18): Konzerne und große Kunden bestehender Welten fragen auch die neuen Großprojekte an
   if (!W.lvl6) {
@@ -421,7 +437,7 @@ function stepWorld(W, h) {
   const demand = clamp(0.6 + Object.keys(W.companies).length * 0.1, 1, 3) * spread * 0.8; // Balancing 2026-12: mehr Projektarten und Großaufträge, dafür etwas weniger Einzelanfragen
   for (const cu of W.customers) {
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
-    let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
+    let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || VENUES[cu.kind] ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
     let s;
     if (ev?.rate && applies(ev, null, cu.d)) {
       const hit = ev.services ? cu.services.filter((x) => ev.services.includes(x)) : cu.services;
@@ -504,7 +520,7 @@ function stepWorld(W, h) {
 const NBG_NAMES = ['Am Sonnenhang', 'Wiesengrund', 'Lindenhof', 'Neue Mitte', 'Am Bachlauf', 'Kirschgarten', 'Am Windrad', 'Glasfaserring', 'Birkenweg', 'Obere Au'];
 const growthHelpers = {
   rnd, ri, worldLog, newBusiness, districtName: (d) => DISTRICTS[d].name,
-  busy: (W) => [...W.customers.map((c) => [c.x, c.y, c.kind === 'corp' || c.kind === 'stadium' ? 3 : 2]), ...W.plots.map((p) => [p.x, p.y, 3]),
+  busy: (W) => [...W.customers.map((c) => [c.x, c.y, 2 + footR(c)]), ...W.plots.map((p) => [p.x, p.y, 3]),
     ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : [])]),
     ...(W.landmarks || []).filter((L) => L.x != null).map((L) => [L.x, L.y, 3]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])],
   areaName: (W) => { const used = new Set(W.nbgNames || []); const n = pick(NBG_NAMES.filter((x) => !used.has(x))) || `Neubaugebiet ${(W.nbgCount || 0) + 1}`; (W.nbgNames ||= []).push(n); return n; },

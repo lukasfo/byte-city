@@ -16,6 +16,17 @@
 
 export const RELEASES = [
   {
+    version: '1.5.10',
+    date: '2026-12-18',
+    title: 'Tierpark und Freizeitpark',
+    intro: 'Im neuen Ausflugsgebiet ist was los: Zwei große Freizeitkunden haben eröffnet, und auf der Karte bewegt sich was.',
+    features: [
+      { title: 'Tierpark Urzeitwald', text: 'Elefanten, Giraffen, Pinguine und ein Dino, der durch sein Gehege stapft. Der Tierpark fragt nach Online-Tickets, Kameras in den Gehegen, WLAN, einer Software für die Tierpflege und der Überwachung für den Zaun am Dino-Gehege.' },
+      { title: 'Freizeitpark Loopingland', text: 'Mit Achterbahn, Riesenrad, Karussell und Freifallturm. Die Achterbahn fährt auf der Karte ihre Runden. Gesucht werden unter anderem ein abgeschottetes Netz für die Fahrgeschäfte, eine Park-App mit Wartezeiten und die Fotostation an der Achterbahn.' },
+      { title: 'Erst ab Stufe 4', text: 'Beide arbeiten nur mit großen Systemhäusern ab Stufe 4 zusammen. Ihre Aufträge sind groß und gut bezahlt, und am Wochenende muss alles laufen.' },
+    ],
+  },
+  {
     version: '1.5.9',
     date: '2026-12-18',
     title: 'Die Insel wird größer',
