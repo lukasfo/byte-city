@@ -35,7 +35,7 @@ window.BCHandbook = [
     'Ab Stufe 2 hörst du im „Flurfunk“, wer bei der Konkurrenz unzufrieden ist. Mit einem guten Gehaltsangebot wechselt so jemand vielleicht zu dir.',
   ]],
   ['🤝', 'Wartungskunden und Preise', [
-    'Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen. Den Preis legst du im Bereich Kunden selbst fest. Erhöhungen ärgern den Kunden etwas, Senkungen freuen ihn.',
+    'Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen. Er startet beim üblichen Preis für diesen Kunden, etwas darunter, wenn du im Angebot günstig warst. Danach legst du den Preis im Bereich Kunden selbst fest. Erhöhungen ärgern den Kunden etwas, Senkungen freuen ihn.',
     'Ist der Preis hoch oder der Kunde unzufrieden, holt er irgendwann Vergleichsangebote ein. Dann darf die ganze Stadt bieten.',
     'Kundenpflege hilft: Wer sich lange nicht meldet, kann den Kunden nicht mehr ganz glücklich halten. Ein Besuch, ein Gespräch oder eine kleine Aufmerksamkeit wirken Wunder.',
     'Zu jedem Kunden kannst du Managed Services anbieten, zum Beispiel Backup, Firewall oder Helpdesk. Ob er annimmt, hängt vom Preis und seinem Bedarf ab. Mit jemandem im Vertrieb geht das auch automatisch, siehe Firma, Vertrieb.',

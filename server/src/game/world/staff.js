@@ -6,12 +6,15 @@ import { ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, 
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, fill, spice, eur, CORP_FEE, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
+  GameError, rnd, ri, pick, fill, spice, eur, clamp, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
   holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl, marketFee, hasIso, rzReady, worldLog, fx
 } from './core.js';
 import { freeLot } from './customers.js';
 import { newTicket } from './company.js';
 import { msFee } from './market.js';
+
+// Neue Wartungsverträge nach einem Projekt: Anteil vom üblichen Preis, je nach Angebot (gegrenzt)
+export const CT_FEE_MIN = 0.85, CT_FEE_MAX = 1.05;
 
 // ---------- Projekte und Mitarbeiter ----------
 
@@ -94,8 +97,9 @@ export function finishProject(C, W, P) {
   team.forEach((e) => { e.pid = 0; e.mot = Math.min(100, e.mot + 5); });
   C.projects = C.projects.filter((x) => x !== P);
   W.busyUntil[P.c] = W.t + ri(2, 6);
-  // Neuer Vertrag: Preis aus dem Projekt, aber höchstens knapp über dem Marktpreis (sonst ist der Kunde gleich verärgert)
-  const old = W.contracts[P.c], fee = Math.min(Math.round(P.price * (cu.corp != null ? CORP_FEE : 0.04)), Math.round(marketFee(cu) * 1.1));
+  // Neuer Vertrag: üblicher Wartungspreis dieses Kunden, etwas günstiger oder teurer je nach Angebot im Projekt.
+  // Früher hing er am Projektpreis, dadurch landeten kleine Aufträge weit unter und große knapp über dem Marktpreis.
+  const old = W.contracts[P.c], fee = Math.max(5, Math.round((marketFee(cu) * clamp((P.pct ?? 100) / 100, CT_FEE_MIN, CT_FEE_MAX)) / 5) * 5);
   if (!old || old.co !== C.id) {
     W.contracts[P.c] = { co: C.id, fee, sat: Math.min(100, Math.max(20, (P.late ? 55 : 80) + charm)), since: W.t };
     const nCt = contractsOf(W, C.id).length;

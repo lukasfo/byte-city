@@ -144,3 +144,23 @@ test('altes Vertriebsbüro aus den Räumen wird Stufe 1', () => {
   assert.equal(C.salesOffice, 1);
   assert.ok(C.log.some((l) => /Vertriebsbüro findest du jetzt/.test(l.text)));
 });
+
+test('neuer Wartungsvertrag startet beim üblichen Preis, alte Billigverträge werden angehoben', async () => {
+  const { marketFee } = await import('../src/game/world/core.js');
+  const { CT_FEE_MIN } = await import('../src/game/world/staff.js');
+  const { W, C, near } = setup();
+  const cu = near[0], m = marketFee(cu);
+  W.contracts[cu.id].fee = Math.round(m * 0.3);
+  const cu2 = near[1]; W.contracts[cu2.id].fee = m; // schon fair, bleibt
+  delete W.ctFeeFix; advance(W, 0.1);
+  assert.ok(W.contracts[cu.id].fee >= m * 0.8, 'angehoben');
+  assert.equal(W.contracts[cu2.id].fee, m);
+  assert.ok(C.log.some((l) => /Nachverhandelt/.test(l.text)));
+  // Kleines Projekt mit 60 % geboten: Vertrag trotzdem beim unteren Rand, nicht beim Projektpreis
+  const { finishProject } = await import('../src/game/world/staff.js');
+  const cu3 = W.customers.find((x) => !W.contracts[x.id] && x.corp == null && x.services.length);
+  const P = { id: 77001, c: cu3.id, s: cu3.services[0], price: 300, work: 1, done: 1, due: W.t + 5, late: false, start: W.t, pct: 60 };
+  C.projects.push(P); finishProject(C, W, P);
+  const f = W.contracts[cu3.id].fee, m3 = marketFee(cu3);
+  assert.ok(f >= m3 * CT_FEE_MIN - 5 && f <= m3 + 5, `${f} bei üblich ${m3}`);
+});
