@@ -22,6 +22,7 @@ export const RELEASES = [
     features: [
       { title: 'Firmenlogo oben rechts', text: 'Oben rechts siehst du jetzt das Logo deiner Firma statt des Anfangsbuchstabens. Ein Klick darauf öffnet wie bisher dein Konto.' },
       { title: 'Team sortiert', text: 'Dein Team ist jetzt nach Rollen geordnet, also erst alle Techniker, dann Systemadmins und so weiter. Innerhalb einer Rolle stehen die, die du für die Erfahrensten hältst, oben. So findest du schneller die richtige Person.' },
+      { title: 'Kunden sortiert', text: 'Deine Wartungskunden stehen jetzt nach ihrem Betrag pro Tag geordnet, die wichtigsten oben. So siehst du sofort, um wen du dich besonders kümmern solltest.' },
     ],
     fixes: [
       'Oben rechts und im Logbuch steht jetzt ein echtes Datum wie „3. Aug., 14:30“: Der Tag fängt in jedem Monat wieder bei 1 an, statt endlos weiterzuzählen.',

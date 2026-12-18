@@ -989,14 +989,16 @@
   }
   function pCustomers() {
     const m = me();
-    const mine = S.customers.filter((c) => c.holder === m.id);
+    // Wer am meisten pro Tag bringt (Wartung plus eigene Managed Services), steht oben
+    const daily = (c) => c.fee + c.ms.filter((x) => x.mine).reduce((a, x) => a + x.fee, 0);
+    const mine = S.customers.filter((c) => c.holder === m.id).sort((a, b) => daily(b) - daily(a) || a.name.localeCompare(b.name));
     let h = `<p class="intro">${TAB.customers[3]} ${esc(m.support)}</p>${ticketBox(m)}`;
     h += mine.length ? mine.map((c) => {
       const pct = ui.feeDraft?.[c.id] ?? c.pricePct, o = ui.open[`c${c.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="c${c.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${c.mood.icon}</span>
         <span><b>${esc(c.name)}</b><span class="sub">${esc(c.mood.text)}${c.shop && c.mood.icon !== '😟' && c.mood.icon !== '😠' ? ', aber' : ','} ${esc(c.priceFeel)}${c.shop ? ` <span class="${c.shop === 'soon' ? 'ko' : 'warn'}" title="${c.shop === 'soon' ? 'Holt wohl bald Vergleichsangebote ein' : 'Könnte sich nach günstigeren Angeboten umschauen'}">⚠️</span>` : ''}${c.care?.text && !c.care.text.startsWith('Ihr') ? ' · 💤' : ''}</span></span>
-        <span class="price">+${eur(c.fee + c.ms.filter((x) => x.mine).reduce((a, x) => a + x.fee, 0))}<small>pro Tag${c.ms.some((x) => x.mine) ? ` · ${c.ms.filter((x) => x.mine).map((x) => K.MANAGED[x.s]?.icon).join('')}` : ''}</small></span></button>
+        <span class="price">+${eur(daily(c))}<small>pro Tag${c.ms.some((x) => x.mine) ? ` · ${c.ms.filter((x) => x.mine).map((x) => K.MANAGED[x.s]?.icon).join('')}` : ''}</small></span></button>
         ${o ? `<div class="tbody">${shopNote(c)}${personaLine(c)}${c.quote ? `<div class="small quote">${esc(c.quote)}</div>` : ''}
         <div class="bidrow"><input type="range" min="70" max="150" step="5" value="${pct}" data-fee-c="${c.id}" data-fee="${c.market}" aria-label="Wartungspreis pro Tag">
           <output>${eur((c.market * pct) / 100)} pro Tag</output></div>
