@@ -21,7 +21,7 @@ import {
   fairText
 } from './market.js';
 import { REACTIONS, creditRoom, pushOf } from './boss.js';
-import { avgNet, ticketBill, patience, ticketOrder, supportBalance } from './company.js';
+import { avgNet, ticketBill, patience, ticketOrder, supportBalance, autoHirePick } from './company.js';
 import { awardHelpers, goalHelpers } from './sim.js';
 import { softView, subOf, verText, starsOf, hostTotal } from './software.js';
 import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js';
@@ -178,6 +178,7 @@ export function view(W, companyId, names = {}) {
       decisions: (C.decisions || []).map(({ id, kind, text, options, until, def }) => ({ id, kind, text, options, until, def })),
       autoBidCap: autoBidCap(C), autoBidMax: AUTO_BID_CAP[C.lvl],
       salesLoad: salesLoad(W, C),
+      autoHire: C.pol.autoHire ? (({ why, need }) => ({ pay: payroll(C), why, need }))(autoHirePick(C, W)) : null,
       soft: softView(W, C),
       hack: { fine: hackFine(C), ready: (C.hackAt ?? -1e9) + HACK.cool },
       fcerts: Object.fromEntries(Object.entries(FIRM_CERTS).map(([k, A]) => [k, { has: !!C[A.has], active: !!C[A.has] && (!A.staff || hasCert(C, A.staff)), audit: C[A.run] ? { end: C[A.run].end, redo: !!C[A.run].redo } : null }])),

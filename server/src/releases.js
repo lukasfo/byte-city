@@ -27,6 +27,7 @@ export const RELEASES = [
     fixes: [
       'Neue Wartungsverträge starten jetzt beim üblichen Preis des Kunden. Bisher hing der Preis am Projekt, kleine Aufträge brachten deshalb viel zu billige Verträge; solche Verträge werden einmal angehoben.',
       'War das Spiel über ein Update hinweg offen, konnte die Liste der Anfragen bei Kunden aus neuen Stadtteilen hängen bleiben. Das Spiel holt sich jetzt sofort die neuen Daten und zeigt die Anfragen weiter an.',
+      'Stellte die Richtlinie „Automatisch Bewerber einstellen“ niemanden ein, sah man nicht, warum. Jetzt steht dort, was dein Team schon kostet und was gerade fehlt, zum Beispiel, dass die Gehaltsgrenze für alle zusammen erreicht ist oder kein Platz frei ist.',
     ],
   },
   {
