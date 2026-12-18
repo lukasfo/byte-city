@@ -12,7 +12,12 @@
   const eur = (v) => `${nf.format(Math.round(v))} €`;
   const pad = (n) => String(n).padStart(2, '0');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const gt = (t) => `Tag ${Math.floor(t / 24) + 1}, ${pad(Math.floor(t % 24))}:${pad(Math.floor((t * 60) % 60))}`;
+  // Spieldatum: 1 Monat = 1 Spielwoche (7 Tage), 1 Jahr = 12 Monate. Der Tag zählt in jedem Monat wieder ab 1.
+  const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const MON_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+  const gday = (t) => `${Math.floor((t % 168) / 24) + 1}. ${MON_SHORT[Math.floor(t / 168) % 12]}`;
+  const gyear = (t) => Math.floor(t / (168 * 12)) + 1;
+  const gt = (t) => `${gday(t)}, ${pad(Math.floor(t % 24))}:${pad(Math.floor((t * 60) % 60))}`;
   function dur(h) {
     if (h < 1) return `${Math.max(1, Math.ceil(h * 60))} Min.`;
     if (h >= 48) return `${Math.round(h / 24)} Tage`;
@@ -266,7 +271,7 @@
     // Neuigkeiten nach einem Update: einmal pro Sitzung zeigen, bis der Spieler sie bestätigt
     if ('news' in data) ui.news = data.news;
     if (data.version) ui.version = data.version;
-    if (ui.news && !ui.newsShown && !ui.update && $('modal').hidden && localStorage.getItem('bc_intro')) { ui.newsShown = true; showModal(newsModal(ui.news)); }
+    if (ui.news && !ui.newsShown && !ui.update && $('modal').hidden && localStorage.getItem('bc_intro')) { ui.newsShown = true; showModal(newsModal(ui.news), true); }
     // Ankündigung der Stadtverwaltung: einmal als Fenster, sobald gerade kein anderes offen ist
     const an = S.announce;
     if (an && localStorage.getItem('bc.announceSeen') !== String(an.id) && $('modal').hidden && localStorage.getItem('bc_intro')) {
@@ -293,7 +298,6 @@
     };
     if (iconImg?.complete) draw(); else { iconImg = new Image(); iconImg.onload = draw; iconImg.src = 'img/logo-180.png'; }
   }
-  const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   // Jahresbericht: Rückblick ohne Zahlenwüste, ein paar Höhepunkte
   function yearReport(y, modal) {
     const rows = [
@@ -567,7 +571,14 @@
     const m = me(), fixNet = m.contractIncome - m.dailyCost, net = m.avgNet ?? fixNet;
     $('worldname').textContent = `Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}`;
     $('firmname-hud').textContent = m.name;
-    $('userbtn').textContent = (session.user.displayName || '?').slice(0, 1).toUpperCase();
+    // Oben rechts das eigene Firmenlogo statt des Anfangsbuchstabens (nur neu zeichnen, wenn es sich ändert)
+    const ub = $('userbtn'), mf = S.firms.find((f) => f.mine), lk = window.BCLogos && mf ? JSON.stringify([mf.logo, m.color]) : '';
+    if (ub.dataset.lk !== lk) {
+      ub.dataset.lk = lk;
+      if (lk) ub.innerHTML = logoSvg({ logo: mf.logo, color: m.color }, 40);
+      else ub.textContent = (session.user.displayName || '?').slice(0, 1).toUpperCase();
+      ub.classList.toggle('haslogo', !!lk);
+    }
     $('userbtn').title = `Konto: ${session.user.displayName}`;
     $('testbtn').hidden = !testAllowed();
     $('demotag').hidden = !session.demo;
@@ -577,7 +588,7 @@
       pill(ico('ruf'), Math.round(m.rep), 'Ruf', 'opt'),
       pill(ico('team'), `${m.staff.length}/${m.maxStaff}`, 'Team', 'opt'),
       pill(ico('vertraege'), m.contracts, 'Verträge', 'opt'),
-      pill(ico('uhr'), gt(now()).replace('Tag ', 'Tag&nbsp;'), S.calendar ? `${esc(S.calendar.month)}${S.calendar.seasons.map((x) => ` <span title="${esc(x.text)}">${SEASON_ICO[x.id] ? ico(SEASON_ICO[x.id]) : x.icon}</span>`).join('')}` : 'Spielzeit'),
+      pill(ico('uhr'), gt(now()).replace(/ /g, '&nbsp;'), S.calendar ? `Jahr ${gyear(now())}${S.calendar.seasons.map((x) => ` <span title="${esc(x.text)}">${SEASON_ICO[x.id] ? ico(SEASON_ICO[x.id]) : x.icon}</span>`).join('')}` : 'Spielzeit'),
     ].join('');
     if (html !== lastHud) { morph($('stats'), html); lastHud = html; }
     if (lastCash != null && Math.round(m.cash) !== Math.round(lastCash)) {
@@ -903,7 +914,10 @@
       if (e.ticketHold) return '🎫 bleibt bei den Tickets, bis sie erledigt sind';
       return '😎 frei, im Büro';
     };
-    const staff = m.staff.map((e) => {
+    // Sortiert nach Rolle (Reihenfolge wie in K.ROLES), darin nach angezeigter (geschätzter) Stufe
+    const roleOrder = Object.keys(K.ROLES), byRole = (e) => { const i = roleOrder.indexOf(e.role); return i < 0 ? roleOrder.length : i; };
+    const sorted = [...m.staff].sort((a, b) => byRole(a) - byRole(b) || (b.level || 0) - (a.level || 0) || a.id - b.id);
+    const staff = sorted.map((e) => {
       const o = ui.open[`e${e.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="e${e.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${e.founder ? '🧑‍💼' : e.trait && e.trait.good === false ? '😬' : '🧑‍🔧'}</span>
@@ -975,14 +989,16 @@
   }
   function pCustomers() {
     const m = me();
-    const mine = S.customers.filter((c) => c.holder === m.id);
+    // Wer am meisten pro Tag bringt (Wartung plus eigene Managed Services), steht oben
+    const daily = (c) => c.fee + c.ms.filter((x) => x.mine).reduce((a, x) => a + x.fee, 0);
+    const mine = S.customers.filter((c) => c.holder === m.id).sort((a, b) => daily(b) - daily(a) || a.name.localeCompare(b.name));
     let h = `<p class="intro">${TAB.customers[3]} ${esc(m.support)}</p>${ticketBox(m)}`;
     h += mine.length ? mine.map((c) => {
       const pct = ui.feeDraft?.[c.id] ?? c.pricePct, o = ui.open[`c${c.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="c${c.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${c.mood.icon}</span>
         <span><b>${esc(c.name)}</b><span class="sub">${esc(c.mood.text)}${c.shop && c.mood.icon !== '😟' && c.mood.icon !== '😠' ? ', aber' : ','} ${esc(c.priceFeel)}${c.shop ? ` <span class="${c.shop === 'soon' ? 'ko' : 'warn'}" title="${c.shop === 'soon' ? 'Holt wohl bald Vergleichsangebote ein' : 'Könnte sich nach günstigeren Angeboten umschauen'}">⚠️</span>` : ''}${c.care?.text && !c.care.text.startsWith('Ihr') ? ' · 💤' : ''}</span></span>
-        <span class="price">+${eur(c.fee + c.ms.filter((x) => x.mine).reduce((a, x) => a + x.fee, 0))}<small>pro Tag${c.ms.some((x) => x.mine) ? ` · ${c.ms.filter((x) => x.mine).map((x) => K.MANAGED[x.s]?.icon).join('')}` : ''}</small></span></button>
+        <span class="price">+${eur(daily(c))}<small>pro Tag${c.ms.some((x) => x.mine) ? ` · ${c.ms.filter((x) => x.mine).map((x) => K.MANAGED[x.s]?.icon).join('')}` : ''}</small></span></button>
         ${o ? `<div class="tbody">${shopNote(c)}${personaLine(c)}${c.quote ? `<div class="small quote">${esc(c.quote)}</div>` : ''}
         <div class="bidrow"><input type="range" min="70" max="150" step="5" value="${pct}" data-fee-c="${c.id}" data-fee="${c.market}" aria-label="Wartungspreis pro Tag">
           <output>${eur((c.market * pct) / 100)} pro Tag</output></div>
@@ -1246,7 +1262,7 @@
     const line = (i) => pts.map((p, j) => `${j ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[i]).toFixed(1)}`).join('');
     let g = '';
     for (let v = lo; v <= hi + 1e-6; v += nice) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="fg${v === 0 ? ' z' : ''}"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${keur(v)}</text>`;
-    const day = (t) => `Tag ${Math.floor(t / 24) + 1}`;
+    const day = (t) => gday(t);
     g += `<text x="${L}" y="${H - 5}">${day(t0)}</text><text x="${W - R}" y="${H - 5}" text-anchor="end">jetzt</text>`;
     const hi_ = ui.finHover != null && ui.finHover < pts.length ? ui.finHover : pts.length - 1, P = pts[hi_];
     const cross = ui.finHover != null && hi_ < pts.length - 1 ? `<line x1="${x(P[0])}" x2="${x(P[0])}" y1="${T}" y2="${H - B}" class="fx"/>` : '';
@@ -1544,7 +1560,7 @@
   }
 
   /* ---------- Fenster ---------- */
-  function showModal(html) { $('modalc').innerHTML = html; $('modalc').classList.remove('testwin'); $('modal').hidden = false; }
+  function showModal(html, wide) { $('modalc').innerHTML = html; $('modalc').classList.remove('testwin'); $('modalc').classList.toggle('relwin', !!wide); $('modal').hidden = false; }
   // Kurzfassung nach längerer Abwesenheit: kleine Karte statt großem Fenster, Details stehen unter „Neues“
   function awayCard() {
     const r = ui.away;
@@ -1623,12 +1639,12 @@
   function newsModal(list) {
     return `<h2>🎉 Neu in Byte City</h2><p class="mute small" style="margin-top:-4px">Seit deinem letzten Besuch hat sich etwas getan.</p>
       ${list.map(releaseHtml).join('')}
-      <button class="btn" data-act="news-ok" style="margin-top:8px">Gelesen, weiter geht's</button>`;
+      <div class="modfoot"><button class="btn" data-act="news-ok">Gelesen, weiter geht's</button></div>`;
   }
   async function showReleases() {
     try {
       const d = await api('/api/releases');
-      showModal(`<h2>📰 Was ist neu?</h2><p class="mute small" style="margin-top:-4px">Aktuelle Version ${esc(d.version)}</p>${d.releases.map(releaseHtml).join('')}<button class="btn" data-act="close" style="margin-top:8px">Schließen</button>`);
+      showModal(`<h2>📰 Was ist neu?</h2><p class="mute small" style="margin-top:-4px">Aktuelle Version ${esc(d.version)}</p>${d.releases.map(releaseHtml).join('')}<div class="modfoot"><button class="btn" data-act="close">Schließen</button></div>`, true);
     } catch (err) { toast(err.message); }
   }
   // Fehler melden: Spieler schreibt, was passiert ist. Version, Firma und Spielzeit hängt der Server an.

@@ -28,14 +28,14 @@ window.BCHandbook = [
     'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',
   ]],
   ['👥', 'Mitarbeiter', [
-    'Neue Leute findest du im Bereich Team unter „Bewerber“. Ein Tipp aufs Wort klappt die Liste auf. Unter „Wer macht was?“ steht kurz, wofür jede Rolle gut ist.',
+    'Neue Leute findest du im Bereich Team unter „Bewerber“. Ein Tipp aufs Wort klappt die Liste auf. Unter „Wer macht was?“ steht kurz, wofür jede Rolle gut ist. Dein Team ist nach Rollen sortiert, innerhalb einer Rolle stehen die Erfahrensten oben.',
     'Bewerber zeigen nur ihren Lebenslauf. Was jemand wirklich kann, zeigt sich erst nach ein paar Tagen Arbeit. Manche sind besser als gedacht, manche flunkern. Auch wie gut jemand im Vertrieb verkauft, merkst du nur an den Ergebnissen.',
     'Manche haben verborgene Eigenschaften, gute wie schlechte. Die zeigen sich irgendwann von selbst. In den ersten 48 Spielstunden ist Probezeit: Kündigen kostet dann keine Abfindung.',
     'Wer lange unzufrieden ist, kündigt oder lässt sich von der Konkurrenz abwerben. Einmal pro Spielwoche hebt ein Teamevent die Laune aller. Wer gegangen ist, bewirbt sich manchmal später wieder.',
     'Ab Stufe 2 hörst du im „Flurfunk“, wer bei der Konkurrenz unzufrieden ist. Mit einem guten Gehaltsangebot wechselt so jemand vielleicht zu dir.',
   ]],
   ['🤝', 'Wartungskunden und Preise', [
-    'Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen. Er startet beim üblichen Preis für diesen Kunden, etwas darunter, wenn du im Angebot günstig warst. Danach legst du den Preis im Bereich Kunden selbst fest. Erhöhungen ärgern den Kunden etwas, Senkungen freuen ihn.',
+    'Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen. Er startet beim üblichen Preis für diesen Kunden, etwas darunter, wenn du im Angebot günstig warst. Danach legst du den Preis im Bereich Kunden selbst fest. Dort stehen die Kunden, die dir pro Tag am meisten bringen, ganz oben. Erhöhungen ärgern den Kunden etwas, Senkungen freuen ihn.',
     'Ist der Preis hoch oder der Kunde unzufrieden, holt er irgendwann Vergleichsangebote ein. Dann darf die ganze Stadt bieten.',
     'Kundenpflege hilft: Wer sich lange nicht meldet, kann den Kunden nicht mehr ganz glücklich halten. Ein Besuch, ein Gespräch oder eine kleine Aufmerksamkeit wirken Wunder.',
     'Zu jedem Kunden kannst du Managed Services anbieten, zum Beispiel Backup, Firewall oder Helpdesk. Ob er annimmt, hängt vom Preis und seinem Bedarf ab. Mit jemandem im Vertrieb geht das auch automatisch, siehe Firma, Vertrieb.',
@@ -102,7 +102,7 @@ window.BCHandbook = [
     'Er hilft nur bei Byte City und kennt keine verdeckten Werte. Er ist eine KI und kann sich irren. Pro Tag gibt es eine begrenzte Zahl an Fragen.',
   ]],
   ['🐞', 'Neuigkeiten und Fehler melden', [
-    'Nach jedem Update zeigt dir das Spiel einmal, was neu ist. Im Konto-Fenster findest du die aktuelle Version und unter „Was ist neu?“ alle bisherigen Neuigkeiten.',
+    'Nach jedem Update zeigt dir das Spiel einmal, was neu ist. Im Konto-Fenster (ein Klick auf dein Firmenlogo oben rechts) findest du die aktuelle Version und unter „Was ist neu?“ alle bisherigen Neuigkeiten.',
     'Klemmt etwas oder sieht komisch aus, meldest du es über das Zahnrad unten rechts auf der Karte oder im Konto-Fenster unter „Fehler melden“. Schreib kurz, was du gemacht hast und was passiert ist. Deine Firma und die Spielversion gehen automatisch mit.',
   ]],
   ['⌨️', 'Tastatur', [

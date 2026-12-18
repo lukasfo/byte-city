@@ -16,6 +16,20 @@
 
 export const RELEASES = [
   {
+    version: '1.6.6',
+    date: '2026-12-18',
+    title: 'Ein richtiger Kalender',
+    features: [
+      { title: 'Firmenlogo oben rechts', text: 'Oben rechts siehst du jetzt das Logo deiner Firma statt des Anfangsbuchstabens. Ein Klick darauf öffnet wie bisher dein Konto.' },
+      { title: 'Team sortiert', text: 'Dein Team ist jetzt nach Rollen geordnet, also erst alle Techniker, dann Systemadmins und so weiter. Innerhalb einer Rolle stehen die, die du für die Erfahrensten hältst, oben. So findest du schneller die richtige Person.' },
+      { title: 'Kunden sortiert', text: 'Deine Wartungskunden stehen jetzt nach ihrem Betrag pro Tag geordnet, die wichtigsten oben. So siehst du sofort, um wen du dich besonders kümmern solltest.' },
+    ],
+    fixes: [
+      'Oben rechts und im Logbuch steht jetzt ein echtes Datum wie „3. Aug., 14:30“: Der Tag fängt in jedem Monat wieder bei 1 an, statt endlos weiterzuzählen.',
+      'Das Fenster mit den Neuigkeiten ist breiter, und der Knopf zum Schließen bleibt unten sichtbar, ohne dass du bis ans Ende scrollen musst.',
+    ],
+  },
+  {
     version: '1.6.5',
     date: '2026-12-18',
     title: 'Ein Assistent, der mitliest',
