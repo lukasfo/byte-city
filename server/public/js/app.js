@@ -1329,6 +1329,19 @@
       <button class="btn sec small" data-act="salesoffice" ${nx.lvl > m.lvl || m.cash < nx.price ? 'disabled' : ''}>${eur(nx.price)}</button></div>${nx.lvl > m.lvl ? `<div class="mute small">Ab Stufe ${nx.lvl}.</div>` : ''}`;
     return h + '</div>';
   }
+  // Richtlinie Einstellen: was das Team schon kostet und warum gerade niemand kommt
+  function hireHint(ah) {
+    if (!ah) return '';
+    const why = {
+      full: 'Alle Plätze im Firmensitz sind besetzt. Erst nach einem Ausbau kommt jemand dazu.',
+      cash: 'Solange das Konto nicht im Plus ist, stellt die Richtlinie niemanden ein.',
+      bridge: 'Solange der Überbrückungskredit läuft, stellt die Richtlinie niemanden ein.',
+      seats: 'Für die passenden Bewerber ist gerade kein Platz frei.',
+      none: 'Gerade bewirbt sich niemand in den gewählten Rollen.',
+      budget: `Die Grenze ist erreicht: Mit dem günstigsten passenden Bewerber wären es ${eur(ah.need)} pro Tag. Erhöhe die Grenze, wenn die Richtlinie weiter einstellen soll.`,
+    }[ah.why];
+    return `<div class="mute small">Dein Team kostet jetzt ${eur(ah.pay)} pro Tag, die Grenze zählt alle Gehälter zusammen.</div>${why ? `<div class="${ah.why === 'budget' ? 'ko' : 'mute'} small">${why}</div>` : ''}`;
+  }
   function salesSection(m, areas) {
     const p = m.pol, sl = m.salesLoad, hrs = (v) => (v < 1 && v > 0 ? 'unter 1 Std.' : `${Math.round(v)} Std.`);
     let h = '';
@@ -1391,6 +1404,7 @@
       <div class="card"><label class="sw"><input type="checkbox" data-pol="autoAssign" ${p.autoAssign ? 'checked' : ''}> Freie Leute automatisch auf Projekte verteilen</label></div>
       <div class="card"><label class="sw"><input type="checkbox" data-pol="autoHire" ${p.autoHire ? 'checked' : ''}> Automatisch Bewerber einstellen</label>
         ${p.autoHire ? `<label class="field">Höchstens so viel Gehalt pro Tag insgesamt (€)<input type="number" min="0" step="50" value="${p.maxPayroll}" data-pol="maxPayroll"></label>
+        ${hireHint(m.autoHire)}
         <div class="mute small">Nur diese Rollen (nichts gewählt = alle), die Besten zuerst:</div>
         ${chipsFor('hireRoles', Object.keys(K.ROLES), (r) => K.ROLES[r], p.hireRoles || [])}` : ''}
       </div>`, false, on ? `${on} an` : 'aus');

@@ -50,6 +50,21 @@ export function staffWork(C, W, e, h, mentor, drain = 1) {
   if (e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
 }
 
+// Richtlinie „Automatisch Bewerber einstellen“: wen sie nehmen würde und, wenn niemanden, warum nicht.
+// Der Grund steht in den Richtlinien, damit man sieht, ob die Gehaltsgrenze, die Plätze oder die Bewerber fehlen.
+export function autoHirePick(C, W) {
+  if (C.staff.length >= maxStaff(C)) return { a: null, why: 'full' };
+  if (C.cash <= 0) return { a: null, why: 'cash' };
+  if (C.bridge) return { a: null, why: 'bridge' };
+  const roles = (C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES)).filter((r) => r !== 'dev' || softLvl(C))
+    .filter((r) => r !== 'sales' || !C.staff.some((e) => e.role === 'sales') || C.pol.hireRoles?.includes('sales'));
+  const fit = W.apps.filter((x) => roles.includes(x.role) && seatFree(C, x.role));
+  if (!fit.length) return { a: null, why: W.apps.some((x) => roles.includes(x.role)) ? 'seats' : 'none' };
+  const pay = payroll(C);
+  const a = fit.filter((x) => pay + x.sal <= C.pol.maxPayroll).sort((x, y) => (y.claimed ?? y.skill) - (x.claimed ?? x.skill) || x.sal - y.sal)[0];
+  return a ? { a, why: null } : { a: null, why: 'budget', need: pay + Math.min(...fit.map((x) => x.sal)) };
+}
+
 export function stepCompany(C, W, h) {
   noteFlow(C, W);
   noteFin(C, W, value);
@@ -145,10 +160,8 @@ export function stepCompany(C, W, h) {
   }
 
   if (C.pol.autoHire && C.staff.length < maxStaff(C)) {
-    if (!C.bot && C.cash > 0 && !C.bridge) {
-      const roles = (C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES)).filter((r) => r !== 'dev' || softLvl(C))
-        .filter((r) => r !== 'sales' || !C.staff.some((e) => e.role === 'sales') || C.pol.hireRoles?.includes('sales'));
-      const a = W.apps.filter((x) => roles.includes(x.role) && seatFree(C, x.role) && payroll(C) + x.sal <= C.pol.maxPayroll).sort((x, y) => (y.claimed ?? y.skill) - (x.claimed ?? x.skill) || x.sal - y.sal)[0];
+    if (!C.bot) {
+      const { a } = autoHirePick(C, W);
       if (a) { const e = hire(C, W, a); clog(C, W, `Richtlinie: ${e.name} automatisch eingestellt (${ROLES[e.role]}, ${eur(e.sal)} pro Tag).`, 'auto'); }
     } else if (C.bot && !C.bridge && C.cash > 4000 + payroll(C) * 5 && C.projects.length >= freeStaff(C, W).length + C.staff.length / 2 && rnd() < 0.01 * h * pushOf(C)) {
       // Computer-Firmen stellen langsam ein und lassen Spitzenkräfte den Spielern
