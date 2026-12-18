@@ -1825,7 +1825,12 @@
     renderAll(true);
     if (part) requestAnimationFrame(() => document.querySelector(`#pane [data-sec="${part}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   }
-  function aiGrow() { const t = $('aiq'); t.style.height = 'auto'; t.style.height = `${Math.min(120, t.scrollHeight)}px`; }
+  // Feld wächst mit dem Text (bis 120 px), Scrollbalken erst, wenn es noch länger wird
+  function aiGrow() {
+    const t = $('aiq'); t.style.height = '40px';
+    const h = t.scrollHeight + 2; // plus Rahmen
+    t.style.height = `${Math.min(120, Math.max(40, h))}px`; t.style.overflowY = h > 120 ? 'auto' : 'hidden';
+  }
   $('aiform').addEventListener('submit', (e) => { e.preventDefault(); aiAsk($('aiq').value); });
   $('aiq').addEventListener('input', aiGrow);
   $('aiq').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); aiAsk($('aiq').value); } if (e.key === 'Escape') { e.stopPropagation(); aiShow(false); $('aibtn').focus(); } });

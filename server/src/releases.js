@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.5.3',
+    date: '2026-12-18',
+    title: 'Sauberes Eingabefeld beim Assistenten',
+    fixes: [
+      'Das Eingabefeld des Byte-Assistenten zeigt keine Scrollbalken mehr. Es wächst beim Schreiben mit und scrollt erst bei sehr langen Fragen.',
+    ],
+  },
+  {
     version: '1.5.2',
     date: '2026-12-18',
     title: 'Handbuch auf dem neuesten Stand',
