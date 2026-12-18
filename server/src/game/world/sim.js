@@ -348,6 +348,18 @@ function stepWorld(W, h) {
     W.msOffers = (W.msOffers || []).filter((O, i, a) => a.findIndex((x) => x.c === O.c && x.s === O.s && x.co === O.co) === i);
     for (const ct of Object.values(W.contracts)) if (ct.hint === 'monitor') ct.hint = 'patch';
   }
+  // 2026-12-18: Wartungspreise neuer Verträge hingen am Projektpreis und lagen oft weit unter dem üblichen Preis.
+  // Solche Verträge einmalig auf den unteren Rand des Fairen anheben (der Kunde merkt das nicht als teuer).
+  if (!W.ctFeeFix) {
+    W.ctFeeFix = true;
+    const raised = {};
+    for (const [cid, ct] of Object.entries(W.contracts)) {
+      const cu = customer(W, Number(cid)), m = cu && marketFee(cu);
+      if (!m || ct.fee >= m * 0.7) continue;
+      ct.fee = Math.round((m * 0.85) / 5) * 5; raised[ct.co] = (raised[ct.co] || 0) + 1;
+    }
+    for (const [co, n] of Object.entries(raised)) { const C = W.companies[co]; if (C && !C.bot) clog(C, W, `Nachverhandelt: ${n === 1 ? 'Ein Wartungsvertrag lag' : `${n} Wartungsverträge lagen`} weit unter dem üblichen Preis und ${n === 1 ? 'ist' : 'sind'} jetzt angehoben. Die Kunden finden den neuen Preis immer noch fair.`, 'ok'); }
+  }
   // 2026-12-18: Das Vertriebsbüro ist kein Raum mehr, sondern ein ausbaubares Büro mit Plätzen für den Vertrieb (Stufe 1)
   if (!W.salesOffice1) {
     W.salesOffice1 = true;
