@@ -3,7 +3,8 @@
 // Konkurrenz vorbei. Ohne Vertrieb bietet die Automatik auch nicht auf Anfragen (siehe sim.js).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import { MANAGED } from '../data.js';
-import { rnd, ri, clamp, clog, pop, fx, baseFor, customer, contractsOf, PROTECT_HOURS } from './core.js';
+import { rnd, ri, clamp, clog, pop, fx, baseFor, customer, contractsOf, marketFee, eur, PROTECT_HOURS } from './core.js';
+import { priceFeel } from './market.js';
 import { msBlock, msInterest, msBy } from './market.js';
 import { supportBalance, deskOver } from './company.js';
 
@@ -57,6 +58,24 @@ export function stamp(C, key, W) { C[key] = recent(C[key], W, 168); C[key].push(
 // Wer gerade beim Kunden ist, zählt nicht als frei (Tickets, Projekte)
 const onTour = (e, W) => e.tour && e.busyUntil > W.t;
 
+// Wartungspreis beim Besuch: Findet der Kunde ihn teuer, senkt der Vertrieb auf den üblichen Preis.
+// Ist er viel zu günstig, hebt er ihn behutsam an. Nur bei eigenen Kunden von Spielerfirmen, abschaltbar.
+export const FEE_HIGH = 1.15, FEE_LOW = 0.85, FEE_UP = 0.9;
+function feeIssue(C, W, cu, ct) {
+  if (C.bot || ct.co !== C.id || C.pol.salesFee === false) return null;
+  const r = ct.fee / marketFee(cu);
+  return r >= FEE_HIGH ? 'high' : r < FEE_LOW ? 'low' : null;
+}
+function fixFee(C, W, e, cu, ct, kind) {
+  const m = marketFee(cu), old = ct.fee / m, fee = Math.max(5, Math.round((m * (kind === 'high' ? 1 : FEE_UP)) / 5) * 5), now = fee / m;
+  // wie eine Preisänderung von Hand: Senken freut den Kunden, Anheben ärgert ihn ein wenig (im Gespräch erklärt, daher milder)
+  ct.sat = clamp(ct.sat + (kind === 'high' ? (old - now) * 25 : -(now - old) * 25), 0, 100);
+  const was = ct.fee; ct.fee = fee;
+  clog(C, W, kind === 'high'
+    ? `Vertrieb: ${cu.name} fand die Wartung zu teuer. ${e.name} hat den Preis von ${eur(was)} auf ${eur(fee)} pro Tag gesenkt, der Kunde ${priceFeel(now)}.`
+    : `Vertrieb: Die Wartung bei ${cu.name} war viel zu günstig. ${e.name} hat den Preis von ${eur(was)} auf ${eur(fee)} pro Tag angehoben und das gut erklärt, der Kunde ${priceFeel(now)}.`, 'auto');
+}
+
 // Bester Dienst für diesen Kunden, oder nichts, wenn keiner genug Interesse weckt
 function bestService(C, W, cu) {
   let best = null, bi = SALES_MIN;
@@ -77,16 +96,16 @@ function pickTarget(C, W, busyDesk) {
     const cu = customer(W, Number(cid));
     if (!cu || taken.has(cu.id) || (seen[`${cu.id}:${C.id}`] || -1e9) + SALES_COOL > W.t) continue;
     if ((W.msPitch?.[`${cu.id}:${C.id}`] ?? -1e9) + 24 > W.t) continue; // gerade erst ein Angebot bekommen: nicht drängeln
-    const mine = ct.co === C.id;
-    if (mine && busyDesk) continue; // eigene Kunden bekommen erst wieder etwas, wenn der Servicedesk Luft hat
+    const mine = ct.co === C.id, fi = feeIssue(C, W, cu, ct);
+    if (mine && busyDesk && !fi) continue; // eigene Kunden bekommen erst wieder etwas, wenn der Servicedesk Luft hat (außer es geht um den Preis)
     if (!mine) {
       const H = W.companies[ct.co];
       if (C.pol.salesRivals === false || ct.sat >= 50 || !H || W.t - H.created < PROTECT_HOURS) continue;
     }
-    const b = bestService(C, W, cu);
-    if (!b) continue;
-    const score = b.v + (mine ? 0.15 : 0) + rnd() * 0.1;
-    if (!best || score > best.score) best = { cu, s: b.s, mine, score };
+    const b = mine && busyDesk ? null : bestService(C, W, cu);
+    if (!b && !fi) continue;
+    const score = (b?.v || 0) + (fi ? (fi === 'high' ? 0.6 : 0.35) : 0) + (mine ? 0.15 : 0) + rnd() * 0.1;
+    if (!best || score > best.score) best = { cu, s: b?.s, mine, score };
   }
   return best;
 }
@@ -126,9 +145,11 @@ function arrive(C, W, e) {
   e.salesNext = W.t + ri(4, 8) + (C.bot ? 0 : officePause(W, C)); // zurückfahren, Papierkram, nächster Termin
   if (!cu) return;
   if (!C.bot) stamp(C, 'salesHist', W);
-  const b = bestService(C, W, cu);
+  const ct = W.contracts[cu.id], fi = ct && feeIssue(C, W, cu, ct);
+  if (fi) fixFee(C, W, e, cu, ct, fi);
+  const mine = ct?.co === C.id, b = mine && deskOver(supportBalance(W, C), 0.9) ? null : bestService(C, W, cu);
   if (!b) {
-    if (!C.bot) clog(C, W, `Vertrieb: ${e.name} war bei ${cu.name}. Gerade besteht dort kein Bedarf.`, 'auto');
+    if (!C.bot && !fi) clog(C, W, `Vertrieb: ${e.name} war bei ${cu.name}. Gerade besteht dort kein Bedarf.`, 'auto');
     return;
   }
   const pct = clamp(Math.round((C.pol.msPct ?? 100) / 5) * 5, 60, 160);
