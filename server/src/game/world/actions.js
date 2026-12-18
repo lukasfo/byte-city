@@ -1,12 +1,12 @@
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, RZ, EXTRAS, EXTRA } from '../data.js';
+import { AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra
+  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice
 } from './core.js';
 import { freeLot } from './customers.js';
 import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
@@ -154,6 +154,15 @@ export function act(W, companyId, a) {
       book(C, 'ausb', -r.price); C.rooms[a.room] = true;
       clog(C, W, `${r.name} gebaut (${eur(r.price)}). ${r.text}`, 'ok');
       return `${r.name} gebaut`;
+    }
+    case 'salesoffice': {
+      const lv = salesOffice(C) + 1, S = SALES_OFFICE[lv];
+      if (!S) throw new GameError('Dein Vertriebsbüro ist schon ganz ausgebaut.');
+      if (S.lvl > C.lvl) throw new GameError(`${S.name} gibt es ab Stufe ${S.lvl}.`);
+      if (C.cash < S.price) throw new GameError(`${S.name} kostet ${eur(S.price)}.`);
+      book(C, 'ausb', -S.price); C.salesOffice = lv;
+      clog(C, W, `${S.name} eingerichtet (${eur(S.price)}). Jetzt ${S.seats === 1 ? 'ein Platz' : `${S.seats} Plätze`} nur für den Vertrieb, Kosten ${eur(S.rent)} pro Tag.`, 'ok');
+      return `${S.name} eingerichtet`;
     }
     case 'teamevent': {
       const T = own(TEAM_EVENTS, a.kind);

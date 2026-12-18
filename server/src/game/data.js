@@ -325,10 +325,19 @@ export const POACH_MOT = 45, CHATTY_MOT = 60;
 export const ROOMS = {
   kueche: { name: 'Kaffeeküche', price: 3000, lvl: 1, text: 'Motivation erholt sich doppelt so schnell.' },
   schulung: { name: 'Schulungsraum', price: 6000, lvl: 2, text: 'Mitarbeiter sammeln 50 % mehr Erfahrung, Schulungen sind günstiger. Kunden können hier Kurse für ihre Leute buchen.' },
-  vertrieb: { name: 'Vertriebsbüro', price: 8000, lvl: 2, text: 'Bessere Chancen bei Anfragen (+4 Punkte).' },
   serverraum: { name: 'Serverraum', price: 12000, lvl: 3, text: 'Voraussetzung für Cloud-Server, Security-Monitoring und Rechenzentrum. Macht das Hosting eines eigenen Software-Produkts günstiger und hält Saisonspitzen aus.' },
   lounge: { name: 'Lounge', price: 15000, lvl: 3, text: 'Mitarbeiter verlieren bei Projekten weniger Motivation.' },
 };
+
+// Vertriebsbüro: eigene Arbeitsplätze nur für den Vertrieb, in Stufen ausbaubar. Ab Stufe 1 bessere Chancen bei Anfragen.
+// seats = Plätze für den Vertrieb insgesamt, rent = laufende Kosten pro Tag, price = Kosten für diese Stufe
+export const SALES_OFFICE = [
+  null,
+  { name: 'Vertriebsbüro', lvl: 2, price: 8000, seats: 1, rent: 40, text: 'Ein Schreibtisch mit Telefon und Kundenkartei, nur für den Vertrieb. Deine Angebote kommen bei Anfragen besser an.' },
+  { name: 'Vertriebsbüro für zwei', lvl: 3, price: 15000, seats: 2, rent: 90, text: 'Ein zweiter Platz und ein kleiner Besprechungstisch für Kundentermine.' },
+  { name: 'Vertriebsabteilung', lvl: 4, price: 30000, seats: 4, rent: 180, text: 'Eine eigene Etage mit vier Plätzen für ein Vertriebsteam.' },
+  { name: 'Vertriebszentrale', lvl: 5, price: 60000, seats: 6, rent: 300, text: 'Sechs Plätze, ein Showroom und ein eigener Fuhrpark für die Kundenbesuche.' },
+];
 
 // ---------- Softwaresparte ----------
 // Stufe 1: Softwarebude (Bauwagen am Firmensitz), nur Auftragsentwicklung. Stufe 2: Entwicklerhaus im Technologiepark, eigenes Produkt.

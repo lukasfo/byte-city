@@ -919,14 +919,14 @@
     let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
     h += certPanel(m);
     const apps = [...S.apps].sort((a, b) => b.cvMax - a.cvMax);
-    const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? '<div class="card small"><b>Im Büro ist kein Platz mehr.</b> Die freien Plätze in der Softwarebude sind nur für Entwickler. Für alle anderen Rollen bau deinen Firmensitz aus.</div>' : '')
+    const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? `<div class="card small"><b>Im Büro ist kein Platz mehr.</b> ${m.salesSeatFree ? 'Im Vertriebsbüro ist noch Platz für den Vertrieb. ' : ''}Freie Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb. Für alle anderen Rollen bau deinen Firmensitz aus.</div>` : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
       + (apps.length ? apps.map((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
         <div class="small">${a.back ? `🪃 Kennst du schon${a.back.skill ? `: Stufe ${a.cvMin}` : `, laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.back.trait ? ` · <b class="${a.back.trait.good ? 'ok' : 'ko'}">${esc(a.back.trait.name)}</b>` : ''}` : `Laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.note ? ` · <i>${esc(a.note)}</i>` : ''}</div>
         ${a.role === 'sales' ? '<div class="small mute" style="margin-top:4px">💼 Besucht Kunden, bietet Managed Services an und bietet automatisch auf Anfragen. Arbeitet nicht an Projekten oder Tickets.</div>' : ''}
         ${a.role === 'dev' && !m.soft?.lvl ? '<div class="small mute" style="margin-top:4px">🔒 Entwickler brauchen einen Platz in einer Softwarebude (Bereich Firma, Firmensitz).</div>' : ''}
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
-        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || (a.role !== 'dev' && m.officeFull) || (a.role === 'dev' && !m.soft?.lvl) ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
+        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || (a.role === 'sales' ? !m.salesSeatFree : a.role !== 'dev' && m.officeFull) || (a.role === 'dev' && !m.soft?.lvl) ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
         : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
     h += sec('apps', '📮 Bewerber', market, false, apps.length ? `${apps.length}` : '');
     if (m.lvl >= 2 || S.rumors.length) {
@@ -1263,7 +1263,7 @@
     const F = ui.fin;
     if (!F || Date.now() - (ui.finAt || 0) > 30000) loadFin();
     if (!F) return '<p class="mute">Lädt …</p>';
-    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.soft || 0), fixOut = fx.geh + fx.miete + fx.filiale + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0), cover = fixOut ? fixIn / fixOut : 1;
+    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.soft || 0), fixOut = fx.geh + fx.miete + fx.filiale + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
     let h = `<div class="fintiles"><div><span class="mute small">Kontostand</span><b class="${m.cash < 0 ? 'ko' : ''}">${eur(m.cash)}</b></div>
       <div><span class="mute small">Firmenwert</span><b>${eur(m.value)}</b></div>
       <div><span class="mute small">Schnitt pro Tag</span><b class="${m.avgNet < 0 ? 'ko' : m.avgNet > 0 ? 'ok' : ''}">${m.avgNet == null ? '–' : sgn(m.avgNet)}</b></div>
@@ -1279,6 +1279,7 @@
     if (fx.softRent) fout.push(['miete', fx.softRent, fx.softName || 'Softwarebude']);
     if (fx.rz) fout.push(['miete', fx.rz, K.RZ.name]);
     if (fx.extras) fout.push(['miete', fx.extras, 'Campus-Extras']);
+    if (fx.vtb) fout.push(['miete', fx.vtb, 'Vertriebsbüro']);
     if (fx.softN) { fin.push(['soft', fx.soft, `${fx.softN} ${fx.softN === 1 ? 'Nutzer' : 'Nutzer'}`]); fout.push(['host', fx.host, `${fx.softN} Nutzer`]); }
     const li = (arr, s) => arr.map(([k, v, n]) => `<div class="finfix"><span>${FIN_CAT[k][0]} ${esc(FIN_CAT[k][1])}<span class="mute small"> · ${esc(n)}</span></span><b class="${s < 0 ? 'ko' : 'ok'}">${s < 0 ? '−' : '+'}${eur(v)}</b></div>`).join('');
     h += `<div class="card"><b>🔁 Feste Posten pro Tag</b>
@@ -1314,6 +1315,18 @@
 
   // Vertrieb: Auslastung als Balken, darunter die Einstellungen
   const SALES_TASKS = [['visit', '🚗', 'Kunden besuchen', 'jeden Kunden einmal pro Woche'], ['bid', '✍️', 'Angebote schreiben', 'automatisch auf Anfragen'], ['bill', '🧾', 'Rechnungen und Zahlungen', 'Wartung und Managed Services'], ['plan', '🗂️', 'Auftragsplanung', 'Leute auf Projekte verteilen']];
+  // Vertriebsbüro: eigene Plätze für den Vertrieb, in Stufen ausbaubar
+  function salesOfficeCard(m) {
+    const O = m.salesOffice, L = K.SALES_OFFICE, cur = L[O.lvl], nx = L[O.lvl + 1];
+    const seats = (n) => (n === 1 ? 'ein Platz' : `${n} Plätze`);
+    let h = `<div class="card"><div class="row"><b>🏢 ${cur ? esc(cur.name) : 'Vertriebsbüro'}</b>${cur ? `<span class="tag">Stufe ${O.lvl} von ${L.length - 1}</span>` : ''}</div>`;
+    if (cur) h += `<div class="mute small">${esc(cur.text)}</div><div class="small" style="margin-top:4px">${seats(cur.seats)} nur für den Vertrieb, ${O.used} im Vertrieb · Kosten ${eur(cur.rent)} pro Tag</div>
+      ${O.used > cur.seats ? '<div class="mute small">Wer keinen Platz im Vertriebsbüro hat, sitzt im normalen Büro.</div>' : ''}`;
+    else h += '<div class="mute small">Noch keins. Ein Vertriebsbüro gibt deinem Vertrieb eigene Plätze, damit im Büro Platz für Techniker und Co. bleibt. Außerdem kommen deine Angebote bei Anfragen besser an.</div>';
+    if (nx) h += `<div class="row" style="margin-top:8px"><span class="small">${cur ? 'Ausbau' : 'Einrichten'}: <b>${esc(nx.name)}</b>, ${seats(nx.seats)}, ${eur(nx.rent)} pro Tag</span>
+      <button class="btn sec small" data-act="salesoffice" ${nx.lvl > m.lvl || m.cash < nx.price ? 'disabled' : ''}>${eur(nx.price)}</button></div>${nx.lvl > m.lvl ? `<div class="mute small">Ab Stufe ${nx.lvl}.</div>` : ''}`;
+    return h + '</div>';
+  }
   function salesSection(m, areas) {
     const p = m.pol, sl = m.salesLoad, hrs = (v) => (v < 1 && v > 0 ? 'unter 1 Std.' : `${Math.round(v)} Std.`);
     let h = '';
@@ -1335,6 +1348,7 @@
         ${sl.salesOff ? '<div class="mute small" style="margin-top:6px">Kundenbesuche sind unten ausgeschaltet.</div>' : sl.deskBusy ? '<div class="mute small" style="margin-top:6px">Dein Servicedesk ist ausgelastet, deshalb besucht der Vertrieb deine Kunden gerade nicht.</div>' : ''}
         <div class="mute small" style="margin-top:6px">Letzte 7 Tage: ${sl.week.visits} ${sl.week.visits === 1 ? 'Besuch' : 'Besuche'}, ${sl.week.offers} Managed-Services-Angebote, ${sl.week.bids} Angebote auf Anfragen.</div></div>`;
     }
+    h += salesOfficeCard(m);
     const seller = !!sl;
     h += `<div class="card"><b>⚙️ Was der Vertrieb tut</b>
         <label class="sw"><input type="checkbox" data-pol="sales" ${p.sales !== false ? 'checked' : ''} ${seller ? '' : 'disabled'}> Kunden besuchen und Managed Services anbieten</label>
@@ -1742,6 +1756,7 @@
       case 'plancert': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'plan', employeeId: id, cert: sel?.value }); return; }
       case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
       case 'room': await act({ type: 'room', room: b.dataset.r }); return;
+      case 'salesoffice': await act({ type: 'salesoffice' }); return;
       case 'teamevent': await act({ type: 'teamevent', kind: b.dataset.k }); return;
       case 'setfee': { const id = Number(b.dataset.c), c = cust(id); await act({ type: 'setFee', customerId: id, pct: ui.feeDraft?.[id] ?? c.pricePct }); if (ui.feeDraft) delete ui.feeDraft[id]; return; }
       case 'hack': await act({ type: 'hack', firmId: Number(b.dataset.f), hack: b.dataset.k }); return;

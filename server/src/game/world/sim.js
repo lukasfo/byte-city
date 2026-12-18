@@ -348,6 +348,15 @@ function stepWorld(W, h) {
     W.msOffers = (W.msOffers || []).filter((O, i, a) => a.findIndex((x) => x.c === O.c && x.s === O.s && x.co === O.co) === i);
     for (const ct of Object.values(W.contracts)) if (ct.hint === 'monitor') ct.hint = 'patch';
   }
+  // 2026-12-18: Das Vertriebsbüro ist kein Raum mehr, sondern ein ausbaubares Büro mit Plätzen für den Vertrieb (Stufe 1)
+  if (!W.salesOffice1) {
+    W.salesOffice1 = true;
+    for (const C of Object.values(W.companies)) {
+      if (!C.rooms?.vertrieb) continue;
+      delete C.rooms.vertrieb; C.salesOffice = Math.max(1, C.salesOffice || 0);
+      if (!C.bot) clog(C, W, 'Neu: Dein Vertriebsbüro findest du jetzt unter Firma, Vertrieb. Es hat einen eigenen Platz für jemanden im Vertrieb und lässt sich ausbauen. Dafür kostet es jetzt eine kleine Miete pro Tag.', 'ask');
+    }
+  }
   // 2026-12-17: Automatisch geboten wird nur noch mit jemandem im Vertrieb. Betroffene Firmen einmal darauf hinweisen.
   if (!W.sales1) {
     W.sales1 = true;

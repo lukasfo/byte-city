@@ -109,3 +109,38 @@ test('Auslastung des Vertriebs: Arbeit gegen Zeit, Büroarbeit bremst Besuche', 
   assert.ok(near.length);
   assert.deepEqual(finiteNumbers(C), []);
 });
+
+test('Vertriebsbüro: Plätze nur für den Vertrieb, Ausbau in Stufen, Miete pro Tag', async () => {
+  const { W, C } = setup();
+  const { seatFree, maxStaff, dailyCost } = await import('../src/game/world/core.js');
+  const { SALES_OFFICE } = await import('../src/game/data.js');
+  C.lvl = 3; C.cash = 1e6;
+  // Büro voll machen
+  while (seatFree(C, 'tech')) C.staff.push({ id: 9200 + C.staff.length, name: 'X', role: 'tech', skill: 3, mot: 80, sal: 100, xp: 0, pid: 0, certs: [] });
+  assert.equal(seatFree(C, 'sales'), false);
+  const before = dailyCost(C), max0 = maxStaff(C);
+  act(W, C.id, { type: 'salesoffice' });
+  assert.equal(C.salesOffice, 1);
+  assert.equal(maxStaff(C), max0 + SALES_OFFICE[1].seats);
+  assert.equal(dailyCost(C), before + SALES_OFFICE[1].rent);
+  // Die Person im Vertrieb zieht ins Vertriebsbüro, im Büro wird ein Platz frei
+  assert.equal(seatFree(C, 'tech'), true);
+  C.staff.push({ id: 9300, name: 'Y', role: 'tech', skill: 3, mot: 80, sal: 100, xp: 0, pid: 0, certs: [] });
+  assert.equal(seatFree(C, 'tech'), false);
+  assert.equal(seatFree(C, 'sales'), false);
+  act(W, C.id, { type: 'salesoffice' });
+  assert.equal(C.salesOffice, 2);
+  assert.equal(seatFree(C, 'sales'), true, 'zweiter Platz im Vertriebsbüro');
+  assert.equal(seatFree(C, 'tech'), false, 'aber nur für den Vertrieb');
+  assert.throws(() => act(W, C.id, { type: 'salesoffice' }), /ab Stufe/);
+  assert.equal(view(W, C.id).me.salesOffice.seats, SALES_OFFICE[2].seats);
+});
+
+test('altes Vertriebsbüro aus den Räumen wird Stufe 1', () => {
+  const { W, C } = setup();
+  C.rooms.vertrieb = true; delete W.salesOffice1;
+  advance(W, 0.1);
+  assert.equal(C.rooms.vertrieb, undefined);
+  assert.equal(C.salesOffice, 1);
+  assert.ok(C.log.some((l) => /Vertriebsbüro findest du jetzt/.test(l.text)));
+});
