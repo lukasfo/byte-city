@@ -1,58 +1,74 @@
 // Handbuch im Spiel: kurze Erklärungen in Worten, ohne Formeln. Wird über das Zahnrad oder die Taste H geöffnet.
 // Eintrag: [Symbol, Titel, Absätze, Schlüssel (optional)]. Unter 'certs' hängt app.js die Zertifikate-Übersicht an.
+// Der Byte-Assistent (src/assistant.js) liest dieses Handbuch als Wissensgrundlage: keine verdeckten Werte und
+// nur Zahlen, die Spieler ohnehin im Spiel sehen.
 window.BCHandbook = [
   ['🎯', 'Worum es geht', [
-    'Du baust ein IT-Systemhaus auf: von der Garage bis zum Tech-Campus. Alle Firmen stehen in derselben Stadt und kämpfen um dieselben Kunden.',
+    'Du baust ein IT-Systemhaus auf: von der Garage bis zum Tech-Campus. Alle Firmen stehen in derselben Stadt und kämpfen um dieselben Kunden, echte Spieler genauso wie Computer-Firmen.',
     'Die Stadt läuft weiter, auch wenn du nicht da bist. Du bist Chef, nicht Sachbearbeiter: Routine erledigen deine Richtlinien, die großen Entscheidungen triffst du.',
+  ]],
+  ['🌱', 'Der Anfang', [
+    'Gleich nach der Gründung fragen die ersten Kunden direkt bei dir an. Bei einem fairen Preis sagt der erste sofort zu. Stell früh ein bis zwei passende Leute ein, damit die Arbeit nicht liegen bleibt.',
+    'Solange deine Firma auf Stufe 1 ist, kommen regelmäßig kleine Aufträge aus der Nachbarschaft direkt zu dir. Mit einem fairen Preis sind sie so gut wie sicher. Deine Projekte haben großzügigere Termine, und wird doch mal etwas zu spät fertig, leidet dein Ruf weniger.',
+    'Im Dorf und im Weiler bleiben kleine Anfragen länger offen. Bietet eine Firma auf Stufe 1 mit, halten sich die Computer-Firmen meist heraus, und große Firmen ab Stufe 3 nehmen dort keine kleinen Aufträge mehr an.',
+    'Was dir zur nächsten Stufe fehlt, steht im Bereich Firma ganz oben. Auf Stufe 1 bringt jeder fertige Auftrag besonders viel Ruf, wer fleißig ist, steigt nach wenigen Tagen auf. In den ersten Tagen kann dir außerdem niemand Kunden abwerben.',
   ]],
   ['📋', 'Anfragen und Angebote', [
     'Kunden suchen unter „Anfragen“ jemanden für ein Projekt. Du gibst ein verdecktes Angebot ab, also einen Preis im Verhältnis zum Budget des Kunden.',
-    'Wer gewinnt, entscheidet nicht nur der Preis. Passende Leute, freie Kapazität, Ruf und Nähe zählen mit. Im Dorf schaut man eher aufs Geld, in der Industrie eher auf Qualität.',
+    'Wer gewinnt, entscheidet nicht nur der Preis. Passende Leute, freie Kapazität, Ruf und Nähe zählen mit. Im Dorf schaut man eher aufs Geld, in der Industrie eher auf Qualität. Mit jemandem im Vertrieb kommen deine Angebote ein kleines bisschen besser an.',
     'Zu billig ist gefährlich: Hardware, Lizenzen und Gehälter kosten echtes Geld. Ein gewonnener Auftrag mit Verlust bleibt ein Verlust.',
     'Bei den meisten Projekten wählst du ein Paket: Basis ist günstig und schnell erledigt, der Kunde ist aber weniger begeistert. Premium ist der Standard. Das Komplettpaket kostet mehr, bringt mehr Arbeit und gleich Backup und Monitoring als laufenden Dienst mit. Welches Paket ein Kunde mag, verrät am ehesten sein Charakter.',
-    'Zufriedene Stammkunden fragen manchmal zuerst nur bei dir an. Und sehr zufriedene Kunden empfehlen dich in der Nachbarschaft weiter.',
+    'Manche Aufträge gibt es nur mit dem passenden Zertifikat im Team. Software-Aufträge siehst du auch ohne Softwarebude, damit du weißt, was dich erwartet.',
+    'Zufriedene Stammkunden fragen manchmal zuerst nur bei dir an. Ist bei dir gerade niemand Passendes frei, warten sie aber nicht lange und fragen lieber die ganze Stadt. Sehr zufriedene Kunden empfehlen dich in der Nachbarschaft weiter.',
   ]],
-  ['🛠️', 'Projekte und Team', [
+  ['🛠️', 'Projekte', [
     'Gewonnene Aufträge landen unter „Projekte“. Bei Start gibt es eine Anzahlung, den Rest bei Abgabe. Wer zu spät fertig wird, bekommt weniger Geld und verliert Ruf.',
-    'Leute mit passender Rolle arbeiten schneller: Techniker für Hardware, Systemadmins für Server und Netzwerk, Security für Schutz, Berater für Microsoft 365, DATEV und Digitalisierung, der Servicedesk für Tickets. Der Vertrieb arbeitet nicht an Projekten: Er besucht Kunden, bietet Managed Services an und bietet für dich auf Anfragen.',
+    'Leute mit passender Rolle arbeiten schneller: Techniker für Hardware, Systemadmins für Server und Netzwerk, Security für Schutz, Berater für Microsoft 365, DATEV und Digitalisierung, Entwickler für Software. Der Servicedesk kümmert sich um Tickets, der Vertrieb arbeitet gar nicht an Projekten.',
     'Während eines Projekts kommt manchmal eine Chefsache dazu: Der Kunde will mehr, der Lieferant hat bessere Hardware, jemand entdeckt ein weiteres Problem oder dein Projektleiter will einen Teil auslagern. Entscheidest du nicht, bleibt alles, wie es ist.',
     'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',
   ]],
   ['👥', 'Mitarbeiter', [
-    'Bewerber zeigen nur ihren Lebenslauf. Was jemand wirklich kann, zeigt sich erst nach ein paar Tagen Arbeit. Manche sind besser als gedacht, manche flunkern.',
+    'Neue Leute findest du im Bereich Team unter „Bewerber“. Ein Tipp aufs Wort klappt die Liste auf. Unter „Wer macht was?“ steht kurz, wofür jede Rolle gut ist.',
+    'Bewerber zeigen nur ihren Lebenslauf. Was jemand wirklich kann, zeigt sich erst nach ein paar Tagen Arbeit. Manche sind besser als gedacht, manche flunkern. Auch wie gut jemand im Vertrieb verkauft, merkst du nur an den Ergebnissen.',
     'Manche haben verborgene Eigenschaften, gute wie schlechte. Die zeigen sich irgendwann von selbst. In den ersten 48 Spielstunden ist Probezeit: Kündigen kostet dann keine Abfindung.',
-    'Wer lange unzufrieden ist, kündigt oder lässt sich von der Konkurrenz abwerben. Ein Teamevent hebt die Laune aller. Wer gegangen ist, bewirbt sich manchmal später wieder.',
+    'Wer lange unzufrieden ist, kündigt oder lässt sich von der Konkurrenz abwerben. Einmal pro Spielwoche hebt ein Teamevent die Laune aller. Wer gegangen ist, bewirbt sich manchmal später wieder.',
+    'Ab Stufe 2 hörst du im „Flurfunk“, wer bei der Konkurrenz unzufrieden ist. Mit einem guten Gehaltsangebot wechselt so jemand vielleicht zu dir.',
   ]],
   ['🤝', 'Wartungskunden und Preise', [
-    'Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen. Den Preis legst du selbst fest. Erhöhungen ärgern den Kunden etwas, Senkungen freuen ihn.',
+    'Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen. Den Preis legst du im Bereich Kunden selbst fest. Erhöhungen ärgern den Kunden etwas, Senkungen freuen ihn.',
     'Ist der Preis hoch oder der Kunde unzufrieden, holt er irgendwann Vergleichsangebote ein. Dann darf die ganze Stadt bieten.',
     'Kundenpflege hilft: Wer sich lange nicht meldet, kann den Kunden nicht mehr ganz glücklich halten. Ein Besuch, ein Gespräch oder eine kleine Aufmerksamkeit wirken Wunder.',
-    'Zu jedem Kunden kannst du Zusatzdienste anbieten, zum Beispiel Backup, Firewall oder Helpdesk. Ob er annimmt, hängt vom Preis und seinem Bedarf ab.',
+    'Zu jedem Kunden kannst du Managed Services anbieten, zum Beispiel Backup, Firewall oder Helpdesk. Ob er annimmt, hängt vom Preis und seinem Bedarf ab. Mit jemandem im Vertrieb geht das auch automatisch, siehe Richtlinien.',
+    'Unter „Unzufrieden bei der Konkurrenz“ stehen Kunden anderer Firmen, die nicht glücklich wirken. Du kannst versuchen, sie abzuwerben. Das kostet dich einen Rabatt, und ob es klappt, weiß man vorher nie.',
   ]],
   ['🎫', 'Tickets und Servicedesk', [
-    'Wartungskunden melden Störungen als Tickets. Der Servicedesk kümmert sich zuerst darum, freie Leute ohne Projekt helfen auf Wunsch aus.',
-    'Bleibt ein Ticket zu lange liegen, wird der Kunde ungeduldig. Mehr Wartungskunden brauchen mehr Leute am Servicedesk.',
+    'Wartungskunden melden Störungen als Tickets. Der Servicedesk kümmert sich zuerst darum, freie Leute ohne Projekt helfen auf Wunsch aus. Du kannst auch selbst jemanden schicken.',
+    'Bleibt ein Ticket zu lange liegen, wird der Kunde ungeduldig, und Managed Services verlieren an Zufriedenheit. Mehr Wartungskunden brauchen mehr Leute am Servicedesk.',
   ]],
   ['🏅', 'Zertifikate und KRITIS', [
     'Mitarbeiter-Zertifikate machen schneller bei passenden Aufträgen und überzeugen anspruchsvolle Kunden. Manche Aufträge gibt es nur mit dem passenden Zertifikat.',
-    'So geht es: Im Bereich Team bei einer Person „Zertifikat machen“ auswählen und starten. Die Person ist dann ein paar Stunden in der Schulung. Welche Zertifikate jemand machen kann, hängt von der Rolle ab, siehe Übersicht unten. Geht die Person, ist ihr Zertifikat weg.',
+    'Im Bereich Team zeigt „Zertifikate im Überblick“, wer welches Zertifikat hat, wer gerade lernt und wer es als Nächstes machen könnte. Die Schulung startest du direkt dort oder bei der Person mit „Zertifikat machen“. Ist sie gerade beschäftigt, wird sie vorgemerkt. Während der Schulung fällt sie ein paar Stunden aus, ein Schulungsraum verkürzt das. Geht die Person, ist ihr Zertifikat weg.',
+    'Ist dir eine Anfrage nur entgangen, weil ein Zertifikat fehlte, steht das in der Übersicht beim Zertifikat, und es rutscht nach oben. Welche Rolle welches Zertifikat machen kann, steht unten.',
     'Firmenzertifikate wie ISO 9001 und ISO 27001 bekommt die ganze Firma über ein Audit im Bereich Firma.',
     'Kraftwerke, Kliniken, Banken und andere Betriebe der kritischen Infrastruktur (KRITIS) arbeiten nur mit Firmen, die nach ISO 27001 zertifiziert sind. Dafür zahlen sie mehr. Der Weg dahin: Jemand aus Security oder Systemadministration macht erst die Security-Grundlagen, dann das Security-Zertifikat. Ab Stufe 3 beauftragst du dann im Bereich Firma das Audit.',
   ], 'certs'],
   ['🏢', 'Firma ausbauen', [
-    'Mit Ruf und Erfolgen steigt deine Firmenstufe. Jede Stufe schaltet neue Stadtteile, Leistungen und den nächsten Firmensitz frei. Bauen musst du selbst, mit eigenem Geld.',
+    'Mit Ruf und Erfolgen steigt deine Firmenstufe. Jede Stufe schaltet neue Stadtteile, Leistungen und den nächsten Firmensitz frei. Bauen musst du selbst, mit eigenem Geld, unter Firma, „Firmensitz und Ausbau“.',
     'Räume wie Kaffeeküche, Schulungsraum oder Serverraum wirken dauerhaft. Ab Stufe 3 kannst du Niederlassungen in anderen Stadtteilen eröffnen.',
+    'Unter „Profil“ gibst du deiner Firma Logo, Farbe und Slogan. Die Firmenchronik sammelt deine wichtigsten Momente, andere sehen sie in deinem Firmenprofil.',
   ]],
   ['🧑‍💻', 'Software (zweites Standbein)', [
     'Ab Stufe 1 kannst du im Bereich „Firma“ eine Softwarebude aufstellen. Dann kannst du Entwickler einstellen und Software-Aufträge annehmen: Webseiten, Shops, Apps und Schnittstellen.',
-    'Ab Stufe 3 baust du sie zum Entwicklerhaus im Technologiepark aus. Dort entsteht ein eigenes Produkt, das Kunden im Abo nutzen, auch die Kunden der Konkurrenz. Wie viele Fehler drinstecken, siehst du nicht, nur was die Nutzer melden.',
-    'Eine Version mit Fehlerbehebungen räumt auf. Jedes große Update bringt genau eine neue Funktion, aus über 15 je Produkt. Kunden sagen dir, was sie sich wünschen: Erfüllte Wünsche machen Nutzer glücklich und locken Interessenten an. Schnell rausbringen spart Zeit, gründlich arbeiten spart Ärger.',
+    'Ab Stufe 3 baust du sie zum Entwicklerhaus im Technologiepark aus. Dort entsteht ein eigenes Produkt, das Kunden im Abo nutzen, auch die Kunden der Konkurrenz. Sobald Version 1.0 erscheint, steigt gleich ein passender Kunde ein, und in den ersten Tagen ist dein Produkt Stadtgespräch.',
+    'Wie viele Fehler drinstecken, siehst du nicht, nur was die Nutzer melden. Eine Version mit Fehlerbehebungen räumt auf. Jedes große Update bringt genau eine neue Funktion, aus über 15 je Produkt. Kunden sagen dir, was sie sich wünschen: Erfüllte Wünsche machen Nutzer glücklich und locken Interessenten an. Schnell rausbringen spart Zeit, gründlich arbeiten spart Ärger.',
     'Alle Firmen sehen die Sterne deines Produkts. Große Kunden kommen manchmal mit einem Sonderwunsch als Chefsache und zahlen extra. In der Hochsaison deiner Zielgruppe brauchst du einen Serverraum, sonst gehen die Server in die Knie.',
-    'Läuft das Produkt gut, kannst du es verkaufen. Was Käufer bieten, hängt an Einnahmen, Sternen und freiem Markt. Danach darfst du sofort ein neues Produkt anfangen, nur zwei Wochen lang nicht für dieselbe Zielgruppe.',
+    'Läuft das Produkt gut, kommt vielleicht ein Kaufangebot. Vor dem Verkauf siehst du noch einmal Preis und entgehende Abo-Einnahmen. Was Käufer bieten, hängt an Einnahmen, Sternen und freiem Markt. Danach darfst du sofort ein neues Produkt anfangen, nur zwei Wochen lang nicht für dieselbe Zielgruppe.',
+    'Läuft es nicht, kannst du das Produkt einstellen oder die Entwicklung abbrechen. Geld gibt es dafür keins, und bisherige Nutzer sind verärgert, aber du kannst sofort neu anfangen.',
   ]],
   ['🤖', 'Richtlinien und Chefsachen', [
-    'Richtlinien verteilen Leute auf Projekte, bieten auf kleine Aufträge und stellen ein, auch wenn du offline bist. Alles Automatische steht mit 🤖 unter „Neues“.',
-    'Automatisch bieten und Kundenbesuche brauchen jemanden im Vertrieb. Der fährt sichtbar auf der Karte zu deinen Wartungskunden, bietet den passenden Managed Service an und schaut auch bei unzufriedenen Kunden der Konkurrenz vorbei. Jeder Kunde höchstens einmal pro Woche.',
+    'Richtlinien findest du unter Firma, „Richtlinien (Automatik)“. Sie verteilen Leute auf Projekte, bieten auf Aufträge und stellen ein, auch wenn du offline bist. Alles Automatische steht mit 🤖 unter „Neues“.',
+    'Automatisch bieten und Kundenbesuche brauchen jemanden im Vertrieb. Der fährt sichtbar auf der Karte zu deinen Wartungskunden, bietet den passenden Managed Service zu dem Preis an, den du einstellst, und schaut auf Wunsch auch bei unzufriedenen Kunden der Konkurrenz vorbei. Jeder Kunde höchstens einmal pro Woche, und ist dein Servicedesk ausgelastet, verkauft er deinen Kunden nichts Neues.',
+    'Beim automatischen Bieten legst du Preis, Höchstbudget und Bereiche fest und ob nur geboten wird, wenn jemand Passendes frei ist. Wie groß die Aufträge sein dürfen, hängt von deiner Stufe ab, größere bleiben Chefsache.',
     'Chefsachen wie Gehaltswünsche, Headhunter oder Zusatzwünsche entscheidest nur du. Wer die Frist verpasst, bekommt die vorsichtigere Antwort. Offene Chefsachen siehst du auch im Browser-Tab.',
   ]],
   ['💶', 'Geld und Hausbank', [
@@ -63,10 +79,10 @@ window.BCHandbook = [
     'Weltereignisse wie Ransomware-Wellen, Förderprogramme oder Lieferengpässe verändern für ein paar Tage die Nachfrage. Dazu kommen Saisonzeiten: Kanzleien haben im Winter Jahresabschluss, Schulen bauen in den Sommerferien um.',
     'Kunden wachsen, ziehen um, fusionieren oder gehen pleite. Wird in der Stadt viel gearbeitet, entstehen Neubaugebiete mit neuen Betrieben.',
     'Konzerne, das Stadion und der Flughafen sind besondere Großkunden mit hohen Ansprüchen.',
-    'Mit dem Kartenknopf 🗺️ unten rechts schaltest du die Revier-Ansicht ein: Jeder Kunde leuchtet in der Farbe der Firma, die ihn betreut, freie Kunden sind grau. So siehst du auf einen Blick, wo noch Platz ist.',
+    'Mit dem Kartenknopf 🗺️ unten rechts oder der Taste V schaltest du die Revier-Ansicht ein: Jeder Kunde leuchtet in der Farbe der Firma, die ihn betreut, freie Kunden sind grau. So siehst du auf einen Blick, wo noch Platz ist. Tippst du eine andere Firma an, öffnet sich ihr Firmenprofil.',
   ]],
   ['🏆', 'Wettbewerb', [
-    'Jede Spielwoche gibt es Wochentitel wie Umsatzkönig oder Kundenliebling. Abzeichen gibt es für Meilensteine, manche davon sind geheim.',
+    'Jede Spielwoche gibt es Wochentitel wie Umsatzkönig oder Kundenliebling. Abzeichen gibt es für Meilensteine, manche davon sind geheim. Frühere Wochentitel und die Ruhmeshalle stehen in der Rangliste.',
     'Wer dir am häufigsten Aufträge wegschnappt, wird dein Erzrivale. Am Ende jedes Spieljahres gibt es einen Jahresbericht, und die am stärksten gewachsene Firma holt den Jahrespokal.',
   ]],
   ['🕶️', 'Hackerangriffe', [
@@ -76,10 +92,14 @@ window.BCHandbook = [
     'Schutzregeln: Neue Firmen sind 48 Spielstunden sicher, nach einem Angriff ist eine Firma eine Weile in Alarmbereitschaft, und wer gerade nicht reinschaut, wird bis zum nächsten Besuch höchstens einmal getroffen.',
   ]],
   ['💬', 'Byte-Assistent', [
-    'Hat dein Server den Assistenten eingeschaltet, öffnet die Sprechblase unten rechts einen Chat. Dort kannst du Fragen zum Spiel stellen. Passt ein Menü zur Antwort, öffnet ein Knopf es direkt.',
+    'Hat dein Server den Assistenten eingeschaltet, öffnet der Knopf mit dem lila Funkeln unten rechts an der Karte einen Chat. Dort kannst du Fragen zum Spiel stellen. Passt ein Menü zur Antwort, öffnet ein Knopf es direkt.',
     'Der Assistent hilft nur bei Byte City, kann selbst nichts in deiner Firma tun und kennt keine verdeckten Werte. Er ist eine KI und kann sich irren. Pro Tag gibt es eine begrenzte Zahl an Fragen.',
   ]],
+  ['🐞', 'Neuigkeiten und Fehler melden', [
+    'Nach jedem Update zeigt dir das Spiel einmal, was neu ist. Im Konto-Fenster findest du die aktuelle Version und unter „Was ist neu?“ alle bisherigen Neuigkeiten.',
+    'Klemmt etwas oder sieht komisch aus, meldest du es über das Zahnrad unten rechts auf der Karte oder im Konto-Fenster unter „Fehler melden“. Schreib kurz, was du gemacht hast und was passiert ist. Deine Firma und die Spielversion gehen automatisch mit.',
+  ]],
   ['⌨️', 'Tastatur', [
-    'Am PC öffnen Buchstaben die Bereiche, zum Beispiel A für Anfragen oder T für Team. Die Leertaste springt zur eigenen Firma, H öffnet dieses Handbuch und ? zeigt alle Kürzel.',
+    'Am PC öffnen Buchstaben die Bereiche, zum Beispiel A für Anfragen oder T für Team. Die Leertaste springt zur eigenen Firma, V schaltet die Revier-Ansicht um, H öffnet dieses Handbuch und ? zeigt alle Kürzel.',
   ]],
 ];

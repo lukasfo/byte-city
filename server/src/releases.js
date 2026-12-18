@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.5.2',
+    date: '2026-12-18',
+    title: 'Handbuch auf dem neuesten Stand',
+    features: [
+      { title: 'Überarbeitetes Handbuch', text: 'Das Handbuch erklärt jetzt alles, was in den letzten Updates dazugekommen ist: den leichteren Start auf Stufe 1, den Vertrieb und seine Richtlinien, die Zertifikate-Übersicht, das Abwerben von Kunden und Mitarbeitern, das Einstellen eigener Produkte und wo du Neuigkeiten findest und Fehler meldest. Davon profitiert auch der Byte-Assistent, der seine Antworten aus dem Handbuch nimmt.' },
+    ],
+  },
+  {
     version: '1.5.1',
     date: '2026-12-18',
     title: 'Assistent im neuen Look',
