@@ -16,6 +16,18 @@
 
 export const RELEASES = [
   {
+    version: '1.5.6',
+    date: '2026-12-18',
+    title: 'Neues Gleichgewicht',
+    intro: 'Eigene Produkte waren zu einfach eine Gelddruckmaschine, und oben ging es zu schnell. Dieses Update rückt das zurecht.',
+    features: [
+      { title: 'Faire Preise beim Produktverkauf', text: 'Käufer bieten jetzt etwa so viel, wie dein Produkt in ein paar Wochen Gewinn bringt. Gleich nach Version 1.0 gibt es deutlich weniger, den vollen Preis nach rund zwei Wochen. Wer schnell hintereinander Produkte verkauft, bekommt jedes Mal weniger.' },
+      { title: 'Software will gepflegt werden', text: 'Mit der Zeit schleichen sich neue Fehler ein, und liegengebliebene Fehlermeldungen machen die Nutzer unzufrieden. Ohne Entwickler verliert ein Produkt nach und nach seine Kunden. Hosting kostet jetzt einen Teil vom Abopreis, mit Serverraum weniger.' },
+      { title: 'Computer-Firmen passen sich an', text: 'Liegen die Computer-Firmen weit hinter den Spielern, legen sie zu. Liegen sie weit vorn, treten sie kürzer und bieten teurer an. So bleiben sie echte Konkurrenz, ohne davonzuziehen.' },
+      { title: 'Der Weg nach oben dauert länger', text: 'Für Stufe 4 brauchst du jetzt Ruf 1.500 und 10 Wartungsverträge, für Stufe 5 Ruf 4.000 und einen Firmenwert von 1,5 Millionen Euro. Wer schon so weit ist, behält seine Stufe.' },
+    ],
+  },
+  {
     version: '1.5.5',
     date: '2026-12-18',
     title: 'Updates kommen von selbst',

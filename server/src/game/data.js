@@ -106,8 +106,8 @@ export const LEVELS = [
   { name: 'Garagen-Startup' },
   { name: 'Kleines Systemhaus', need: 'Ruf 60 und 5 fertige Projekte' },
   { name: 'IT-Dienstleister', need: 'Ruf 400 und 20.000 € Umsatz' },
-  { name: 'Regionales Systemhaus', need: 'Ruf 1.200 und 8 Wartungsverträge' },
-  { name: 'Systemhaus-Gruppe', need: 'Ruf 3.000 und Firmenwert 1 Mio. €' },
+  { name: 'Regionales Systemhaus', need: 'Ruf 1.500 und 10 Wartungsverträge' },
+  { name: 'Systemhaus-Gruppe', need: 'Ruf 4.000 und Firmenwert 1,5 Mio. €' },
 ];
 
 // Gebäudestufen des Firmensitzes: werden gekauft und gebaut, sobald die Firmenstufe reicht.
@@ -279,8 +279,12 @@ export const PRODUCTS = {
   gastro: { name: 'Kasse und Reservierung', icon: '🍽️', who: { kind: ['shop'], name: ['gasthof', 'hotel', 'seeterrassen', 'brauerei', 'kurhaus', 'camping'] }, fee: 65, months: [4, 5, 6, 7, 8],
     text: 'Kasse, Reservierung und Lager in einem, für Läden, Cafés und Gastronomie. Im Sommer brummt es, im Winter ist es ruhiger.' },
 };
-// Arbeit in Stunden (eine Person Stufe 3 schafft rund 1 Stunde pro Spielstunde), host = Hosting je Nutzer und Tag (mit Serverraum günstiger)
-export const PROD = { v1: 150, minor: 40, major: 120, host: 4, hostRoom: 2.5, maxShare: 0.5, protect: 48, patience: 30, launchHype: 72, hypeF: 1.5 };
+// Arbeit in Stunden (eine Person Stufe 3 schafft rund 1 Stunde pro Spielstunde), host = Hosting als Anteil vom Abopreis (mit Serverraum günstiger),
+// age = neue verdeckte Fehler pro Spielstunde (Software altert), repsSat = Zufriedenheit weniger je offener Fehlermeldung (höchstens repsMax),
+// exitDays = Kaufpreis in Tagen Gewinn, exitYoung = Faktor direkt nach 1.0 (steigt bis exitMature Spielstunden auf 1),
+// exitRepeat = Faktor je Verkauf in den letzten exitMemory Spielstunden
+export const PROD = { v1: 150, minor: 40, major: 120, host: 0.12, hostRoom: 0.07, age: 0.025, repsSat: 1, repsMax: 20,
+  exitDays: 40, exitYoung: 0.35, exitMature: 336, exitRepeat: 0.6, exitMemory: 1344, maxShare: 0.5, protect: 48, patience: 30, launchHype: 72, hypeF: 1.5 };
 export const TEMPO = {
   fast: { name: 'Schnell raus', pace: 1.35, bugs: 1.6, text: 'Geht schneller, aber es bleiben mehr Fehler drin.' },
   normal: { name: 'Normal', pace: 1, bugs: 1, text: 'Ein guter Mittelweg.' },

@@ -940,8 +940,8 @@
     switch (m.lvl) {
       case 1: return `Ruf ${Math.round(m.rep)} / 100 und ${m.done} / 5 fertige Projekte`;
       case 2: return `Ruf ${Math.round(m.rep)} / 400 und ${eur(m.earned)} / 20.000 € Umsatz`;
-      case 3: return `Ruf ${Math.round(m.rep)} / 1.200 und ${m.contracts} / 8 Wartungsverträge`;
-      case 4: return `Ruf ${Math.round(m.rep)} / 3.000 und Firmenwert ${eur(firmRow?.value || m.value)} / 1.000.000 €`;
+      case 3: return `Ruf ${Math.round(m.rep)} / 1.500 und ${m.contracts} / 10 Wartungsverträge`;
+      case 4: return `Ruf ${Math.round(m.rep)} / 4.000 und Firmenwert ${eur(firmRow?.value || m.value)} / 1.500.000 €`;
       default: return 'Höchste Stufe erreicht.';
     }
   }
@@ -1068,7 +1068,7 @@
       <div class="bidrow"><input type="range" min="60" max="150" step="5" value="${pct}" data-prodpct="${P.market}" aria-label="Abo-Preis"><output>${pct} % · rund ${eur((P.market * pct) / 100)} pro Kunde und Tag</output></div>
       ${ui.prodPct != null && ui.prodPct !== P.pct ? '<button class="btn small" data-act="prodprice">Preis übernehmen</button>' : ''}</div>`;
     // Verkaufen
-    if (P.launched && !P.offer) h += `<div class="card"><b>💰 Produkt verkaufen</b><div class="mute small">Du kannst dich nach Käufern umhören. Was sie bieten, hängt an Einnahmen, Bewertungen und daran, wie viel Markt noch frei ist. Ein schwaches Produkt will vielleicht niemand.</div>
+    if (P.launched && !P.offer) h += `<div class="card"><b>💰 Produkt verkaufen</b><div class="mute small">Du kannst dich nach Käufern umhören. Was sie bieten, hängt am Gewinn, an den Bewertungen, am freien Markt und daran, wie lange das Produkt schon läuft. Ein schwaches Produkt will vielleicht niemand.</div>
       <button class="btn sec small" style="margin-top:6px" data-act="prodoffer" ${P.offerWait ? 'disabled' : ''}>${P.offerWait ? `Wieder in ${dur(P.offerWait)}` : 'Käufer suchen'}</button></div>`;
     // Einstellen
     h += `<div class="card"><b>🗑️ ${P.launched ? 'Produkt einstellen' : 'Entwicklung abbrechen'}</b><div class="mute small">${P.launched

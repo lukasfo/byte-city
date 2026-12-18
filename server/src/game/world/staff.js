@@ -150,8 +150,8 @@ export function checkLevel(C, W) {
   let nl = C.lvl;
   if (C.lvl === 1 && C.rep >= LVL2_REP && C.done >= 5) nl = 2;
   else if (C.lvl === 2 && C.rep >= 400 && C.earned >= 20000) nl = 3;
-  else if (C.lvl === 3 && C.rep >= 1200 && fees >= 8) nl = 4;
-  else if (C.lvl === 4 && C.rep >= 3000 && value(C, W) >= 1000000) nl = 5;
+  else if (C.lvl === 3 && C.rep >= 1500 && fees >= 10) nl = 4;
+  else if (C.lvl === 4 && C.rep >= 4000 && value(C, W) >= 1500000) nl = 5;
   if (nl > C.lvl) {
     adm(W, 'stufe', `${C.name} steigt auf Stufe ${nl}`, C.id);
     C.lvl = nl;

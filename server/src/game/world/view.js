@@ -22,7 +22,7 @@ import {
 import { REACTIONS, creditRoom, pushOf } from './boss.js';
 import { avgNet, ticketBill, patience, ticketOrder, supportBalance } from './company.js';
 import { awardHelpers, goalHelpers } from './sim.js';
-import { softView, subOf, verText, starsOf } from './software.js';
+import { softView, subOf, verText, starsOf, hostTotal } from './software.js';
 import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js';
 import { salesTrips } from './sales.js';
 
@@ -188,7 +188,7 @@ export function financeView(W, companyId) {
       geh: payroll(C), gehN: C.staff.length,
       miete: BUILDINGS[stageOf(C)].rent, filiale: br * BRANCH.rent, filialeN: br,
       soft: prodIncome(W, C), softN: subsOf(W, C.id).length, softRent: SOFT[softLvl(C)]?.rent || 0, softName: SOFT[softLvl(C)]?.name || null,
-      host: Math.round(subsOf(W, C.id).length * (C.rooms.serverraum ? PROD.hostRoom : PROD.host)),
+      host: Math.round(hostTotal(W, C)),
     },
     ...finHistory(C),
   };

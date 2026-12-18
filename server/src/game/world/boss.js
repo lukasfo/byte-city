@@ -217,11 +217,21 @@ export function updateBotPush(W) {
   const best = Math.max(0, ...firms.filter((c) => !c.bot).map((c) => value(c, W)));
   for (const C of firms) {
     if (!C.bot) continue;
+    // Computer-Firmen passen sich an: weit hinter der besten Spielerfirma geben sie Gas, weit davor treten sie kürzer
     const share = best > 20000 ? value(C, W) / best : 1;
-    botPush.set(C.id, share >= 0.6 ? 1 : share <= 0.3 ? 1.5 : 1 + (0.6 - share) / 0.6);
+    botPush.set(C.id, share <= 0.3 ? 1.6 : share < 0.7 ? 1 + ((0.7 - share) / 0.4) * 0.6 : share <= 1.1 ? 1 : share >= 1.8 ? 0.35 : 1 - ((share - 1.1) / 0.7) * 0.65);
   }
 }
 export const pushOf = (C) => botPush.get(C.id) || 1;
+// Liegt eine Computer-Firma weit vorn, schüttet sie Gewinn an ihre Eigentümer aus, statt ihn anzuhäufen
+export function botPayout(C, h) {
+  const p = pushOf(C), extra = C.cash - BOT_RESERVE;
+  if (!C.bot || p >= 1 || extra <= 0) return;
+  C.cash -= extra * Math.min(1, (1 - p) * 0.012 * h);
+}
+const BOT_RESERVE = 50000;
+// Wer kürzer tritt, bietet auch etwas teurer an
+export const botMarkup = (C) => (pushOf(C) < 1 ? Math.round(((1 - pushOf(C)) * 20) / 5) * 5 : 0);
 
 function stepQuirks(C, W, h) {
   if (C.bot || C.staff.length < 2 || rnd() > h / 60) return; // etwa alle zweieinhalb Spieltage

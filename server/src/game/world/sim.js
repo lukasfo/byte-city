@@ -20,7 +20,7 @@ import {
   msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, QUICK_HOURS, NEWBIE_END, careCap, resolveTender, placeBid, guessPkg
 } from './market.js';
 import { stepAlumni } from './staff.js';
-import { updateBotPush, pushOf } from './boss.js';
+import { updateBotPush, pushOf, botMarkup, botPayout } from './boss.js';
 import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder, supportBalance } from './company.js';
 import { newBusiness, addNeeds, addCourse, stepCustomerLife } from './customers.js';
 import { stepSoftware } from './software.js';
@@ -319,7 +319,7 @@ function stepWorld(W, h) {
     if (firms.length) worldLog(W, `Stadtgeflüster: ${fill(variant(W, 'gossip', FLAVOR.gossip), { f: pick(firms).name })}`);
   }
   updateBotPush(W);
-  for (const C of Object.values(W.companies)) stepCompany(C, W, h);
+  for (const C of Object.values(W.companies)) { stepCompany(C, W, h); botPayout(C, h); }
   stepSoftware(W, h);
   stepContracts(W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
@@ -389,7 +389,7 @@ function stepWorld(W, h) {
       if (areas.length && !areas.includes(AREA_OF[T.s])) continue;
       if (C.pol.onlyFree && !SERVICES[T.s].contract && (C.bot ? !freeStaff(C, W, SERVICES[T.s].roles).length : spareStaff(C, W, SERVICES[T.s].roles) <= 0)) continue; // Computer-Firmen wie bisher, damit die Balance bleibt
       // Bietet schon eine junge Spielerfirma mit, halten sich Computer-Firmen meist zurück
-      if (C.bot) { if (rnd() > 0.5 * h * pushOf(C) * botHold(W, T)) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5, 80, 110) }; const k = rnd() < 0.75 ? guessPkg(W, C, T) : 'premium'; if (k !== 'premium') T.bids[C.id].pkg = k; }
+      if (C.bot) { if (rnd() > 0.5 * h * pushOf(C) * botHold(W, T)) continue; T.bids[C.id] = { pct: clamp(C.pol.pct + ri(-1, 1) * 5 + botMarkup(C), 80, 120) }; const k = rnd() < 0.75 ? guessPkg(W, C, T) : 'premium'; if (k !== 'premium') T.bids[C.id].pkg = k; }
       else {
         if (T.bud > autoBidCap(C)) continue; // große Aufträge bleiben Chefsache
         placeBid(W, C, T, C.pol.pct);

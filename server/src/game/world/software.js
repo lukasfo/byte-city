@@ -22,7 +22,9 @@ export const onProduct = (e) => e.pid === PROD_PID;
 export const verText = (P) => (P?.ver?.[0] ? `${P.ver[0]}.${P.ver[1]}` : null);
 // Ab wann jemand als Nutzer zählt, der laut wird
 const HAPPY = 70, UNHAPPY = 35;
-const hostCost = (C) => (C.rooms?.serverraum ? PROD.hostRoom : PROD.host) * prodEff(C.prod).host;
+// Hosting je Nutzer und Tag: ein Anteil vom Abopreis (mit Serverraum günstiger)
+const hostCost = (C, cu) => prodFee(C, cu) * (C.rooms?.serverraum ? PROD.hostRoom : PROD.host) * prodEff(C.prod).host;
+export const hostTotal = (W, C) => subsOf(W, C.id).reduce((a, [cid]) => { const cu = customer(W, Number(cid)); return a + (cu ? hostCost(C, cu) : 0); }, 0);
 const isBig = (cu) => (cu.scale || 1) >= 2.5;
 // Funktionen, die man jetzt einbauen kann (noch nicht drin, Voraussetzung erfüllt)
 const canBuild = (P, f) => { const d = featDef(P.k, f); return !!d && !P.feats?.includes(f) && (!d.need || P.feats?.includes(d.need)); };
@@ -232,6 +234,8 @@ function stepProduct(C, W, h) {
       else if (!work && onProduct(e) && e.auto) { e.pid = 0; e.auto = false; }
     }
   }
+  // Software altert: neue Browser, Updates und Schnittstellen bringen nach und nach neue Fehler
+  if (P.launched) P.bugs += PROD.age * h;
   if (P.launched) productEvents(C, W, h);
   // Computer-Firmen pflegen ihr Produkt nebenbei
   if (C.bot && P.launched && !P.job) {
@@ -361,12 +365,17 @@ function failCustom(C, W) {
 
 // ---------- Produkt verkaufen ----------
 // Was das Produkt wert ist, hängt an Einnahmen, Bewertung und Nachfrage. Bei wenig Nutzern oder schlechten Sternen will es keiner.
+// Kaufpreis: rund 40 Tage Gewinn (Abo minus Hosting), mehr bei guten Sternen und freiem Markt.
+// Junge Produkte und Firmen, die gerade erst ein Produkt verkauft haben, bekommen deutlich weniger geboten.
 function exitOffer(W, C) {
-  const P = C.prod, n = subsOf(W, C.id).length, inc = prodIncome(W, C);
-  if (!P.launched || n < 3 || (P.stars ?? 3) < 2) return null;
+  const P = C.prod, n = subsOf(W, C.id).length, profit = prodIncome(W, C) - hostTotal(W, C);
+  if (!P.launched || n < 3 || (P.stars ?? 3) < 2 || profit <= 0) return null;
   const targets = targetsOf(W, C).length, room = Math.max(0, targets * PROD.maxShare - n) / Math.max(1, targets);
-  const v = inc * 90 * (0.5 + (P.stars ?? 3) / 5) * (0.8 + room) * (0.85 + rnd() * 0.3) * (1 + P.feats.length * 0.04) * (P.bugs > 50 ? 0.7 : 1);
-  return Math.round(v / 1000) * 1000;
+  const age = clamp(PROD.exitYoung + (1 - PROD.exitYoung) * ((W.t - P.launched) / PROD.exitMature), PROD.exitYoung, 1);
+  const recent = (C.exits || []).filter((t) => W.t - t < PROD.exitMemory).length;
+  const v = profit * PROD.exitDays * (0.5 + (P.stars ?? 3) / 5) * (0.8 + room) * (0.85 + rnd() * 0.3) * (1 + P.feats.length * 0.04) * (P.bugs > 50 ? 0.7 : 1)
+    * age * Math.pow(PROD.exitRepeat, recent);
+  return Math.max(1000, Math.round(v / 1000) * 1000);
 }
 function sellProduct(W, C) {
   const P = C.prod, O = P.offer, buyer = O.buyer && W.companies[O.buyer];
@@ -385,6 +394,7 @@ function sellProduct(W, C) {
   chron(C, W, '💰', `${P.name} für ${eur(O.price)} verkauft`);
   adm(W, 'soft', `${C.name} verkauft ${P.name} für ${eur(O.price)} an ${buyer ? buyer.name : 'Großstadt-Konzern'}`, C.id);
   C.exitBan = { k: P.k, until: W.t + 336 };
+  C.exits = [...(C.exits || []).filter((t) => W.t - t < PROD.exitMemory), W.t];
   C.prod = null;
   clog(C, W, `Verkauft! ${P.name} bringt dir ${eur(O.price)}. Laut Vertrag darfst du zwei Wochen lang kein neues Produkt für ${whoText(P.k)} anfangen, alles andere geht sofort.`, 'ok');
 }
@@ -449,9 +459,10 @@ function stepSubs(W, h) {
       const C = W.companies[x.co], P = C.prod, fee = prodFee(C, cu), eff = prodEff(P);
       // Abo und Hosting
       book(C, 'soft', (fee / 24) * h); C.earned += (fee / 24) * h;
-      book(C, 'host', -(hostCost(C) / 24) * h);
+      book(C, 'host', -(hostCost(C, cu) / 24) * h);
       // Zufriedenheit pendelt sich ein: Funktionen gut, Fehler und hoher Preis schlecht
-      const target = 66 + (P.feat - 1) * 3 + eff.sat - P.bugs * 0.35 - Math.max(0, P.pct - 100) * 0.4 + Math.max(0, 100 - P.pct) * 0.1 + (W.contracts[cu.id]?.co === C.id ? 4 : 0);
+      const target = 66 + (P.feat - 1) * 3 + eff.sat - P.bugs * 0.35 - Math.max(0, P.pct - 100) * 0.4 + Math.max(0, 100 - P.pct) * 0.1 + (W.contracts[cu.id]?.co === C.id ? 4 : 0)
+        - Math.min(PROD.repsMax, P.reps.length * PROD.repsSat);
       x.sat = clamp(x.sat + (target - x.sat) * Math.min(1, 0.03 * h), 0, 100);
       // Fehlermeldungen: je mehr versteckte Fehler, desto öfter
       const busy = PRODUCTS[P.k].busy && seasonFor(W, cu)?.id === PRODUCTS[P.k].busy ? 2 : 1;
@@ -703,7 +714,7 @@ export function softView(W, C) {
       job: P.job ? { kind: P.job.kind, prog: clamp(P.job.done / P.job.work, 0, 1), next: P.job.kind === 'v1' ? '1.0' : P.job.kind === 'minor' ? `${P.ver[0]}.${P.ver[1] + 1}` : `${P.ver[0] + 1}.0`,
         hours: (() => { const r = devs.filter((e) => onProduct(e) && !(e.sickUntil > W.t)).reduce((a, e) => a + workPace(e, W), 0) * (TEMPO[P.tempo]?.pace || 1); return r ? Math.ceil((P.job.work - P.job.done) / r) : null; })() } : null,
       users: n, targets: targets.length, mood: avg == null ? null : moodOf(avg), bugs: bugText(P, n), reps: repText(P.reps.length), repN: P.reps.length,
-      sec: sec ? { due: sec.public ? null : sec.due } : null, income, host: Math.round(n * hostCost(C) * 10) / 10, market, interest,
+      sec: sec ? { due: sec.public ? null : sec.due } : null, income, host: Math.round(hostTotal(W, C) * 10) / 10, market, interest,
       viral: P.viral?.until > W.t ? DISTRICTS[P.viral.d]?.name || null : null, rivals: rivals(P.k),
       own: contractsOf(W, C.id).filter(([cid]) => W.subs?.[cid]?.co === C.id).length,
       stars: starsOf(P), revs: P.revs || [],
