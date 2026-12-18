@@ -25,7 +25,7 @@ import { avgNet, ticketBill, patience, ticketOrder, supportBalance } from './com
 import { awardHelpers, goalHelpers } from './sim.js';
 import { softView, subOf, verText, starsOf, hostTotal } from './software.js';
 import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js';
-import { salesTrips } from './sales.js';
+import { salesTrips, salesLoad } from './sales.js';
 import { onsiteTrips, onsiteOf, onsiteJob } from './onsite.js';
 
 // ---------- Ansicht für einen Spieler ----------
@@ -172,6 +172,7 @@ export function view(W, companyId, names = {}) {
       certMiss: { past: certMissed(C, W), open: W.tenders.reduce((o, T) => { const k = certUnlock(C, W, T); if (k) o[k] = (o[k] || 0) + 1; return o; }, {}) },
       decisions: (C.decisions || []).map(({ id, kind, text, options, until, def }) => ({ id, kind, text, options, until, def })),
       autoBidCap: autoBidCap(C), autoBidMax: AUTO_BID_CAP[C.lvl],
+      salesLoad: salesLoad(W, C),
       soft: softView(W, C),
       hack: { fine: hackFine(C), ready: (C.hackAt ?? -1e9) + HACK.cool },
       fcerts: Object.fromEntries(Object.entries(FIRM_CERTS).map(([k, A]) => [k, { has: !!C[A.has], active: !!C[A.has] && (!A.staff || hasCert(C, A.staff)), audit: C[A.run] ? { end: C[A.run].end, redo: !!C[A.run].redo } : null }])),

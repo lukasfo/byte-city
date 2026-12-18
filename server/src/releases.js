@@ -15,6 +15,16 @@
 
 export const RELEASES = [
   {
+    version: '1.6.2',
+    date: '2026-12-18',
+    title: 'Wie ausgelastet ist dein Vertrieb?',
+    features: [
+      { title: 'Neuer Abschnitt Vertrieb', text: 'Unter Firma hat der Vertrieb jetzt einen eigenen Abschnitt. Ein Balken zeigt, wie viel Arbeit anfällt und wie viel dein Vertrieb schafft: Kundenbesuche, Angebote, Rechnungen und Auftragsplanung. Ist er überlastet, siehst du das sofort und weißt, dass eine weitere Person im Vertrieb hilft.' },
+      { title: 'Büroarbeit kostet Zeit', text: 'Rechnungen, Angebote und Planung erledigt der Vertrieb zuerst. Hat er davon viel auf dem Tisch, besucht er deine Kunden seltener.' },
+      { title: 'Mehr Überblick unter Firma', text: 'Die Einstellungen für Kundenbesuche und automatisches Bieten stehen jetzt beim Vertrieb. Beim Öffnen sind alle Abschnitte unter Firma zugeklappt.' },
+    ],
+  },
+  {
     version: '1.6.1',
     date: '2026-12-18',
     title: 'Dein Logo an der Fassade',

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, advance, view } from '../src/game/world.js';
-import { stepSales, SALES_COOL } from '../src/game/world/sales.js';
+import { stepSales, SALES_COOL, salesLoad, SALES_DAY } from '../src/game/world/sales.js';
 import { newTender } from '../src/game/world/market.js';
 import { ticketWorkers } from '../src/game/world/company.js';
 import { freshWorld, finiteNumbers } from './helpers.js';
@@ -84,4 +84,28 @@ test('automatisch geboten wird nur mit jemandem im Vertrieb', () => {
   C.staff.push(e);
   advance(W, 0.2);
   assert.ok(T1.bids[C.id], 'mit Vertrieb bietet die Richtlinie');
+});
+
+test('Auslastung des Vertriebs: Arbeit gegen Zeit, Büroarbeit bremst Besuche', () => {
+  const { W, C, e, near } = setup();
+  const v0 = view(W, C.id).me.salesLoad;
+  assert.equal(v0.team, 1); assert.equal(v0.have, SALES_DAY);
+  assert.ok(v0.need > 0 && v0.need < v0.have, 'drei Kunden schafft eine Person locker');
+  assert.ok(v0.tasks.visit > 0 && v0.tasks.bill > 0);
+  // ohne Vertrieb gibt es keine Anzeige
+  C.staff = C.staff.filter((x) => x !== e);
+  assert.equal(view(W, C.id).me.salesLoad, null);
+  C.staff.push(e);
+  // viele Angebote: überlastet, nach einem Besuch dauert es länger bis zum nächsten
+  stepSales(W); W.t = e.tour.at; stepSales(W);
+  const quick = e.salesNext - W.t;
+  C.pol.autoBid = true; C.salesBids = Array.from({ length: 50 }, (_, i) => W.t - i * 0.5); // viele automatische Angebote
+  const L = salesLoad(W, C);
+  assert.ok(L.need > L.have, 'überlastet');
+  assert.ok(L.tasks.bid > 0);
+  W.salesSeen = {}; e.salesNext = 0; stepSales(W); W.t = e.tour.at; stepSales(W);
+  assert.ok(e.salesNext - W.t > quick, 'Büroarbeit verlängert die Pause');
+  assert.equal(salesLoad(W, C).week.visits, 2);
+  assert.ok(near.length);
+  assert.deepEqual(finiteNumbers(C), []);
 });

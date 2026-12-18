@@ -26,7 +26,7 @@ import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, t
 import { newBusiness, addNeeds, addCourse, stepCustomerLife, freeLot } from './customers.js';
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
-import { stepSales, hasSales } from './sales.js';
+import { stepSales, hasSales, stamp } from './sales.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
 function newBigJob(W) {
@@ -474,6 +474,7 @@ function stepWorld(W, h) {
       else {
         if (T.bud > autoBidCap(C)) continue; // große Aufträge bleiben Chefsache
         placeBid(W, C, T, C.pol.pct);
+        stamp(C, 'salesBids', W);
         clog(C, W, `Richtlinie: Angebot für ${customer(W, T.c).name} abgegeben (${SERVICES[T.s].name}, ${C.pol.pct} % vom Budget).`, 'auto');
       }
     }

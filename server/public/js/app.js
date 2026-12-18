@@ -479,7 +479,7 @@
       done: (m) => m.projects.length > 0 || m.done > 0, yay: 'Zuschlag! Der erste Kunde vertraut dir seine IT an. Mutig.' },
     { k: 'hire', ic: '👥', t: 'Stell deine erste Verstärkung ein', h: 'Sobald mehr Arbeit da ist, als du allein schaffst: Unter Team findest du Bewerber. Der Lebenslauf verrät nur ungefähr, was jemand kann. Gehälter kosten jeden Tag, also nicht zu früh und nicht zu viele.', go: 'team',
       done: (m) => m.staff.length >= 2, yay: 'Willkommen im Team! Die Kaffeemaschine freut sich über den neuen Kunden.' },
-    { k: 'pol', ic: '🤖', t: 'Wirf einen Blick auf die Richtlinien', h: 'Unter Firma legst du fest, was automatisch laufen soll, zum Beispiel Bieten oder Einstellen. Die großen Entscheidungen bleiben bei dir.', go: 'firm',
+    { k: 'pol', ic: '🤖', t: 'Wirf einen Blick auf die Richtlinien', h: 'Unter Firma legst du fest, was automatisch laufen soll, zum Beispiel Projekte verteilen oder Einstellen. Was der Vertrieb tut, steht dort unter Vertrieb. Die großen Entscheidungen bleiben bei dir.', go: 'firm',
       done: () => tutFlag('pol'), yay: 'Gut. Jetzt arbeitet die Firma auch, wenn du schläfst.' },
     { k: 'done', ic: '🛠️', t: 'Schließ dein erstes Projekt ab', h: 'Deine Leute arbeiten von selbst daran. Unter Projekte kannst du weitere Leute zuweisen, damit es schneller geht.', go: 'projects',
       done: (m) => m.done > 0, yay: 'Erstes Projekt fertig, und ein Wartungsvertrag obendrauf. Ab jetzt kommt jeden Tag Geld rein.' },
@@ -1309,6 +1309,45 @@
   document.addEventListener('pointermove', finHover);
   document.addEventListener('click', (e) => { if (S && e.target.closest?.('#cashpill')) { openTab('firm'); ui.secs.fin = true; renderAll(true); } });
 
+  // Vertrieb: Auslastung als Balken, darunter die Einstellungen
+  const SALES_TASKS = [['visit', '🚗', 'Kunden besuchen', 'jeden Kunden einmal pro Woche'], ['bid', '✍️', 'Angebote schreiben', 'automatisch auf Anfragen'], ['bill', '🧾', 'Rechnungen und Zahlungen', 'Wartung und Managed Services'], ['plan', '🗂️', 'Auftragsplanung', 'Leute auf Projekte verteilen']];
+  function salesSection(m, areas) {
+    const p = m.pol, sl = m.salesLoad, hrs = (v) => (v < 1 && v > 0 ? 'unter 1 Std.' : `${Math.round(v)} Std.`);
+    let h = '';
+    if (!sl) h += '<div class="card"><div class="mute small">Dafür brauchst du jemanden mit der Rolle Vertrieb (Bereich Team, Bewerber). Der Vertrieb besucht deine Kunden, bietet Managed Services an, bietet für dich auf Anfragen und hält Rechnungen und Auftragsplanung in Ordnung. Hier siehst du dann, wie ausgelastet er ist.</div></div>';
+    else {
+      const r = sl.need / Math.max(1, sl.have), pct = Math.round(Math.min(1, r) * 100), done = Math.round(Math.min(1, sl.have / Math.max(0.1, sl.need)) * 100);
+      const max = Math.max(1, ...Object.values(sl.tasks));
+      const say = !sl.have ? '🤒 Gerade ist niemand aus dem Vertrieb da. Die Arbeit bleibt liegen, bis jemand zurück ist.'
+        : r > 1 ? `🔥 Überlastet: Dein Vertrieb schafft etwa ${done} % der Arbeit. Büroarbeit geht vor, deshalb werden deine Kunden seltener besucht. Eine weitere Person im Vertrieb würde helfen.`
+        : r > 0.75 ? '💪 Gut ausgelastet. Dein Vertrieb schafft alles, viel Luft ist aber nicht mehr.'
+        : r > 0.35 ? '✅ Dein Vertrieb schafft alles und hat noch Luft für mehr Kunden.'
+        : '☕ Viel Luft: Dein Vertrieb könnte deutlich mehr Kunden betreuen.';
+      h += `<div class="card"><div class="row"><b>📊 Auslastung</b><span class="tag${r > 1 ? ' hot' : ''}">${r > 1 ? 'überlastet' : `${pct} %`}</span></div>
+        <div class="bar${r > 1 ? ' over' : ''}" title="So viel der möglichen Arbeitszeit braucht der Vertrieb"><i style="width:${Math.max(2, pct)}%"></i></div>
+        <div class="mute small">Arbeit ca. ${hrs(sl.need)} pro Tag · ${sl.team === 1 ? 'eine Person schafft' : `${sl.team} Leute schaffen`} ${hrs(sl.have)}${sl.away ? ` (${sl.away} gerade nicht da)` : ''}</div>
+        <div class="small" style="margin-top:6px">${say}</div>
+        ${SALES_TASKS.map(([k, ic, n, sub]) => `<div class="finrow"><span aria-hidden="true">${ic}</span><span>${n}<span class="mute small"> · ${sub}</span></span><b>${hrs(sl.tasks[k])}</b>
+          <div class="finbar in"><i style="width:${Math.max(2, (sl.tasks[k] / max) * 100)}%"></i></div></div>`).join('')}
+        ${sl.salesOff ? '<div class="mute small" style="margin-top:6px">Kundenbesuche sind unten ausgeschaltet.</div>' : sl.deskBusy ? '<div class="mute small" style="margin-top:6px">Dein Servicedesk ist ausgelastet, deshalb besucht der Vertrieb deine Kunden gerade nicht.</div>' : ''}
+        <div class="mute small" style="margin-top:6px">Letzte 7 Tage: ${sl.week.visits} ${sl.week.visits === 1 ? 'Besuch' : 'Besuche'}, ${sl.week.offers} Managed-Services-Angebote, ${sl.week.bids} Angebote auf Anfragen.</div></div>`;
+    }
+    const seller = !!sl;
+    h += `<div class="card"><b>⚙️ Was der Vertrieb tut</b>
+        <label class="sw"><input type="checkbox" data-pol="sales" ${p.sales !== false ? 'checked' : ''} ${seller ? '' : 'disabled'}> Kunden besuchen und Managed Services anbieten</label>
+        ${seller && p.sales !== false ? `<div class="bidrow"><input type="range" min="60" max="160" step="5" value="${p.msPct ?? 100}" data-pol="msPct" aria-label="Preis für Managed Services"><output id="polmspct">${p.msPct ?? 100} % vom üblichen Preis</output></div>
+        <label class="sw"><input type="checkbox" data-pol="salesRivals" ${p.salesRivals !== false ? 'checked' : ''}> Auch unzufriedene Kunden der Konkurrenz besuchen</label>
+        <div class="mute small">Jeder Kunde höchstens einmal pro Woche. Ist dein Servicedesk ausgelastet, verkauft der Vertrieb deinen Kunden nichts Neues.</div>` : ''}
+        <label class="sw" style="margin-top:8px"><input type="checkbox" data-pol="autoBid" ${p.autoBid ? 'checked' : ''} ${seller ? '' : 'disabled'}> Automatisch auf Aufträge bieten</label>
+        ${seller && p.autoBid ? `<div class="bidrow"><input type="range" min="60" max="120" step="5" value="${p.pct}" data-pol="pct" aria-label="Preis für automatische Angebote"><output id="polpct">${p.pct} % vom Budget</output></div>
+        <label class="sw"><input type="checkbox" data-pol="onlyFree" ${p.onlyFree ? 'checked' : ''}> Nur, wenn ein passender Mitarbeiter frei ist</label>
+        <label class="field">Nur bis zu diesem Budget (€). Mit Stufe ${m.lvl} höchstens ${eur(m.autoBidMax)}, größere Aufträge sind Chefsache.<input type="number" min="0" step="500" value="${m.autoBidCap}" data-pol="maxBudget"></label>
+        <div class="mute small">Nur in diesen Bereichen (nichts gewählt = alle):</div>
+        ${chipsFor('areas', areas, (a) => `${K.AREAS[a].icon} ${K.AREAS[a].name}`, p.areas || [])}` : ''}
+      </div>`;
+    return h;
+  }
+
   function pFirm() {
     const m = me(), p = m.pol, taken = S.firms.filter((f) => !f.mine).map((f) => f.color);
     // Bereiche, in denen es auf der aktuellen Stufe schon etwas gibt
@@ -1323,24 +1362,12 @@
     { const mf = S.firms.find((f) => f.mine); if (mf?.chron?.length) h += sec('chron', '📜 Firmenchronik', `<p class="mute small" style="margin-top:0">Die wichtigsten Momente deiner Firma. Die anderen sehen sie in deinem Firmenprofil.</p>${chronList(mf)}`); }
     if (S.year?.years?.length) h += sec('years', '📜 Jahresberichte', S.year.years.map((y) => yearReport(y, false)).join(''), false, S.year.cups ? '🏆'.repeat(Math.min(5, S.year.cups)) : '');
     h += sec('fin', '📊 Finanzen', ui.secs.fin ? finSection(m) : '', false, m.avgNet == null ? '' : `${sgn(m.avgNet)} pro Tag`);
-    h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), true, m.build ? 'im Bau' : '');
-    const seller = m.staff.some((e) => e.role === 'sales');
-    const on = [p.autoAssign, seller && p.autoBid, seller && p.sales !== false, p.autoHire].filter(Boolean).length;
-    h += sec('pol', '🤖 Richtlinien (Automatik)', `<p class="mute small" style="margin-top:0">Richtlinien erledigen Routine, auch wenn du nicht da bist. Alles, was sie tun, steht unter „Neues“ (🤖). Große Aufträge, Ausbau, Abwerben, Schulungen, Kündigungen und Chefsachen bleiben deine Sache.</p>
+    h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), false, m.build ? 'im Bau' : '');
+    const seller = m.staff.some((e) => e.role === 'sales'), sl = m.salesLoad;
+    h += sec('sales', '💼 Vertrieb', salesSection(m, areas), false, !seller ? 'niemand' : sl.need > sl.have ? 'überlastet' : `${Math.round((sl.need / Math.max(1, sl.have)) * 100)} % ausgelastet`);
+    const on = [p.autoAssign, p.autoHire].filter(Boolean).length;
+    h += sec('pol', '🤖 Richtlinien (Automatik)', `<p class="mute small" style="margin-top:0">Richtlinien erledigen Routine, auch wenn du nicht da bist. Alles, was sie tun, steht unter „Neues“ (🤖). Große Aufträge, Ausbau, Abwerben, Schulungen, Kündigungen und Chefsachen bleiben deine Sache. Automatisch bieten und Kundenbesuche stellst du unter Vertrieb ein.</p>
       <div class="card"><label class="sw"><input type="checkbox" data-pol="autoAssign" ${p.autoAssign ? 'checked' : ''}> Freie Leute automatisch auf Projekte verteilen</label></div>
-      <div class="card"><b>💼 Vertrieb</b>
-        ${seller ? '' : '<div class="mute small" style="margin-top:4px">Dafür brauchst du jemanden mit der Rolle Vertrieb (Bereich Team, Bewerber). Der Vertrieb besucht deine Kunden, bietet Managed Services an und bietet für dich auf Anfragen.</div>'}
-        <label class="sw"><input type="checkbox" data-pol="sales" ${p.sales !== false ? 'checked' : ''} ${seller ? '' : 'disabled'}> Kunden besuchen und Managed Services anbieten</label>
-        ${seller && p.sales !== false ? `<div class="bidrow"><input type="range" min="60" max="160" step="5" value="${p.msPct ?? 100}" data-pol="msPct" aria-label="Preis für Managed Services"><output id="polmspct">${p.msPct ?? 100} % vom üblichen Preis</output></div>
-        <label class="sw"><input type="checkbox" data-pol="salesRivals" ${p.salesRivals !== false ? 'checked' : ''}> Auch unzufriedene Kunden der Konkurrenz besuchen</label>
-        <div class="mute small">Jeder Kunde höchstens einmal pro Woche. Ist dein Servicedesk ausgelastet, verkauft der Vertrieb deinen Kunden nichts Neues.</div>` : ''}
-        <label class="sw" style="margin-top:8px"><input type="checkbox" data-pol="autoBid" ${p.autoBid ? 'checked' : ''} ${seller ? '' : 'disabled'}> Automatisch auf Aufträge bieten</label>
-        ${seller && p.autoBid ? `<div class="bidrow"><input type="range" min="60" max="120" step="5" value="${p.pct}" data-pol="pct" aria-label="Preis für automatische Angebote"><output id="polpct">${p.pct} % vom Budget</output></div>
-        <label class="sw"><input type="checkbox" data-pol="onlyFree" ${p.onlyFree ? 'checked' : ''}> Nur, wenn ein passender Mitarbeiter frei ist</label>
-        <label class="field">Nur bis zu diesem Budget (€). Mit Stufe ${m.lvl} höchstens ${eur(m.autoBidMax)}, größere Aufträge sind Chefsache.<input type="number" min="0" step="500" value="${m.autoBidCap}" data-pol="maxBudget"></label>
-        <div class="mute small">Nur in diesen Bereichen (nichts gewählt = alle):</div>
-        ${chipsFor('areas', areas, (a) => `${K.AREAS[a].icon} ${K.AREAS[a].name}`, p.areas || [])}` : ''}
-      </div>
       <div class="card"><label class="sw"><input type="checkbox" data-pol="autoHire" ${p.autoHire ? 'checked' : ''}> Automatisch Bewerber einstellen</label>
         ${p.autoHire ? `<label class="field">Höchstens so viel Gehalt pro Tag insgesamt (€)<input type="number" min="0" step="50" value="${p.maxPayroll}" data-pol="maxPayroll"></label>
         <div class="mute small">Nur diese Rollen (nichts gewählt = alle), die Besten zuerst:</div>
@@ -1909,7 +1936,7 @@
     boss: 'Chefsachen', 'boss.bank': 'Hausbank', tenders: 'Anfragen', projects: 'Projekte',
     team: 'Team', 'team.apps': 'Bewerber', 'team.rumors': 'Flurfunk', 'team.teamevent': 'Teamevent', 'team.roles': 'Wer macht was?', 'team.certs': 'Zertifikate im Überblick', 'team.tickets': 'Tickets',
     customers: 'Kunden', 'customers.prey': 'Unzufriedene Kunden der Konkurrenz', soft: 'Software',
-    firm: 'Firma', 'firm.pol': 'Richtlinien', 'firm.fin': 'Finanzen', 'firm.hq': 'Firmensitz und Ausbau', 'firm.rooms': 'Räume', 'firm.iso': 'Firmenzertifikate',
+    firm: 'Firma', 'firm.pol': 'Richtlinien', 'firm.sales': 'Vertrieb', 'firm.fin': 'Finanzen', 'firm.hq': 'Firmensitz und Ausbau', 'firm.rooms': 'Räume', 'firm.iso': 'Firmenzertifikate',
     'firm.badges': 'Abzeichen und Titel', 'firm.look': 'Firmenprofil', 'firm.chron': 'Firmenchronik', 'firm.years': 'Jahresberichte',
     rank: 'Rangliste', 'rank.weeks': 'Frühere Wochentitel', 'rank.hall': 'Ruhmeshalle', log: 'Neues',
     handbook: 'Handbuch', keys: 'Tastenkürzel', releases: 'Was ist neu?', account: 'Konto', revier: 'Revier-Ansicht',
