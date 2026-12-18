@@ -9,8 +9,8 @@ import { rnd, pick, eur, special, clog, news, pop, marketFee } from './core.js';
 import { msFee, newTender } from './market.js';
 
 // ---------- Kunden verändern sich: wachsen, ziehen um, fusionieren, gehen pleite ----------
-const CU_SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2 };
-const MOVE_TO = { weiler: 'dorf', dorf: 'stadt', vorstadt: 'stadt', stadt: 'gewerbe', gewerbe: 'industrie', technologiepark: 'innenstadt', seeufer: 'innenstadt' };
+const CU_SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2, altstadt: 1, ausflug: 2 };
+const MOVE_TO = { weiler: 'dorf', dorf: 'stadt', vorstadt: 'stadt', stadt: 'gewerbe', gewerbe: 'industrie', technologiepark: 'innenstadt', seeufer: 'innenstadt', altstadt: 'innenstadt' };
 const cuBusy = (W, cu) => Object.values(W.companies).some((C) => C.projects.some((P) => P.c === cu.id));
 function holderOf(W, cu) { const ct = W.contracts[cu.id]; return ct ? W.companies[ct.co] : null; }
 // Alles zu einem Kunden entfernen (Vertrag, Dienste, Tickets, Anfragen); Bieter werden informiert

@@ -41,7 +41,7 @@ export const MAX_CATCHUP_HOURS = 72;
 export const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion (und beim Flughafen)
 // Besondere Kunden (Konzerne, Stadion): ziehen nicht um, gehen nicht pleite, keine Großaufträge
 export const special = (cu) => cu.corp != null || cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall';
-export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04 };
+export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04, altstadt: 0.07, ausflug: 0.05 };
 // Balancing: Arbeitsaufwand je Projekt (vielfaches von SERVICES.work), Abzug bei Verspätung
 export const WORK_FACTOR = 3.4;
 export const LATE_CUT = 0.15;

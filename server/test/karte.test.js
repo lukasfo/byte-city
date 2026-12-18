@@ -1,0 +1,42 @@
+// Karte 1.5.9: rechts kommen Altstadt und Ausflugsgebiet dazu, alte Welten werden erweitert
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { advance, view } from '../src/game/world.js';
+import { districtAt, MAP_W } from '../src/game/city.js';
+import { patience } from '../src/game/world/company.js';
+import { freshWorld } from './helpers.js';
+
+test('neue Welt hat Altstadt und Ausflugsgebiet mit Kunden und Straßen', () => {
+  const { W, C } = freshWorld();
+  assert.equal(W.map.w, MAP_W);
+  for (const d of ['altstadt', 'ausflug']) assert.ok(W.customers.filter((c) => c.d === d).length >= 4, d);
+  for (const c of W.customers) if (c.y >= 0) assert.equal(districtAt(c.x, c.y), c.d, c.name);
+  assert.ok(W.map.roads.some(([x, y]) => x === 64 && y === 30), 'Ringstraße zur Erweiterung');
+  const v = view(W, C.id);
+  assert.ok(v.map.districts.some((d) => d.id === 'ausflug' && d.style === 'leisure'));
+});
+
+test('eine alte, 64 Felder breite Welt bekommt die Erweiterung dazu, alles Alte bleibt', () => {
+  const { W } = freshWorld();
+  // Welt wie vor 1.5.9 nachbauen: nur bis x = 63, keine neuen Stadtteile, eine Straße aus einem Neubaugebiet
+  W.map.w = 64; W.map64 = true; delete W.mapEast;
+  W.customers = W.customers.filter((c) => c.x < 64); W.plots = W.plots.filter((p) => p.x < 64);
+  W.map.roads = W.map.roads.filter(([x]) => x < 64).concat([[3, 3]]);
+  W.map.trees = W.map.trees.filter(([x]) => x < 64);
+  const before = W.customers.map((c) => `${c.id}:${c.name}:${c.x},${c.y}`);
+  advance(W, 1);
+  assert.equal(W.map.w, MAP_W);
+  assert.deepEqual(W.customers.slice(0, before.length).map((c) => `${c.id}:${c.name}:${c.x},${c.y}`), before);
+  assert.ok(W.customers.some((c) => c.d === 'altstadt') && W.customers.some((c) => c.d === 'ausflug'));
+  assert.ok(W.map.roads.some(([x, y]) => x === 3 && y === 3), 'Neubaugebiet-Straße bleibt');
+  assert.equal(new Set(W.customers.map((c) => c.id)).size, W.customers.length, 'keine doppelten Nummern');
+  assert.equal(new Set(W.map.roads.map(([x, y]) => `${x},${y}`)).size, W.map.roads.length, 'keine doppelten Straßen');
+  const n = W.customers.length;
+  advance(W, 1);
+  assert.equal(W.customers.length >= n, true);
+});
+
+test('Tickets haben in jedem Stadtteil eine Geduld', () => {
+  const { W } = freshWorld();
+  for (const cu of W.customers) assert.ok(Number.isFinite(patience(W, cu)), cu.d);
+});

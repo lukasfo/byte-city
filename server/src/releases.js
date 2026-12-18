@@ -16,6 +16,17 @@
 
 export const RELEASES = [
   {
+    version: '1.5.9',
+    date: '2026-12-18',
+    title: 'Die Insel wird größer',
+    intro: 'Byte City wächst nach rechts. Neben Innenstadt, Technologiepark und Seeufer gibt es jetzt zwei neue Stadtteile, und alles, was schon da war, bleibt, wo es ist.',
+    features: [
+      { title: 'Neuer Stadtteil: Altstadt', text: 'Gleich neben der Innenstadt liegen enge Gassen mit Fachwerkhäusern, Gasthäusern, Läden und kleinen Kulturbetrieben. Die Altstadt öffnet sich ab Stufe 2 und achtet auf einen guten Ruf, aber der Preis muss auch passen.' },
+      { title: 'Neuer Stadtteil: Ausflugsgebiet', text: 'Unter der Altstadt beginnt viel Grün mit Minigolf, Kletterwald, Freibad und Campingplatz. Hier zählt vor allem, dass am Wochenende alles läuft. Ab Stufe 3 kannst du hier Kunden gewinnen, und es ist noch reichlich Platz frei.' },
+    ],
+    fixes: ['In Weiler, Vorstadt, Technologiepark, Seeufer und Innenstadt wurden Kunden bisher nie ungeduldig, wenn ein Ticket liegen blieb. Jetzt warten sie dort so lange wie in vergleichbaren Stadtteilen.'],
+  },
+  {
     version: '1.5.8',
     date: '2026-12-18',
     title: 'Stufe 6: IT-Konzern',

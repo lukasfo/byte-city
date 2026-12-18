@@ -205,6 +205,11 @@ export const DISTRICTS = {
     focus: 'auf Qualität und einen guten Ruf', services: ['netz', 'telefon', 'm365', 'iaas', 'security', 'digital', 'arbeitsplatz', 'backup', 'gastwlan', 'kasse', 'mdm', 'video', 'kamera', 'glasfaser', 'dsgvo'] },
   innenstadt: { name: 'Innenstadt', lvl: 4, style: 'city', w: { p: 0.15, q: 0.3, r: 0.4, z: 0.15 },
     focus: 'auf einen guten Ruf, dann auf Qualität', services: ['soc', 'workplace', 'rz', 'iaas', 'm365', 'security', 'digital', 'datev', 'archiv', 'notfall', 'video', 'mdm', 'standorte', 'kasse', 'kamera', 'ki', 'zerotrust', 'notfallrz'] },
+  // Erweiterung 1.5.9: rechts neben der alten Karte
+  altstadt: { name: 'Altstadt', lvl: 2, style: 'oldtown', w: { p: 0.33, q: 0.27, r: 0.25, z: 0.15 },
+    focus: 'auf einen guten Ruf, und der Preis muss passen', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan', 'kasse'] },
+  ausflug: { name: 'Ausflugsgebiet', lvl: 3, style: 'leisure', w: { p: 0.3, q: 0.32, r: 0.23, z: 0.15 },
+    focus: 'darauf, dass am Wochenende alles läuft', services: ['stoerung', 'gastwlan', 'kasse', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'netz', 'mdm', 'digital', 'kamera', 'glasfaser', 'video', 'dsgvo'] },
 };
 
 // Kundenarten je Stadtteil: [Name, Muster, Gebäudeart, eigene Leistungen (optional)]
@@ -259,6 +264,15 @@ export const NAME_PARTS = {
     ['Wirtschaftsprüfer', 'PP', 'townhouse', ['datev', 'backup', 'security', 'm365', 'workplace']], ['Agentur', 'K', 'office'], ['Privatklinik', 'O', 'office'],
     ['Juwelier', 'P', 'shop'], ['Stadtverwaltung', 'O', 'office'], ['Rechtsanwälte', 'PP', 'townhouse'],
     [['Kaufhaus Stadtmitte', 'Hotel Goldener Löwe', 'Kino Lichtspiele', 'Galerie Farbklang', 'Konzerthaus am Ring', 'Börsenbüro Bullenstark'], 'N', 'office']],
+  altstadt: [['Gasthaus', 'O', 'townhouse'], ['Buchhandlung', 'P', 'shop'], ['Apotheke', 'O', 'shop'], ['Goldschmiede', 'P', 'shop'],
+    ['Weinstube', 'O', 'shop'], ['Konditorei', 'P', 'shop'], ['Notariat', 'P', 'townhouse', ['datev', 'backup', 'security', 'm365', 'dsgvo', 'arbeitsplatz']],
+    ['Antiquariat', 'V', 'shop'], ['Brauhaus', 'O', 'townhouse'], ['Stadtmuseum', 'O', 'office'], ['Pension', 'P', 'house'], ['Zahnarztpraxis', 'P', 'house'],
+    [['Hotel Alte Post', 'Kleinkunstbühne Lampenfieber', 'Touristinfo Stadttor', 'Trödelstube Fundgrube', 'Hutmacherei Zylinder', 'Kaffeerösterei Bohnenglück',
+      'Puppentheater Fadenspiel', 'Schreibwaren Tintenfass'], 'N', 'shop']],
+  ausflug: [['Minigolfanlage', 'O', 'shop'], ['Kletterwald', 'O', 'shop'], ['Ausflugslokal', 'O', 'shop'], ['Reitstall', 'P', 'farm'],
+    ['Campingplatz', 'O', 'farm'], ['Jugendherberge', 'O', 'townhouse'], ['Freibad', 'O', 'shop'], ['Golfclub', 'O', 'townhouse'],
+    ['Ferienpark', 'O', 'house'], ['Bauernhofcafé', 'P', 'farm'], ['Sommerrodelbahn', 'O', 'shop'],
+    [['Sternwarte Polarstern', 'Wildgehege Hirschsprung', 'Bogenschießen Volltreffer', 'Barfußpfad Kitzelzeh', 'Erlebnisbauernhof Kuhglocke', 'Bootsanleger Entenbucht'], 'N', 'shop']],
 };
 export const SURNAMES = ['Huber', 'Lang', 'Kaiser', 'Vogt', 'Berger', 'Krämer', 'Kurz', 'Wagner', 'Brandl', 'Seidl', 'Moser', 'Hofmann',
   'Winkler', 'Fuchs', 'Lehner', 'Bauer', 'Riedl', 'Schmid', 'Graf', 'Haas', 'Maier', 'Weber', 'Pichler', 'Stadler', 'Lindner', 'Roth',
@@ -586,9 +600,10 @@ export const KRITIS = {
 KRITIS.cert = FIRM_CERTS.iso27001;
 // Kundengröße je Stadtteil (Wirtschaft: Budget, Aufwand, Wartung, Supportlast). Die Karte nutzt weiter cu.size.
 export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [2, 2.5, 3, 3.5], industrie: [3, 3.5, 4, 5],
-  weiler: [1, 1, 1, 1.5], vorstadt: [1, 1.5, 2, 2], technologiepark: [2, 2.5, 3, 3.5], seeufer: [2, 2.5, 3, 3.5], innenstadt: [3, 3.5, 4, 5] };
+  weiler: [1, 1, 1, 1.5], vorstadt: [1, 1.5, 2, 2], technologiepark: [2, 2.5, 3, 3.5], seeufer: [2, 2.5, 3, 3.5], innenstadt: [3, 3.5, 4, 5],
+  altstadt: [1, 1.5, 2, 2.5], ausflug: [1.5, 2, 2.5, 3] };
 // Ab welcher Stufe ein Stadtteil Referenzen aus dem vorherigen will
-export const REF_FROM = { gewerbe: 'stadt', industrie: 'gewerbe', technologiepark: 'stadt', seeufer: 'stadt', innenstadt: 'gewerbe' };
+export const REF_FROM = { gewerbe: 'stadt', industrie: 'gewerbe', technologiepark: 'stadt', seeufer: 'stadt', innenstadt: 'gewerbe', ausflug: 'stadt' };
 export const REF_NEED = 2;
 
 // Fußballstadion: ein besonderer Großkunde pro Welt, 3×3 Kacheln wie ein Konzern, aber ohne Konzern-Hürden.

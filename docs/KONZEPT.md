@@ -284,7 +284,7 @@ Pro Welt gibt es vier Konzerne als riesige Kunden (Bau über 3×3 Kacheln, kind 
 
 ### Große Karte und Nachfrage
 
-Die Karte hat jetzt 64×64 Kacheln mit neun Stadtteilen und einem See. Die Nachfrage verteilt sich auf alle Kunden, die Gesamtmenge hängt an der Zahl der Firmen (Faktor bis 3). Simulation (60 Tage, 30 Läufe, eine Spielerfirma gegen drei Computer-Firmen): Ausgewogen etwa 145k Firmenwert, Neuling etwa 113k. Der Aufstieg geht schneller (Stufe 4 meist um Tag 50), weil es mehr Kunden ohne Wartungsvertrag gibt. Bei mehr Spielern verteilt sich das wieder.
+Die Karte hat jetzt 80×64 Kacheln mit elf Stadtteilen und einem See (seit 1.5.9 rechts Altstadt und Ausflugsgebiet, mit Platz für große Freizeitkunden). Die Nachfrage verteilt sich auf alle Kunden, die Gesamtmenge hängt an der Zahl der Firmen (Faktor bis 3). Simulation (60 Tage, 30 Läufe, eine Spielerfirma gegen drei Computer-Firmen): Ausgewogen etwa 145k Firmenwert, Neuling etwa 113k. Der Aufstieg geht schneller (Stufe 4 meist um Tag 50), weil es mehr Kunden ohne Wartungsvertrag gibt. Bei mehr Spielern verteilt sich das wieder.
 
 ### Hausbank und Notverwaltung
 

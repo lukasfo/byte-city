@@ -2,19 +2,23 @@
 // Die Karte ist bewusst locker bebaut, damit jedes Gebäude gut zu sehen und anzuklicken ist.
 import { DISTRICTS, NAME_PARTS, SURNAMES, PLACES, FIRST_NAMES, SERVICES, SCALE } from './data.js';
 
-export const MAP_W = 64;
+export const MAP_W = 80;
 export const MAP_H = 64;
 const HALF = 20, OLD = 40; // die ersten vier Stadtteile liegen in 0..39, die Erweiterung (2026-12) außen herum
+const OW = 64, EAST = 64; // bis 1.5.x war die Karte 64 breit, seit 1.5.9 kommt rechts ein Streifen mit Altstadt und Ausflugsgebiet dazu
+const OLD_TOWN = 24; // Altstadt oben (y 0..23), darunter das Ausflugsgebiet
 
 // Innen vier Viertel wie bisher: Kleinstadt, Gewerbegebiet, Dorf (Start), Industrie.
 // Außen herum: rechts Innenstadt und Technologiepark, unten Weiler, Vorstadt und das Seeufer mit einem See.
 export function districtAt(x, y) {
+  if (x >= EAST) return y < OLD_TOWN ? 'altstadt' : 'ausflug';
   if (x >= OLD) return y < HALF ? 'innenstadt' : y < OLD ? 'technologiepark' : 'seeufer';
   if (y >= OLD) return x < HALF ? 'weiler' : 'vorstadt';
   if (x < HALF) return y < HALF ? 'stadt' : 'dorf';
   return y < HALF ? 'gewerbe' : 'industrie';
 }
 export const NEW_DISTRICTS = ['innenstadt', 'technologiepark', 'weiler', 'vorstadt', 'seeufer'];
+export const EAST_DISTRICTS = ['altstadt', 'ausflug'];
 
 export function districtRects() {
   return {
@@ -22,38 +26,46 @@ export function districtRects() {
     gewerbe: { x0: HALF, y0: 0, x1: OLD - 1, y1: HALF - 1 },
     dorf: { x0: 0, y0: HALF, x1: HALF - 1, y1: OLD - 1 },
     industrie: { x0: HALF, y0: HALF, x1: OLD - 1, y1: OLD - 1 },
-    innenstadt: { x0: OLD, y0: 0, x1: MAP_W - 1, y1: HALF - 1 },
-    technologiepark: { x0: OLD, y0: HALF, x1: MAP_W - 1, y1: OLD - 1 },
+    innenstadt: { x0: OLD, y0: 0, x1: OW - 1, y1: HALF - 1 },
+    technologiepark: { x0: OLD, y0: HALF, x1: OW - 1, y1: OLD - 1 },
     weiler: { x0: 0, y0: OLD, x1: HALF - 1, y1: MAP_H - 1 },
     vorstadt: { x0: HALF, y0: OLD, x1: OLD - 1, y1: MAP_H - 1 },
-    seeufer: { x0: OLD, y0: OLD, x1: MAP_W - 1, y1: MAP_H - 1 },
+    seeufer: { x0: OLD, y0: OLD, x1: OW - 1, y1: MAP_H - 1 },
+    altstadt: { x0: EAST, y0: 0, x1: MAP_W - 1, y1: OLD_TOWN - 1 },
+    ausflug: { x0: EAST, y0: OLD_TOWN, x1: MAP_W - 1, y1: MAP_H - 1 },
   };
 }
 
 // Straßen als Linien [x0, y0, x1, y1] (waagrecht oder senkrecht)
 const ROAD_LINES = [
   // Landstraßen, die alle Stadtteile verbinden
-  [HALF, 0, HALF, MAP_H - 1], [0, HALF, MAP_W - 1, HALF],
+  [HALF, 0, HALF, MAP_H - 1], [0, HALF, OW - 1, HALF],
   // Dorf: eine Dorfstraße mit zwei Abzweigen
   [0, 30, HALF - 1, 30], [8, HALF + 1, 8, MAP_H - 1], [14, 30, 14, 37],
   // Kleinstadt: kleines Raster
   [6, 0, 6, HALF - 1], [13, 0, 13, HALF - 1], [0, 7, HALF - 1, 7], [0, 14, HALF - 1, 14],
   // Gewerbegebiet: zwei Erschließungsstraßen
-  [HALF + 1, 9, MAP_W - 1, 9], [30, 0, 30, HALF - 1],
+  [HALF + 1, 9, OW - 1, 9], [30, 0, 30, HALF - 1],
   // Industriegebiet: breite Abstände für große Hallen
   [29, HALF + 1, 29, OLD - 1], [HALF + 1, 31, OLD - 1, 31],
   // Erweiterung: Ringstraßen zu den neuen Stadtteilen
-  [OLD, 0, OLD, MAP_H - 1], [0, OLD, MAP_W - 1, OLD],
+  [OLD, 0, OLD, MAP_H - 1], [0, OLD, OW - 1, OLD],
   // Innenstadt: enges Raster
-  [46, 0, 46, HALF - 1], [52, 0, 52, HALF - 1], [58, 0, 58, HALF - 1], [OLD + 1, 4, MAP_W - 1, 4], [OLD + 1, 14, MAP_W - 1, 14],
+  [46, 0, 46, HALF - 1], [52, 0, 52, HALF - 1], [58, 0, 58, HALF - 1], [OLD + 1, 4, OW - 1, 4], [OLD + 1, 14, OW - 1, 14],
   // Technologiepark: eine Allee mit Querstraße
-  [OLD + 1, 29, MAP_W - 1, 29], [51, HALF + 1, 51, OLD - 1],
+  [OLD + 1, 29, OW - 1, 29], [51, HALF + 1, 51, OLD - 1],
   // Weiler: Feldweg (die Dorfstraße x=8 läuft weiter nach unten)
   [0, 52, HALF - 1, 52],
   // Vorstadt: Wohnstraßen
   [27, OLD + 1, 27, MAP_H - 1], [33, OLD + 1, 33, MAP_H - 1], [HALF + 1, 47, OLD - 1, 47], [HALF + 1, 55, OLD - 1, 55],
   // Seeufer: Uferstraßen im Süden und Osten des Sees
-  [OLD + 1, 60, MAP_W - 1, 60], [60, OLD + 1, 60, 59],
+  [OLD + 1, 60, OW - 1, 60], [60, OLD + 1, 60, 59],
+  // Erweiterung 1.5.9 rechts: Ringstraße, die Landstraße läuft weiter
+  [EAST, 0, EAST, MAP_H - 1], [EAST + 1, HALF, MAP_W - 1, HALF],
+  // Altstadt: verwinkelte Gassen
+  [70, 0, 70, HALF - 1], [EAST + 1, 7, MAP_W - 1, 7], [75, 8, 75, HALF - 1], [EAST + 1, 13, 69, 13],
+  // Ausflugsgebiet: Allee aus dem Technologiepark, Uferstraße vom See, dazwischen viel Platz für große Freizeitanlagen
+  [EAST + 1, 29, MAP_W - 1, 29], [EAST + 1, 60, MAP_W - 1, 60], [71, 30, 71, 44], [EAST + 1, 45, MAP_W - 1, 45],
 ];
 
 // Der See im Seeufer: Wasserkacheln (keine Gebäude, keine Bäume)
@@ -83,13 +95,13 @@ function mulberry32(a) {
   };
 }
 
-const CUSTOMERS = { dorf: 7, stadt: 8, gewerbe: 6, industrie: 6, weiler: 6, vorstadt: 8, technologiepark: 6, seeufer: 6, innenstadt: 9 };
-const PLOTS = { dorf: 8, stadt: 6, gewerbe: 3, industrie: 3, weiler: 5, vorstadt: 4, technologiepark: 3, seeufer: 2, innenstadt: 3 };
-const SPACING = { dorf: 3, stadt: 2, gewerbe: 3, industrie: 3, weiler: 3, vorstadt: 2, technologiepark: 3, seeufer: 3, innenstadt: 2 }; // Mindestabstand zwischen Gebäuden in Kacheln
-const TREES = { dorf: 0.22, stadt: 0.06, gewerbe: 0.07, industrie: 0.05, weiler: 0.24, vorstadt: 0.08, technologiepark: 0.12, seeufer: 0.14, innenstadt: 0.04 };
+const CUSTOMERS = { dorf: 7, stadt: 8, gewerbe: 6, industrie: 6, weiler: 6, vorstadt: 8, technologiepark: 6, seeufer: 6, innenstadt: 9, altstadt: 8, ausflug: 6 };
+const PLOTS = { dorf: 8, stadt: 6, gewerbe: 3, industrie: 3, weiler: 5, vorstadt: 4, technologiepark: 3, seeufer: 2, innenstadt: 3, altstadt: 3, ausflug: 2 };
+const SPACING = { dorf: 3, stadt: 2, gewerbe: 3, industrie: 3, weiler: 3, vorstadt: 2, technologiepark: 3, seeufer: 3, innenstadt: 2, altstadt: 2, ausflug: 3 }; // Mindestabstand zwischen Gebäuden in Kacheln
+const TREES = { dorf: 0.22, stadt: 0.06, gewerbe: 0.07, industrie: 0.05, weiler: 0.24, vorstadt: 0.08, technologiepark: 0.12, seeufer: 0.14, innenstadt: 0.04, altstadt: 0.05, ausflug: 0.2 };
 // Arbeitsplätze beim Kunden, grob aus der Größe (nur als Eindruck sichtbar)
 export const seatsFor = (scale, r) => Math.max(3, Math.round(6 * Math.pow(2.6, scale - 1) * (0.8 + r * 0.4)));
-const SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2 };
+const SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2, altstadt: 1, ausflug: 2 };
 
 // Abwechslungsreiche Kundennamen: Nachnamen, Ortsbezüge, Vornamen, Kürzel und fertige Namen. Keine doppelten Namen
 // und kein Nachname zweimal in einer Welt (solange die Liste reicht).

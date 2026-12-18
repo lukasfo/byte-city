@@ -5,7 +5,7 @@ import { districtAt, MAP_W, MAP_H } from './city.js';
 export const BOOM_NEED = 60; // fertige Projekte in der ganzen Stadt bis zum ersten Neubaugebiet
 export const BUILD_HOURS = [48, 72];
 const MAX_AREAS = 6; // irgendwann ist die Insel voll
-const PREFER = ['vorstadt', 'dorf', 'weiler', 'stadt', 'gewerbe', 'technologiepark', 'industrie', 'seeufer', 'innenstadt'];
+const PREFER = ['vorstadt', 'dorf', 'weiler', 'altstadt', 'stadt', 'gewerbe', 'technologiepark', 'industrie', 'seeufer', 'innenstadt', 'ausflug'];
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 // Wie viele fertige Projekte das nächste Neubaugebiet braucht (wird jedes Mal etwas mehr)

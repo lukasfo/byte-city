@@ -1094,7 +1094,8 @@ function shoreCut(M, x, y, sx, sz) {
    Liegt außerhalb des Spielfelds auf dem Grasrand der Insel. Die Flugzeuge bewegen sich in der bewegten Ebene. */
 let AP = null, rimExit = new Set(), rimSkip = new Set();
 function rimLayout() {
-  const cx = Math.round((W - 1) / 2);
+  // Startbahn mittig zum Flughafen (der Server setzt ihn 3 Felder links der Kartenmitte; ältere Welten hatten eine schmalere Karte)
+  const ap0 = (view?.customers || []).find((c) => c.kind === 'airport'), cx = ap0 ? ap0.x + 3 : Math.round((W - 1) / 2);
   // Startbahn so lang, wie der Rand es hergibt. Das Terminal steht dort, wo der Server den Flughafen-Kunden hinsetzt.
   let half = 12; while (half > 6 && !(onIsland(cx - half - 1, -6) && onIsland(cx + half + 1, -6))) half--;
   const ac = (view?.customers || []).find((c) => c.kind === 'airport'), tx = ac ? ac.x : cx - 3, zA = ac ? ac.y + .4 : -2.6;
@@ -1197,6 +1198,8 @@ const LOTS = {
   campus: [['datacenter', 1.2], ['meadow', 22], ['park', 18], ['grove', 14], ['playground', 6], ['square', 5], ['apartment', 4], ['modern', 4], ['villa', 3], ['bungalow', 3], ['tower', 3], ['cafe', 2], ['research', 2], ['hightech', 2], ['pharma', 1], ['fitness', 1], ['kita', 1], ['sports', 1], ['tennis', 1], ['library', 1], ['solar', .6]],
   industry: [['datacenter', 2.5], ['radiomast', .8], ['meadow', 20], ['grove', 18], ['crop', 6], ['warehouse', 5], ['parking', 4], ['tanks', 1.5], ['containers', 2.5], ['workshop', 2.5], ['factory', 1.5], ['hightech', 1.5], ['printshop', 1], ['chemical', .8], ['papermill', .6], ['steelworks', .5], ['contractor', 1], ['spedition', 2], ['lumber', 2], ['crane', 1.2], ['recycling', 1.2], ['silo', 1.2], ['coldstore', 1.2], ['autoshop', 2], ['officehall', 2], ['baustoff', 1.5], ['bigstore', 1], ['kiosk', 1], ['solar', 1.5], ['turbine', 1.2], ['powerplant', .6], ['gas', 1], ['carwash', 1], ['watertower', .6], ['firestation', .5]],
   lake: [['meadow', 24], ['grove', 14], ['park', 12], ['house', 6], ['villa', 5], ['bungalow', 5], ['modern', 3], ['timber', 2], ['cafe', 2], ['playground', 3], ['allot', 2], ['square', 1], ['holiday', 1.5], ['restaurant', 1], ['fishery', .8], ['shipyard', .6], ['lhouse', 2], ['duplex', 1], ['camping', 1.5], ['boathouse', 1.5], ['pool', 1], ['church', .6], ['tennis', .6]],
+  oldtown: [['timber', 12], ['altbau', 6], ['rowhouses', 4], ['square', 6], ['cafe', 4], ['restaurant', 2], ['boutique', 4], ['shop', 4], ['kiosk', 1], ['church', 1.2], ['townhall', .5], ['hotel', 1], ['bank', .5], ['post', .5], ['library', .6], ['park', 7], ['grove', 4], ['meadow', 6], ['playground', 1], ['allot', 1]],
+  leisure: [['meadow', 26], ['grove', 22], ['park', 8], ['pasture', 6], ['orchard', 5], ['hay', 3], ['playground', 4], ['camping', 3], ['holiday', 2], ['stable', 2], ['tennis', 1.5], ['sports', 1], ['pool', 1], ['restaurant', 1], ['cafe', 1], ['bungalow', 1], ['timber', 1]],
   city: [['tower', 14], ['apartment', 9], ['altbau', 8], ['shop', 7], ['cafe', 5], ['park', 14], ['square', 10], ['parking', 5], ['grove', 8], ['meadow', 6], ['kiosk', 2], ['boutique', 5], ['townhall', .6], ['fitness', 1], ['restaurant', 1], ['parkhaus', 1.5], ['bank', 1.5], ['post', 1], ['police', .8], ['supermarket', 1], ['church', 1], ['hotel', 1], ['library', .6]],
 };
 const NATURE = /^(meadow|crop|grove|park|pasture|hay|orchard|allot|square|playground)$/, NEEDS_ROAD = /shop|tower|cafe|kiosk|altbau|gas|supermarket|parkhaus|carwash|post|bank|police|firestation|spedition|bigstore|autoshop/;
@@ -1236,7 +1239,7 @@ let staticGroup = null, dynGroup = null, labels = [], picks = [];
 function build() {
   const S = new Mesher(true), G = new Mesher(true, true), M = (x, y, rot, s) => frame(S, x, y, rot, s);
   winSeed = 0; lampSpots = []; anims = []; treeGrid = new Map();
-  const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.max(W, H) / 2) + 1; // Rand um die Karte
+  const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.min(W, H) / 2) + 1; // Rand um die Karte (onIsland schneidet zu)
   const g = frame(G, 0, 0);
   island(G);
   const busy = new Set([...view.customers.flatMap(custTiles), ...view.firms.map((f) => f.x + ',' + f.y), ...(view.map.sites || []).map(([x, y]) => x + ',' + y)]);
@@ -1331,17 +1334,18 @@ function dirtPath(T, axis, x, y) {
 /* ---------- Schwebende Insel: abgerundeter Rand, darunter ein Erd- und Felskegel ---------- */
 const ISL = { seg: 96 };
 function islandR(a) {
-  // rundliches Quadrat (Superellipse), so groß, dass auch die Ecken des Spielfelds sicher draufliegen
-  const c = Math.abs(Math.cos(a)), s2 = Math.abs(Math.sin(a)), e = 4, base = Math.pow(Math.pow(c, e) + Math.pow(s2, e), -1 / e);
+  // rundliches Rechteck (Superellipse), so groß, dass auch die Ecken des Spielfelds sicher draufliegen.
+  // Breite und Höhe getrennt, denn die Karte ist seit 1.5.9 breiter als hoch.
+  const c = Math.abs(Math.cos(a)), s2 = Math.abs(Math.sin(a)), e = 4, k = Math.pow(.5, -1 / e);
   const wob = 1 + Math.sin(a * 5 + 1.3) * .015 + Math.sin(a * 11 + .4) * .01;
-  const half = Math.max(W, H) / 2, size = (half * Math.SQRT2 + 3.2) / Math.pow(.5, -1 / e);
-  return size * base * wob;
+  const ax = (W / 2 * Math.SQRT2 + 3.2) / k, ay = (H / 2 * Math.SQRT2 + 3.2) / k;
+  return Math.pow(Math.pow(c / ax, e) + Math.pow(s2 / ay, e), -1 / e) * wob;
 }
 function onIsland(x, y) { const cx = (W - 1) / 2, cy = (H - 1) / 2, dx = x - cx, dy = y - cy; return Math.hypot(dx, dy) < islandR(Math.atan2(dy, dx)) - .8; }
 function island(G) {
-  const cx = (W - 1) / 2, cz = (H - 1) / 2, depth = Math.max(W, H) * .8, rings = 9, half = Math.max(W, H) / 2;
+  const cx = (W - 1) / 2, cz = (H - 1) / 2, depth = Math.max(W, H) * .8, rings = 9, hw = W / 2, hh = H / 2;
   // Winkel: gleichmäßig plus genau die vier Ecken des Spielfelds, damit der Grasrand lückenlos anschließt
-  const A = []; for (let i = 0; i < 96; i++) A.push(i / 96 * 6.2832); for (let k = 0; k < 4; k++) A.push(Math.PI / 4 + k * Math.PI / 2);
+  const A = []; for (let i = 0; i < 96; i++) A.push(i / 96 * 6.2832); const ca = Math.atan2(hh, hw); A.push(ca, Math.PI - ca, Math.PI + ca, 2 * Math.PI - ca);
   A.sort((p, q) => p - q); const n = A.length;
   const ring = (k) => {
     const t = k / rings, y = k === 0 ? 0 : -.15 - depth * Math.pow(t, 1.25), sc = k === 0 ? 1 : Math.pow(1 - t, .75) * (k === 1 ? .985 : 1);
@@ -1349,7 +1353,7 @@ function island(G) {
   };
   const R = []; for (let k = 0; k <= rings; k++) R.push(ring(k));
   // Oberseite: Grasring zwischen Spielfeldrand und Inselrand
-  const inner = A.map((a) => { const c = Math.cos(a), s2 = Math.sin(a), d = half / Math.max(Math.abs(c), Math.abs(s2)); return [cx + c * d, 0, cz + s2 * d]; });
+  const inner = A.map((a) => { const c = Math.cos(a), s2 = Math.sin(a), d = Math.min(hw / Math.max(Math.abs(c), 1e-9), hh / Math.max(Math.abs(s2), 1e-9)); return [cx + c * d, 0, cz + s2 * d]; });
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; G.quad(inner[i], inner[j], R[0][j], R[0][i], grassAt(Math.round(R[0][i][0]), Math.round(R[0][i][2]))); }
   // Lippe aus Gras, dann Erde, dann Fels
   const band = (k) => k === 0 ? '#6fb446' : k === 1 ? '#9a6440' : k < 4 ? (k % 2 ? '#8a5a3b' : '#9a6440') : k < 7 ? '#8c8478' : '#77706a';
@@ -2145,7 +2149,7 @@ function spawn() {
   const list = [...roads].map((k) => k.split(',').map(Number));
   if (!list.length) return;
   // Autos: die Hälfte startet in Stadt und Kleinstadt, damit an den Ampeln auch mal jemand steht
-  const urban = list.filter(([x, y]) => /^(city|town)$/.test(styleOf(x, y)) && !junctions.has(x + ',' + y)), used = new Set();
+  const urban = list.filter(([x, y]) => /^(city|town|oldtown)$/.test(styleOf(x, y)) && !junctions.has(x + ',' + y)), used = new Set();
   const nCar = Math.min(LOW ? 5 : 8, Math.round(list.length / 60)), nPed = LOW ? 20 : 45; // Lukas: wenig Verkehr
   for (let i = 0; i < nCar; i++) {
     const r = (k) => hxy(i, k, 77), pool = i % 2 && urban.length > 4 ? urban : list;
@@ -2217,7 +2221,7 @@ const roadDeg = (x, y) => D4.filter(([dx, dy]) => isRoad(x + dx, y + dy)).length
 // Ampeln: in der Innenstadt an jeder Kreuzung, in Kleinstadt und Technologiepark an den großen Kreuzungen
 function hasLight(x, y) {
   const n = roadDeg(x, y); if (n < 3) return false;
-  const s = styleOf(x, y); return s === 'city' || (n === 4 && (s === 'town' || s === 'campus'));
+  const s = styleOf(x, y); return s === 'city' || (n === 4 && (s === 'town' || s === 'campus' || s === 'oldtown'));
 }
 function buildJunctions() {
   junctions = new Map();

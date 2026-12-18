@@ -9,7 +9,7 @@ import {
   STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
-import { generateCity, districtAt, seatsFor, customerName, freeAreas, MAP_W, MAP_H, NEW_DISTRICTS } from '../city.js';
+import { generateCity, districtAt, seatsFor, customerName, freeAreas, roadTiles, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
 import { book } from '../finance.js';
 import {
   rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, chron, clog,
@@ -300,13 +300,27 @@ function stepWorld(W, h) {
   // Karte 2026-12 auf 64×64 erweitert: bestehende Welten bekommen die neuen Stadtteile dazu, alles Alte bleibt, wo es ist
   if (!W.map64) {
     W.map64 = true;
-    if ((W.map.w || 40) < MAP_W) {
+    if ((W.map.w || 40) < 64) {
       const keep = { used: [...W.customers, ...W.plots].map((p) => [p.x, p.y]), names: new Set(W.customers.map((c) => c.name)), surnames: new Set(),
         nextId: Math.max(0, ...W.customers.map((c) => c.id)) + 1 };
       const add = generateCity((W.seed || 1) + 64, NEW_DISTRICTS, keep);
-      W.map.w = MAP_W; W.map.h = MAP_H; W.map.roads = add.roads; W.map.water = add.water; W.map.trees = [...(W.map.trees || []), ...add.trees];
+      W.map.w = 64; W.map.h = MAP_H; W.map.roads = add.roads; W.map.water = add.water; W.map.trees = [...(W.map.trees || []), ...add.trees];
       W.customers.push(...add.customers); W.plots.push(...add.plots);
       worldLog(W, 'Die Stadt wächst: Weiler, Vorstadt, Technologiepark, Seeufer und Innenstadt sind neu auf der Karte.');
+    }
+  }
+  // 1.5.9: rechts kommt ein Streifen mit Altstadt und Ausflugsgebiet dazu. Alles Alte bleibt, Neubaugebiet-Straßen auch.
+  if (!W.mapEast) {
+    W.mapEast = true;
+    if ((W.map.w || 64) < MAP_W) {
+      const keep = { used: [...W.customers, ...W.plots].map((p) => [p.x, p.y]), names: new Set(W.customers.map((c) => c.name)), surnames: new Set(),
+        nextId: Math.max(0, ...W.customers.map((c) => c.id)) + 1 };
+      const add = generateCity((W.seed || 1) + 80, EAST_DISTRICTS, keep), have = new Set(W.map.roads.map(([x, y]) => `${x},${y}`));
+      W.map.w = MAP_W; W.map.h = MAP_H;
+      W.map.roads = [...W.map.roads, ...roadTiles().filter(([x, y]) => !have.has(`${x},${y}`))];
+      W.map.trees = [...(W.map.trees || []), ...add.trees];
+      W.customers.push(...add.customers.map((cu) => ({ ...cu, since: W.t }))); W.plots.push(...add.plots);
+      worldLog(W, '🗺️ Die Insel ist gewachsen: Rechts neben der Innenstadt liegt jetzt die Altstadt mit ihren Gassen, darunter ein großes Ausflugsgebiet mit viel Platz im Grünen.');
     }
   }
   // Monitoring und Patch-Management sind seit 2026-12 ein Dienst (Schlüssel patch)
