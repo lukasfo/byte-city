@@ -56,6 +56,12 @@ body.drawer-open #mapwrap .bcmap-zoom{right:calc(min(440px,100vw - 120px) + 34px
 .brand .logo{width:42px;height:42px;display:block;flex:none}
 .brand b{font:600 17px Fredoka,sans-serif;display:block;line-height:1.1}
 .brand small{font-size:12px;color:var(--mute);font-weight:700}
+/* Demo-Modus (TEST_TOOLS): dauerhaftes Schild, damit niemand die Testumgebung mit dem echten Spiel verwechselt */
+.brand{position:relative}
+.demotag{display:inline-block;padding:2px 8px;border-radius:8px;background:#e8590c;color:#fff;font:700 11px/1.4 Fredoka,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.brand .demotag{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%) rotate(-3deg);pointer-events:none}
+.brand .demotag[hidden],.demonote[hidden]{display:none}
+.demonote{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--mute)}
 .res{display:flex;gap:6px;margin-left:auto;padding:6px;border-radius:18px}
 .pill{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:14px;background:var(--soft);white-space:nowrap}
 .pill .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:16px;background:var(--panel)}.pill .ic .ico{width:19px;height:19px}.pill small .ico{width:13px;height:13px;vertical-align:-2px}
@@ -417,6 +423,7 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
   <div class="card">
     <img class="logo" src="img/logo.svg" alt="">
     <h1>Byte <span>City</span></h1>
+    <p class="demonote" id="demonote" hidden><span class="demotag">Demo</span> Testumgebung zum Ausprobieren. Spielstände hier zählen nicht für das echte Spiel.</p>
     <p class="mute" style="margin-top:0">Bau dein IT-Systemhaus von der Garage zum Tech-Campus auf und kämpf mit den anderen um die Kunden der Stadt.</p>
     <div class="seg" role="tablist" id="authtabs"></div>
     <form id="authform" autocomplete="on"></form>
@@ -426,7 +433,7 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
   <div id="offline" class="offline" hidden>Keine Verbindung zum Server. Neuer Versuch läuft …</div>
   <div id="mapwrap"><canvas id="map" aria-label="Isometrische Stadtkarte mit Kunden und Firmen"></canvas></div>
   <header id="hud">
-    <div class="brand glass"><img class="logo" src="img/logo.svg" alt=""><div><b id="firmname-hud">Byte City</b><small id="worldname"></small></div></div>
+    <div class="brand glass"><img class="logo" src="img/logo.svg" alt=""><div><b id="firmname-hud">Byte City</b><small id="worldname"></small></div><span class="demotag" id="demotag" title="Testumgebung: Spielstände hier zählen nicht für das echte Spiel" hidden>Demo</span></div>
     <button class="goalpill glass" id="goalpill" data-act="goals-toggle" hidden></button>
     <div class="res glass" id="stats"></div>
     <button class="avatar testbtn" data-act="testtools" id="testbtn" aria-label="Test-Werkzeuge" title="Test-Werkzeuge" hidden>🧪</button>

@@ -190,8 +190,11 @@ In der `.env` der Testumgebung:
 | `APP_PORT` | ein freier Port, z. B. `8081` |
 | `POSTGRES_PASSWORD` | ein eigenes Passwort |
 | `ANTHROPIC_API_KEY` | leer lassen, außer der Assistent soll mitgetestet werden |
+| `TEST_TOOLS` | `1` für den Demo-Modus (siehe unten) |
 
 Starten mit `docker compose up -d`, danach unter `http://<server>:8081/admin` ein eigenes Admin-Konto anlegen. Neuen Stand holen: `git pull && docker compose pull && docker compose up -d`. Ganz wegwerfen samt Testdaten: `docker compose down -v`.
+
+**Demo-Modus** (`TEST_TOOLS=1`): Jedes Konto bekommt oben neben dem Konto-Knopf den Knopf 🧪 mit den Test-Werkzeugen, ohne dass der Admin die Tester-Rolle vergeben muss. Zusätzlich zu den Werkzeugen der Tester-Rolle gibt es dann: Bewerber erzeugen, Kundenanfragen und Tickets auslösen, Zeit vorspulen (ganze Welt), Ereignisse auslösen (Stadtereignis, Großauftrag, Zero-Day-Welle, Cyberangriff, Krankheit), Geld, Ruf und Stufe direkt setzen, Schulungen beenden, Zertifikate vergeben und die eigene Firma neu starten. Im Spiel und auf der Anmeldeseite steht dauerhaft „Demo“, die Verwaltung zeigt einen Hinweis. Firmen spielen normal mit, außer Konkurrenz sind nur Konten mit der Tester-Rolle. Im Live-Spiel `TEST_TOOLS` leer lassen: Dann sperrt der Server die erweiterten Werkzeuge auch für Tester.
 
 
 Nach dem Update sieht jeder Spieler beim nächsten Besuch einmal ein Fenster mit allen Neuigkeiten, die er noch nicht bestätigt hat. Im Konto-Fenster steht unter „Was ist neu?“ die ganze Liste, in der Verwaltung unter Server, wie viele Spieler sie schon gelesen haben. Das fertige Image gibt es zusätzlich unter der Versionsnummer, z. B. `ghcr.io/lukasfo/byte-city:1.0.0`.
