@@ -170,6 +170,7 @@
     const away = A.users.filter((u) => hoursAgo(u.lastSeen) > 24 * 14);
     if (away.length) out.push(['', '💤', `${away.length === 1 ? `${esc(away[0].displayName)} war` : `${away.length} Spieler waren`} über zwei Wochen nicht mehr da.`, 'spieler']);
     if (!A.invite && A.users.length) out.push(['warn', '🔓', 'Die Registrierung ist ohne Einladungscode offen. Jeder, der die Seite erreicht, kann ein Konto anlegen.', 'spieler']);
+    for (const w of S.warnings || []) out.push(['bad', '🔐', esc(w), 'server']);
     if (S.tickMs > 60) out.push(['warn', '🐢', `Ein Takt der Welt dauert im Schnitt ${dec(S.tickMs)} ms. Ab etwa 100 ms wird es zäh.`, 'server']);
     return out;
   }

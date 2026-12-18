@@ -1,5 +1,6 @@
 # Startet das ganze Spiel auf einem Server:  docker compose up -d
 # Mit automatischem HTTPS über Caddy:        docker compose --profile https up -d
+#   (dazu in .env APP_BIND=127.0.0.1 und COOKIE_SECURE=1, sonst ist das Spiel zusätzlich unverschlüsselt erreichbar)
 # Update auf die neueste Version:            git pull && docker compose pull && docker compose up -d
 # Selbst bauen statt fertiges Image holen:   docker compose up -d --build
 
@@ -20,6 +21,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       REDIS_URL: redis://redis:6379
       COOKIE_SECURE: ${COOKIE_SECURE:-}
+      # Nur zur Information: Die Verwaltung warnt, wenn hinter einem HTTPS-Proxy der Port trotzdem offen ist
+      APP_BIND: ${APP_BIND:-}
       # KI-Assistent im Spiel (optional, siehe docs/KI-ASSISTENT.md). Ohne Schlüssel bleibt er aus.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
