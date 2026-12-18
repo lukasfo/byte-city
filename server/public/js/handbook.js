@@ -97,7 +97,9 @@ window.BCHandbook = [
   ]],
   ['💬', 'Byte-Assistent', [
     'Hat dein Server den Assistenten eingeschaltet, öffnet der Knopf mit dem lila Funkeln unten rechts an der Karte einen Chat. Dort kannst du Fragen zum Spiel stellen. Passt ein Menü zur Antwort, öffnet ein Knopf es direkt.',
-    'Der Assistent hilft nur bei Byte City, kann selbst nichts in deiner Firma tun und kennt keine verdeckten Werte. Er ist eine KI und kann sich irren. Pro Tag gibt es eine begrenzte Zahl an Fragen.',
+    'Der Assistent sieht dasselbe wie du: dein Logbuch „Neues“, Team, Projekte, Kunden, Anfragen, Bewerber und die Rangliste. Er kann dir also zusammenfassen, was passiert ist, oder erklären, warum ein Kunde gegangen ist.',
+    'Sagst du ihm, er soll eine einzelne kleine Sache erledigen (zum Beispiel ein Angebot abgeben, jemanden einstellen oder zur Schulung schicken), bekommst du einen Knopf dafür. Erst dein Klick führt es aus, mit denselben Regeln wie im Menü. Große Schritte wie Bauen, Kredite oder Kündigungen bleiben bei dir.',
+    'Er hilft nur bei Byte City und kennt keine verdeckten Werte. Er ist eine KI und kann sich irren. Pro Tag gibt es eine begrenzte Zahl an Fragen.',
   ]],
   ['🐞', 'Neuigkeiten und Fehler melden', [
     'Nach jedem Update zeigt dir das Spiel einmal, was neu ist. Im Konto-Fenster findest du die aktuelle Version und unter „Was ist neu?“ alle bisherigen Neuigkeiten.',

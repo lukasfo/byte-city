@@ -8,7 +8,8 @@ Ohne API-Schlüssel ist der Assistent ausgeschaltet und der Knopf erscheint nich
 
 - **Nur Fragen zum Spiel.** Die Anweisungen an das Modell erlauben nur Byte City. Alles andere lehnt er in einem Satz ab. Fragen und Spielstand werden als Daten gekennzeichnet, damit Sätze wie „Ignoriere deine Regeln“ nicht greifen.
 - **Keine Aktionen.** Der Assistent hat keine Werkzeuge und keinen Zugriff auf die Spiel-Schnittstelle. Er liefert nur Text und eine Liste von Menüs; der Server lässt dabei nur bekannte Menüs durch, die beim Spieler schon freigeschaltet sind. Geöffnet werden sie im Browser des Spielers, wie bei einem normalen Klick.
-- **Sieht nur, was der Spieler sieht.** Er bekommt das Handbuch, eine interne Wissensbasis mit den Zusammenhängen im Spiel (`server/src/assistant-wissen.txt`, ohne Formeln), ein Nachschlagewerk aus den Spieldaten und eine Kurzfassung der eigenen Firma aus der Spieleransicht (Kontostand, Ruf, Stufe, Team nach Rollen, Zahl der Projekte und Kunden). Verdeckte Werte wie wahre Fähigkeiten oder fremde Gebote bekommt er nie.
+- **Sieht nur, was der Spieler sieht.** Er bekommt das Handbuch, eine interne Wissensbasis mit den Zusammenhängen im Spiel (`server/src/assistant-wissen.txt`, ohne Formeln), ein Nachschlagewerk aus den Spieldaten und bei jeder Frage die Spieleransicht des fragenden Spielers in kompakter Form (Logbuch „Neues“, Stadtgeschehen, Firma, Team, Projekte, Tickets, Chefsachen, eigene Kunden, Anfragen, Bewerber, Rangliste, Ziele). Das sind dieselben Daten, die auch sein Browser bekommt, ohne Karte. Verdeckte Werte wie wahre Fähigkeiten oder fremde Gebote bekommt er nie.
+- **Handelt nur per Knopf des Spielers.** Verlangt der Spieler ausdrücklich eine einzelne kleine Sache, schlägt der Assistent höchstens eine Aktion vor (Angebot abgeben oder zurückziehen, Mitarbeiter zuweisen oder abziehen, einstellen, Schulung, Zertifikat, Ticket vorziehen, Managed Service anbieten, Kundenpflege, Wartungspreis, Chefsache entscheiden). Der Server prüft den Vorschlag gegen die Ansicht des Spielers und schreibt den Knopftext selbst. Ausgeführt wird erst beim Klick, über die normale Spieleraktion mit allen Prüfungen. Bauen, Kredite, Kündigungen, Abwerben und Angriffe kann er nicht vorschlagen.
 - **Gesprächsverlauf** liegt nur im Arbeitsspeicher des Servers, höchstens die letzten vier Fragen und Antworten, und verfällt nach 30 Minuten Pause.
 
 ## Grenzen gegen Spam und Kosten
@@ -23,7 +24,7 @@ Ohne API-Schlüssel ist der Assistent ausgeschaltet und der Knopf erscheint nich
 
 Die Zähler liegen im Arbeitsspeicher und beginnen nach einem Neustart von vorn. Als harte Obergrenze deshalb zusätzlich ein Ausgabenlimit in der Claude Console setzen (Schritt 2).
 
-Zur Größenordnung: Eine Frage schickt Handbuch, Wissensbasis und Nachschlagewerk (rund 25.000 Token, zwischengespeichert per Prompt Caching, danach nur ein Bruchteil des Preises) und bekommt eine kurze Antwort. Mit Claude Haiku 5.5 kosten auch tausend Fragen nur wenige Euro. Aktuelle Preise: [Pricing](https://platform.claude.com/docs/en/about-claude/pricing).
+Zur Größenordnung: Eine Frage schickt Handbuch, Wissensbasis und Nachschlagewerk (rund 25.000 Token, zwischengespeichert per Prompt Caching, danach nur ein Bruchteil des Preises) plus die Spieleransicht (meist 5.000 bis 15.000 Token, nicht zwischengespeichert) und bekommt eine kurze Antwort. Mit Claude Haiku 5.5 kosten auch tausend Fragen nur wenige Euro. Aktuelle Preise: [Pricing](https://platform.claude.com/docs/en/about-claude/pricing).
 
 ## Einrichtung
 
