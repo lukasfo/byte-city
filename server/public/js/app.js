@@ -571,7 +571,14 @@
     const m = me(), fixNet = m.contractIncome - m.dailyCost, net = m.avgNet ?? fixNet;
     $('worldname').textContent = `Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}`;
     $('firmname-hud').textContent = m.name;
-    $('userbtn').textContent = (session.user.displayName || '?').slice(0, 1).toUpperCase();
+    // Oben rechts das eigene Firmenlogo statt des Anfangsbuchstabens (nur neu zeichnen, wenn es sich ändert)
+    const ub = $('userbtn'), mf = S.firms.find((f) => f.mine), lk = window.BCLogos && mf ? JSON.stringify([mf.logo, m.color]) : '';
+    if (ub.dataset.lk !== lk) {
+      ub.dataset.lk = lk;
+      if (lk) ub.innerHTML = logoSvg({ logo: mf.logo, color: m.color }, 40);
+      else ub.textContent = (session.user.displayName || '?').slice(0, 1).toUpperCase();
+      ub.classList.toggle('haslogo', !!lk);
+    }
     $('userbtn').title = `Konto: ${session.user.displayName}`;
     $('testbtn').hidden = !testAllowed();
     $('demotag').hidden = !session.demo;

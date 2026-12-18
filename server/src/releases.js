@@ -19,6 +19,9 @@ export const RELEASES = [
     version: '1.6.6',
     date: '2026-12-18',
     title: 'Ein richtiger Kalender',
+    features: [
+      { title: 'Firmenlogo oben rechts', text: 'Oben rechts siehst du jetzt das Logo deiner Firma statt des Anfangsbuchstabens. Ein Klick darauf öffnet wie bisher dein Konto.' },
+    ],
     fixes: [
       'Oben rechts und im Logbuch steht jetzt ein echtes Datum wie „3. Aug., 14:30“: Der Tag fängt in jedem Monat wieder bei 1 an, statt endlos weiterzuzählen.',
     ],

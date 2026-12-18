@@ -102,7 +102,7 @@ window.BCHandbook = [
     'Er hilft nur bei Byte City und kennt keine verdeckten Werte. Er ist eine KI und kann sich irren. Pro Tag gibt es eine begrenzte Zahl an Fragen.',
   ]],
   ['🐞', 'Neuigkeiten und Fehler melden', [
-    'Nach jedem Update zeigt dir das Spiel einmal, was neu ist. Im Konto-Fenster findest du die aktuelle Version und unter „Was ist neu?“ alle bisherigen Neuigkeiten.',
+    'Nach jedem Update zeigt dir das Spiel einmal, was neu ist. Im Konto-Fenster (ein Klick auf dein Firmenlogo oben rechts) findest du die aktuelle Version und unter „Was ist neu?“ alle bisherigen Neuigkeiten.',
     'Klemmt etwas oder sieht komisch aus, meldest du es über das Zahnrad unten rechts auf der Karte oder im Konto-Fenster unter „Fehler melden“. Schreib kurz, was du gemacht hast und was passiert ist. Deine Firma und die Spielversion gehen automatisch mit.',
   ]],
   ['⌨️', 'Tastatur', [
