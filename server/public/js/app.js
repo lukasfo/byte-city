@@ -941,7 +941,7 @@
       case 1: return `Ruf ${Math.round(m.rep)} / 100 und ${m.done} / 5 fertige Projekte`;
       case 2: return `Ruf ${Math.round(m.rep)} / 400 und ${eur(m.earned)} / 20.000 € Umsatz`;
       case 3: return `Ruf ${Math.round(m.rep)} / 1.500 und ${m.contracts} / 10 Wartungsverträge`;
-      case 4: return `Ruf ${Math.round(m.rep)} / 4.000 und Firmenwert ${eur(firmRow?.value || m.value)} / 1.500.000 €`;
+      case 4: return `Ruf ${Math.round(m.rep)} / 3.000 und Firmenwert ${eur(firmRow?.value || m.value)} / 1.500.000 €`;
       default: return 'Höchste Stufe erreicht.';
     }
   }

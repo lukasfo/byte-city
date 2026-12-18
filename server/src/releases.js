@@ -16,6 +16,12 @@
 
 export const RELEASES = [
   {
+    version: '1.5.7',
+    date: '2026-12-18',
+    title: 'Stufe 5 mit Ruf 3.000',
+    fixes: ['Für Stufe 5 reicht wieder ein Ruf von 3.000. Den Firmenwert von 1,5 Millionen Euro brauchst du weiterhin.'],
+  },
+  {
     version: '1.5.6',
     date: '2026-12-18',
     title: 'Neues Gleichgewicht',

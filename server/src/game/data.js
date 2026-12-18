@@ -107,7 +107,7 @@ export const LEVELS = [
   { name: 'Kleines Systemhaus', need: 'Ruf 60 und 5 fertige Projekte' },
   { name: 'IT-Dienstleister', need: 'Ruf 400 und 20.000 € Umsatz' },
   { name: 'Regionales Systemhaus', need: 'Ruf 1.500 und 10 Wartungsverträge' },
-  { name: 'Systemhaus-Gruppe', need: 'Ruf 4.000 und Firmenwert 1,5 Mio. €' },
+  { name: 'Systemhaus-Gruppe', need: 'Ruf 3.000 und Firmenwert 1,5 Mio. €' },
 ];
 
 // Gebäudestufen des Firmensitzes: werden gekauft und gebaut, sobald die Firmenstufe reicht.
