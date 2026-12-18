@@ -147,10 +147,15 @@ export function view(W, companyId, names = {}) {
         prog: clamp(1 - J.left / J.work, 0, 1), late: J.late, left: J.due - W.t })),
       ticketHelp: C.pol.ticketHelp !== false, ticketStats: C.tk || { done: 0, late: 0 },
       support: (() => {
-        const { load, cap } = supportBalance(W, C), n = mc.length + msBy(W, C.id).length, r = load / cap;
+        const { load, cap, queue, workers } = supportBalance(W, C), n = mc.length + msBy(W, C.id).length, r = load / cap;
         const late = (W.tickets || []).filter((t) => t.co === C.id && t.late).length;
         if (n > 0 && late) return late === 1 ? 'Ein Ticket bleibt liegen, der Kunde wird ungeduldig.' : 'Mehrere Tickets bleiben liegen. Mehr Leute für den Servicedesk?';
-        return n === 0 ? 'Noch keine Wartungskunden.' : r <= 0.6 ? 'Dein Team kommt locker hinterher.' : r <= 1 ? 'Dein Team ist gut ausgelastet.' : r <= 1.4 ? 'Dein Team kommt kaum hinterher, die Kunden merken das.' : 'Dein Team ist hoffnungslos überlastet.';
+        if (n === 0) return 'Noch keine Wartungskunden.';
+        if (r <= 0.6) return 'Dein Team kommt locker hinterher.';
+        if (r <= 1) return 'Dein Team ist gut ausgelastet.';
+        // Mehr Arbeit als Leute, aber noch wartet kein Ticket: ehrlich sagen, was gerade los ist
+        if (queue) return r <= 1.4 ? 'Dein Team kommt kaum hinterher, die Kunden merken das.' : 'Dein Team ist hoffnungslos überlastet.';
+        return workers ? 'Dein Team hat gut zu tun, kommt aber noch hinterher.' : 'Gerade hat niemand Zeit für Tickets. Ein neues Ticket wartet, bis jemand frei wird.';
       })(),
       value: value(C, W), negSince: C.negSince, loan: Math.round(C.loan || 0), creditRoom: creditRoom(C, W),
       staff: C.staff.map((e) => {

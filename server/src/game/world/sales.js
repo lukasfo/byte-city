@@ -5,7 +5,7 @@
 import { MANAGED } from '../data.js';
 import { rnd, ri, clamp, clog, pop, fx, baseFor, customer, contractsOf, PROTECT_HOURS } from './core.js';
 import { msBlock, msInterest, msBy } from './market.js';
-import { supportBalance } from './company.js';
+import { supportBalance, deskOver } from './company.js';
 
 export const SALES_COOL = 168; // denselben Kunden besucht die Firma höchstens einmal pro Spielwoche
 export const SALES_MIN = 0.25; // so viel Interesse muss ein Dienst mindestens wecken, sonst lohnt die Fahrt nicht
@@ -39,7 +39,7 @@ export function salesLoad(W, C) {
   const team = salesTeam(C);
   if (!team.length) return null;
   const n = team.filter((e) => present(e, W)).length, o = officeWork(W, C);
-  const { load, cap } = supportBalance(W, C), deskBusy = load > cap * 0.9;
+  const deskBusy = deskOver(supportBalance(W, C), 0.9);
   const visit = C.pol.sales === false || deskBusy ? 0 : (o.own / 7) * VISIT_H; // jeden eigenen Kunden einmal pro Woche
   const tasks = { visit, bid: o.bid, bill: o.bill, plan: o.plan };
   const need = visit + o.bid + o.bill + o.plan, have = n * SALES_DAY;
@@ -99,7 +99,7 @@ export function stepSales(W) {
       if (e.tour) { if (W.t >= e.tour.at) arrive(C, W, e); continue; }
       if (C.pol.sales === false || (e.salesNext || 0) > W.t) continue;
       if (e.sickUntil > W.t || e.trainUntil > W.t || e.busyUntil > W.t) continue;
-      const { load, cap } = supportBalance(W, C), busyDesk = load > cap * 0.9;
+      const busyDesk = deskOver(supportBalance(W, C), 0.9);
       const T = pickTarget(C, W, busyDesk);
       if (!T) {
         e.salesNext = W.t + ri(4, 8);
