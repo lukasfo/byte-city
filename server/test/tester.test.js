@@ -112,3 +112,12 @@ test('Demo: Bewerber mit fester Rolle', () => {
   assert.ok(W.apps.slice(-3).every((a) => a.role === 'sales'));
   assert.throws(() => testAction(W, C, { type: 'apps', role: '__proto__' }, true), GameError);
 });
+
+test('Demo: alle passenden Zertifikate auf einmal', () => {
+  const { W, C } = freshWorld();
+  const e = C.staff[0];
+  testAction(W, C, { type: 'cert', emp: e.id, cert: 'all' }, true);
+  const want = Object.keys(CERTS).filter((k) => CERTS[k].roles.includes(e.role));
+  assert.ok(want.every((k) => e.certs.includes(k)));
+  assert.throws(() => testAction(W, C, { type: 'cert', emp: e.id, cert: 'all' }, true), GameError);
+});
