@@ -934,7 +934,9 @@
     }).join('');
     let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
     h += certPanel(m);
-    const apps = [...S.apps].sort((a, b) => b.cvMax - a.cvMax);
+    const apps = [...S.apps].sort((a, b) => byRole(a) - byRole(b) || b.cvMax - a.cvMax);
+    // Platz frei? Vertrieb und Entwickler haben eigene Plätze, alle anderen brauchen einen im Büro.
+    const seatOk = (role) => (role === 'sales' ? m.salesSeatFree : role === 'dev' ? (m.devSeatFree ?? !m.officeFull) && !!m.soft?.lvl : !m.officeFull);
     const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? `<div class="card small"><b>Im Büro ist kein Platz mehr.</b> ${m.salesSeatFree ? 'Im Vertriebsbüro ist noch Platz für den Vertrieb. ' : ''}Freie Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb. Für alle anderen Rollen bau deinen Firmensitz aus.</div>` : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
       + (apps.length ? apps.map((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
@@ -942,7 +944,7 @@
         ${a.role === 'sales' ? '<div class="small mute" style="margin-top:4px">💼 Besucht Kunden, bietet Managed Services an und bietet automatisch auf Anfragen. Arbeitet nicht an Projekten oder Tickets.</div>' : ''}
         ${a.role === 'dev' && !m.soft?.lvl ? '<div class="small mute" style="margin-top:4px">🔒 Entwickler brauchen einen Platz in einer Softwarebude (Bereich Firma, Firmensitz).</div>' : ''}
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
-        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || (a.role === 'sales' ? !m.salesSeatFree : a.role !== 'dev' && m.officeFull) || (a.role === 'dev' && !m.soft?.lvl) ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
+        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || !seatOk(a.role) ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
         : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
     h += sec('apps', '📮 Bewerber', market, false, apps.length ? `${apps.length}` : '');
     if (m.lvl >= 2 || S.rumors.length) {
@@ -1522,7 +1524,7 @@
       ${held.length ? `<div class="mute small" style="margin-top:4px">Betreut: ${held.map((c) => esc(c.name)).join(', ')}</div>` : ''}
       ${[sf.prod, sf.prod2].filter(Boolean).map((p) => `<div class="small" style="margin-top:6px">${p.icon} Eigenes Produkt: <b>${esc(p.name)}</b> ${esc(p.ver)} · ${p.users} Nutzer${p.stars != null ? ` · ${starTxt(p.stars)}` : ''}${p.feats ? ` · ${p.feats} Funktionen` : ''}</div>
         ${(p.revs || []).map((r) => `<div class="small mute">„${esc(r.text)}“ (${'★'.repeat(r.s)}, ${esc(r.c)})</div>`).join('')}`).join('')}
-      ${(sf.chron || []).length > 1 && !sf.mine ? `<details class="sec" style="margin-top:8px"><summary>📜 Firmenchronik</summary><div class="in">${chronList(sf, 8)}</div></details>` : ''}
+      ${(sf.chron || []).length > 1 && !sf.mine ? `<details class="sec" data-sec="fchron" style="margin-top:8px"${ui.secs.fchron ? ' open' : ''}><summary>📜 Firmenchronik</summary><div class="in">${chronList(sf, 8)}</div></details>` : ''}
       ${hackBox(sf)}
       ${sf.mine ? '<button class="btn small sec" style="margin-top:10px" data-act="tab" data-k="firm">Zur Firma</button>' : ''}</div>`;
   }
