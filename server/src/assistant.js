@@ -9,7 +9,7 @@ import { config } from './config.js';
 import { LEVELS, ROLES, SERVICES, DISTRICTS, MANAGED, CERTS, FIRM_CERTS, ROOMS, TRAITS, TEAM_EVENTS, WORLD_EVENTS, CORPS, BIG_JOBS, AREAS } from './game/data.js';
 import { RELEASES, VERSION } from './releases.js';
 import { maxStaff, salesSeats, softLvl } from './game/world/core.js';
-import { SOFT } from './game/data.js';
+import { SOFT, MONTHS } from './game/data.js';
 
 // Werte aus der .env: Leerzeichen und Kommentare dahinter (# …) abschneiden, leere Werte gelten als nicht gesetzt
 export const envVal = (v) => String(v ?? '').replace(/\s+#.*$|^#.*$/, '').trim();
@@ -307,10 +307,10 @@ export function stateSummary(v, tabs) {
     roles[r] = (roles[r] || 0) + 1;
     (byRole[r] ||= []).push(`${e.name}${e.certs?.length ? ` (${e.certs.map((c) => CERTS[c]?.name || c).join(', ')})` : ''}`);
   }
-  const day = Math.floor(v.t / 24) + 1;
+  const date = `${Math.floor((v.t % 168) / 24) + 1}. ${MONTHS[Math.floor(v.t / 168) % 12]}, Jahr ${Math.floor(v.t / (168 * 12)) + 1}`;
   const lines = [
     `Firma: ${m.name}, Stufe ${m.lvl} (${LEVELS[m.lvl]?.name || ''})${LEVELS[m.lvl + 1] ? `, nächste Stufe braucht ${LEVELS[m.lvl + 1].need}` : ''}`,
-    `Spieltag ${day}, Kontostand ${Math.round(m.cash)} €, Ruf ${Math.round(m.rep)}, Kredit ${m.loan} €, Kosten pro Tag ca. ${Math.round(m.dailyCost || 0)} €`,
+    `Spieldatum ${date}, Kontostand ${Math.round(m.cash)} €, Ruf ${Math.round(m.rep)}, Kredit ${m.loan} €, Kosten pro Tag ca. ${Math.round(m.dailyCost || 0)} €`,
     `Team (${m.staff.length} von max. ${m.maxStaff}): ${Object.entries(roles).map(([r, n]) => `${n} ${r}`).join(', ') || 'niemand'}`,
     `Wer welche Rolle hat: ${Object.entries(byRole).map(([r, xs]) => `${r}: ${xs.join(', ')}`).join('; ') || 'niemand'}`,
     `Laufende Projekte: ${m.projects.length}, fertige Projekte: ${m.done}, Wartungskunden: ${m.contracts}, offene Tickets: ${m.tickets.length}`,
@@ -386,7 +386,7 @@ export function playerView(v, tabs, facts = '') {
   if (!m) return 'Keine Firma.';
   const pack = packer(v);
   const t = v.t || 0;
-  const stamp = (x) => `Tag ${Math.floor(x / 24) + 1}, ${String(Math.floor(x % 24)).padStart(2, '0')} Uhr`;
+  const stamp = (x) => `${Math.floor((x % 168) / 24) + 1}. ${MONTHS[Math.floor(x / 168) % 12]}, ${String(Math.floor(x % 24)).padStart(2, '0')} Uhr`;
   const { staff, projects, log, tickets, decisions, onsite, ...firm } = m;
   const mine = (v.customers || []).filter((c) => c.holder === m.id || (c.ms || []).some((s) => s.mine));
   const poach = (v.customers || []).filter((c) => c.poachable).map((c) => ({ name: c.name, d: c.d, poachCost: c.poachCost }));

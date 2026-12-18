@@ -12,7 +12,12 @@
   const eur = (v) => `${nf.format(Math.round(v))} €`;
   const pad = (n) => String(n).padStart(2, '0');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const gt = (t) => `Tag ${Math.floor(t / 24) + 1}, ${pad(Math.floor(t % 24))}:${pad(Math.floor((t * 60) % 60))}`;
+  // Spieldatum: 1 Monat = 1 Spielwoche (7 Tage), 1 Jahr = 12 Monate. Der Tag zählt in jedem Monat wieder ab 1.
+  const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const MON_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+  const gday = (t) => `${Math.floor((t % 168) / 24) + 1}. ${MON_SHORT[Math.floor(t / 168) % 12]}`;
+  const gyear = (t) => Math.floor(t / (168 * 12)) + 1;
+  const gt = (t) => `${gday(t)}, ${pad(Math.floor(t % 24))}:${pad(Math.floor((t * 60) % 60))}`;
   function dur(h) {
     if (h < 1) return `${Math.max(1, Math.ceil(h * 60))} Min.`;
     if (h >= 48) return `${Math.round(h / 24)} Tage`;
@@ -293,7 +298,6 @@
     };
     if (iconImg?.complete) draw(); else { iconImg = new Image(); iconImg.onload = draw; iconImg.src = 'img/logo-180.png'; }
   }
-  const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   // Jahresbericht: Rückblick ohne Zahlenwüste, ein paar Höhepunkte
   function yearReport(y, modal) {
     const rows = [
@@ -577,7 +581,7 @@
       pill(ico('ruf'), Math.round(m.rep), 'Ruf', 'opt'),
       pill(ico('team'), `${m.staff.length}/${m.maxStaff}`, 'Team', 'opt'),
       pill(ico('vertraege'), m.contracts, 'Verträge', 'opt'),
-      pill(ico('uhr'), gt(now()).replace('Tag ', 'Tag&nbsp;'), S.calendar ? `${esc(S.calendar.month)}${S.calendar.seasons.map((x) => ` <span title="${esc(x.text)}">${SEASON_ICO[x.id] ? ico(SEASON_ICO[x.id]) : x.icon}</span>`).join('')}` : 'Spielzeit'),
+      pill(ico('uhr'), gt(now()).replace(/ /g, '&nbsp;'), S.calendar ? `Jahr ${gyear(now())}${S.calendar.seasons.map((x) => ` <span title="${esc(x.text)}">${SEASON_ICO[x.id] ? ico(SEASON_ICO[x.id]) : x.icon}</span>`).join('')}` : 'Spielzeit'),
     ].join('');
     if (html !== lastHud) { morph($('stats'), html); lastHud = html; }
     if (lastCash != null && Math.round(m.cash) !== Math.round(lastCash)) {
@@ -1246,7 +1250,7 @@
     const line = (i) => pts.map((p, j) => `${j ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[i]).toFixed(1)}`).join('');
     let g = '';
     for (let v = lo; v <= hi + 1e-6; v += nice) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="fg${v === 0 ? ' z' : ''}"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${keur(v)}</text>`;
-    const day = (t) => `Tag ${Math.floor(t / 24) + 1}`;
+    const day = (t) => gday(t);
     g += `<text x="${L}" y="${H - 5}">${day(t0)}</text><text x="${W - R}" y="${H - 5}" text-anchor="end">jetzt</text>`;
     const hi_ = ui.finHover != null && ui.finHover < pts.length ? ui.finHover : pts.length - 1, P = pts[hi_];
     const cross = ui.finHover != null && hi_ < pts.length - 1 ? `<line x1="${x(P[0])}" x2="${x(P[0])}" y1="${T}" y2="${H - B}" class="fx"/>` : '';

@@ -3,7 +3,7 @@
 Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht. Sie erklärt Zusammenhänge so, wie ein erfahrener Spieler sie kennt. Genaue Formeln und verdeckte Werte gehören nicht hierher: Wo Zahlen stehen, sind es grobe Größenordnungen oder Preise, die das Spiel ohnehin anzeigt. Gib Spielern Eindrücke und Tipps, keine Rechenwege.
 
 ## Zeit und Tempo
-- Die Welt läuft in Echtzeit weiter, auch offline. Ein Spieltag hat 24 Spielstunden, eine Spielwoche entspricht einem Kalendermonat, ein Spieljahr hat 12 Wochen.
+- Die Welt läuft in Echtzeit weiter, auch offline. Ein Spieltag hat 24 Spielstunden, eine Spielwoche entspricht einem Kalendermonat, ein Spieljahr hat 12 Wochen. Ein Monat hat also 7 Tage, das Datum oben rechts zählt in jedem Monat wieder ab dem 1.
 - Wer länger weg war, bekommt beim nächsten Besuch einen Bericht. Chefsachen haben Fristen, die mindestens eine Nacht offline überstehen.
 
 ## Anfragen gewinnen
