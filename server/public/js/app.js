@@ -1677,7 +1677,7 @@
       ${demo ? head('Deine Firma') : ''}
       ${tool('Wartezeiten beenden: Bau, Ausbau, Niederlassungen, Audits, Schulungen, Krankheit', btn('skip', 0, '⏩ Überspringen'))}
       ${tool('Alle laufenden Projekte sofort fertig', btn('projects', 0, '✅ Fertig'))}
-      ${tool(m.soft?.prod?.job || m.soft?.prod2?.job ? 'Softwareprodukt: laufende Version sofort veröffentlichen' : 'Softwareprodukt: gerade wird keine Version entwickelt', btn('product', 0, '📱 Fertig'))}
+      ${tool(m.soft?.prod?.job || m.soft?.prod2?.job ? 'Softwareprodukte: laufende Versionen sofort veröffentlichen (beide Produkte)' : 'Softwareprodukt: gerade wird keine Version entwickelt', btn('product', 0, '📱 Fertig'))}
       ${tool(`Ruf erhöhen (jetzt ${Math.round(m.rep || 0)})`, btn('rep', 0, '+50'), btn('rep', 1, '+500'))}
       ${tool('Geld gutschreiben', btn('money', 0, '+10.000 €'), btn('money', 1, '+100.000 €'))}
       ${tool(`Firmenstufe eins höher (jetzt ${m.lvl || 1})`, btn('level', 0, '⬆ Stufe'))}

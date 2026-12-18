@@ -121,3 +121,15 @@ test('Demo: alle passenden Zertifikate auf einmal', () => {
   assert.ok(want.every((k) => e.certs.includes(k)));
   assert.throws(() => testAction(W, C, { type: 'cert', emp: e.id, cert: 'all' }, true), GameError);
 });
+
+test('Softwareprodukt fertig: auch das zweite Produkt', () => {
+  const { W, C } = freshWorld();
+  C.lvl = 6; C.cash = 1e7; C.soft = { lvl: 3 };
+  act(W, C.id, { type: 'prodStart', k: 'kanzlei', name: 'Eins' });
+  act(W, C.id, { type: 'prodStart', k: 'gastro', name: 'Zwei' });
+  assert.ok(C.prod.job && C.prod2.job);
+  testAction(W, C, { type: 'product' });
+  assert.equal(C.prod.job, null);
+  assert.equal(C.prod2.job, null);
+  assert.deepEqual(C.prod2.ver, [1, 0]);
+});
