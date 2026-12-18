@@ -1528,7 +1528,7 @@
   }
 
   /* ---------- Fenster ---------- */
-  function showModal(html) { $('modalc').innerHTML = html; $('modal').hidden = false; }
+  function showModal(html) { $('modalc').innerHTML = html; $('modalc').classList.remove('testwin'); $('modal').hidden = false; }
   // Kurzfassung nach längerer Abwesenheit: kleine Karte statt großem Fenster, Details stehen unter „Neues“
   function awayCard() {
     const r = ui.away;
@@ -1667,7 +1667,7 @@
         ${staff ? `<form id="testcert" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
           <label class="field" style="flex:1;min-width:140px;margin:0">Mitarbeiter<select name="emp">${staff}</select></label>
           <label class="field" style="flex:1;min-width:140px;margin:0">Zertifikat<select name="cert">${certs}</select></label>
-          <button class="btn sec small">Geben</button></form>` : ''}
+          <button class="btn sec small">Geben</button><button class="btn sec small" type="button" data-act="testcertall">🎓 Alle passenden</button></form>` : ''}
         ${head('Firma')}
         ${tool('Deine Firma komplett von vorne starten (Name, Farbe und Logo bleiben)', ui.testReset ? `<button class="btn warn small" data-act="testreset">Wirklich zurücksetzen</button>` : `<button class="btn sec small" data-act="testreset">🔄 Neu starten</button>`)}`;
     }
@@ -1681,6 +1681,7 @@
       ${tool(`Firmenstufe eins höher (jetzt ${m.lvl || 1})`, btn('level', 0, '⬆ Stufe'))}
       ${ext}
       <div class="row end" style="margin-top:14px"><button class="btn" data-act="close">Schließen</button></div>`);
+    $('modalc').classList.add('testwin'); // breiter, schließt mit Esc
     const sub = (id, fn) => $(id)?.addEventListener('submit', (e) => { e.preventDefault(); testDo(fn(Object.fromEntries(new FormData(e.target)))); });
     sub('testset', (f) => ({ type: 'set', ...f }));
     sub('testcert', (f) => ({ type: 'cert', emp: Number(f.emp), cert: f.cert }));
@@ -1857,6 +1858,7 @@
         testDo(body); return;
       }
       case 'testreset': testReset(); return;
+      case 'testcertall': testDo({ type: 'cert', emp: Number($('testcert').elements.emp.value), cert: 'all' }); return;
       case 'bfilter': { const k = b.dataset.k, v = b.dataset.v; ui.boerse[k] = k === 'open' ? !!v : v; if (k === 'sort') localStorage.setItem('bc.tsort', v); break; }
       case 'logfilter': ui.logFilter = b.dataset.k; break;
       case 'react-pick': ui.reactOpen = ui.reactOpen === Number(b.dataset.id) ? null : Number(b.dataset.id); break;
@@ -1954,6 +1956,7 @@
     const z = e.key === '+' || e.key === '=' ? 'in' : e.key === '-' ? 'out' : null;
     if (z) { e.preventDefault(); document.querySelector(`.bcmap-zoom [data-z="${z}"]`)?.click(); }
   });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').hidden && $('modalc').classList.contains('testwin')) { $('modal').hidden = true; return; } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('modal').hidden && S) { if (!$('inspector').hidden) { ui.sel = null; ui.selFirm = null; inspector(); } else if (ui.drawer) { ui.drawer = false; renderAll(true); } } });
   document.addEventListener('input', (e) => {
     const t = e.target;

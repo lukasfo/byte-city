@@ -130,6 +130,13 @@ function demoAction(W, C, a) {
     }
     case 'cert': {
       const e = C.staff.find((x) => x.id === Number(a.emp));
+      if (e && a.cert === 'all') {
+        // Alle Zertifikate, die zur Rolle passen
+        const add = Object.keys(CERTS).filter((x) => CERTS[x].roles.includes(e.role) && !(e.certs || []).includes(x));
+        if (!add.length) throw new GameError(`${e.name} hat schon alle Zertifikate für die Rolle.`);
+        (e.certs ||= []).push(...add);
+        return `${e.name} hat jetzt alle ${add.length} passenden Zertifikate dazu`;
+      }
       const k = own(CERTS, a.cert);
       if (!e || !k) throw new GameError('Mitarbeiter oder Zertifikat nicht gefunden.');
       if (!k.roles.includes(e.role)) throw new GameError(`${k.name} passt nicht zur Rolle von ${e.name}.`);
