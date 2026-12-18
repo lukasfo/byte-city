@@ -13,6 +13,22 @@ function dbUrl() {
 export const weakDbPassword = ['bitte-aendern', 'bytecity', 'postgres', 'password', ''].includes(process.env.POSTGRES_PASSWORD ?? 'x')
   || /:(bitte-aendern|bytecity)@/.test(process.env.DATABASE_URL || '');
 
+// Hinweise zum Betrieb für die Verwaltung (Braucht Aufmerksamkeit). Bewusst nur Warnungen und kein Startstopp:
+// Ein Update soll ein laufendes Spiel nie lahmlegen. Die Datenbank ist ohnehin nur im Docker-Netz erreichbar.
+export const runtime = { httpsProxy: false }; // true, sobald eine Anfrage über einen HTTPS-Proxy kam
+export function opsWarnings() {
+  const out = [];
+  if (weakDbPassword) out.push('Das Datenbank-Passwort ist noch ein Beispiel- oder Standardwert. Bitte in .env ein eigenes, langes Passwort setzen (z. B. mit openssl rand -hex 24) und die Container neu starten.');
+  // APP_BIND kommt über docker-compose.yml: leer = Port von überall erreichbar. Ohne Compose ist er unbekannt, dann keine Warnung.
+  const bind = process.env.APP_BIND;
+  if (runtime.httpsProxy && bind !== undefined && !/^(127\.0\.0\.1|localhost|::1)$/.test(bind.trim())) {
+    out.push('Das Spiel läuft hinter einem HTTPS-Proxy, ist aber zusätzlich direkt per HTTP erreichbar. So lässt sich die Verschlüsselung umgehen. In .env APP_BIND=127.0.0.1 und COOKIE_SECURE=1 setzen, dann docker compose up -d.');
+  } else if (runtime.httpsProxy && !config.cookieSecure) {
+    out.push('Das Spiel läuft hinter einem HTTPS-Proxy. Mit COOKIE_SECURE=1 in .env geht das Anmelde-Cookie nie unverschlüsselt raus.');
+  }
+  return out;
+}
+
 export const config = {
   port: Number(process.env.PORT || 3000),
   databaseUrl: dbUrl(),

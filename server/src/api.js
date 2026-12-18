@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { pool } from './db.js';
-import { config } from './config.js';
+import { config, opsWarnings } from './config.js';
 import {
   COOKIE, ADMIN_COOKIE, adminCookie, ADMIN_SESSION_DAYS, hashPassword, checkPassword, createSession, deleteSession, deleteOtherSessions, userFromToken, parseCookies, sessionCookie,
   touchUser, tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
@@ -123,7 +123,7 @@ async function serverStats() {
   const m = process.memoryUsage();
   let dbBytes = null;
   try { dbBytes = Number((await pool.query('select pg_database_size(current_database()) as n')).rows[0].n); } catch { /* nicht so wichtig */ }
-  return { version: config.version, build: config.build, assistant: assistant.stats(), node: process.version, uptime: Math.round(process.uptime()), rss: m.rss, heap: m.heapUsed, dbBytes, ...store.perfStats() };
+  return { version: config.version, build: config.build, warnings: opsWarnings(), assistant: assistant.stats(), node: process.version, uptime: Math.round(process.uptime()), rss: m.rss, heap: m.heapUsed, dbBytes, ...store.perfStats() };
 }
 
 const routes = {

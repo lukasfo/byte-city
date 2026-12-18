@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
-import { config, weakDbPassword } from './config.js';
+import { config, weakDbPassword, runtime } from './config.js';
 import { pool, redis, waitForServices } from './db.js';
 import { migrate } from './migrate.js';
 import { handleApi, announceSetup } from './api.js';
@@ -88,6 +88,7 @@ const server = http.createServer(async (req, res) => {
   // HSTS nur, wenn die Seite wirklich über HTTPS kommt (hinter einem Proxy) oder ausdrücklich eingeschaltet ist
   if (config.cookieSecure || req.headers['x-forwarded-proto'] === 'https') res.setHeader('strict-transport-security', 'max-age=15552000');
   res.setHeader('referrer-policy', 'same-origin');
+  if (!runtime.httpsProxy && req.headers['x-forwarded-proto'] === 'https') runtime.httpsProxy = true;
   try {
     if (req.url === '/api/health') return await health(res);
     if (req.url.startsWith('/api/')) return await handleApi(req, res);
