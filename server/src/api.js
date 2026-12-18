@@ -16,7 +16,6 @@ import { cleanReport, addReport, listReports, setDone, removeReport } from './bu
 import * as assistant from './assistant.js';
 import { clientBuild } from './assets.js';
 import { decodeLogo, LogoError, LOGO_HASH, LOGO_MAX_BYTES } from './logo.js';
-import { setLogoImage } from './game/awards.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -234,7 +233,7 @@ const routes = {
     const u = await requireUser(req);
     const C = firmOf(u);
     const news = unseenReleases(u.notes_seen);
-    return withMapKey(req, { user: publicUser(u), version: VERSION, client: await clientBuild(), news: news.length ? news : null, ...view(store.world(), C.id, store.userNames()) });
+    return withMapKey(req, { user: publicUser(u), version: VERSION, client: await clientBuild(), news: news.length ? news : null, logoUpload: store.logosEnabled(), ...view(store.world(), C.id, store.userNames()) });
   },
 
   // Neuigkeiten gelesen: bis zur aktuellen Version nicht mehr zeigen
@@ -252,6 +251,12 @@ const routes = {
     const b = await readBody(req);
     const C = firmOf(u);
     const msg = act(store.world(), C.id, b);
+    // Symbol statt Bild gewählt: Das gespeicherte Bild gilt dann nicht mehr (auch nicht in der nächsten Welt)
+    // (nur wenn eigene Logos an sind: sonst fehlt das Bild ja nur, weil die Verwaltung sie abgeschaltet hat)
+    if (b.type === 'profile' && b.logo && store.logosEnabled() && !C.logo?.img && store.userLogo(u.id)) {
+      await pool.query('delete from logos where user_id = $1', [u.id]);
+      store.setUserLogo(u.id, null);
+    }
     store.markDirty();
     return { ok: true, msg, ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
   },
@@ -265,10 +270,11 @@ const routes = {
     const C = firmOf(u);
     if (b.remove === true) {
       await pool.query('delete from logos where user_id = $1', [u.id]);
-      setLogoImage(C, null);
+      store.setUserLogo(u.id, null);
       store.markDirty();
       return { ok: true, msg: 'Eigenes Logo entfernt', ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
     }
+    if (!store.logosEnabled()) throw new HttpError(403, 'Eigene Logos sind auf diesem Server gerade abgeschaltet.');
     if (hit(`logo:${u.id}`, 10, 10 * 60000)) throw new HttpError(429, 'Du hast gerade schon einige Logos hochgeladen. Bitte warte ein paar Minuten.');
     let img;
     try { img = decodeLogo(b.data); } catch (err) { if (err instanceof LogoError) throw new HttpError(400, err.message); throw err; }
@@ -276,7 +282,7 @@ const routes = {
       'insert into logos (user_id, hash, data, updated_at) values ($1, $2, $3, now()) on conflict (user_id) do update set hash = excluded.hash, data = excluded.data, updated_at = now()',
       [u.id, img.hash, img.png],
     );
-    setLogoImage(C, img.hash);
+    store.setUserLogo(u.id, { hash: img.hash, ar: img.w / img.h });
     store.markDirty();
     console.log(`[logo] ${u.username} hat ein eigenes Logo hochgeladen (${img.w}×${img.h}, ${img.png.length} Bytes)`);
     return { ok: true, msg: 'Logo gespeichert', ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
@@ -462,6 +468,7 @@ const routes = {
       admins: rows.filter((r) => r.role === 'admin').map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login, lastSeen: r.last_seen })),
       invite: await store.getSetting('invite_code'),
       tvKey: await store.getSetting('tv_key'),
+      logos: { on: store.logosEnabled(), count: Number((await pool.query('select count(*)::int as n from logos')).rows[0].n) },
       speed: W.speed,
       bots: Object.values(W.companies).filter((c) => c.bot).length,
       firms: rank.length,
@@ -567,11 +574,20 @@ const routes = {
         console.log(`[admin] Firma ${old} umbenannt in ${C.name} von ${me.username}`);
         return { ok: true, msg: `${old} heißt jetzt ${C.name}` };
       }
+      // Eigene Logos ein- oder ausschalten. Aus: Alle Firmen zeigen wieder ihr Symbol, die Bilder bleiben gespeichert.
+      case 'logos': {
+        await store.setLogosOn(b.on === true);
+        console.log(`[admin] Eigene Logos ${b.on === true ? 'eingeschaltet' : 'abgeschaltet'} von ${me.username}`);
+        return { ok: true, msg: b.on === true ? 'Eigene Logos sind eingeschaltet' : 'Eigene Logos sind abgeschaltet, alle Firmen zeigen wieder ihr Symbol' };
+      }
       case 'removeLogo': {
         const r = await player(Number(b.userId));
         const C = store.companyOf(r.id);
+        const had = !!store.userLogo(r.id);
         await pool.query('delete from logos where user_id = $1', [r.id]);
-        if (!C || !removeFirmLogo(store.world(), C)) throw new HttpError(400, 'Diese Firma hat kein eigenes Logo.');
+        const told = !!C && removeFirmLogo(store.world(), C);
+        store.setUserLogo(r.id, null);
+        if (!had && !told) throw new HttpError(400, 'Diese Firma hat kein eigenes Logo.');
         store.markDirty();
         console.log(`[admin] Logo von ${C.name} entfernt von ${me.username}`);
         return { ok: true, msg: `Logo von ${C.name} entfernt, der Spieler bekommt eine Nachricht` };

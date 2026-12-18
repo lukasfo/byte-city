@@ -78,3 +78,16 @@ test('Verwaltung entfernt ein Logo, die Firma bekommt ihr Symbol zurück', () =>
   assert.deepEqual(C.logo, { sym: 'leaf', shape: 'square' });
   assert.equal(removeFirmLogo(W, C), false);
 });
+
+test('Breite Logos: Seitenverhältnis wird gemerkt und bleibt beim Formwechsel', () => {
+  assert.equal(cleanPng(png(192, 64)).w, 192); // Breitformat ist erlaubt
+  const { W, C } = freshWorld();
+  setLogoImage(C, HASH, 3);
+  assert.equal(C.logo.ar, 3);
+  act(W, C.id, { type: 'profile', logo: { sym: 'chip', shape: 'square', keepImg: true } });
+  assert.deepEqual(C.logo, { sym: 'chip', shape: 'square', img: HASH, ar: 3 });
+  setLogoImage(C, HASH, 1.1); // fast quadratisch: kein Breitformat
+  assert.equal(C.logo.ar, undefined);
+  setLogoImage(C, HASH, 99);
+  assert.equal(C.logo.ar, 4); // gedeckelt
+});

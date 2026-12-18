@@ -3,10 +3,12 @@
 // aus den nötigen Bildblöcken neu zusammen und lässt alles andere weg (Texte, Metadaten, Animationen, Anhänge).
 import crypto from 'node:crypto';
 
-export const LOGO_PX = 128; // so groß rechnet der Browser das Bild
+// So groß rechnet der Browser das Bild: quadratische Logos 128 × 128, breite bis 192 × 128 (für Namensschilder ohne Rahmen)
+export const LOGO_PX = 128;
+export const LOGO_WIDE_PX = 192;
 export const LOGO_MIN_PX = 16;
 export const LOGO_MAX_PX = 256;
-export const LOGO_MAX_BYTES = 96 * 1024;
+export const LOGO_MAX_BYTES = 128 * 1024;
 export const LOGO_HASH = /^[0-9a-f]{32}$/;
 
 const SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

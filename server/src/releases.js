@@ -15,6 +15,16 @@
 
 export const RELEASES = [
   {
+    version: '1.6.1',
+    date: '2026-12-18',
+    title: 'Dein Logo an der Fassade',
+    features: [
+      { title: 'Logo an der Zentrale', text: 'Ab dem Bürohaus hängt dein Logo groß an der Fassade, bei der Firmenzentrale oben am Turm.' },
+      { title: 'Breite Logos', text: 'Ist dein Logo deutlich breiter als hoch, steht es auf der Karte und in der Liste der Rivalen ohne Rahmen neben dem Namen und bleibt so gut lesbar.' },
+      { title: 'Bleibt bei einer neuen Stadt', text: 'Startet eine neue Welt, behält deine Firma Logo und Slogan. Du musst nichts neu hochladen.' },
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-18',
     title: 'Dein eigenes Firmenlogo',

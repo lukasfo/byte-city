@@ -3,11 +3,16 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { pool } from '../db.js';
 import { logError } from '../errlog.js';
 import { createWorld, tick, addCompany, removeCompany, setBots, ranking, WORLD_VERSION } from './world.js';
+import { setLogoImage, logoBase } from './awards.js';
 
 let W = null;
 let dirty = false;
 let names = {}; // userId -> Anzeigename
 let timer = null;
+// Eigene Logos: userId -> { hash, ar }. Die Tabelle logos ist maßgeblich: Gibt es dort ein Bild, trägt die Firma es,
+// auch nach einer neuen Welt, einem Firmen-Reset oder dem Wiederherstellen einer Sicherung.
+let logos = {};
+let logosOn = true; // Verwaltung kann eigene Logos abschalten (Einstellung logo_upload = 0), die Bilder bleiben gespeichert
 
 export const world = () => W;
 export const userNames = () => names;
@@ -28,8 +33,34 @@ export async function setSetting(key, value) {
   await pool.query('insert into settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value', [key, String(value)]);
 }
 
+// Breite und Höhe stehen im Kopf jeder PNG-Datei (Byte 16 bis 23)
+export async function loadLogos() {
+  const { rows } = await pool.query('select user_id, hash, substring(data from 17 for 8) as dim from logos');
+  logos = Object.fromEntries(rows.map((r) => [String(r.user_id), { hash: r.hash, ar: r.dim.length === 8 ? r.dim.readUInt32BE(0) / Math.max(1, r.dim.readUInt32BE(4)) : 1 }]));
+  logosOn = (await getSetting('logo_upload', '1')) !== '0';
+}
+export const logosEnabled = () => logosOn;
+export const userLogo = (userId) => logos[String(userId)] || null;
+function applyLogo(C) {
+  if (!C || C.bot) return;
+  const L = logosOn ? logos[String(C.userId)] : null;
+  if (L) { if (C.logo?.img !== L.hash) { setLogoImage(C, L.hash, L.ar); dirty = true; } } else if (C.logo?.img) { setLogoImage(C, null); dirty = true; }
+}
+const syncLogos = () => { if (W) for (const C of Object.values(W.companies)) applyLogo(C); };
+// Neues oder entferntes Bild eines Spielers (null = entfernt)
+export function setUserLogo(userId, L) {
+  if (L) logos[String(userId)] = { hash: L.hash, ar: L.ar || 1 }; else delete logos[String(userId)];
+  applyLogo(companyOf(userId));
+}
+export async function setLogosOn(on) {
+  logosOn = !!on;
+  await setSetting('logo_upload', on ? '1' : '0');
+  syncLogos();
+}
+
 export async function loadWorld() {
   await loadNames();
+  await loadLogos();
   const { rows } = await pool.query('select state from world where id = 1');
   if (rows[0]) {
     W = rows[0].state;
@@ -47,6 +78,7 @@ export async function loadWorld() {
   }
   // Konten ohne Firma (z. B. nach Datenverlust) bekommen eine
   for (const id of Object.keys(names)) ensureCompany(id);
+  syncLogos();
   tick(W);
   await save();
   await loadLastSnap();
@@ -60,6 +92,7 @@ export function ensureCompany(userId, firmName) {
   let C = companyOf(userId);
   if (!C) {
     C = addCompany(W, { userId: Number(userId), name: firmName || `${names[userId] || 'Neue'}s IT`.slice(0, 28) });
+    applyLogo(C);
     dirty = true;
   }
   return C;
@@ -141,6 +174,7 @@ export async function restoreSnapshot(id) {
   // Spieler, die es nicht mehr gibt, verschwinden; neue Spieler bekommen eine Firma
   for (const C of Object.values(W.companies)) if (!C.bot && !names[C.userId]) removeCompany(W, C.id);
   for (const uid of Object.keys(names)) ensureCompany(uid);
+  syncLogos();
   await save();
   return { ok: true };
 }
@@ -152,11 +186,14 @@ export async function resetWorld() {
   await pool.query('insert into world_history (generation, ranking) values ($1, $2) on conflict (generation) do update set ranking = excluded.ranking, ended_at = now()', [old.generation, JSON.stringify(rank)]);
   const bots = Object.values(old.companies).filter((c) => c.bot).length;
   W = createWorld({ generation: old.generation + 1, speed: old.speed, bots });
-  // Alle Spieler starten mit ihrem Firmennamen und ihrer Farbe neu
+  // Alle Spieler starten mit ihrem Firmennamen, ihrer Farbe und ihrem Logo neu
   for (const C of Object.values(old.companies)) {
     if (C.bot || !names[C.userId]) continue;
-    addCompany(W, { userId: C.userId, name: C.name, color: C.color });
+    const N = addCompany(W, { userId: C.userId, name: C.name, color: C.color });
+    if (C.logo) N.logo = logoBase(C.logo);
+    if (C.slogan) N.slogan = C.slogan;
   }
+  syncLogos();
   await save();
 }
 
@@ -176,9 +213,12 @@ export function removeUserCompany(userId) {
 export function resetUserCompany(userId) {
   const C = companyOf(userId);
   if (!C) return null;
-  const { name, color } = C;
+  const { name, color, logo, slogan } = C;
   removeCompany(W, C.id);
   const N = addCompany(W, { userId: C.userId, name, color });
+  if (logo) N.logo = logoBase(logo);
+  if (slogan) N.slogan = slogan;
+  applyLogo(N);
   dirty = true;
   return N;
 }

@@ -14,9 +14,12 @@ const IMG = /^[0-9a-f]{32}$/;
 export function logoBase(logo) {
   return { sym: LOGO_SYMBOLS.includes(logo?.sym) ? logo.sym : 'chip', shape: LOGO_SHAPES.includes(logo?.shape) ? logo.shape : 'circle' };
 }
-export function setLogoImage(C, hash) {
+// ar: Seitenverhältnis Breite/Höhe, nur bei deutlich breiten Bildern gespeichert (Namensschilder zeigen sie dann ohne Rahmen)
+export const WIDE_AR = 1.4;
+export function setLogoImage(C, hash, ar = 1) {
   if (hash != null && !IMG.test(String(hash))) throw new Error('Ungültiger Logo-Hash');
-  C.logo = hash ? { ...logoBase(C.logo), img: String(hash) } : logoBase(C.logo);
+  const a = Math.round(Math.min(4, Number(ar) || 1) * 100) / 100;
+  C.logo = hash ? { ...logoBase(C.logo), img: String(hash), ...(a >= WIDE_AR ? { ar: a } : {}) } : logoBase(C.logo);
 }
 export function cleanSlogan(s) {
   return String(s || '').replace(/[<>\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, SLOGAN_MAX);
