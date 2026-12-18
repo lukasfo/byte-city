@@ -167,14 +167,14 @@ export function testAction(W, C, a, demo = false) {
       break;
     }
     case 'product': {
-      // Laufende Version des eigenen Softwareprodukts sofort veröffentlichen (über die normale Release-Logik)
-      // bei zwei Produkten das erste, an dem gerade eine Version entsteht
-      const S = slots(C).find((X) => X.prod?.job) || C, P = S.prod;
-      if (!P) throw new GameError('Du hast noch kein eigenes Softwareprodukt.');
-      if (!P.job) throw new GameError(`Gerade wird an ${P.name} keine neue Version entwickelt.`);
-      P.job.done = P.job.work;
-      finishJob(S, W);
-      msg = `${P.name} ist fertig entwickelt`;
+      // Laufende Versionen aller eigenen Softwareprodukte sofort veröffentlichen (über die normale Release-Logik),
+      // auch das zweite Produkt der Software-Zentrale
+      const list = slots(C).filter((X) => X.prod?.job);
+      if (!slots(C).some((X) => X.prod)) throw new GameError('Du hast noch kein eigenes Softwareprodukt.');
+      if (!list.length) throw new GameError('Gerade wird an keinem deiner Produkte eine neue Version entwickelt.');
+      const names = list.map((S) => S.prod.name);
+      for (const S of list) { S.prod.job.done = S.prod.job.work; finishJob(S, W); }
+      msg = `${names.join(' und ')} ${names.length === 1 ? 'ist' : 'sind'} fertig entwickelt`;
       break;
     }
     case 'rep': {
