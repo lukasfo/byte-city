@@ -15,6 +15,14 @@
 
 export const RELEASES = [
   {
+    version: '1.6.4',
+    date: '2026-12-18',
+    title: 'Anfragen stürzen nach Updates nicht mehr ab',
+    fixes: [
+      'War das Spiel über ein Update hinweg offen, konnte die Liste der Anfragen bei Kunden aus neuen Stadtteilen hängen bleiben. Das Spiel holt sich jetzt sofort die neuen Daten und zeigt die Anfragen weiter an.',
+    ],
+  },
+  {
     version: '1.6.3',
     date: '2026-12-18',
     title: 'Servicedesk ehrlich eingeschätzt',

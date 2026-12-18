@@ -131,6 +131,9 @@
     if (!BUILD || !build || build === BUILD) return;
     if (ui.update !== build) {
       ui.update = build;
+      // Bis zum Neuladen schon den neuen Katalog holen: Der Server kann jetzt Stadtteile, Leistungen usw. schicken,
+      // die der alte Katalog nicht kennt, und das Spiel soll bis dahin nicht daran scheitern
+      api('/api/catalog').then((k) => { K = k; if (S) renderAll(); }).catch(() => { /* dann beim Neuladen */ });
       // Schutzschalter: Kam nach dem letzten Neuladen trotzdem wieder das alte Spiel (z. B. ein Zwischenspeicher
       // im Netz), nicht endlos neu laden, sondern nur den Hinweis mit Knopf zeigen
       let last = null; try { last = JSON.parse(sessionStorage.getItem('bc.reloadFor') || 'null'); } catch { /* egal */ }
@@ -144,7 +147,7 @@
   const cust = (id) => S.customers.find((c) => c.id === id);
   const firm = (id) => S.firms.find((f) => f.id === id);
   const me = () => S.me;
-  const dname = (d) => K.DISTRICTS[d].name;
+  const dname = (d) => K.DISTRICTS[d]?.name || 'Stadtrand';
   const svc = (s) => K.SERVICES[s];
   const freeStaff = (roles) => me().staff.filter((e) => !e.pid && !e.sick && !e.training && e.role !== 'sales' && (!roles || roles.includes(e.role)));
   // Spielzeit läuft zwischen zwei Abfragen weiter, damit Fristen flüssig herunterzählen
@@ -764,7 +767,7 @@
       const pk = tPkg(T), PK = K.PACKAGES?.[pk] || { price: 1, mat: 1 };
       const price = Math.round((T.bud * pct * PK.price) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10;
       body += `<div class="small" style="margin-top:8px">Braucht ${sv.roles.map((r) => K.ROLES[r]).join(' oder ')}. ${q ? `Dein Bester dafür: ${q >= 9 ? 'ein echter Profi' : q >= 7 ? 'sehr erfahren' : q >= 5 ? 'solide erfahren' : q >= 3 ? 'ganz ordentlich' : 'noch Anfänger'}, ${free ? `${free} frei` : 'gerade alle beschäftigt'}.` : '<span class="ko">Du hast niemanden, der das kann.</span>'}</div>
-        <div class="mute small">Kunden hier achten ${K.DISTRICTS[c.d].focus}.${mat ? ` Hardware und Lizenzen kosten dich etwa ${eur(mat)}.` : ''}</div>
+        <div class="mute small">${K.DISTRICTS[c.d] ? `Kunden hier achten ${K.DISTRICTS[c.d].focus}.` : ''}${mat ? ` Hardware und Lizenzen kosten dich etwa ${eur(mat)}.` : ''}</div>
         ${T.pkgs && K.PACKAGES ? pkgPicker(T, pk) : ''}
         <div class="bidrow"><input type="range" min="60" max="120" step="5" value="${pct}" data-t="${T.id}" aria-label="Preis in Prozent des Budgets">
           <output>${pct} % = ${eur(price)}${mat ? ` (Marge ${eur(price - mat)})` : ''}</output></div>
@@ -1041,7 +1044,7 @@
     h += rzCard(m) + extrasCard(m);
     const br = K.BRANCH, maxBr = Math.max(0, m.lvl - 2);
     h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. Kosten ${eur(br.price)}, ${eur(br.rent)} pro Tag. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}.`}</div>`;
-    h += m.branches.map((b) => `<div class="small" style="margin-top:6px">${esc(K.DISTRICTS[b.d].name)}${b.until ? ` · im Bau, fertig in ${dur(b.until - t)}` : ' · geöffnet'}</div>`).join('');
+    h += m.branches.map((b) => `<div class="small" style="margin-top:6px">${esc(dname(b.d))}${b.until ? ` · im Bau, fertig in ${dur(b.until - t)}` : ' · geöffnet'}</div>`).join('');
     if (m.lvl >= br.lvl && m.branches.length < maxBr) {
       const options = Object.entries(K.DISTRICTS).filter(([id, d]) => d.lvl <= m.lvl && id !== m.d && !m.branches.some((b) => b.d === id));
       h += `<div class="chips">${options.map(([id, d]) => `<button class="chip" data-act="branch" data-d="${id}" ${m.cash < br.price ? 'disabled' : ''}>+ ${esc(d.name)}</button>`).join('') || '<span class="mute small">Kein weiterer Stadtteil frei.</span>'}</div>`;
