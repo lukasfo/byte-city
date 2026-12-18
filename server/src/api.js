@@ -375,9 +375,13 @@ const routes = {
     const c = assistant.cleanQuestion(b.text);
     if (c.error) throw new HttpError(400, c.error);
     const tabs = (Array.isArray(b.tabs) ? b.tabs : []).filter((k) => typeof k === 'string' && assistant.TABS.includes(k));
-    const v = view(store.world(), firmOf(u).id, store.userNames());
+    const C = firmOf(u), v = view(store.world(), C.id, store.userNames());
+    // Probelauf auf einer Kopie der Welt: Der Knopf erscheint nur, wenn die Aktion jetzt wirklich klappen würde
+    const check = (a) => {
+      try { act(structuredClone(store.world()), C.id, a); return null; } catch (err) { if (err instanceof GameError) return err.message; throw err; }
+    };
     try {
-      return await assistant.ask(u.id, c.q, v, tabs);
+      return await assistant.ask(u.id, c.q, v, tabs, { check, facts: assistant.seatFacts(C) });
     } catch (err) {
       if (!(err instanceof assistant.AssistantError)) throw err;
       if (err.log) { console.error('[assistent]', err.log); logError('server', { message: err.log }); }

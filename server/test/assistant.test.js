@@ -1,10 +1,10 @@
 // KI-Assistent: Eingaben säubern, Antworten prüfen, Spielstand ohne verdeckte Werte. Ohne API-Schlüssel bleibt er aus.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advance, view } from '../src/game/world.js';
+import { advance, view, act, GameError } from '../src/game/world.js';
 import { freshWorld } from './helpers.js';
 import { RELEASES } from '../src/releases.js';
-import { SYSTEM, AI, TARGETS, envVal, modelName, adminView, resetUsage, cleanQuestion, cleanAnswer, stateSummary, playerView, cleanAction, ask, AssistantError } from '../src/assistant.js';
+import { SYSTEM, AI, TARGETS, envVal, modelName, adminView, resetUsage, cleanQuestion, cleanAnswer, stateSummary, playerView, cleanAction, gateAction, seatFacts, ask, AssistantError } from '../src/assistant.js';
 
 test('Fragen werden gesäubert und begrenzt', () => {
   assert.equal(cleanQuestion('  Wie stelle ich\u0007 ein?  ').q, 'Wie stelle ich  ein?');
@@ -95,6 +95,26 @@ test('Assistent schlägt höchstens eine kleine, gültige Aktion vor', () => {
   assert.equal(cleanAnswer(JSON.stringify(raw), [], v).action.tenderId, T.id);
   assert.equal(cleanAnswer(JSON.stringify({ ...raw, spiel: false }), [], v).action, undefined);
   assert.equal(cleanAnswer(JSON.stringify({ ...raw, aktion: null }), [], v).action, undefined);
+});
+
+test('Knopf nur, wenn die Aktion wirklich klappt (Probelauf wie beim Server)', () => {
+  const { W, C } = freshWorld();
+  advance(W, 24 * 2);
+  const check = (a) => { try { act(structuredClone(W), C.id, a); return null; } catch (err) { if (err instanceof GameError) return err.message; throw err; } };
+  // Büro voll: Einstellen darf keinen Knopf bekommen, der Grund steht in der Antwort
+  const ap = W.apps.find((x) => x.role !== 'dev' && x.role !== 'sales');
+  assert.ok(ap);
+  while (C.staff.length < 3) C.staff.push({ ...C.staff[0], id: 90000 + C.staff.length, founder: false });
+  const v = view(W, C.id, {});
+  const out = gateAction({ text: 'Klar.', goals: [], game: true, action: cleanAction({ typ: 'hire', werte: JSON.stringify({ appId: ap.id }) }, v) }, check);
+  assert.equal(out.action, undefined);
+  assert.match(out.text, /Einen Knopf gibt es dafür gerade nicht: .*(voll|Platz)/);
+  assert.match(seatFacts(C), /Büro \(für alle Rollen\): 0 frei/);
+  assert.equal(W.apps.some((x) => x.id === ap.id), true, 'Probelauf ändert die echte Welt nicht');
+  // Mit freiem Platz bleibt der Knopf
+  C.staff.length = 1;
+  const ok = gateAction({ text: 'Klar.', goals: [], game: true, action: cleanAction({ typ: 'hire', werte: JSON.stringify({ appId: ap.id }) }, view(W, C.id, {})) }, check);
+  assert.equal(ok.action?.appId, ap.id);
 });
 
 test('Assistent kennt Handbuch und Versionshinweise', () => {
