@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, advance, testAction, addCompany, ranking, GameError } from '../src/game/world.js';
-import { SERVICES } from '../src/game/data.js';
+import { SERVICES, CERTS } from '../src/game/data.js';
 import { hackBlock } from '../src/game/world/hack.js';
 import { freshWorld } from './helpers.js';
 
@@ -72,4 +72,36 @@ test('Testfirmen dürfen echten Spielern nichts wegnehmen', () => {
   assert.match(hackBlock(C, W, R), /Testfirmen/);
   R.staff.push({ id: 777777, name: 'Wechselwillig', role: 'tech', skill: 5, sal: 300, mot: 5, xp: 0, pid: 0 });
   assert.throws(() => act(W, C.id, { type: 'poachEmployee', employeeId: 777777, offer: 400 }), /Testfirmen/);
+});
+
+test('Erweiterte Werkzeuge nur im Demo-Modus', () => {
+  const { W, C } = freshWorld();
+  for (const type of ['apps', 'tenders', 'time', 'set', 'event']) assert.throws(() => testAction(W, C, { type, step: 0 }), /Demo-Modus/);
+});
+
+test('Demo: Bewerber, Anfragen, Zeit, Werte, Zertifikat, Ereignisse', () => {
+  const { W, C } = freshWorld();
+  const apps = W.apps.length;
+  testAction(W, C, { type: 'apps', step: 1 }, true);
+  assert.equal(W.apps.length, apps + 3);
+  assert.ok(W.apps.slice(-3).every((a) => a.skill >= 5 && a.trait !== 'katastrophe'));
+  const tenders = W.tenders.length;
+  testAction(W, C, { type: 'tenders', step: 0 }, true);
+  assert.ok(W.tenders.length > tenders);
+  const t = W.t;
+  testAction(W, C, { type: 'time', step: 0 }, true);
+  assert.ok(Math.abs(W.t - t - 24) < 0.01);
+  testAction(W, C, { type: 'set', cash: '50000', rep: 300, lvl: 4 }, true);
+  assert.deepEqual([C.cash, C.rep, C.lvl], [50000, 300, 4]);
+  assert.throws(() => testAction(W, C, { type: 'set', cash: 'abc' }, true), GameError);
+  testAction(W, C, { type: 'set', lvl: 99 }, true);
+  assert.equal(C.lvl, 6);
+  const e = C.staff[0];
+  const cert = Object.entries(CERTS).find(([k, c]) => c.roles.includes(e.role) && !(e.certs || []).includes(k))[0];
+  testAction(W, C, { type: 'cert', emp: e.id, cert }, true);
+  assert.ok(e.certs.includes(cert));
+  assert.throws(() => testAction(W, C, { type: 'cert', emp: e.id, cert: '__proto__' }, true), GameError);
+  testAction(W, C, { type: 'event', step: 'wave' }, true);
+  assert.equal(W.nextWave, W.t);
+  assert.throws(() => testAction(W, C, { type: 'event', step: 'quatsch' }, true), GameError);
 });

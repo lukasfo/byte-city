@@ -19,6 +19,7 @@ export const weakDbPassword = ['bitte-aendern', 'bytecity', 'postgres', 'passwor
 export const runtime = { httpsProxy: false }; // true, sobald eine Anfrage über einen HTTPS-Proxy kam
 export function opsWarnings() {
   const out = [];
+  if (config.demo) out.push('Demo-Modus ist an (TEST_TOOLS in .env): Alle Spieler haben die Test-Werkzeuge. Nur für eine Testumgebung gedacht, im Live-Spiel TEST_TOOLS leer lassen.');
   if (weakDbPassword) out.push('Das Datenbank-Passwort ist noch ein Beispiel- oder Standardwert. Bitte in .env ein eigenes, langes Passwort setzen (z. B. mit openssl rand -hex 24) und die Container neu starten.');
   // APP_BIND kommt über docker-compose.yml: leer = Port von überall erreichbar. Ohne Compose ist er unbekannt, dann keine Warnung.
   const bind = process.env.APP_BIND;
@@ -40,4 +41,7 @@ export const config = {
   build: process.env.APP_VERSION || 'dev',
   // COOKIE_SECURE=1: Sitzungs-Cookie immer nur über HTTPS senden (empfohlen, sobald das Spiel nur noch per HTTPS erreichbar ist)
   cookieSecure: /^(1|true|yes|ja)$/i.test(process.env.COOKIE_SECURE || ''),
+  // TEST_TOOLS=1: Demo-Modus für eine Testumgebung. Jedes Konto bekommt die Test-Werkzeuge samt erweiterten
+  // (Bewerber, Anfragen, Zeit vorspulen …), und im Spiel steht dauerhaft „Demo“. Im Live-Spiel nie setzen.
+  demo: /^(1|true|yes|ja)$/i.test(process.env.TEST_TOOLS || ''),
 };

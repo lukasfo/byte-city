@@ -156,6 +156,7 @@
   /* ---------- Anmeldung ---------- */
   let authMode = 'login';
   function showAuth() {
+    $('demonote').hidden = !session?.demo;
     clearInterval(pollTimer); pollTimer = null;
     $('game').hidden = true; $('auth').hidden = false;
     ai.msgs = []; ai.on = false; aiShow(false);
@@ -568,7 +569,8 @@
     $('firmname-hud').textContent = m.name;
     $('userbtn').textContent = (session.user.displayName || '?').slice(0, 1).toUpperCase();
     $('userbtn').title = `Konto: ${session.user.displayName}`;
-    $('testbtn').hidden = !session.user.tester;
+    $('testbtn').hidden = !testAllowed();
+    $('demotag').hidden = !session.demo;
     const pill = (ic, v, l, cls = '', id = '') => `<div class="pill ${cls}"${id ? ` id="${id}"` : ''}><span class="ic" aria-hidden="true">${ic}</span><span><b>${v}</b><small>${l}</small></span></div>`;
     const html = [
       pill(ico('geld'), `<span class="${m.cash < 0 ? 'neg' : ''}">${eur(m.cash)}</span>`, `${m.avgNet != null ? '≈ ' : ''}${net >= 0 ? '+' : '−'}${eur(Math.abs(net))} am Tag`, '', 'cashpill'),
@@ -1636,26 +1638,65 @@
       } catch (err) { toast(err.message); btn.disabled = false; }
     });
   }
-  // Test-Werkzeuge: nur für Testkonten (Rolle vergibt der Admin), der Server prüft das noch einmal
+  // Test-Werkzeuge: für Testkonten (Rolle vergibt der Admin) und im Demo-Modus für alle, der Server prüft das noch einmal.
+  // Die erweiterten Werkzeuge (Bewerber, Anfragen, Zeit …) gibt es nur im Demo-Modus.
+  const testAllowed = () => !!(session?.user?.tester || session?.demo);
   function showTestTools() {
-    const m = me() || {};
+    const m = me() || {}, demo = !!session.demo;
     const btn = (type, step, label) => `<button class="btn sec small" style="white-space:nowrap" data-act="testdo" data-v="${type}" data-s="${step}">${label}</button>`;
-    const tool = (text, ...btns) => `<div class="row between" style="gap:12px;margin:10px 0;flex-wrap:nowrap"><span class="small">${text}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${btns.join('')}</span></div>`;
-    showModal(`<h2>🧪 Test-Werkzeuge</h2><p class="mute small">Nur für Testkonten. Alles wird im Bericht und in der Verwaltung vermerkt.</p>
+    const tool = (text, ...btns) => `<div class="row between" style="gap:12px;margin:10px 0;flex-wrap:nowrap"><span class="small" style="flex:1;min-width:0">${text}</span><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:60%">${btns.join('')}</span></div>`;
+    const head = (t) => `<h3 style="margin:18px 0 4px;font-size:15px">${t}</h3>`;
+    let ext = '';
+    if (demo) {
+      const staff = (m.staff || []).map((e) => `<option value="${e.id}">${esc(e.name)} · ${K.ROLES[e.role]}</option>`).join('');
+      const certs = Object.entries(K.CERTS || {}).map(([k, c]) => `<option value="${esc(k)}">${esc(c.name)} (${c.roles.map((r) => K.ROLES[r]).join(', ')})</option>`).join('');
+      ext = `${head('Stadt und Markt')}
+        ${tool('Drei neue Bewerber auf dem Arbeitsmarkt', btn('apps', 0, '👥 Bewerber'), btn('apps', 1, '⭐ Gute Bewerber'))}
+        ${tool('Kundenanfragen auslösen', btn('tenders', 0, '📣 3 offene'), btn('tenders', 1, '🏠 Direkt an dich'))}
+        ${tool('Tickets bei deinen Wartungskunden', btn('tickets', 0, '🎫 Tickets'))}
+        ${tool('Zeit vorspulen (die ganze Welt, alle Firmen)', btn('time', 0, '⏩ 1 Tag'), btn('time', 1, '⏩ 1 Woche'))}
+        ${tool('Ereignis auslösen', btn('event', 'city', '🎉 Stadtereignis'), btn('event', 'big', '🏗 Großauftrag'), btn('event', 'wave', '🐛 Zero-Day'), btn('event', 'hack', '💥 Angriff'), btn('event', 'sick', '🤒 Krank'))}
+        ${head('Werte setzen')}
+        <form id="testset" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
+          <label class="field" style="flex:1;min-width:110px;margin:0">Geld<input type="number" name="cash" step="1000" value="${Math.round(m.cash || 0)}"></label>
+          <label class="field" style="width:90px;margin:0">Ruf<input type="number" name="rep" min="0" value="${Math.round(m.rep || 0)}"></label>
+          <label class="field" style="width:80px;margin:0">Stufe<input type="number" name="lvl" min="1" max="${K.LEVELS.length - 1}" value="${m.lvl || 1}"></label>
+          <button class="btn sec small">Setzen</button></form>
+        ${head('Team')}
+        ${tool('Laufende Schulungen sofort beenden', btn('train', 0, '🎓 Fertig'))}
+        ${staff ? `<form id="testcert" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
+          <label class="field" style="flex:1;min-width:140px;margin:0">Mitarbeiter<select name="emp">${staff}</select></label>
+          <label class="field" style="flex:1;min-width:140px;margin:0">Zertifikat<select name="cert">${certs}</select></label>
+          <button class="btn sec small">Geben</button></form>` : ''}
+        ${head('Firma')}
+        ${tool('Deine Firma komplett von vorne starten (Name, Farbe und Logo bleiben)', ui.testReset ? `<button class="btn warn small" data-act="testreset">Wirklich zurücksetzen</button>` : `<button class="btn sec small" data-act="testreset">🔄 Neu starten</button>`)}`;
+    }
+    showModal(`<h2>🧪 Test-Werkzeuge</h2><p class="mute small">${demo ? 'Demo-Modus: Die Werkzeuge hat hier jeder.' : 'Nur für Testkonten.'} Alles wird im Bericht und in der Verwaltung vermerkt.</p>
+      ${demo ? head('Deine Firma') : ''}
       ${tool('Wartezeiten beenden: Bau, Ausbau, Niederlassungen, Audits, Schulungen, Krankheit', btn('skip', 0, '⏩ Überspringen'))}
       ${tool('Alle laufenden Projekte sofort fertig', btn('projects', 0, '✅ Fertig'))}
       ${tool(m.soft?.prod?.job || m.soft?.prod2?.job ? 'Softwareprodukt: laufende Version sofort veröffentlichen' : 'Softwareprodukt: gerade wird keine Version entwickelt', btn('product', 0, '📱 Fertig'))}
       ${tool(`Ruf erhöhen (jetzt ${Math.round(m.rep || 0)})`, btn('rep', 0, '+50'), btn('rep', 1, '+500'))}
       ${tool('Geld gutschreiben', btn('money', 0, '+10.000 €'), btn('money', 1, '+100.000 €'))}
       ${tool(`Firmenstufe eins höher (jetzt ${m.lvl || 1})`, btn('level', 0, '⬆ Stufe'))}
+      ${ext}
       <div class="row end" style="margin-top:14px"><button class="btn" data-act="close">Schließen</button></div>`);
+    const sub = (id, fn) => $(id)?.addEventListener('submit', (e) => { e.preventDefault(); testDo(fn(Object.fromEntries(new FormData(e.target)))); });
+    sub('testset', (f) => ({ type: 'set', ...f }));
+    sub('testcert', (f) => ({ type: 'cert', emp: Number(f.emp), cert: f.cert }));
   }
-  async function testDo(type, step) {
+  async function testDo(body) {
     try {
-      const r = await api('/api/test', { type, step });
+      const r = await api('/api/test', body);
       apply(r); renderAll(true); // Meldung kommt über den Bericht
+      if (body.type === 'reset' || body.type === 'cert' || body.type === 'set') toast(r.msg);
       if (!$('modal').hidden) showTestTools();
     } catch (err) { toast(err.message); }
+  }
+  function testReset() {
+    if (!ui.testReset) { ui.testReset = true; showTestTools(); setTimeout(() => { ui.testReset = false; }, 8000); return; }
+    ui.testReset = false;
+    testDo({ type: 'reset', confirm: true });
   }
   function showAccount() {
     showModal(`<h2>Konto</h2><p class="mute">Angemeldet als <b>${esc(session.user.displayName)}</b> (${esc(session.user.username)}).</p>
@@ -1810,7 +1851,8 @@
       }
       case 'account': showAccount(); return;
       case 'testtools': showTestTools(); return;
-      case 'testdo': testDo(b.dataset.v, Number(b.dataset.s) || 0); return;
+      case 'testdo': testDo({ type: b.dataset.v, step: /^\d+$/.test(b.dataset.s) ? Number(b.dataset.s) : b.dataset.s }); return;
+      case 'testreset': testReset(); return;
       case 'bfilter': { const k = b.dataset.k, v = b.dataset.v; ui.boerse[k] = k === 'open' ? !!v : v; if (k === 'sort') localStorage.setItem('bc.tsort', v); break; }
       case 'logfilter': ui.logFilter = b.dataset.k; break;
       case 'react-pick': ui.reactOpen = ui.reactOpen === Number(b.dataset.id) ? null : Number(b.dataset.id); break;
