@@ -419,6 +419,8 @@ export function eventFor(W, s, d) {
   return applies(ev, s, d) ? ev : null;
 }
 
+// Ab dieser Stufe gehen kleinere Aufträge in Stadtteilen der Stufe 2 (Kleinstadt, Vorstadt, Altstadt) an kleinere Firmen
+export const SMALL_LOCK_LVL = 5;
 export function lockReason(C, W, T) {
   const sv = SERVICES[T.s], cu = customer(W, T.c), dd = DISTRICTS[cu.d];
   if (T.direct && T.direct !== C.id) return 'Der Kunde fragt gerade nur bei seinem Stammdienstleister an.';
@@ -455,6 +457,7 @@ export function lockReason(C, W, T) {
   const kl = kritisLock(C, cu);
   if (kl) return kl;
   if (dd.lvl === 1 && sv.lvl === 1 && C.lvl >= 3) return `Kleine Aufträge im Stadtteil ${dd.name} bleiben ab Stufe 3 den kleineren Firmen vorbehalten.`;
+  if (dd.lvl === 2 && sv.lvl <= 2 && C.lvl >= SMALL_LOCK_LVL && !T.big && cu.corp == null && cu.kind !== 'cityhall' && !VENUES[cu.kind]) return `Kleinere Aufträge im Stadtteil ${dd.name} bleiben ab Stufe ${SMALL_LOCK_LVL} den kleineren Firmen vorbehalten.`;
   if (sv.contract) return '';
   const ref = cu.kind === 'cityhall' ? null : REF_FROM[cu.d], have = C.refs?.[ref] || 0; // das Rathaus prüft stattdessen ISO 9001
   if (ref && have < REF_NEED) return `Der Kunde will Referenzen aus dem Stadtteil ${DISTRICTS[ref].name} sehen (${have} von ${REF_NEED} Projekten).`;
