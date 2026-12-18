@@ -1651,7 +1651,7 @@
       const staff = (m.staff || []).map((e) => `<option value="${e.id}">${esc(e.name)} · ${K.ROLES[e.role]}</option>`).join('');
       const certs = Object.entries(K.CERTS || {}).map(([k, c]) => `<option value="${esc(k)}">${esc(c.name)} (${c.roles.map((r) => K.ROLES[r]).join(', ')})</option>`).join('');
       ext = `${head('Stadt und Markt')}
-        ${tool('Drei neue Bewerber auf dem Arbeitsmarkt', btn('apps', 0, '👥 Bewerber'), btn('apps', 1, '⭐ Gute Bewerber'))}
+        ${tool(`Drei neue Bewerber auf dem Arbeitsmarkt <select id="testrole" aria-label="Rolle" style="margin-top:4px"><option value="">Gemischt</option>${Object.entries(K.ROLES).map(([k, r]) => `<option value="${k}"${ui.testRole === k ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`, btn('apps', 0, '👥 Bewerber'), btn('apps', 1, '⭐ Gute Bewerber'))}
         ${tool('Kundenanfragen auslösen', btn('tenders', 0, '📣 3 offene'), btn('tenders', 1, '🏠 Direkt an dich'))}
         ${tool('Tickets bei deinen Wartungskunden', btn('tickets', 0, '🎫 Tickets'))}
         ${tool('Zeit vorspulen (die ganze Welt, alle Firmen)', btn('time', 0, '⏩ 1 Tag'), btn('time', 1, '⏩ 1 Woche'))}
@@ -1851,7 +1851,11 @@
       }
       case 'account': showAccount(); return;
       case 'testtools': showTestTools(); return;
-      case 'testdo': testDo({ type: b.dataset.v, step: /^\d+$/.test(b.dataset.s) ? Number(b.dataset.s) : b.dataset.s }); return;
+      case 'testdo': {
+        const body = { type: b.dataset.v, step: /^\d+$/.test(b.dataset.s) ? Number(b.dataset.s) : b.dataset.s };
+        if (body.type === 'apps' && $('testrole')?.value) body.role = ui.testRole = $('testrole').value; else if (body.type === 'apps') ui.testRole = '';
+        testDo(body); return;
+      }
       case 'testreset': testReset(); return;
       case 'bfilter': { const k = b.dataset.k, v = b.dataset.v; ui.boerse[k] = k === 'open' ? !!v : v; if (k === 'sort') localStorage.setItem('bc.tsort', v); break; }
       case 'logfilter': ui.logFilter = b.dataset.k; break;
