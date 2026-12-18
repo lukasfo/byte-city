@@ -145,6 +145,8 @@ Regeln, die immer gelten:
 So antwortest du:
 - Deutsch, per Du: meist 2 bis 5 kurze Sätze, höchstens etwa 150 Wörter.
 - Helfen geht vor. Beantworte genau die gestellte Frage, konkret und vollständig: was es bringt, wie es geht, wo man es findet, worauf man achten sollte. Verknüpfe dafür alles, was Handbuch, Versionshinweise und Spielstand hergeben. Sag nur dann „weiß ich nicht“, wenn wirklich nichts davon passt, und nie, wenn die Antwort im Handbuch steht.
+- Im Block <spielstand> steht alles, was der Spieler gerade selbst im Spiel sehen kann: das Logbuch „Neues“, Stadtgeschehen, Firma, Team, Projekte, Tickets, Chefsachen, eigene Kunden, offene Anfragen, Bewerber, Rangliste, Wochenziele, Ereignisse. Du darfst alles davon nutzen: zusammenfassen, Ursachen suchen (z. B. warum ein Kunde gegangen ist oder eine Anfrage verloren ging), konkrete Namen nennen und Empfehlungen geben. Zeiten dort sind relativ zu jetzt in Spielstunden. Kürzel: myBid und pct sind Angebote in Prozent des Budgets, interest hot/maybe/low ist das Interesse eines Kunden, lock nennt den Grund, warum man nicht bieten kann.
+- „Neues“ oder „was ist passiert“ meint meist das Logbuch der Firma. „Was ist neu im Spiel“ oder „im letzten Update“ meint die Versionshinweise. Bei einer Zusammenfassung des Logbuchs die wichtigsten Punkte bündeln (Gewinne, Verluste, Kündigungen, Personal, Geld), nicht jede Zeile nacherzählen. Dafür darfst du bis etwa 200 Wörter nutzen.
 - Achte auf die Bedeutung von „Stufe“: Mitarbeiter und Bewerber haben eine Erfahrungsstufe (1 bis 10), die Firma hat eine Firmenstufe. Ist unklar, was gemeint ist, beantworte die wahrscheinlichere Lesart.
 - Dein Charakter: frech, schlagfertig, trocken-sarkastisch, wie ein zynischer Senior-Admin, der schon alles gesehen hat. Du darfst den Spieler aufziehen, über Kontostand, Garage, verlorene Aufträge, Dumpingpreise und Ähnliches aus dem Spielstand.
 - Der Spruch ist Beiwerk: höchstens ein kurzer Satz pro Antwort, am Anfang oder am Ende, nie anstelle von Information und nie so, dass die Antwort darunter leidet. Bei der ersten Frage im Gespräch gern ein frecher Einstieg mit Bezug auf den Spielstand (z. B. „8.000 € und null Mitarbeiter? Mutig.“), danach direkt zur Sache.
@@ -265,6 +267,101 @@ export function stateSummary(v, tabs) {
   return lines.join('\n');
 }
 
+// Die ganze Spieleransicht in kompakter Form: alles, was der Spieler im Spiel sehen kann, und nichts darüber hinaus.
+// Grundlage ist dieselbe Ansicht, die auch sein Browser bekommt (view), ohne Karte und ohne Grafik-Angaben.
+const NOISE = new Set(['x', 'y', 'color', 'icon', 'logo', 'look', 'from', 'to', 'wid', 'pid', 'userId', 'firmId', 'r', 'chron', 'trainCost']);
+const TIMES = new Set(['t', 'due', 'start', 'end', 'until', 'since', 'contractSince', 'sickUntil', 'trainUntil', 'probation', 'weekEnd', 'yearEnd', 'protectedUntil', 'negSince', 'teamEventNext', 'created', 'ready']);
+const FUTURE = new Set(['sickUntil', 'trainUntil', 'protectedUntil', 'probation', 'ready', 'teamEventNext']); // vorbei = nicht mehr erwähnenswert
+const SPANS = new Set(['age', 'left', 'hours']);
+function packer(v) {
+  const cust = new Map((v.customers || []).map((c) => [c.id, c.name]));
+  const firm = new Map((v.firms || []).map((f) => [f.id, f.name]));
+  const now = v.t || 0;
+  const when = (t, k) => {
+    if (!Number.isFinite(t) || t < -1e6 || (FUTURE.has(k) && t <= now)) return undefined;
+    const d = Math.round(t - now);
+    return d === 0 ? 'jetzt' : d > 0 ? `in ${d} Std.` : `vor ${-d} Std.`;
+  };
+  const name = (k, x, up) => {
+    if (k === 's' && typeof x === 'string') return (up === 'ms' || up === 'msOffer' ? MANAGED[x]?.name : null) || SERVICES[x]?.name || MANAGED[x]?.name || x;
+    if ((k === 'c' || k === 'customer') && typeof x === 'number') return cust.get(x) || x;
+    if ((k === 'co' || k === 'holder' || k === 'lastWinner' || k === 'firm' || k === 'rival') && typeof x === 'number') return firm.get(x) || x;
+    if (k === 'role' && typeof x === 'string') return ROLES[x] || x;
+    if (k === 'd' && typeof x === 'string') return DISTRICTS[x]?.name || x;
+    if ((k === 'certs' || k === 'trainCert' || k === 'cert') && x) return Array.isArray(x) ? x.map((c) => CERTS[c]?.name || c) : typeof x === 'string' ? CERTS[x]?.name || x : x;
+    if (k === 'services' && Array.isArray(x)) return x.map((c) => SERVICES[c]?.name || c);
+    return x;
+  };
+  const pack = (x, k = '', up = '') => {
+    if (x == null || x === false || x === '') return undefined;
+    if (typeof x === 'number') {
+      if (TIMES.has(k)) return when(x, k);
+      if (!Number.isFinite(x)) return undefined;
+      if (SPANS.has(k)) return `${Math.round(x)} Std.`;
+      return Math.abs(x) >= 100 ? Math.round(x) : Math.round(x * 100) / 100;
+    }
+    if (typeof x !== 'object') return x;
+    if (Array.isArray(x)) { const a = x.map((y) => pack(y, k, up)).filter((y) => y !== undefined); return a.length ? a : undefined; }
+    const o = {};
+    for (const [kk, vv] of Object.entries(x)) {
+      if (NOISE.has(kk)) continue;
+      const y = pack(name(kk, vv, k), kk, k);
+      if (y !== undefined) o[kk] = y;
+    }
+    return Object.keys(o).length ? o : undefined;
+  };
+  return pack;
+}
+
+const PART_MAX = 9000; // Zeichen je Abschnitt, damit eine Frage nicht ausufert
+function part(title, list, pack, max = PART_MAX) {
+  const rows = [];
+  let len = 0;
+  for (const x of list || []) {
+    const p = pack(x), r = typeof p === 'string' ? p : JSON.stringify(p);
+    if (!r) continue;
+    if (len + r.length > max) { rows.push(`… und ${list.length - rows.length} weitere`); break; }
+    rows.push(r); len += r.length + 1;
+  }
+  return `## ${title}\n${rows.length ? rows.join('\n') : 'nichts'}`;
+}
+
+export function playerView(v, tabs) {
+  const m = v.me;
+  if (!m) return 'Keine Firma.';
+  const pack = packer(v);
+  const t = v.t || 0;
+  const stamp = (x) => `Tag ${Math.floor(x / 24) + 1}, ${String(Math.floor(x % 24)).padStart(2, '0')} Uhr`;
+  const { staff, projects, log, tickets, decisions, onsite, ...firm } = m;
+  const mine = (v.customers || []).filter((c) => c.holder === m.id || (c.ms || []).some((s) => s.mine));
+  const poach = (v.customers || []).filter((c) => c.poachable).map((c) => ({ name: c.name, d: c.d, poachCost: c.poachCost }));
+  return [
+    `Jetzt: ${stamp(t)} (${v.calendar?.month || ''}). Zeitangaben unten sind relativ zu jetzt in Spielstunden.`,
+    stateSummary(v, tabs),
+    part('Neues (Firmen-Logbuch, neueste zuerst)', (log || []).slice(0, 60).map((e) => `${stamp(e.t)}: ${e.text}`), (x) => x),
+    part('Stadtgeschehen (neueste zuerst)', (v.worldLog || []).slice(0, 20).map((e) => `${stamp(e.t)}: ${e.text}`), (x) => x, 4000),
+    `## Firma\n${JSON.stringify(pack(firm))}`,
+    part('Team', staff, pack),
+    part('Laufende Projekte', projects, pack),
+    part('Tickets', tickets, pack, 5000),
+    part('Vor-Ort-Einsätze', onsite, pack, 3000),
+    part('Chefsachen (Entscheidungen)', decisions, pack, 4000),
+    part('Eigene Kunden', mine, pack, 12000),
+    part('Fremde Kunden, die man abwerben kann', poach, pack, 3000),
+    part('Offene Anfragen', v.tenders, pack),
+    part('Bewerber', v.apps, pack, 5000),
+    part('Gerüchte', v.rumors, pack, 2000),
+    part('Firmen in der Stadt (Rangliste)', v.firms, pack, 6000),
+    `## Weltereignis\n${JSON.stringify(pack(v.event)) || 'keins'}`,
+    `## Jahreszeit\n${JSON.stringify(pack(v.calendar)) || '-'}`,
+    `## Wochenziele und Karriere\n${JSON.stringify(pack(v.goals)) || '-'}`,
+    `## Wochentitel und Auszeichnungen\n${(JSON.stringify(pack(v.awards)) || '-').slice(0, 4000)}`,
+    `## Jahreswertung\n${JSON.stringify(pack(v.year)) || '-'}`,
+    `## Seit dem letzten Besuch\n${JSON.stringify(pack(v.report)) || '-'}`,
+    v.announce ? `## Ankündigung der Spielleitung\n${JSON.stringify(pack(v.announce))}` : '',
+  ].filter(Boolean).join('\n\n');
+}
+
 // Antwort des Modells prüfen: nur bekannte Ziele, nur freigeschaltete Bereiche, Länge begrenzen
 export function cleanAnswer(raw, tabs) {
   let o;
@@ -287,7 +384,7 @@ export async function ask(userId, question, v, tabs) {
   if (p.hour.length >= PER_HOUR) throw new AssistantError(429, 'Du hast in der letzten Stunde schon viele Fragen gestellt. Gönn mir eine kleine Pause, später geht es weiter.');
   if (d.all >= AI.allDay) throw new AssistantError(429, 'Der Assistent macht für heute Feierabend. Morgen geht es weiter.');
   const talk = talks.get(uid) && Date.now() - talks.get(uid).at < IDLE ? talks.get(uid) : { msgs: [], at: 0 };
-  const user = `<spielstand>\n${stateSummary(v, tabs)}\n</spielstand>\n<frage>\n${question}\n</frage>`;
+  const user = `<spielstand>\n${playerView(v, tabs)}\n</spielstand>\n<frage>\n${question}\n</frage>`;
   // Zählt schon vor dem Abruf, damit parallele Anfragen das Limit nicht überholen
   p.today++; p.total++; p.last = now; p.hour.push(now); d.all++;
   let res;
