@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.6.5',
+    date: '2026-12-18',
+    title: 'Ein Assistent, der mitliest',
+    features: [
+      { title: 'Byte-Assistent kennt deine Firma', text: 'Der Assistent sieht jetzt alles, was du im Spiel siehst: Neues, Team, Projekte, Kunden, Anfragen und Bewerber. Frag ihn zum Beispiel, was in deiner Abwesenheit passiert ist oder warum ein Kunde gegangen ist. Er weiß außerdem mehr über die Zusammenhänge im Spiel.' },
+    ],
+  },
+  {
     version: '1.6.4',
     date: '2026-12-18',
     title: 'Ein Büro für den Vertrieb',
@@ -23,7 +31,6 @@ export const RELEASES = [
       { title: 'Vertriebsbüro zum Ausbauen', text: 'Das Vertriebsbüro steht jetzt unter Firma beim Vertrieb statt bei den Räumen. Es hat eigene Arbeitsplätze nur für den Vertrieb, damit im Büro Platz für Techniker und Co. bleibt. Mit steigender Firmenstufe kannst du es mehrmals ausbauen, für immer mehr Leute im Vertrieb.' },
       { title: 'Vertrieb kümmert sich um die Preise', text: 'Findet ein Kunde deine Wartung zu teuer, senkt dein Vertrieb beim nächsten Besuch den Preis auf das Übliche. Ist sie viel zu günstig, hebt er sie behutsam an. Das kannst du unter Firma beim Vertrieb abschalten.' },
       { title: 'Laufende Kosten', text: 'Dafür kostet das Vertriebsbüro eine kleine Miete pro Tag, die mit jeder Ausbaustufe steigt. Du findest sie auch in den Finanzen. Hattest du schon ein Vertriebsbüro, ist es jetzt die erste Stufe.' },
-      { title: 'Byte-Assistent kennt deine Firma', text: 'Der Assistent sieht jetzt alles, was du im Spiel siehst: Neues, Team, Projekte, Kunden, Anfragen und Bewerber. Frag ihn zum Beispiel, was in deiner Abwesenheit passiert ist oder warum ein Kunde gegangen ist. Er weiß außerdem mehr über die Zusammenhänge im Spiel.' },
     ],
     fixes: [
       'Neue Wartungsverträge starten jetzt beim üblichen Preis des Kunden. Bisher hing der Preis am Projekt, kleine Aufträge brachten deshalb viel zu billige Verträge; solche Verträge werden einmal angehoben.',
