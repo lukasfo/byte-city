@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.6.6',
+    date: '2026-12-18',
+    title: 'Ein richtiger Kalender',
+    fixes: [
+      'Oben rechts und im Logbuch steht jetzt ein echtes Datum wie „3. Aug., 14:30“: Der Tag fängt in jedem Monat wieder bei 1 an, statt endlos weiterzuzählen.',
+    ],
+  },
+  {
     version: '1.6.5',
     date: '2026-12-18',
     title: 'Ein Assistent, der mitliest',

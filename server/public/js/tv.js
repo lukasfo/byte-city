@@ -87,7 +87,7 @@
     const ph = h < 5 || h >= 21 ? 'night' : h < 8 ? 'dawn' : h < 18 ? 'day' : 'dusk';
     if (ph !== clockPh) { clockPh = ph; const ic = $('clockic'); ic.innerHTML = SKY[ph]; ic.className = 'ic ' + ph; ic.title = { night: 'Nacht', dawn: 'Morgen', day: 'Tag', dusk: 'Abend' }[ph]; }
     // Datum steht nur hier (früher doppelt auch unter dem Logo); ein Spieljahr hat 12 Wochen zu 168 Stunden
-    $('gdate').textContent = `Tag ${Math.floor(t / 24) + 1} · ${S.calendar.month} · Woche ${Math.floor(t / 168) + 1} · Jahr ${Math.floor(t / (168 * 12)) + 1}`;
+    $('gdate').textContent = `${Math.floor((t % 168) / 24) + 1}. ${S.calendar.month} · Woche ${Math.floor(t / 168) + 1} · Jahr ${Math.floor(t / (168 * 12)) + 1}`;
   }
   setInterval(tickClock, 1000);
 
