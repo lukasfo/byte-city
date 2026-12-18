@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from './config.js';
 import { LEVELS, ROLES } from './game/data.js';
+import { RELEASES, VERSION } from './releases.js';
 
 // Werte aus der .env: Leerzeichen und Kommentare dahinter (# …) abschneiden, leere Werte gelten als nicht gesetzt
 export const envVal = (v) => String(v ?? '').replace(/\s+#.*$|^#.*$/, '').trim();
@@ -76,7 +77,16 @@ function handbookText() {
   }
 }
 
-const SYSTEM = `Du bist der Byte-Assistent im Browser-Spiel „Byte City“, einem Multiplayer-Aufbauspiel, in dem man ein IT-Systemhaus führt.
+// Versionshinweise (neueste zuerst), damit der Assistent Fragen wie „Was ist neu?“ beantworten kann
+function releasesText(n = 25) {
+  return RELEASES.slice(0, n).map((r) => [
+    `## Version ${r.version} vom ${r.date}: ${r.title}`, r.intro || '',
+    ...(r.features || []).map((f) => `- Neu: ${f.title}. ${f.text}`),
+    ...(r.fixes || []).map((f) => `- Behoben: ${f}`),
+  ].filter(Boolean).join('\n')).join('\n\n');
+}
+
+export const SYSTEM = `Du bist der Byte-Assistent im Browser-Spiel „Byte City“, einem Multiplayer-Aufbauspiel, in dem man ein IT-Systemhaus führt.
 
 Deine Aufgabe: Spielern Fragen zu Byte City beantworten (Regeln, Bedienung, wo etwas zu finden ist, Tipps zur Strategie) und sie zum passenden Menü führen.
 
@@ -100,7 +110,10 @@ Menüs, zu denen du führen kannst (Schlüssel: Bedeutung):
 ${TARGETS.map(([k, , d]) => `- ${k}: ${d}`).join('\n')}
 
 Handbuch des Spiels:
-${handbookText()}`;
+${handbookText()}
+
+Versionshinweise (aktuelle Version ${VERSION}, neueste zuerst). Fragt der Spieler, was neu ist oder was sich geändert hat, fasse die passenden Versionen kurz zusammen. Bei „im letzten Update“ ist die oberste Version gemeint; wurden am selben Tag mehrere Versionen veröffentlicht, nimm die vom selben Tag zusammen. Wähle aus, was zur Firma des Spielers passt (siehe Spielstand), und nenne höchstens drei bis vier Punkte. Als Ziel passt dann oft „releases“.
+${releasesText()}`;
 
 const SCHEMA = {
   type: 'object',

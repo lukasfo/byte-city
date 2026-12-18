@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.5.4',
+    date: '2026-12-18',
+    title: 'Der Assistent kennt die Neuigkeiten',
+    fixes: [
+      'Der Byte-Assistent kennt jetzt auch die Neuigkeiten der letzten Versionen. Frag ihn einfach, was im letzten Update dazukam, und er fasst zusammen, was für deine Firma interessant ist.',
+    ],
+  },
+  {
     version: '1.5.3',
     date: '2026-12-18',
     title: 'Sauberes Eingabefeld beim Assistenten',

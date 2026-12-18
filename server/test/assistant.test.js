@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, view } from '../src/game/world.js';
 import { freshWorld } from './helpers.js';
-import { AI, TARGETS, envVal, modelName, adminView, resetUsage, cleanQuestion, cleanAnswer, stateSummary, ask, AssistantError } from '../src/assistant.js';
+import { RELEASES } from '../src/releases.js';
+import { SYSTEM, AI, TARGETS, envVal, modelName, adminView, resetUsage, cleanQuestion, cleanAnswer, stateSummary, ask, AssistantError } from '../src/assistant.js';
 
 test('Fragen werden gesäubert und begrenzt', () => {
   assert.equal(cleanQuestion('  Wie stelle ich\u0007 ein?  ').q, 'Wie stelle ich  ein?');
@@ -53,4 +54,11 @@ test('Verwaltung sieht die Nutzung und kann zurücksetzen', () => {
   assert.equal(typeof v.perDay, 'number');
   assert.equal(resetUsage(999999), false);
   assert.equal(resetUsage(null), true);
+});
+
+test('Assistent kennt Handbuch und Versionshinweise', () => {
+  assert.match(SYSTEM, /## Worum es geht/);
+  assert.ok(SYSTEM.includes(`Version ${RELEASES[0].version}`));
+  assert.ok(SYSTEM.includes(RELEASES[0].title));
+  assert.doesNotMatch(SYSTEM, /undefined/);
 });
