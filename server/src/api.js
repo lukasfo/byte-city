@@ -397,9 +397,10 @@ const routes = {
   /* ---------- Verwaltung (/admin) ---------- */
   'GET /api/admin/session': async (req) => {
     const u = await userFromToken(adminToken(req));
-    if (u && u.role === 'admin') return { admin: publicUser(u) };
+    const demo = config.demo ? { demo: true } : {};
+    if (u && u.role === 'admin') return { admin: publicUser(u), ...demo };
     const m = await setupMode(req);
-    return { admin: null, setup: m ? { how: m.how, player: m.user ? m.user.display_name : null } : null };
+    return { admin: null, setup: m ? { how: m.how, player: m.user ? m.user.display_name : null } : null, ...demo };
   },
 
   'POST /api/admin/setup': async (req, res) => {

@@ -596,6 +596,11 @@
   }
   (async () => {
     try { sess = await api('/api/admin/session'); } catch (err) { sess = null; }
+    // Testumgebung (TEST_TOOLS an): überall sichtbar als Demo kennzeichnen
+    if (sess?.demo) {
+      $('demotag').hidden = false; $('gatedemo').hidden = false;
+      if (!document.title.startsWith('Demo')) document.title = 'Demo · ' + document.title;
+    }
     if (sess?.admin) start(); else gate();
   })();
 })();
