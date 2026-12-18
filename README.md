@@ -168,7 +168,31 @@ Byte City zählt Versionen als `MAJOR.MINOR.PATCH`. Jede Änderung, die Spieler 
 - `main` ist das veröffentlichte Spiel. Nur aus `main` entstehen die Images `latest`, die Versionsnummer und der einzelne Build.
 - Release: Pull Request von `develop` nach `main` mit dem Titel „Version x.y.z“. Vorher in `develop` Titel und Datum des obersten Eintrags in `releases.js` festlegen. Beim Mergen „Create a merge commit“ wählen, damit `develop` und `main` danach auf demselben Stand sind. Danach auf dem Server wie gewohnt aktualisieren.
 - Hotfix für das laufende Spiel: Branch von `main`, Pull Request auf `main`, danach `main` per Pull Request in `develop` zurückführen.
-- Test-Image ausprobieren: auf einem Testserver in `.env` `BC_TAG=develop` setzen.
+- Test-Image ausprobieren: siehe „Testumgebung neben dem Live-Spiel“.
+
+### Testumgebung neben dem Live-Spiel
+
+Das Test-Image `:develop` läuft auf demselben Server getrennt vom Live-Spiel, mit eigener Welt, eigener Datenbank und eigenem Redis. Docker Compose trennt beide über den Ordnernamen, eine eigene Compose-Datei ist nicht nötig.
+
+```bash
+# Zweiter Ordner neben dem Live-Spiel
+git clone -b develop https://github.com/lukasfo/byte-city.git byte-city-test
+cd byte-city-test
+cp .env.example .env
+```
+
+In der `.env` der Testumgebung:
+
+| Variable | Wert |
+| --- | --- |
+| `COMPOSE_PROJECT_NAME` | `byte-city-test` (hält Container und Daten getrennt, auch wenn der Ordner anders heißt) |
+| `BC_TAG` | `develop` |
+| `APP_PORT` | ein freier Port, z. B. `8081` |
+| `POSTGRES_PASSWORD` | ein eigenes Passwort |
+| `ANTHROPIC_API_KEY` | leer lassen, außer der Assistent soll mitgetestet werden |
+
+Starten mit `docker compose up -d`, danach unter `http://<server>:8081/admin` ein eigenes Admin-Konto anlegen. Neuen Stand holen: `git pull && docker compose pull && docker compose up -d`. Ganz wegwerfen samt Testdaten: `docker compose down -v`.
+
 
 Nach dem Update sieht jeder Spieler beim nächsten Besuch einmal ein Fenster mit allen Neuigkeiten, die er noch nicht bestätigt hat. Im Konto-Fenster steht unter „Was ist neu?“ die ganze Liste, in der Verwaltung unter Server, wie viele Spieler sie schon gelesen haben. Das fertige Image gibt es zusätzlich unter der Versionsnummer, z. B. `ghcr.io/lukasfo/byte-city:1.0.0`.
 
