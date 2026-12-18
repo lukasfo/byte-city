@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { VERSION } from './releases.js';
 
 // Alle Einstellungen kommen aus Umgebungsvariablen (siehe .env.example im Hauptordner).
@@ -17,7 +18,7 @@ export const config = {
   port: Number(process.env.PORT || 3000),
   databaseUrl: dbUrl(),
   redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
-  publicDir: process.env.PUBLIC_DIR || new URL('../public', import.meta.url).pathname,
+  publicDir: process.env.PUBLIC_DIR || fileURLToPath(new URL('../public', import.meta.url)), // nicht .pathname: kaputt unter Windows und bei Leer- oder Sonderzeichen im Pfad
   // Versionsnummer aus releases.js, dazu der Build (Datum und Commit), den GitHub ins Image schreibt
   version: VERSION,
   build: process.env.APP_VERSION || 'dev',
