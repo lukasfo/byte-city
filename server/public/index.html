@@ -34,7 +34,7 @@ button{font-family:inherit}
 /* ---------- Karte im Vollbild ---------- */
 #mapwrap{position:fixed;inset:0;background:var(--sky)}
 canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
-#mapwrap .bcmap-zoom{top:auto;bottom:90px;right:22px;transition:right .3s ease}
+#mapwrap .bcmap-zoom{top:auto;bottom:76px;right:22px;transition:right .3s ease}
 #mapwrap .bcmap-zoom>button,#mapwrap .bcsound-btn{border-radius:14px;box-shadow:var(--shadow);border:1px solid light-dark(rgba(255,255,255,.7),rgba(255,255,255,.06));background:var(--glass);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);color:var(--ink);transition:transform .08s,background-color .15s,color .15s}
 #mapwrap .bcmap-zoom>button:hover,#mapwrap .bcsound-btn:hover{background:color-mix(in srgb,var(--you) 14%,var(--panel));color:light-dark(var(--youd),var(--you2))}
 #mapwrap .bcmap-zoom>button:active,#mapwrap .bcsound-btn:active{transform:scale(.92)}
@@ -365,11 +365,12 @@ ol.chron{list-style:none;margin:0;padding:0 0 0 6px;border-left:2px solid var(--
 .hbcerts{margin:0 4px 12px 34px;font-size:14px;line-height:1.45}.hbcerts h4{margin:12px 0 4px;font-size:14px}.hbcerts ul{margin:2px 0 8px;padding-left:18px}.hbcerts li{margin:2px 0}.hbrole{margin-top:8px}.hbrole ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:2px 16px}.hbcerts .hbkey{font-weight:800}.hblink{min-height:0;padding:0;font-size:inherit;text-align:left}
 
 /* ---------- KI-Assistent: runder Knopf unten rechts, Chat darüber ---------- */
-#aibtn{position:fixed;right:22px;bottom:22px;width:56px;height:56px;border-radius:50%;z-index:6;border:0;background:var(--you);color:var(--on-you);box-shadow:var(--shadow);font-size:24px;display:grid;place-items:center;cursor:pointer;transition:right .3s ease,transform .1s}
-#aibtn:hover{transform:scale(1.06)}#aibtn:active{transform:scale(.94)}#aibtn:focus-visible{outline:3px solid color-mix(in srgb,var(--you) 45%,transparent);outline-offset:3px}
-#aibtn[aria-expanded=true]{transform:rotate(-8deg)}
+#aibtn{position:fixed;right:22px;bottom:22px;width:44px;height:44px;border-radius:14px;z-index:6;border:1px solid light-dark(rgba(255,255,255,.7),rgba(255,255,255,.06));background:var(--glass);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);color:var(--ink);box-shadow:var(--shadow);font-size:22px;display:grid;place-items:center;cursor:pointer;transition:right .3s ease,transform .1s,background-color .15s}
+#aibtn .ico{color:light-dark(#7c3aed,#b197fc)}
+#aibtn:hover{transform:scale(1.06);background:color-mix(in srgb,#7c3aed 12%,var(--panel))}#aibtn:active{transform:scale(.94)}#aibtn:focus-visible{outline:3px solid color-mix(in srgb,#7c3aed 45%,transparent);outline-offset:3px}
+#aibtn[aria-expanded=true]{background:color-mix(in srgb,#7c3aed 16%,var(--panel))}
 body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 120px) + 34px)}
-#aichat{position:fixed;right:22px;bottom:90px;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 200px));z-index:6;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;animation:fade .2s;transition:right .3s ease}
+#aichat{position:fixed;right:22px;bottom:78px;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 200px));z-index:6;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;animation:fade .2s;transition:right .3s ease}
 #aichat[hidden]{display:none}
 #aichat .aihead{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;border-bottom:1px solid var(--line)}
 #aichat .aihead b{flex:1;font-size:16px}#aichat .aihead small{display:block;font-weight:600;color:var(--mute);font-size:12px}
@@ -389,8 +390,8 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
 #aiform .btn{min-width:44px;height:40px;padding:0 12px}
 #aichat .aifoot{padding:0 14px 10px;font-size:12px;color:var(--mute)}
 @media (max-width:760px){
-  #aibtn{bottom:96px;width:50px;height:50px;font-size:21px}
-  #mapwrap .bcmap-zoom{bottom:156px!important}
+  #aibtn{bottom:96px}
+  #mapwrap .bcmap-zoom{bottom:150px!important}
   body.drawer-open #aibtn,body.insp-open #aibtn{display:none}
   #aichat,body.drawer-open #aichat{left:8px;right:8px;width:auto;bottom:84px;height:min(70dvh,560px,calc(100dvh - 160px));z-index:7}
   body.ai-open #tutorial,body.ai-open #banners{display:none}
@@ -435,7 +436,7 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
     <div id="pane"></div>
   </section>
   <div id="inspector" class="glass" hidden></div>
-  <button id="aibtn" data-act="ai-toggle" aria-label="KI-Assistent: Fragen zum Spiel" title="Byte-Assistent" aria-expanded="false" aria-controls="aichat" hidden>💬</button>
+  <button id="aibtn" data-act="ai-toggle" aria-label="KI-Assistent: Fragen zum Spiel" title="Byte-Assistent" aria-expanded="false" aria-controls="aichat" hidden>✨</button>
   <section id="aichat" class="glass" aria-label="Byte-Assistent" hidden>
     <div class="aihead"><b>Byte-Assistent<small>Fragen zum Spiel, KI-gestützt</small></b><button class="x" data-act="ai-reset" title="Neues Gespräch" aria-label="Neues Gespräch">↺</button><button class="x" data-act="ai-toggle" aria-label="Assistent schließen">✕</button></div>
     <div id="ailog" aria-live="polite"></div>

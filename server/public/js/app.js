@@ -1797,7 +1797,7 @@
     }).join('');
     log.innerHTML = hello + msgs + (ai.busy ? '<div class="aimsg bot wait" aria-label="Der Assistent schreibt">Denke nach <i>.</i><i>.</i><i>.</i></div>' : '');
     log.scrollTop = log.scrollHeight;
-    $('aifoot').textContent = ai.left != null ? (ai.left > 0 ? `Heute noch ${ai.left} von ${ai.max} Fragen. Antworten kommen von einer KI und können danebenliegen.` : 'Für heute sind deine Fragen aufgebraucht. Das Handbuch (Taste H) hilft weiter.') : '';
+    $('aifoot').textContent = ai.left === 0 ? 'Für heute sind deine Fragen aufgebraucht. Das Handbuch (Taste H) hilft weiter.' : 'Antworten kommen von einer KI und können danebenliegen.';
   }
   async function aiAsk(text) {
     const q = String(text || '').trim();

@@ -16,6 +16,14 @@
 
 export const RELEASES = [
   {
+    version: '1.5.1',
+    date: '2026-12-18',
+    title: 'Assistent im neuen Look',
+    fixes: [
+      'Der Knopf für den Byte-Assistenten passt jetzt zu den anderen Knöpfen an der Karte und hat ein lila Funkeln als Symbol. Im Chat steht nicht mehr, wie viele Fragen du heute noch hast.',
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-18',
     title: 'Der Byte-Assistent',
