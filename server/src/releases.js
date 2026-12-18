@@ -25,6 +25,7 @@ export const RELEASES = [
     ],
     fixes: [
       'Oben rechts und im Logbuch steht jetzt ein echtes Datum wie „3. Aug., 14:30“: Der Tag fängt in jedem Monat wieder bei 1 an, statt endlos weiterzuzählen.',
+      'Das Fenster mit den Neuigkeiten ist breiter, und der Knopf zum Schließen bleibt unten sichtbar, ohne dass du bis ans Ende scrollen musst.',
     ],
   },
   {
