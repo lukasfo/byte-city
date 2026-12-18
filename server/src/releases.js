@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.6.7',
+    date: '2026-12-18',
+    title: 'Kleine Verbesserungen',
+    features: [],
+    fixes: [
+      'Die Firmenchronik im Profil einer anderen Firma bleibt jetzt offen, bis du sie selbst zuklappst, statt nach ein paar Sekunden von allein zuzugehen.',
+    ],
+  },
+  {
     version: '1.6.6',
     date: '2026-12-18',
     title: 'Ein richtiger Kalender',

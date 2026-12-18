@@ -1522,7 +1522,7 @@
       ${held.length ? `<div class="mute small" style="margin-top:4px">Betreut: ${held.map((c) => esc(c.name)).join(', ')}</div>` : ''}
       ${[sf.prod, sf.prod2].filter(Boolean).map((p) => `<div class="small" style="margin-top:6px">${p.icon} Eigenes Produkt: <b>${esc(p.name)}</b> ${esc(p.ver)} · ${p.users} Nutzer${p.stars != null ? ` · ${starTxt(p.stars)}` : ''}${p.feats ? ` · ${p.feats} Funktionen` : ''}</div>
         ${(p.revs || []).map((r) => `<div class="small mute">„${esc(r.text)}“ (${'★'.repeat(r.s)}, ${esc(r.c)})</div>`).join('')}`).join('')}
-      ${(sf.chron || []).length > 1 && !sf.mine ? `<details class="sec" style="margin-top:8px"><summary>📜 Firmenchronik</summary><div class="in">${chronList(sf, 8)}</div></details>` : ''}
+      ${(sf.chron || []).length > 1 && !sf.mine ? `<details class="sec" data-sec="fchron" style="margin-top:8px"${ui.secs.fchron ? ' open' : ''}><summary>📜 Firmenchronik</summary><div class="in">${chronList(sf, 8)}</div></details>` : ''}
       ${hackBox(sf)}
       ${sf.mine ? '<button class="btn small sec" style="margin-top:10px" data-act="tab" data-k="firm">Zur Firma</button>' : ''}</div>`;
   }
