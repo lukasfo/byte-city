@@ -24,6 +24,7 @@ export const RELEASES = [
       { title: 'Laufende Kosten', text: 'Dafür kostet das Vertriebsbüro eine kleine Miete pro Tag, die mit jeder Ausbaustufe steigt. Du findest sie auch in den Finanzen. Hattest du schon ein Vertriebsbüro, ist es jetzt die erste Stufe.' },
     ],
     fixes: [
+      'Neue Wartungsverträge starten jetzt beim üblichen Preis des Kunden. Bisher hing der Preis am Projekt, kleine Aufträge brachten deshalb viel zu billige Verträge; solche Verträge werden einmal angehoben.',
       'War das Spiel über ein Update hinweg offen, konnte die Liste der Anfragen bei Kunden aus neuen Stadtteilen hängen bleiben. Das Spiel holt sich jetzt sofort die neuen Daten und zeigt die Anfragen weiter an.',
     ],
   },

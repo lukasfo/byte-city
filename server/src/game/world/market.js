@@ -405,7 +405,7 @@ export function resolveTender(W, T) {
   const ev = eventFor(W, T.s, cu.d);
   let work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1) * PK.work;
   if (T.quick) work = Math.min(work, 1.5); // erster Auftrag einer neuen Firma: in gut einer Spielstunde erledigt
-  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + (WC.lvl === 1 ? work * 1.8 + 8 : work * 1.4 + 4), late: false, start: W.t, ...(T.big ? { big: T.big } : {}), ...(pkgOk(sv) && !T.quick ? { pkg } : {}) };
+  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + (WC.lvl === 1 ? work * 1.8 + 8 : work * 1.4 + 4), late: false, start: W.t, pct: T.bids[win.id].pct, ...(T.big ? { big: T.big } : {}), ...(pkgOk(sv) && !T.quick ? { pkg } : {}) };
   WC.projects.push(P);
   adm(W, 'auftrag', `${sv.name} für ${cu.name} an ${WC.name} (${eur(price)}${T.wasDirect === WC.id && sc.length === 1 ? ', Direktvergabe' : ''}). Angebote: ${bidders}`, ...sc.map((x) => x.id));
   if (!WC.firstWin) { WC.firstWin = true; chron(WC, W, '🤝', `Erster Auftrag: ${sv.name} für ${cu.name}`); }
