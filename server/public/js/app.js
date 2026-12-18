@@ -914,7 +914,10 @@
       if (e.ticketHold) return '🎫 bleibt bei den Tickets, bis sie erledigt sind';
       return '😎 frei, im Büro';
     };
-    const staff = m.staff.map((e) => {
+    // Sortiert nach Rolle (Reihenfolge wie in K.ROLES), darin nach angezeigter (geschätzter) Stufe
+    const roleOrder = Object.keys(K.ROLES), byRole = (e) => { const i = roleOrder.indexOf(e.role); return i < 0 ? roleOrder.length : i; };
+    const sorted = [...m.staff].sort((a, b) => byRole(a) - byRole(b) || (b.level || 0) - (a.level || 0) || a.id - b.id);
+    const staff = sorted.map((e) => {
       const o = ui.open[`e${e.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="e${e.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${e.founder ? '🧑‍💼' : e.trait && e.trait.good === false ? '😬' : '🧑‍🔧'}</span>

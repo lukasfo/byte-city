@@ -21,6 +21,7 @@ export const RELEASES = [
     title: 'Ein richtiger Kalender',
     features: [
       { title: 'Firmenlogo oben rechts', text: 'Oben rechts siehst du jetzt das Logo deiner Firma statt des Anfangsbuchstabens. Ein Klick darauf öffnet wie bisher dein Konto.' },
+      { title: 'Team sortiert', text: 'Dein Team ist jetzt nach Rollen geordnet, also erst alle Techniker, dann Systemadmins und so weiter. Innerhalb einer Rolle stehen die, die du für die Erfahrensten hältst, oben. So findest du schneller die richtige Person.' },
     ],
     fixes: [
       'Oben rechts und im Logbuch steht jetzt ein echtes Datum wie „3. Aug., 14:30“: Der Tag fängt in jedem Monat wieder bei 1 an, statt endlos weiterzuzählen.',
