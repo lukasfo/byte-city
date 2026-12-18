@@ -110,7 +110,7 @@ In der Verwaltung unter **Welt → Infoscreen** einen Link erzeugen (`/tv#<schl�
 
 ### Wartungsseite
 
-`deploy/maintenance.html` ist eine eigenständige Wartungsseite im Stil des Spiels (alles inline, keine externen Dateien). Sie prüft alle 30 Sekunden, ob das Spiel wieder antwortet, und lädt sich dann selbst neu. Einbindung in Nginx Proxy Manager:
+`deploy/maintenance.html` ist eine eigenständige Wartungsseite im Stil des Spiels (alles inline, keine externen Dateien). Sie prüft alle 30 Sekunden, ob das Spiel wieder antwortet, und lädt sich dann selbst neu. Für einen Beta- oder Testserver gibt es `deploy/maintenance-beta.html` mit Beta-Kennzeichen; dann im Schritt unten diese Datei als `maintenance.html` kopieren. Einbindung in Nginx Proxy Manager:
 
 1. Datei in den Datenordner von NPM kopieren, z. B. `./data/wartung/maintenance.html` (im Container `/data/wartung/maintenance.html`).
 2. Im Proxy Host unter **Advanced → Custom Nginx Configuration** eintragen:
