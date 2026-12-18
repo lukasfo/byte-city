@@ -28,6 +28,7 @@ Diese Regeln gelten für alle, die am Code arbeiten, auch für KI-Assistenten.
 ## Spielinhalte
 
 - Neue Funktionen im Handbuch `server/public/js/handbook.js` beschreiben oder vorhandene Abschnitte anpassen. Der KI-Assistent im Spiel beantwortet Fragen auf dieser Grundlage.
+- Zusammenhänge, die Spieler nicht im Handbuch lesen, aber verstehen sollten (was wirkt worauf), in `server/src/assistant-wissen.txt` ergänzen. Das liest nur der KI-Assistent; dort keine Formeln und keine genauen verdeckten Werte.
 - Verdeckte Werte bleiben verdeckt: Fähigkeiten von Mitarbeitern, Wechselneigung von Kunden und ähnliches nie als genaue Zahl zeigen, nur als groben Eindruck.
 - Oberfläche nicht überladen, das Spiel soll für Einsteiger leicht bleiben.
 
