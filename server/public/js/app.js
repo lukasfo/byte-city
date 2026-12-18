@@ -386,7 +386,6 @@
       map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water, sites: S.map.sites },
       clock: { t: S.t, speed: S.speed }, // Tageszeit und Jahreszeit auf der Karte
       customers: S.customers.map((c) => {
-        const T = S.tenders.find((t) => t.c === c.id);
         return {
           id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, scale: c.scale,
           holderColor: colorOf(c.holder) || null, holder: c.holder || null, app: c.app?.color || null,
@@ -1511,7 +1510,6 @@
     document.body.classList.toggle('insp-open', !!(c || f));
     if (!c && !f) { box.hidden = true; box.innerHTML = ''; return; }
     const html = `<button class="x" data-act="close-insp" aria-label="Schließen">✕</button>${c ? customerCard(c) : firmCard(f)}`;
-    const a = document.activeElement;
     morph(box, html);
     box.hidden = false;
     fitInspector();

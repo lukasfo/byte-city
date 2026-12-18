@@ -7,7 +7,6 @@
  */
 import * as THREE from 'three';
 
-const $ = (id) => document.getElementById(id);
 let cv = null;
 let LOW = (() => { try { return localStorage.getItem('bc.gfx') === 'niedrig'; } catch (e) { return false; } })();
 
@@ -1310,7 +1309,6 @@ function build() {
   const S = new Mesher(true), G = new Mesher(true, true), M = (x, y, rot, s) => frame(S, x, y, rot, s);
   winSeed = 0; lampSpots = []; anims = []; treeGrid = new Map();
   const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.min(W, H) / 2) + 1; // Rand um die Karte (onIsland schneidet zu)
-  const g = frame(G, 0, 0);
   island(G);
   const busy = new Set([...view.customers.flatMap(custTiles), ...view.firms.map((f) => f.x + ',' + f.y), ...(view.map.sites || []).map(([x, y]) => x + ',' + y)]);
   const treeSet = new Set((view.map.trees || []).map((t) => Math.round(t[0]) + ',' + Math.round(t[1])));
@@ -1405,7 +1403,6 @@ function dirtPath(T, axis, x, y) {
 }
 
 /* ---------- Schwebende Insel: abgerundeter Rand, darunter ein Erd- und Felskegel ---------- */
-const ISL = { seg: 96 };
 function islandR(a) {
   // rundliches Rechteck (Superellipse), so groß, dass auch die Ecken des Spielfelds sicher draufliegen.
   // Breite und Höhe getrennt, denn die Karte ist seit 1.5.9 breiter als hoch.
@@ -2917,7 +2914,7 @@ function syncShuttles(list) {
 }
 function stepShuttles(dt) {
   const all = [...cars], move = [...cars];
-  for (const [k, sh] of shuttles) {
+  for (const sh of shuttles.values()) {
     if (sh.state === 'park') continue;
     if (sh.state === 'out' && sh.hold > 0) { sh.hold -= dt; all.push(sh); continue; }
     if (sh.state === 'back' && sh.pause > 0) { sh.pause -= dt; continue; }
