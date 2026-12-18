@@ -164,3 +164,21 @@ test('neuer Wartungsvertrag startet beim üblichen Preis, alte Billigverträge w
   const f = W.contracts[cu3.id].fee, m3 = marketFee(cu3);
   assert.ok(f >= m3 * CT_FEE_MIN - 5 && f <= m3 + 5, `${f} bei üblich ${m3}`);
 });
+
+test('Vertrieb passt beim Besuch zu teure und viel zu günstige Wartungspreise an', async () => {
+  const { marketFee } = await import('../src/game/world/core.js');
+  const { W, C, e, near } = setup();
+  const [a, b, c] = near, ma = marketFee(a), mb = marketFee(b);
+  W.contracts[a.id].fee = Math.round(ma * 1.4); W.contracts[b.id].fee = Math.round(mb * 0.4); W.contracts[c.id].fee = marketFee(c);
+  const satA = W.contracts[a.id].sat;
+  for (let i = 0; i < 3; i++) { stepSales(W); if (!e.tour) break; W.t = e.tour.at; stepSales(W); W.t = e.salesNext; }
+  assert.ok(Math.abs(W.contracts[a.id].fee - ma) <= 5, 'zu teuer: auf üblich gesenkt');
+  assert.ok(W.contracts[a.id].sat > satA, 'Kunde freut sich');
+  assert.ok(W.contracts[b.id].fee >= mb * 0.85, 'zu billig: angehoben');
+  assert.equal(W.contracts[c.id].fee, marketFee(c), 'fairer Preis bleibt');
+  assert.ok(C.log.some((l) => /fand die Wartung zu teuer/.test(l.text)));
+  // abschaltbar
+  W.contracts[a.id].fee = Math.round(ma * 1.4); W.salesSeen = {}; e.salesNext = 0; C.pol.salesFee = false;
+  for (let i = 0; i < 3; i++) { stepSales(W); if (!e.tour) break; W.t = e.tour.at; stepSales(W); W.t = e.salesNext; }
+  assert.equal(W.contracts[a.id].fee, Math.round(ma * 1.4));
+});

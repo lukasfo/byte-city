@@ -21,6 +21,7 @@ export const RELEASES = [
     title: 'Ein Büro für den Vertrieb',
     features: [
       { title: 'Vertriebsbüro zum Ausbauen', text: 'Das Vertriebsbüro steht jetzt unter Firma beim Vertrieb statt bei den Räumen. Es hat eigene Arbeitsplätze nur für den Vertrieb, damit im Büro Platz für Techniker und Co. bleibt. Mit steigender Firmenstufe kannst du es mehrmals ausbauen, für immer mehr Leute im Vertrieb.' },
+      { title: 'Vertrieb kümmert sich um die Preise', text: 'Findet ein Kunde deine Wartung zu teuer, senkt dein Vertrieb beim nächsten Besuch den Preis auf das Übliche. Ist sie viel zu günstig, hebt er sie behutsam an. Das kannst du unter Firma beim Vertrieb abschalten.' },
       { title: 'Laufende Kosten', text: 'Dafür kostet das Vertriebsbüro eine kleine Miete pro Tag, die mit jeder Ausbaustufe steigt. Du findest sie auch in den Finanzen. Hattest du schon ein Vertriebsbüro, ist es jetzt die erste Stufe.' },
     ],
     fixes: [

@@ -282,6 +282,7 @@ export function act(W, companyId, a) {
       if ('ticketHelp' in p) C.pol.ticketHelp = !!p.ticketHelp;
       if ('sales' in p) C.pol.sales = !!p.sales;
       if ('salesRivals' in p) C.pol.salesRivals = !!p.salesRivals;
+      if ('salesFee' in p) C.pol.salesFee = !!p.salesFee;
       if ('msPct' in p) C.pol.msPct = clamp(Math.round(Number(p.msPct) / 5) * 5 || 100, 60, 160);
       if ('pct' in p) C.pol.pct = clamp(Math.round(Number(p.pct) / 5) * 5 || 90, 60, 120);
       if ('maxBudget' in p) C.pol.maxBudget = clamp(Math.round(Number(p.maxBudget)) || 0, 0, 1e6);
