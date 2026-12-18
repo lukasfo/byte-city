@@ -121,18 +121,51 @@ const talks = new Map();
 setInterval(() => { const now = Date.now(); for (const [k, v] of talks) if (now - v.at > IDLE) talks.delete(k); }, 5 * 60000).unref();
 export function resetTalk(userId) { talks.delete(Number(userId)); }
 
-// Zähler für heute (echter Tag), damit die Kosten im Rahmen bleiben
-let day = { key: '', all: 0, users: new Map() };
+// Zähler pro Spieler (nur im Speicher): heute, letzte Stunde, seit dem Start. Der Tag beginnt um Mitternacht UTC.
+export const COOLDOWN = 5000; // Abstand zwischen zwei Fragen
+export const PER_HOUR = 10;
+const HOUR = 3600000;
+let day = { key: '', all: 0, off: 0 };
+const people = new Map(); // userId -> { day, today, total, off, last, hour: [Zeitpunkte] }
+const recent = []; // die letzten Fragen für die Verwaltung
+const RECENT = 50;
 function today() {
   const key = new Date().toISOString().slice(0, 10);
-  if (day.key !== key) day = { key, all: 0, users: new Map() };
+  if (day.key !== key) day = { key, all: 0, off: 0 };
   return day;
 }
+function person(uid) {
+  const d = today().key;
+  let p = people.get(uid);
+  if (!p) { p = { day: d, today: 0, total: 0, off: 0, last: 0, hour: [] }; people.set(uid, p); }
+  if (p.day !== d) { p.day = d; p.today = 0; }
+  p.hour = p.hour.filter((t) => Date.now() - t < HOUR);
+  return p;
+}
 export function usage(userId) {
-  const d = today(), used = d.users.get(Number(userId)) || 0;
+  const used = person(Number(userId)).today;
   return { used, left: Math.max(0, AI.perDay - used), max: AI.perDay };
 }
-export function stats() { const d = today(); return { on: AI.on, model: AI.model, today: d.all, max: AI.allDay, perDay: AI.perDay, players: d.users.size }; }
+export function stats() { const d = today(); return { on: AI.on, model: AI.model, today: d.all, max: AI.allDay, perDay: AI.perDay, players: [...people.values()].filter((p) => p.day === d.key && p.today).length }; }
+
+// Für die Verwaltung: Nutzung pro Spieler und die letzten Fragen
+export function adminView() {
+  const d = today();
+  const users = [...people.entries()].map(([uid]) => {
+    const p = person(uid);
+    return { userId: uid, today: p.today, hour: p.hour.length, total: p.total, off: p.off, last: p.last ? new Date(p.last).toISOString() : null, blocked: p.today >= AI.perDay };
+  }).filter((u) => u.total || u.today).sort((a, b) => b.today - a.today || b.total - a.total);
+  return { ...stats(), off: d.off, perHour: PER_HOUR, cooldown: COOLDOWN / 1000, qMax: Q_MAX, users, recent: recent.slice().reverse() };
+}
+// Zähler zurücksetzen: ein Spieler (heute, Stunde, Pause) oder alle samt Tageszähler
+export function resetUsage(userId) {
+  if (userId == null) { people.clear(); day = { key: today().key, all: 0, off: 0 }; return true; }
+  const p = people.get(Number(userId));
+  if (!p) return false;
+  day.all = Math.max(0, day.all - p.today);
+  p.today = 0; p.hour = []; p.last = 0;
+  return true;
+}
 
 // Frage säubern: Steuerzeichen raus, Länge begrenzen
 export function cleanQuestion(s) {
@@ -179,13 +212,15 @@ export class AssistantError extends Error { constructor(code, msg) { super(msg);
 // Eine Frage stellen. tabs = freigeschaltete Bereiche laut Browser (nur zur Auswahl der Knöpfe).
 export async function ask(userId, question, v, tabs) {
   if (!AI.on) throw new AssistantError(503, 'Der Assistent ist auf diesem Server nicht eingerichtet.');
-  const d = today(), uid = Number(userId);
-  if ((d.users.get(uid) || 0) >= AI.perDay) throw new AssistantError(429, `Du hast heute schon ${AI.perDay} Fragen gestellt. Morgen bin ich wieder für dich da. Bis dahin hilft das Handbuch (Taste H).`);
+  const d = today(), uid = Number(userId), p = person(uid), now = Date.now();
+  if (now - p.last < COOLDOWN) throw new AssistantError(429, 'Nicht so schnell, ich denke noch nach. Warte ein paar Sekunden.');
+  if (p.today >= AI.perDay) throw new AssistantError(429, `Du hast heute schon ${AI.perDay} Fragen gestellt. Morgen bin ich wieder für dich da. Bis dahin hilft das Handbuch (Taste H).`);
+  if (p.hour.length >= PER_HOUR) throw new AssistantError(429, 'Du hast in der letzten Stunde schon viele Fragen gestellt. Gönn mir eine kleine Pause, später geht es weiter.');
   if (d.all >= AI.allDay) throw new AssistantError(429, 'Der Assistent macht für heute Feierabend. Morgen geht es weiter.');
   const talk = talks.get(uid) && Date.now() - talks.get(uid).at < IDLE ? talks.get(uid) : { msgs: [], at: 0 };
   const user = `<spielstand>\n${stateSummary(v, tabs)}\n</spielstand>\n<frage>\n${question}\n</frage>`;
   // Zählt schon vor dem Abruf, damit parallele Anfragen das Limit nicht überholen
-  d.users.set(uid, (d.users.get(uid) || 0) + 1); d.all++;
+  p.today++; p.total++; p.last = now; p.hour.push(now); d.all++;
   let res;
   try {
     res = await api().messages.create({
@@ -196,7 +231,7 @@ export async function ask(userId, question, v, tabs) {
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
     });
   } catch (err) {
-    d.users.set(uid, Math.max(0, (d.users.get(uid) || 1) - 1)); d.all = Math.max(0, d.all - 1);
+    p.today = Math.max(0, p.today - 1); p.total = Math.max(0, p.total - 1); p.hour.pop(); d.all = Math.max(0, d.all - 1);
     if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) throw Object.assign(new AssistantError(503, 'Der Assistent ist gerade nicht erreichbar.'), { log: `Claude API: Zugang abgelehnt (${err.status}). API-Schlüssel prüfen.` });
     if (err instanceof Anthropic.NotFoundError || err instanceof Anthropic.BadRequestError) throw Object.assign(new AssistantError(503, 'Der Assistent ist gerade nicht erreichbar.'), { log: `Claude API: Anfrage abgelehnt (${err.status}): ${String(err.message).slice(0, 200)}` });
     if (err instanceof Anthropic.RateLimitError) throw new AssistantError(429, 'Gerade fragen sehr viele gleichzeitig. Versuch es gleich noch mal.');
@@ -205,6 +240,9 @@ export async function ask(userId, question, v, tabs) {
   }
   const text = res.stop_reason === 'refusal' ? null : res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
   const out = (text && cleanAnswer(text, tabs)) || { text: 'Dabei kann ich dir leider nicht helfen. Frag mich gern etwas zu Byte City.', goals: [], game: false };
+  if (!out.game) { p.off++; d.off++; }
+  recent.push({ userId: uid, q: question, a: out.text.slice(0, 300), game: out.game, at: new Date().toISOString() });
+  if (recent.length > RECENT) recent.shift();
   // Nur Frage und Antworttext merken (ohne Spielstand), damit der Verlauf klein bleibt
   talk.msgs.push({ role: 'user', content: question }, { role: 'assistant', content: out.text });
   talk.msgs = talk.msgs.slice(-HISTORY); talk.at = Date.now();

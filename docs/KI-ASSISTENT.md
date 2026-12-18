@@ -63,9 +63,13 @@ Compose erkennt die geänderte Umgebung und startet nur den Spielcontainer neu.
 
 ### 5. Prüfen
 
-- In der Verwaltung unter `/admin` → **Server** zeigt die Kachel **KI-Assistent** das Modell und die Fragen von heute. Steht dort „aus“, kommt der Schlüssel nicht im Container an (`docker compose exec app printenv ANTHROPIC_API_KEY` zeigt, ob er gesetzt ist).
+- In der Verwaltung unter `/admin` → **KI-Assistent** stehen Status und Modell. Steht dort „aus“, kommt der Schlüssel nicht im Container an (`docker compose exec app printenv ANTHROPIC_API_KEY` zeigt, ob er gesetzt ist).
 - Im Spiel unten rechts die Sprechblase antippen und z. B. „Wie stelle ich jemanden ein?“ fragen. Die Antwort sollte einen Knopf „→ Bewerber“ haben.
 - Antwortet der Assistent mit „gerade nicht erreichbar“, steht der Grund im Server-Log (`docker compose logs app | grep assistent`) und in der Verwaltung unter **Fehler**. Häufig: Schlüssel falsch kopiert, kein Guthaben oder Ausgabenlimit erreicht.
+
+## In der Verwaltung
+
+Unter `/admin` → **KI-Assistent** siehst du, wer heute, in der letzten Stunde und seit dem letzten Neustart wie oft gefragt hat, wie viele Fragen abgelehnt wurden und die letzten 50 Fragen mit Antwort. **Zurücksetzen** gibt einem Spieler sein Tages- und Stundenkontingent zurück, **Alle zurücksetzen** setzt alle Zähler auf null. Diese Daten liegen nur im Arbeitsspeicher und sind nach einem Neustart weg.
 
 ## Modell wählen
 
@@ -82,4 +86,4 @@ Umstellen über `ASSISTANT_MODEL` in der `.env` und `docker compose up -d`.
 
 ## Datenschutz
 
-Fragen der Spieler und die Kurzfassung ihrer Firma gehen an die Claude API von Anthropic. Benutzernamen, Passwörter oder E-Mail-Adressen werden nicht übertragen. Wer das Spiel für andere betreibt, sollte die Spieler darauf hinweisen; das Spiel zeigt unter dem Chat, dass die Antworten von einer KI kommen.
+Fragen der Spieler und die Kurzfassung ihrer Firma gehen an die Claude API von Anthropic. Benutzernamen, Passwörter oder E-Mail-Adressen werden nicht übertragen. Die Verwaltung sieht die letzten Fragen samt Spielername (nur im Arbeitsspeicher). Wer das Spiel für andere betreibt, sollte die Spieler darauf hinweisen; das Spiel zeigt unter dem Chat, dass die Antworten von einer KI kommen.

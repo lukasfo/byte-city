@@ -90,6 +90,7 @@
     ['hintergrund', 'Hintergrund', '🔎'],
     ['welt', 'Welt', '🌍'],
     ['meldungen', 'Fehlerberichte', '📮'],
+    ['ki', 'KI-Assistent', '🤖'],
     ['System'],
     ['sicherungen', 'Sicherungen', '💾'],
     ['fehler', 'Fehler', '🐞'],
@@ -99,7 +100,7 @@
   let A = null, I = null, tab = 'start', filter = '', loadedAt = 0, busy = false;
   let armed = '', armTimer = null; // Gefährliches braucht einen zweiten Klick
   const openErr = new Set();          // aufgeklappte Einträge im Fehlerprotokoll bleiben beim Neuzeichnen offen
-  const openMore = { snaps: false, errs: false, log: false, bugs: false };
+  const openMore = { snaps: false, errs: false, log: false, bugs: false, ai: false };
   let logKind = '', logFirm = '', drawer = null; // Hintergrund-Filter; drawer = Spieler-ID der offenen Detailansicht
 
   function arm(key) { armed = key; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = ''; render(); }, 5000); }
@@ -144,7 +145,7 @@
     $('nav').innerHTML = TABS.map(([k, n, ic]) => (!n ? `<div class="grp">${k}</div>`
       : `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${n}${cnt[k] && cnt[k][0] ? `<span class="cnt ${cnt[k][1] || ''}">${cnt[k][0]}</span>` : ''}</button>`)).join('');
     const focus = document.activeElement?.id;
-    $('main').innerHTML = ({ start: pStart, spieler: pPlayers, hintergrund: pInsight, welt: pWorld, sicherungen: pSnaps, fehler: pErrors, meldungen: pBugs, server: pServer, konten: pAccounts }[tab] || pStart)();
+    $('main').innerHTML = ({ start: pStart, spieler: pPlayers, hintergrund: pInsight, welt: pWorld, sicherungen: pSnaps, fehler: pErrors, meldungen: pBugs, ki: pAI, server: pServer, konten: pAccounts }[tab] || pStart)();
     renderDrawer();
     tickFresh();
     if (focus && $(focus)) { const el = $(focus); el.focus(); if (el.setSelectionRange && el.type === 'text') el.setSelectionRange(el.value.length, el.value.length); }
@@ -391,6 +392,33 @@
         : `<div class="card"><div class="empty"><span class="big">${bugView === 'done' ? '🗂️' : '📭'}</span>${bugView === 'done' ? 'Noch nichts erledigt.' : 'Keine offenen Berichte.'}</div></div>`}</div>`;
   }
 
+  /* ---------- KI-Assistent ---------- */
+  function pAI() {
+    const X = A.assistant;
+    if (!X) return page('KI-Assistent', '');
+    const name = (uid) => A.users.find((u) => u.id === uid) || null;
+    const who = (uid) => { const u = name(uid); return u ? `<b>${esc(u.displayName)}</b>${u.firm ? ` <span class="mute small">· ${esc(u.firm)}</span>` : ''}` : '<span class="mute">Gelöschtes Konto</span>'; };
+    const rows = X.users.map((u) => `<tr><td>${who(u.userId)}</td>
+      <td class="num">${u.today} / ${X.perDay}${u.blocked ? ' <span class="tag bad">Limit</span>' : ''}</td>
+      <td class="num hide-m">${u.hour} / ${X.perHour}</td><td class="num hide-m">${u.total}</td><td class="num hide-m">${u.off || ''}</td>
+      <td class="small mute hide-m">${u.last ? esc(ago(u.last)) : '–'}</td>
+      <td class="act"><button class="btn sec small" data-act="aireset" data-u="${u.userId}">Zurücksetzen</button></td></tr>`).join('');
+    const list = X.recent.slice(0, openMore.ai ? 50 : 10);
+    const item = (r) => `<details class="errlog"><summary><div class="row between"><div>${who(r.userId)}${r.game ? '' : ' <span class="tag bad">abgelehnt</span>'}<div>${esc(r.q)}</div></div><span class="mute small">${esc(ago(r.at))}</span></div></summary>
+      <p class="mute small" style="margin:6px 0 0;white-space:pre-wrap">${esc(r.a)}</p></details>`;
+    return `${page('KI-Assistent', 'Wer den Byte-Assistenten im Spiel wie oft fragt. Die Zähler liegen im Arbeitsspeicher und beginnen nach einem Neustart von vorn, der Tag wechselt um Mitternacht (UTC).', X.users.length ? dangerBtn('aiall', 'aiall', 'Alle zurücksetzen', 'Wirklich alle?') : '')}
+      <div class="tiles">
+        ${tile('🤖 Status', X.on ? 'an' : 'aus', { cls: X.on ? 't-good' : '', sub: X.on ? esc(X.model) : 'ANTHROPIC_API_KEY in der .env setzen' })}
+        ${tile('💬 Fragen heute', `${X.today} / ${X.max}`, { sub: `${X.players} ${X.players === 1 ? 'Spieler' : 'Spieler'}` })}
+        ${tile('❌ Abgelehnt heute', String(X.off || 0), { sub: 'Fragen ohne Spielbezug' })}
+        ${tile('⏱️ Grenzen pro Spieler', `${X.perDay} am Tag`, { sub: `${X.perHour} pro Stunde, ${X.cooldown} s Abstand, ${X.qMax} Zeichen` })}
+      </div>
+      <div class="stack"><div class="card" style="padding:6px 10px">${rows ? `<table class="list"><tr class="mute small"><td>Spieler</td><td class="num">Heute</td><td class="num hide-m">Stunde</td><td class="num hide-m">Gesamt</td><td class="num hide-m">Abgelehnt</td><td class="hide-m">Zuletzt</td><td></td></tr>${rows}</table>`
+        : '<div class="empty"><span class="big">💬</span>Seit dem letzten Neustart hat noch niemand gefragt.</div>'}</div>
+      ${X.recent.length ? `<div class="card"><h2>📝 Letzte Fragen</h2><p class="mute small" style="margin:4px 0 8px">Antippen zeigt die Antwort.</p>${list.map(item).join('')}
+        ${X.recent.length > 10 ? `<button class="linkbtn" data-act="more" data-k="ai">${openMore.ai ? 'Weniger zeigen' : `Alle ${X.recent.length} zeigen`}</button>` : ''}</div>` : ''}</div>`;
+  }
+
   /* ---------- Server ---------- */
   function pServer() {
     const S = A.server || {};
@@ -401,7 +429,7 @@
         ${tile('🏷️ Version', S.version || '–', { sub: S.build ? `Build ${esc(S.build)}` : '' })}
         ${A.news ? tile('📰 Neuigkeiten gelesen', `${A.news.seen} von ${A.news.players}`, { sub: `Version ${esc(A.news.version)}: ${esc(A.news.title || '')}` }) : ''}
         ${tile('⏳ Läuft seit', S.uptime != null ? dur(S.uptime) : '–', { sub: S.startedAt ? `gestartet ${when(S.startedAt)}` : '' })}
-        ${S.assistant ? tile('🤖 KI-Assistent', S.assistant.on ? `${S.assistant.today} Fragen heute` : 'aus', { sub: S.assistant.on ? `${esc(S.assistant.model)} · ${S.assistant.players} Spieler · Grenze ${S.assistant.max} am Tag` : 'ANTHROPIC_API_KEY in der .env setzen' }) : ''}
+        ${S.assistant ? tile('🤖 KI-Assistent', S.assistant.on ? `${S.assistant.today} Fragen heute` : 'aus', { go: 'ki', sub: S.assistant.on ? `${esc(S.assistant.model)} · ${S.assistant.players} Spieler · Grenze ${S.assistant.max} am Tag` : 'ANTHROPIC_API_KEY in der .env setzen' }) : ''}
         ${tile('⚙️ Takt der Welt', S.tickMs != null ? `${dec(S.tickMs)} ms` : '–', { cls: tickCls, sub: `Spitze ${dec(S.tickMax || 0)} ms, einmal pro Sekunde` })}
         ${tile('💽 Speichern', S.saveMs != null ? `${S.saveMs} ms` : '–', { sub: S.savedAt ? `zuletzt ${ago(S.savedAt)}` : '' })}
       </div>
@@ -492,6 +520,8 @@
       case 'bugview': bugView = b.dataset.v === 'done' ? 'done' : 'open'; openMore.bugs = false; render(); return;
       case 'bugdone': send({ type: 'bugDone', id, done: !!b.dataset.v }); return;
       case 'bugdel': send({ type: 'bugDelete', id }); return;
+      case 'aireset': send({ type: 'aiReset', userId: id }); return;
+      case 'aiall': send({ type: 'aiReset', all: true }); return;
       case 'clearerr': openErr.clear(); send({ type: 'clearErrors' }); return;
       case 'more': openMore[b.dataset.k] = !openMore[b.dataset.k]; render(); return;
       case 'logkind': logKind = b.dataset.v; openMore.log = false; render(); return;

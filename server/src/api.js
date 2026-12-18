@@ -318,7 +318,7 @@ const routes = {
   },
 
   // KI-Assistent: Fragen zum Spiel. Er sieht nur die eigene Spieleransicht und kann nichts im Spiel tun.
-  // Gegen Spam: eine Frage alle 5 Sekunden, höchstens 10 pro Stunde und ASSISTANT_PER_DAY pro Tag und Konto.
+  // Gegen Spam (in assistant.js): eine Frage alle 5 Sekunden, höchstens 10 pro Stunde und ASSISTANT_PER_DAY pro Tag und Konto.
   'GET /api/assistant': async (req) => {
     const u = await requireUser(req);
     return { on: assistant.AI.on, ...assistant.usage(u.id), qMax: assistant.Q_MAX };
@@ -328,16 +328,12 @@ const routes = {
     const b = await readBody(req);
     const c = assistant.cleanQuestion(b.text);
     if (c.error) throw new HttpError(400, c.error);
-    if (over(`ai:${u.id}`, 1)) throw new HttpError(429, 'Nicht so schnell, ich denke noch nach. Warte ein paar Sekunden.');
-    if (over(`aih:${u.id}`, 10)) throw new HttpError(429, 'Du hast in der letzten Stunde schon viele Fragen gestellt. Gönn mir eine kleine Pause, später geht es weiter.');
-    hit(`ai:${u.id}`, 1, 5000); hit(`aih:${u.id}`, 10, 3600000);
     const tabs = (Array.isArray(b.tabs) ? b.tabs : []).filter((k) => typeof k === 'string' && assistant.TABS.includes(k));
     const v = view(store.world(), firmOf(u).id, store.userNames());
     try {
       return await assistant.ask(u.id, c.q, v, tabs);
     } catch (err) {
       if (!(err instanceof assistant.AssistantError)) throw err;
-      if (err.code !== 429) unhit(`aih:${u.id}`);
       if (err.log) { console.error('[assistent]', err.log); logError('server', { message: err.log }); }
       throw new HttpError(err.code, err.message);
     }
@@ -455,6 +451,7 @@ const routes = {
       announces: (W.announces || []).map((a) => ({ id: a.id, at: new Date(a.at).toISOString(), text: a.text, live: W.announce?.id === a.id && Date.now() - a.at < 3 * 86400000 })),
       seasons: seasonsAt(W.t || 0).map((S) => ({ name: S.name, icon: S.icon })),
       server: await serverStats(),
+      assistant: assistant.adminView(),
       // Wie viele Spieler die Neuigkeiten der aktuellen Version schon bestätigt haben
       news: { version: VERSION, title: RELEASES[0].title, date: RELEASES[0].date, seen: players.filter((r) => r.notes_seen === VERSION).length, players: players.length },
     };
@@ -548,6 +545,13 @@ const routes = {
         const a = grantMoney(W, C, b.amount, b.reason); store.markDirty();
         console.log(`[admin] ${a > 0 ? 'Gutschrift' : 'Abzug'} ${a} € für ${C.name} von ${me.username}`);
         return { ok: true, msg: a > 0 ? `${C.name} hat die Gutschrift erhalten` : `Betrag bei ${C.name} abgebucht` };
+      }
+      // KI-Assistent: Zähler eines Spielers (oder aller) zurücksetzen
+      case 'aiReset': {
+        if (b.all === true) { assistant.resetUsage(null); console.log(`[admin] KI-Assistent: alle Zähler zurückgesetzt von ${me.username}`); return { ok: true, msg: 'Alle Zähler des Assistenten sind zurückgesetzt' }; }
+        const uid = Number(b.userId);
+        if (!Number.isFinite(uid) || !assistant.resetUsage(uid)) throw new HttpError(400, 'Für diesen Spieler gibt es nichts zurückzusetzen.');
+        return { ok: true, msg: 'Zähler zurückgesetzt, der Spieler kann wieder fragen' };
       }
       case 'bugDone': {
         const id = Number(b.id);

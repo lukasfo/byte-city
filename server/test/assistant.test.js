@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, view } from '../src/game/world.js';
 import { freshWorld } from './helpers.js';
-import { AI, TARGETS, envVal, modelName, cleanQuestion, cleanAnswer, stateSummary, ask, AssistantError } from '../src/assistant.js';
+import { AI, TARGETS, envVal, modelName, adminView, resetUsage, cleanQuestion, cleanAnswer, stateSummary, ask, AssistantError } from '../src/assistant.js';
 
 test('Fragen werden gesäubert und begrenzt', () => {
   assert.equal(cleanQuestion('  Wie stelle ich\u0007 ein?  ').q, 'Wie stelle ich  ein?');
@@ -45,4 +45,12 @@ test('Werte aus der .env vertragen Kommentare und Leerzeichen', () => {
   assert.equal(modelName(''), 'claude-haiku-5-5');
   assert.equal(modelName('kaputt mit leerzeichen'), 'claude-haiku-5-5');
   assert.equal(modelName('claude-sonnet-5-5'), 'claude-sonnet-5-5');
+});
+
+test('Verwaltung sieht die Nutzung und kann zurücksetzen', () => {
+  const v = adminView();
+  assert.ok(Array.isArray(v.users) && Array.isArray(v.recent));
+  assert.equal(typeof v.perDay, 'number');
+  assert.equal(resetUsage(999999), false);
+  assert.equal(resetUsage(null), true);
 });
