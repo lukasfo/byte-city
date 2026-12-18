@@ -20,6 +20,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       REDIS_URL: redis://redis:6379
       COOKIE_SECURE: ${COOKIE_SECURE:-}
+      # KI-Assistent im Spiel (optional, siehe docs/KI-ASSISTENT.md). Ohne Schlüssel bleibt er aus.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+      ASSISTANT_PER_DAY: ${ASSISTANT_PER_DAY:-}
+      ASSISTANT_DAILY_LIMIT: ${ASSISTANT_DAILY_LIMIT:-}
     ports:
       # APP_BIND=127.0.0.1 macht den Port nur auf dem Server selbst erreichbar (für Betrieb hinter Caddy oder einem anderen Proxy auf demselben Rechner)
       - "${APP_BIND:-0.0.0.0}:${APP_PORT:-8080}:3000"

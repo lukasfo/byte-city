@@ -17,6 +17,7 @@ Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-System
 - **Steuern statt klicken:** Richtlinien erledigen Routine, wichtige Entscheidungen bleiben Chefsache, ein Bericht fasst die Abwesenheit zusammen
 - **Eindrücke statt Zahlen:** Fähigkeiten von Bewerbern und Stimmung der Kunden sind nur grob erkennbar
 - **Self-Hosting:** eine Welt pro Server, Registrierung per Einladungscode, eigene Verwaltung unter `/admin` für Spieler, Tempo, Computer-Gegner, Ankündigungen, Sicherungen, Serverstatus und Reset, mit Einblick in die Spiellogik im Hintergrund
+- **KI-Assistent (optional):** Chat unten rechts beantwortet Fragen zum Spiel über die Claude API und öffnet passende Menüs, mit Themen-Schutz und Tageslimits
 - **Infoscreen:** schreibgeschützte Live-Ansicht unter `/tv` für einen Bildschirm, mit Kamerafahrt, Rangliste und Ereignissen
 
 <details>
@@ -53,6 +54,8 @@ Alle Einstellungen stehen in `.env`:
 | `APP_BIND` | `127.0.0.1`, wenn ein Proxy auf demselben Rechner davor sitzt: Dann ist der App-Port nur lokal erreichbar und niemand umgeht den Proxy. Leer = von überall |
 | `COOKIE_SECURE` | `1`, sobald das Spiel nur noch per HTTPS erreichbar ist: Das Sitzungs-Cookie geht dann nie unverschlüsselt raus |
 | `APP_VERSION` | Build-Angabe (Datum und Commit) im Health-Check und in der Verwaltung (nur beim Selbstbauen, das fertige Image bringt seine eigene mit) |
+| `ANTHROPIC_API_KEY` | Schaltet den KI-Assistenten ein, siehe [docs/KI-ASSISTENT.md](docs/KI-ASSISTENT.md). Leer = aus |
+| `ASSISTANT_MODEL`, `ASSISTANT_PER_DAY`, `ASSISTANT_DAILY_LIMIT` | Modell des Assistenten (Standard `claude-haiku-5-5`), Fragen pro Spieler und Tag (30) und für alle zusammen pro Tag (1000) |
 | `BC_TAG` | Bestimmte Version des fertigen Images statt `latest`, z. B. `1.0.0` oder ein einzelner Build wie `2026-12-16-abc1234` |
 
 **HTTPS:** `DOMAIN` setzen, Ports 80 und 443 freigeben und mit `docker compose --profile https up -d` starten. Caddy holt das Zertifikat automatisch. Alternativ funktioniert jeder Reverse Proxy oder Tunnel, der auf den App-Port zeigt.

@@ -401,6 +401,7 @@
         ${tile('🏷️ Version', S.version || '–', { sub: S.build ? `Build ${esc(S.build)}` : '' })}
         ${A.news ? tile('📰 Neuigkeiten gelesen', `${A.news.seen} von ${A.news.players}`, { sub: `Version ${esc(A.news.version)}: ${esc(A.news.title || '')}` }) : ''}
         ${tile('⏳ Läuft seit', S.uptime != null ? dur(S.uptime) : '–', { sub: S.startedAt ? `gestartet ${when(S.startedAt)}` : '' })}
+        ${S.assistant ? tile('🤖 KI-Assistent', S.assistant.on ? `${S.assistant.today} Fragen heute` : 'aus', { sub: S.assistant.on ? `${esc(S.assistant.model)} · ${S.assistant.players} Spieler · Grenze ${S.assistant.max} am Tag` : 'ANTHROPIC_API_KEY in der .env setzen' }) : ''}
         ${tile('⚙️ Takt der Welt', S.tickMs != null ? `${dec(S.tickMs)} ms` : '–', { cls: tickCls, sub: `Spitze ${dec(S.tickMax || 0)} ms, einmal pro Sekunde` })}
         ${tile('💽 Speichern', S.saveMs != null ? `${S.saveMs} ms` : '–', { sub: S.savedAt ? `zuletzt ${ago(S.savedAt)}` : '' })}
       </div>

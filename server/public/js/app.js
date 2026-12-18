@@ -120,6 +120,7 @@
   function showAuth() {
     clearInterval(pollTimer); pollTimer = null;
     $('game').hidden = true; $('auth').hidden = false;
+    ai.msgs = []; ai.on = false; aiShow(false);
     renderAuth();
   }
   function renderAuth(err) {
@@ -179,6 +180,7 @@
     clearInterval(pollTimer);
     pollTimer = setInterval(refresh, 2000);
     if (window.BCMap) setTimeout(() => BCMap.fit && BCMap.fit(), 50);
+    aiInit();
   }
 
   let failing = false;
@@ -1635,6 +1637,10 @@
       case 'hb': handbook(b.dataset.k); return;
       case 'releases': showReleases(); return;
       case 'bugreport': showBugReport(); return;
+      case 'ai-toggle': aiShow(!ai.open); return;
+      case 'ai-sugg': aiAsk(b.textContent); return;
+      case 'ai-go': aiGo(b.dataset.k); return;
+      case 'ai-reset': ai.msgs = []; aiSave(); aiRender(); api('/api/assistant/reset', {}).catch(() => {}); $('aiq').focus(); return;
       case 'news-ok': ui.news = null; $('modal').hidden = true; await api('/api/news/seen', {}).catch(() => {}); return;
       case 'bfilter-reset': ui.boerse = null; break;
       case 'away-close': ui.away = null; banners(); await act({ type: 'seen' }, true); return;
@@ -1750,6 +1756,79 @@
       await act({ type: 'policy', policy: { [k]: v } }, true);
     }
   });
+
+
+  /* ---------- KI-Assistent ---------- */
+  // Chat unten rechts. Fragen gehen an den Server (/api/assistant), der die Claude API fragt.
+  // Der Assistent kann nichts im Spiel tun, er schlägt nur Menüs vor. Die Knöpfe dafür öffnet der Browser hier.
+  const AI_GO = {
+    boss: 'Chefsachen', 'boss.bank': 'Hausbank', tenders: 'Anfragen', projects: 'Projekte',
+    team: 'Team', 'team.apps': 'Bewerber', 'team.rumors': 'Flurfunk', 'team.teamevent': 'Teamevent', 'team.roles': 'Wer macht was?', 'team.certs': 'Zertifikate im Überblick', 'team.tickets': 'Tickets',
+    customers: 'Kunden', 'customers.prey': 'Unzufriedene Kunden der Konkurrenz', soft: 'Software',
+    firm: 'Firma', 'firm.pol': 'Richtlinien', 'firm.fin': 'Finanzen', 'firm.hq': 'Firmensitz und Ausbau', 'firm.rooms': 'Räume', 'firm.iso': 'Firmenzertifikate',
+    'firm.badges': 'Abzeichen und Titel', 'firm.look': 'Firmenprofil', 'firm.chron': 'Firmenchronik', 'firm.years': 'Jahresberichte',
+    rank: 'Rangliste', 'rank.weeks': 'Frühere Wochentitel', 'rank.hall': 'Ruhmeshalle', log: 'Neues',
+    handbook: 'Handbuch', keys: 'Tastenkürzel', releases: 'Was ist neu?', account: 'Konto', revier: 'Revier-Ansicht',
+  };
+  const AI_SUGG = ['Wie gewinne ich mehr Aufträge?', 'Wie stelle ich jemanden ein?', 'Wie komme ich auf die nächste Stufe?', 'Was machen die Richtlinien?'];
+  const ai = { on: false, open: false, busy: false, msgs: [], left: null, max: null, qMax: 500 };
+  const aiKey = () => `bc_ai_${session?.user?.id}`;
+  const aiSave = () => { try { sessionStorage.setItem(aiKey(), JSON.stringify(ai.msgs.slice(-30))); } catch { /* egal */ } };
+  async function aiInit() {
+    try { const r = await api('/api/assistant'); Object.assign(ai, { on: !!r.on, left: r.left, max: r.max, qMax: r.qMax || 500 }); } catch { ai.on = false; }
+    try { ai.msgs = JSON.parse(sessionStorage.getItem(aiKey()) || '[]'); } catch { ai.msgs = []; }
+    $('aibtn').hidden = !ai.on;
+    if (!ai.on) aiShow(false);
+  }
+  function aiShow(open) {
+    ai.open = open;
+    $('aichat').hidden = !open; $('aibtn').setAttribute('aria-expanded', String(open)); document.body.classList.toggle('ai-open', open);
+    if (open) { aiRender(); setTimeout(() => $('aiq').focus(), 30); }
+  }
+  function aiRender() {
+    const log = $('ailog');
+    const hello = `<div class="aimsg bot">Hallo! Ich bin der Byte-Assistent. Frag mich alles zu Byte City, ich erkläre dir die Regeln und zeige dir, wo du was findest.</div>`
+      + (ai.msgs.length ? '' : `<div class="aisugg">${AI_SUGG.map((q) => `<button type="button" data-act="ai-sugg">${esc(q)}</button>`).join('')}</div>`);
+    const msgs = ai.msgs.map((m) => {
+      if (m.r === 'me') return `<div class="aimsg me">${esc(m.t)}</div>`;
+      if (m.r === 'err') return `<div class="aimsg err">${esc(m.t)}</div>`;
+      const go = (m.g || []).filter((k) => AI_GO[k]);
+      return `<div class="aimsg bot">${esc(m.t)}${go.length ? `<div class="aigo"><span class="small mute" style="width:100%">Hier geht's lang:</span>${go.map((k) => `<button type="button" data-act="ai-go" data-k="${esc(k)}">→ ${esc(AI_GO[k])}</button>`).join('')}</div>` : ''}</div>`;
+    }).join('');
+    log.innerHTML = hello + msgs + (ai.busy ? '<div class="aimsg bot wait" aria-label="Der Assistent schreibt">Denke nach <i>.</i><i>.</i><i>.</i></div>' : '');
+    log.scrollTop = log.scrollHeight;
+    $('aifoot').textContent = ai.left != null ? (ai.left > 0 ? `Heute noch ${ai.left} von ${ai.max} Fragen. Antworten kommen von einer KI und können danebenliegen.` : 'Für heute sind deine Fragen aufgebraucht. Das Handbuch (Taste H) hilft weiter.') : '';
+  }
+  async function aiAsk(text) {
+    const q = String(text || '').trim();
+    if (!q || ai.busy) return;
+    if (q.length > ai.qMax) { toast(`Bitte fasse dich kürzer (höchstens ${ai.qMax} Zeichen).`, 'ko'); return; }
+    ai.msgs.push({ r: 'me', t: q }); ai.busy = true; $('aiq').value = ''; aiGrow(); aiRender();
+    try {
+      const r = await api('/api/assistant', { text: q, tabs: [...(unlocked || [])] });
+      ai.msgs.push({ r: 'bot', t: r.text, g: r.goals || [] }); ai.left = r.left; ai.max = r.max;
+    } catch (err) {
+      ai.msgs.push({ r: 'err', t: err.message });
+    }
+    ai.busy = false; aiSave();
+    if (ai.open) aiRender();
+  }
+  function aiGo(k) {
+    if (!AI_GO[k]) return;
+    if (matchMedia('(max-width: 760px)').matches) aiShow(false); // am Handy verdeckt der Chat sonst alles
+    const special = { handbook: () => handbook(), keys: () => keyHelp(), releases: () => showReleases(), account: () => showAccount(), revier: () => window.BCMap?.revier?.() };
+    if (special[k]) { special[k](); return; }
+    const [tab, part] = k.split('.');
+    if (!unlocked?.has(tab)) { ui.hint = tab; tabs(); toast('Dieser Bereich taucht auf, sobald es so weit ist.', 'unlock'); return; }
+    openTab(tab);
+    if (part) ui.secs[part] = true;
+    renderAll(true);
+    if (part) requestAnimationFrame(() => document.querySelector(`#pane [data-sec="${part}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  }
+  function aiGrow() { const t = $('aiq'); t.style.height = 'auto'; t.style.height = `${Math.min(120, t.scrollHeight)}px`; }
+  $('aiform').addEventListener('submit', (e) => { e.preventDefault(); aiAsk($('aiq').value); });
+  $('aiq').addEventListener('input', aiGrow);
+  $('aiq').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); aiAsk($('aiq').value); } if (e.key === 'Escape') { e.stopPropagation(); aiShow(false); $('aibtn').focus(); } });
 
   /* ---------- Start ---------- */
   (async function boot() {

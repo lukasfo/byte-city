@@ -16,6 +16,17 @@
 
 export const RELEASES = [
   {
+    version: '1.5.0',
+    date: '2026-12-18',
+    title: 'Der Byte-Assistent',
+    intro: 'Unten rechts wohnt jetzt ein Assistent, der dir Fragen zum Spiel beantwortet, sofern dein Server ihn eingeschaltet hat.',
+    features: [
+      { title: 'Fragen stellen, Antworten bekommen', text: 'Tipp auf die Sprechblase unten rechts und frag einfach drauflos, zum Beispiel wie du mehr Aufträge gewinnst oder wofür ein Serverraum gut ist. Der Assistent kennt die Spielregeln und wirft einen Blick auf deine Firma, damit die Tipps zu dir passen.' },
+      { title: 'Hier geht\'s lang', text: 'Passt ein Menü zur Antwort, bekommst du gleich einen Knopf dazu. Ein Tipp darauf öffnet den richtigen Bereich, zum Beispiel die Bewerber oder die Richtlinien.' },
+      { title: 'Nur fürs Spiel', text: 'Der Assistent hilft nur bei Byte City und kann selbst nichts in deiner Firma tun: Entscheiden und Klicken bleibt deine Sache. Verdecktes wie die wahren Fähigkeiten von Bewerbern kennt er auch nicht. Pro Tag gibt es eine begrenzte Zahl an Fragen.' },
+    ],
+  },
+  {
     version: '1.4.2',
     date: '2026-12-17',
     title: 'Aufgeräumter Bereich Team',

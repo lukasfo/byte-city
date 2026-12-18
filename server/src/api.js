@@ -13,6 +13,7 @@ import { SPEEDS, MONTHS } from './game/data.js';
 import { logError, listErrors, clearErrors } from './errlog.js';
 import { RELEASES, VERSION, unseenReleases } from './releases.js';
 import { cleanReport, addReport, listReports, setDone, removeReport } from './bugs.js';
+import * as assistant from './assistant.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -120,7 +121,7 @@ async function serverStats() {
   const m = process.memoryUsage();
   let dbBytes = null;
   try { dbBytes = Number((await pool.query('select pg_database_size(current_database()) as n')).rows[0].n); } catch { /* nicht so wichtig */ }
-  return { version: config.version, build: config.build, node: process.version, uptime: Math.round(process.uptime()), rss: m.rss, heap: m.heapUsed, dbBytes, ...store.perfStats() };
+  return { version: config.version, build: config.build, assistant: assistant.stats(), node: process.version, uptime: Math.round(process.uptime()), rss: m.rss, heap: m.heapUsed, dbBytes, ...store.perfStats() };
 }
 
 const routes = {
@@ -314,6 +315,37 @@ const routes = {
     await addReport(u, store.companyOf(u.id)?.name, VERSION, W.t, r);
     console.log(`[fehlerbericht] von ${u.username}`);
     return { ok: true, msg: 'Danke! Dein Bericht ist angekommen.' };
+  },
+
+  // KI-Assistent: Fragen zum Spiel. Er sieht nur die eigene Spieleransicht und kann nichts im Spiel tun.
+  // Gegen Spam: eine Frage alle 5 Sekunden, höchstens 10 pro Stunde und ASSISTANT_PER_DAY pro Tag und Konto.
+  'GET /api/assistant': async (req) => {
+    const u = await requireUser(req);
+    return { on: assistant.AI.on, ...assistant.usage(u.id), qMax: assistant.Q_MAX };
+  },
+  'POST /api/assistant': async (req) => {
+    const u = await requireUser(req);
+    const b = await readBody(req);
+    const c = assistant.cleanQuestion(b.text);
+    if (c.error) throw new HttpError(400, c.error);
+    if (over(`ai:${u.id}`, 1)) throw new HttpError(429, 'Nicht so schnell, ich denke noch nach. Warte ein paar Sekunden.');
+    if (over(`aih:${u.id}`, 10)) throw new HttpError(429, 'Du hast in der letzten Stunde schon viele Fragen gestellt. Gönn mir eine kleine Pause, später geht es weiter.');
+    hit(`ai:${u.id}`, 1, 5000); hit(`aih:${u.id}`, 10, 3600000);
+    const tabs = (Array.isArray(b.tabs) ? b.tabs : []).filter((k) => typeof k === 'string' && assistant.TABS.includes(k));
+    const v = view(store.world(), firmOf(u).id, store.userNames());
+    try {
+      return await assistant.ask(u.id, c.q, v, tabs);
+    } catch (err) {
+      if (!(err instanceof assistant.AssistantError)) throw err;
+      if (err.code !== 429) unhit(`aih:${u.id}`);
+      if (err.log) { console.error('[assistent]', err.log); logError('server', { message: err.log }); }
+      throw new HttpError(err.code, err.message);
+    }
+  },
+  'POST /api/assistant/reset': async (req) => {
+    const u = await requireUser(req);
+    assistant.resetTalk(u.id);
+    return { ok: true };
   },
 
   /* ---------- Verwaltung (/admin) ---------- */

@@ -75,6 +75,10 @@ window.BCHandbook = [
     'Manchmal fliegt es auf, oft erst Stunden später. Dann kommt die Polizei: hohe Strafe, viel Ruf weg, die Beute geht zurück und die ganze Stadt erfährt es. Wer oft angreift, fällt schneller auf.',
     'Schutzregeln: Neue Firmen sind 48 Spielstunden sicher, nach einem Angriff ist eine Firma eine Weile in Alarmbereitschaft, und wer gerade nicht reinschaut, wird bis zum nächsten Besuch höchstens einmal getroffen.',
   ]],
+  ['💬', 'Byte-Assistent', [
+    'Hat dein Server den Assistenten eingeschaltet, öffnet die Sprechblase unten rechts einen Chat. Dort kannst du Fragen zum Spiel stellen. Passt ein Menü zur Antwort, öffnet ein Knopf es direkt.',
+    'Der Assistent hilft nur bei Byte City, kann selbst nichts in deiner Firma tun und kennt keine verdeckten Werte. Er ist eine KI und kann sich irren. Pro Tag gibt es eine begrenzte Zahl an Fragen.',
+  ]],
   ['⌨️', 'Tastatur', [
     'Am PC öffnen Buchstaben die Bereiche, zum Beispiel A für Anfragen oder T für Team. Die Leertaste springt zur eigenen Firma, H öffnet dieses Handbuch und ? zeigt alle Kürzel.',
   ]],
