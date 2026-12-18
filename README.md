@@ -75,7 +75,18 @@ docker compose ps
 curl http://localhost:8080/api/health
 ```
 
-Der `backup`-Container sichert die Datenbank täglich nach `./backups` und behält 14 Tage. Wiederherstellen:
+Der `backup`-Container sichert die Datenbank täglich nach `./backups` und behält 14 Tage, mindestens aber die letzten 7 Sicherungen. Er prüft jede Sicherung (pg_dump fehlerfrei, Dump vollständig, Datei lesbar) und löscht alte nur, wenn die neue geklappt hat. Ob alles läuft, zeigt `docker compose logs backup`.
+
+Ab und zu lohnt sich eine Probe-Wiederherstellung in eine leere Datenbank, das laufende Spiel bleibt dabei unberührt:
+
+```bash
+docker compose exec db createdb -U bytecity probe
+gunzip -c backups/bytecity-<datum>.sql.gz | docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U bytecity -d probe
+docker compose exec db psql -U bytecity -d probe -c "select generation, saved_at from world"
+docker compose exec db dropdb -U bytecity probe
+```
+
+Wiederherstellen:
 
 ```bash
 docker compose stop app
