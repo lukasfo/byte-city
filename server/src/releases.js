@@ -19,8 +19,11 @@ export const RELEASES = [
     version: '1.6.7',
     date: '2026-12-18',
     title: 'Kleine Verbesserungen',
-    features: [],
+    features: [
+      { title: 'Bewerber sortiert', text: 'Die Bewerber stehen jetzt wie dein Team nach Rollen geordnet, innerhalb einer Rolle die mit dem besten Lebenslauf oben. So findest du schneller, wen du gerade suchst.' },
+    ],
     fixes: [
+      'Bei Entwicklern ist der Knopf „Einstellen“ jetzt nur noch grün, wenn du auch wirklich Platz für sie hast.',
       'Die Firmenchronik im Profil einer anderen Firma bleibt jetzt offen, bis du sie selbst zuklappst, statt nach ein paar Sekunden von allein zuzugehen.',
     ],
   },
