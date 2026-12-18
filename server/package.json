@@ -9,7 +9,7 @@
     "start": "node src/index.js",
     "migrate": "node src/migrate.js",
     "test": "node --import ./test/seed.js --test test/*.test.js",
-    "lint": "eslint src test",
+    "lint": "eslint src test public/js",
     "icons": "node tools/icons.mjs"
   },
   "engines": {
