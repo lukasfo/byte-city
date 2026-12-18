@@ -14,6 +14,7 @@ Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-System
 - **Gemeinsame Welt:** alle Firmen auf einer Karte, verdeckte Angebote auf Kundenanfragen, Abwerben von Kunden und Mitarbeitern
 - **Aufbau:** von der Garage zum Tech-Campus, vier Stadtteile, Räume, Niederlassungen und Managed Services
 - **Softwaresparte:** optional eine Softwarebude für Auftragsentwicklung, später ein Entwicklerhaus mit eigenem Produkt im Abo
+- **Eigene Firmenlogos:** Spieler laden ihr eigenes Logo hoch, es erscheint auf der Karte, an der Firmenzentrale, in der Rangliste und am Infoscreen. Die Verwaltung kann einzelne Logos entfernen oder eigene Logos ganz abschalten
 - **Steuern statt klicken:** Richtlinien erledigen Routine, wichtige Entscheidungen bleiben Chefsache, ein Bericht fasst die Abwesenheit zusammen
 - **Eindrücke statt Zahlen:** Fähigkeiten von Bewerbern und Stimmung der Kunden sind nur grob erkennbar
 - **Self-Hosting:** eine Welt pro Server, Registrierung per Einladungscode, eigene Verwaltung unter `/admin` für Spieler, Tempo, Computer-Gegner, Ankündigungen, Sicherungen, Serverstatus und Reset, mit Einblick in die Spiellogik im Hintergrund

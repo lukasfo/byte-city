@@ -47,9 +47,11 @@
   const IMG = /^[0-9a-f]{32}$/;
   const norm = (l) => {
     const n = { sym: (l && SYMBOLS[l.sym]) ? l.sym : 'chip', shape: (l && SHAPES[l.shape]) ? l.shape : 'circle' };
-    if (l && IMG.test(l.img || '')) n.img = l.img;
+    if (l && IMG.test(l.img || '')) { n.img = l.img; if (l.ar >= 1.4) n.ar = Math.min(4, Number(l.ar)); }
     return n;
   };
+  // Breites eigenes Logo? Dann Seitenverhältnis, sonst 0
+  const wide = (logo) => { const l = norm(logo); return l.img && l.ar ? l.ar : 0; };
   const url = (img) => `/api/logo/${img}.png`;
   // Bereich, in dem das Bild in der jeweiligen Form steht (x, y, Größe im 24er-Raster)
   const BOX = { circle: [4, 4, 16], square: [2.5, 2.5, 19], hex: [4.4, 5, 15.2], shield: [4.2, 3.6, 15.6] };
@@ -104,5 +106,18 @@
     ctx.restore();
   }
   const onImage = (fn) => { waiters.add(fn); return () => waiters.delete(fn); };
-  window.BCLogos = { SYMBOLS: Object.keys(SYMBOLS), SHAPES: Object.keys(SHAPES), NAMES, SHAPE_NAMES, svg, draw, norm, onImage, url };
+  // Für Listen und Namensschilder: breite Logos ohne Rahmen in voller Breite, sonst das gerahmte Logo
+  function badge(logo, color, size) {
+    const l = norm(logo), a = wide(l), h = size || 32;
+    if (!a) return svg(l, color, h);
+    const w = Math.round(h * Math.min(a, 3.2));
+    return `<img src="${url(l.img)}" width="${w}" height="${h}" alt="" aria-hidden="true" class="bclogo wide" style="object-fit:contain;vertical-align:middle">`;
+  }
+  // Breites Logo ohne Rahmen auf ein Canvas, h = Höhe, linke Kante bei x. Gibt die belegte Breite zurück (0 = noch nicht geladen).
+  function drawWide(ctx, logo, x, y, h) {
+    const l = norm(logo), a = wide(l), w = h * Math.min(a, 3.2), im = a ? image(l.img) : null;
+    if (im) { const r = Math.min(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * r, ih = im.naturalHeight * r; ctx.drawImage(im, x + (w - iw) / 2, y - ih / 2, iw, ih); }
+    return w;
+  }
+  window.BCLogos = { SYMBOLS: Object.keys(SYMBOLS), SHAPES: Object.keys(SHAPES), NAMES, SHAPE_NAMES, svg, draw, norm, onImage, url, wide, badge, drawWide };
 })();

@@ -252,7 +252,10 @@
     const log = f ? I.log.filter((l) => l.f.includes(f.id) && l.k !== 'leer').slice(0, 25) : [];
     const kv = f ? [['Konto', keur(f.cash)], ['Firmenwert', keur(f.value)], ['Platz', u.place ? `${u.place}.` : '–'], ['Stufe', f.lvl], ['Ruf', nf.format(f.rep)], ['Mitarbeiter', f.staff],
       ['Erledigt', f.done], ['Verträge', f.contracts], ['Laufend', f.projects], ['7 Tage', `${f.wins7} / ${f.bids7}`], ['Angebote offen', f.openBids], ['Kredit', f.loan ? keur(f.loan) : '–']] : [];
-    $('drawerc').innerHTML = `<div class="top"><span class="swatch" style="background:${esc(f?.color || u.color || '#9aa')}">${initial(f?.name || u.displayName)}</span>
+    // Mit eigenem Logo steht das Bild im Kopf, sonst der Anfangsbuchstabe in der Firmenfarbe
+    const head = f?.logoImg ? `<span class="swatch logo" style="border-color:${esc(f.color || '#9aa')}"><img src="/api/logo/${esc(f.logoImg)}.png" alt=""></span>`
+      : `<span class="swatch" style="background:${esc(f?.color || u.color || '#9aa')}">${initial(f?.name || u.displayName)}</span>`;
+    $('drawerc').innerHTML = `<div class="top">${head}
         <div><h2>${esc(f?.name || u.displayName)}</h2><div class="mute small">${esc(u.displayName)} · ${esc(u.username)} · zuletzt da ${esc(ago(u.lastSeen))}</div></div>
         <button class="btn ghost small x" data-act="closedrawer" aria-label="Schließen">✕</button></div>
       <div class="body">
@@ -339,6 +342,11 @@
           <details class="tvown" style="margin-top:8px"><summary class="linkbtn" style="list-style:none">Eigenen Link festlegen</summary>
             <form id="tvform"><label class="field">Alter Link oder Schlüssel<input type="text" id="tvkey" name="key" autocomplete="off" placeholder="https://…/tv#… oder nur der Teil nach #" required></label>
             <button class="btn sec small">Übernehmen</button></form></details></div>
+        <div class="card"><h2>🎨 Eigene Logos</h2>
+          <p class="mute">Spieler können ein eigenes Bild als Firmenlogo hochladen. Es erscheint auf der Karte, in der Rangliste und am Infoscreen. Ausgeschaltet zeigen alle Firmen wieder ihr Symbol, die Bilder bleiben gespeichert und kommen beim Einschalten zurück.</p>
+          <div class="row between"><span>${A.logos?.on !== false ? '<span class="tag ok">eingeschaltet</span>' : '<span class="tag warn">abgeschaltet</span>'} <span class="mute small">${A.logos?.count || 0} hochgeladen</span></span>
+            <button class="btn sec small" data-act="logos" data-v="${A.logos?.on !== false ? '' : '1'}">${A.logos?.on !== false ? 'Abschalten' : 'Einschalten'}</button></div>
+          <p class="mute small" style="margin-top:8px">Ein einzelnes Logo entfernst du beim Spieler unter „Eigenes Logo“.</p></div>
         <div class="card danger-zone"><h2>⚠️ Welt zurücksetzen</h2>
           <p class="mute">Neue Stadt, alle Firmen starten bei null. Der Endstand von Welt ${A.generation} kommt in die Ruhmeshalle, Konten bleiben erhalten. Vorher wird automatisch gesichert.</p>
           ${dangerBtn('reset', 'reset', 'Welt zurücksetzen', 'Wirklich alles zurücksetzen?', '', 'btn warn')}</div>
@@ -517,6 +525,7 @@
       case 'copypw': copy(b.dataset.v); return;
       case 'invite': send({ type: 'invite', code: b.dataset.v }); return;
       case 'tv': send({ type: 'tv', on: !!b.dataset.v }); return;
+      case 'logos': send({ type: 'logos', on: !!b.dataset.v }); return;
       case 'snap': b.disabled = true; send({ type: 'snapshot' }); return;
       case 'bugview': bugView = b.dataset.v === 'done' ? 'done' : 'open'; openMore.bugs = false; render(); return;
       case 'bugdone': send({ type: 'bugDone', id, done: !!b.dataset.v }); return;

@@ -7,7 +7,6 @@
  */
 import * as THREE from 'three';
 
-const $ = (id) => document.getElementById(id);
 let cv = null;
 let LOW = (() => { try { return localStorage.getItem('bc.gfx') === 'niedrig'; } catch (e) { return false; } })();
 
@@ -1310,7 +1309,6 @@ function build() {
   const S = new Mesher(true), G = new Mesher(true, true), M = (x, y, rot, s) => frame(S, x, y, rot, s);
   winSeed = 0; lampSpots = []; anims = []; treeGrid = new Map();
   const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.min(W, H) / 2) + 1; // Rand um die Karte (onIsland schneidet zu)
-  const g = frame(G, 0, 0);
   island(G);
   const busy = new Set([...view.customers.flatMap(custTiles), ...view.firms.map((f) => f.x + ',' + f.y), ...(view.map.sites || []).map(([x, y]) => x + ',' + y)]);
   const treeSet = new Set((view.map.trees || []).map((t) => Math.round(t[0]) + ',' + Math.round(t[1])));
@@ -1405,7 +1403,6 @@ function dirtPath(T, axis, x, y) {
 }
 
 /* ---------- Schwebende Insel: abgerundeter Rand, darunter ein Erd- und Felskegel ---------- */
-const ISL = { seg: 96 };
 function islandR(a) {
   // rundliches Rechteck (Superellipse), so groß, dass auch die Ecken des Spielfelds sicher draufliegen.
   // Breite und Höhe getrennt, denn die Karte ist seit 1.5.9 breiter als hoch.
@@ -2002,6 +1999,29 @@ function plate(F, x, y, z, w, col, face = 'f') {
   F.box(x - k[0] * w * .3 + o[0], y + h * .22, z - k[1] * w * .3 + o[1], f ? h * .56 : .006, h * .56, f ? .006 : h * .56, '#ffffff');
   F.box(x + k[0] * w * .12 + o[0], y + h * .38, z + k[1] * w * .12 + o[1], f ? w * .5 : .006, h * .24, f ? .006 : w * .5, '#ffffff');
 }
+// Leuchtendes Firmenlogo an der Fassade (Bürohaus, Firmenzentrale, Campus): echtes Logo als Bild statt des gemalten Schilds.
+// Sammelt nur die Ecken, die Bild-Flächen baut buildDyn danach in einem Rutsch. Gibt false zurück, wenn gerade keine Firma gebaut wird.
+let SIGN = null, signs = [];
+function logoSign(F, x, y, z, s, maxW = s * 1.8) {
+  if (!SIGN) return false;
+  // Breites Logo: Schild in die Breite ziehen (höchstens maxW, damit es an die Fassade passt), unten bündig
+  const ar = window.BCLogos?.wide?.(SIGN.logo) || 0, w = ar ? Math.min(maxW, s * ar) : s, h = ar ? Math.max(s * .35, (w / ar) * 1.14) : s;
+  F.box(x, y - .012, z - .006, w + .024, h + .024, .008, '#ffffff'); // weißer Rahmen
+  const a = F.T(x - w / 2, y, z), b = F.T(x + w / 2, y, z), c = F.T(x + w / 2, y + h, z), d = F.T(x - w / 2, y + h, z);
+  signs.push({ f: SIGN, ar: ar ? w / h : 0, p: [a, b, c, d] });
+  return true;
+}
+function signMeshes() {
+  const g = new THREE.Group();
+  for (const { f, ar, p } of signs) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3]], 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: signTexture(f, ar), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.castShadow = false; m.receiveShadow = false; g.add(m);
+  }
+  return g;
+}
 function flag(F, x, z, h, col) { F.cyl(x, 0, z, .008, h, '#c9cdd2', 4); F.box(x + .045, h - .075, z, .085, .06, .006, col); }
 function planter(F, x, z, r) { F.box(x, 0, z, .07, .05, .07, '#b8b2a6'); F.blob(x, .1, z, .05, pick(P.leaf, r), r * 99, 1.1); }
 function bike(F, x, z, col) { if (LOW) return; for (const dz of [-.025, .025]) F.cyl(x, .026, z + dz, .022, .004, '#353b45', 8); F.box(x, .03, z, .006, .03, .05, col); F.box(x, .06, z - .01, .012, .004, .02, '#353b45'); }
@@ -2074,7 +2094,7 @@ const HQ = {
     // Treppenhaus in Firmenfarbe vorn rechts, höher als das Dach, mit Logo
     // Treppenhaus steht seitlich etwas vor: bündig mit der Hauswand würde die Fläche flimmern
     const tx = x0 + w / 2 - .05; F.box(tx, 0, zf - .03, .14, h + .1, .12, col, shade(col, 1.1)); parapet(sub(F, tx, zf - .03, 1), .14, .12, h + .1, shade(col, .8));
-    plate(F, tx, h - .06, zf + .034, .1, '#ffffff'); if (!LOW) F.box(tx, h - .045, zf + .044, .04, .04, .004, col);
+    if (!logoSign(F, tx, h - .11, zf + .036, .09, .12)) { plate(F, tx, h - .06, zf + .034, .1, '#ffffff'); if (!LOW) F.box(tx, h - .045, zf + .044, .04, .04, .004, col); }
     if (!LOW) for (let f = 0; f < fl; f++) pane(F, tx, .07 + f * fh, zf + .032, .03, .08, .004);
     // Eingang: Glaskasten mit Vordach
     F.box(x0 - .1, 0, zf + .03, .16, .13, .06, P.glass, '#dcdcd6'); F.box(x0 - .1, .13, zf + .05, .22, .012, .12, '#4a4f58');
@@ -2097,7 +2117,7 @@ const HQ = {
     curtain(F, 0, ph, tz, tw, th, td, fl, '#e8e8e4', { glass: '#3f86a8', pane: '#5aa7c9' });
     for (const s of [-1, 1]) F.box(s * (tw / 2 - .02), ph, tz + td / 2 - .02, .05, th + .08, .05, col);
     F.box(0, top, tz, tw - .06, .08, td - .06, '#e8e8e4', '#d6d8d4'); F.box(0, top + .06, tz, tw - .04, .02, td - .04, col, '#c9cdd2');
-    plate(F, 0, top - .05, tz + td / 2 + .012, .18, col);
+    if (!logoSign(F, 0, top - .17, tz + td / 2 + .014, .15, .36)) plate(F, 0, top - .05, tz + td / 2 + .012, .18, col);
     if (!LOW) {
       // Dach: Hubschrauber-Landeplatz und Antenne mit rotem Licht
       F.cyl(-.05, top + .08, tz, .1, .008, '#5c6670', 12); F.box(-.05, top + .089, tz, .07, .002, .012, '#f4f4f4'); F.box(-.08, top + .089, tz, .012, .002, .06, '#f4f4f4'); F.box(-.02, top + .089, tz, .012, .002, .06, '#f4f4f4');
@@ -2122,7 +2142,7 @@ const HQ = {
     if (!LOW) { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28; F.box(-.2 + Math.cos(a) * .13, 0, .14 + Math.sin(a) * .13, .008, .16, .008, '#e8e8e4'); } F.blob(-.22, .19, .12, .05, '#5aa63f', 3, .5); F.blob(-.16, .19, .18, .035, '#69b444', 4, .5); }
     // Dachgarten und Solar
     if (!LOW) { for (const [x, z] of [[-.26, -.24], [-.06, -.26], [-.2, -.14]]) F.blob(x, .65, z, .04, pick(P.leaf, r(x * 9 + 20)), x * 99, .8); solar(F, .22, .38, -.06, .16, .3); F.box(-.12, .63, -.22, .02, .05, .02, col); }
-    plate(F, -.13, .5, -.05 + .002, .16, col);
+    if (!logoSign(F, -.13, .44, -.05 + .004, .13, .34)) plate(F, -.13, .5, -.05 + .002, .16, col);
     // Teich mit Steg, Logo-Stele, Bäume, Fahrräder, kleines Rechenzentrum mit blinkenden Lämpchen
     F.cyl(.18, 0, .26, .12, .012, '#d9d4c8', 14, '#5fd0f2');
     if (!LOW) {
@@ -2240,7 +2260,7 @@ function firm(M, G, f) {
   if (f.branch) { HQ.branch(F, r, col); F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Niederlassung)' }); labels.push({ x: f.x, y: f.y, h: .55, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
   // Mit Softwarebude rückt der Firmensitz etwas zusammen, damit der Container hinten rechts auf das Grundstück passt
   const H = f.bude ? sub(F, -.06, .06, .84) : F;
-  HQ[['garage', 'shop', 'office', 'tower', 'campus'][Math.min(5, Math.max(1, st)) - 1]](H, r, col);
+  SIGN = f; HQ[['garage', 'shop', 'office', 'tower', 'campus'][Math.min(5, Math.max(1, st)) - 1]](H, r, col); SIGN = null;
   if (st !== 4) { F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); }
   if (f.bude) softBude(F, col, f.bude === 2);
   if (st === 5 && f.extras?.length) campusExtras(H, f.extras, col, r);
@@ -2669,7 +2689,7 @@ function buildDyn() {
   winSeed = 5e5;
   // Kunden und Firmen stehen auf einer 0,012 hohen Grundstücksplatte: Rahmen darauf anheben, sonst flimmern flache Teile (Wege, Rasen) mit der Platte
   const S = new Mesher(true), G = new Mesher(true, true), M = (x, y, rot, s) => frame(S, x, y, rot, s, PLATE);
-  labels = []; picks = [];
+  labels = []; picks = []; signs = [];
   NO_ANIM = true;
   for (const c of view.customers) customer(M, G, c);
   for (const f of view.firms) firm(M, G, f);
@@ -2684,7 +2704,7 @@ function buildDyn() {
   const sm = S.chunks(mat), gm = G.chunks(mat);
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(dynGroup);
-  dynGroup = new THREE.Group(); dynGroup.add(gm, sm); sceneS.add(dynGroup); dirty = true;
+  dynGroup = new THREE.Group(); dynGroup.add(gm, sm, signMeshes()); sceneS.add(dynGroup); dirty = true;
   stats.dynTris = (S.p.length + G.p.length) / 9; overlayDirty = true;
   renderer.shadowMap.needsUpdate = true;
 }
@@ -2824,12 +2844,26 @@ function logoTexture(f) {
   if (logoTex.has(key)) return logoTex.get(key);
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   paintLogo(x, f);
-  if (logoTex.size > 64) { for (const t of logoTex.values()) t.dispose(); logoTex.clear(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData = { f, x }; logoTex.set(key, t); return t;
+  if (logoTex.size > 400) { for (const t of logoTex.values()) t.dispose(); logoTex.clear(); sigDyn = ''; } // Gebäude-Schilder danach neu bauen
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData = { f, x, paint: paintLogo }; logoTex.set(key, t); return t;
+}
+// Fassadenschild: breite eigene Logos im Breitformat (nur das Bild auf Weiß), sonst wie der Aufkleber auf dem Firmenwagen
+function signTexture(f, ar) {
+  if (!ar) return logoTexture(f);
+  const key = 'S' + f.id + JSON.stringify(f.logo);
+  if (logoTex.has(key)) return logoTex.get(key);
+  const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 / ar); const x = c.getContext('2d');
+  const paint = (cx, F) => {
+    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, c.width, c.height);
+    const la = Math.min(window.BCLogos.wide(F.logo) || 1, 3.2), hh = Math.min(c.height * .86, c.width * .9 / la); // mittig, mit etwas Rand
+    window.BCLogos.drawWide(cx, F.logo, (c.width - hh * la) / 2, c.height / 2, hh);
+  };
+  paint(x, f);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData = { f, x, paint }; logoTex.set(key, t); return t;
 }
 // Eigene Logos kommen erst nach dem Laden des Bildes: dann Wagen-Aufkleber und Beschriftungen neu zeichnen
 window.BCLogos?.onImage?.((hash) => {
-  for (const t of logoTex.values()) if (t.userData?.f?.logo?.img === hash) { paintLogo(t.userData.x, t.userData.f); t.needsUpdate = true; }
+  for (const t of logoTex.values()) if (t.userData?.f?.logo?.img === hash) { t.userData.paint(t.userData.x, t.userData.f); t.needsUpdate = true; }
   overlayDirty = true; dirty = true;
 });
 function makeVan(col, f) {
@@ -2917,7 +2951,7 @@ function syncShuttles(list) {
 }
 function stepShuttles(dt) {
   const all = [...cars], move = [...cars];
-  for (const [k, sh] of shuttles) {
+  for (const sh of shuttles.values()) {
     if (sh.state === 'park') continue;
     if (sh.state === 'out' && sh.hold > 0) { sh.hold -= dt; all.push(sh); continue; }
     if (sh.state === 'back' && sh.pause > 0) { sh.pause -= dt; continue; }
@@ -3111,11 +3145,14 @@ function drawOverlay(now) {
     if (l.branch) { branchLabel(l, x, y0 - 8 * K, K, w, h, small); continue; }
     const y = y0 - 18 * K; if (x < -100 || x > w + 100 || y < -30 || y > h + 30) continue;
     octx.font = `${l.mine ? 800 : 700} ${(l.mine ? 13 : 12) * K}px Nunito, system-ui, sans-serif`;
-    const t = l.name + (l.titles.length ? ' ' + l.titles.join('') : ''), tw = octx.measureText(t).width, bw = tw + 30 * K, bh = 22 * K;
+    const t = l.name + (l.titles.length ? ' ' + l.titles.join('') : ''), tw = octx.measureText(t).width, bh = 22 * K;
+    // Breites eigenes Logo: ohne Rahmen links im Schild, das Schild wird entsprechend länger
+    const wa = window.BCLogos?.wide?.(l.logo) || 0, lw = wa ? 14 * K * Math.min(wa, 3.2) : 0, bw = wa ? tw + lw + 22 * K : tw + 30 * K;
     octx.fillStyle = 'rgba(255,255,255,.93)'; rr(octx, x - bw / 2, y - bh / 2, bw, bh, bh / 2); octx.fill();
     octx.lineWidth = (l.mine ? 2.5 : 1.5) * (TV ? 1.6 : 1); octx.strokeStyle = l.color; octx.stroke();
-    if (window.BCLogos) window.BCLogos.draw(octx, l.logo, l.color, x - bw / 2 + 12 * K, y, 15 * K);
-    octx.fillStyle = '#1c2a21'; octx.fillText(t, x + 8 * K, y + .5);
+    if (wa) window.BCLogos.drawWide(octx, l.logo, x - bw / 2 + 9 * K, y, 14 * K);
+    else if (window.BCLogos) window.BCLogos.draw(octx, l.logo, l.color, x - bw / 2 + 12 * K, y, 15 * K);
+    octx.fillStyle = '#1c2a21'; octx.fillText(t, wa ? x - bw / 2 + 9 * K + lw + 5 * K + tw / 2 : x + 8 * K, y + .5);
   }
   // Hinweise über eigenen Kunden
   for (const f of cflags) {

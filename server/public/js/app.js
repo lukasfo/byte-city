@@ -239,8 +239,10 @@
     }
     if (log.length) lastLogT = log[0].t;
   }
+  let logoOn = true; // eigene Logos auf diesem Server erlaubt (kann die Verwaltung abschalten)
   function apply(data) {
     const firstLoad = !S;
+    if ('logoUpload' in data) logoOn = data.logoUpload !== false;
     if (!data.map && S) { data.map = S.map; data.mapKey = S.mapKey; } // Karte unverändert, der Server hat sie weggelassen
     S = data; receivedAt = Date.now();
     checkUpdate(data.client);
@@ -303,7 +305,8 @@
       : `<div class="card"><b>Jahr ${y.year}</b>${rows}</div>`;
   }
 
-  // Eigenes Logo: Bild im Browser auf 128 × 128 Pixel bringen (durchsichtige Ränder weg, mittig) und als PNG schicken
+  // Eigenes Logo: Bild im Browser verkleinern (durchsichtige Ränder weg) und als PNG schicken.
+  // Quadratische Logos werden 128 × 128, breite bis 192 × 128: Die zeigt die Karte ohne Rahmen im Namensschild.
   async function logoFromFile(file) {
     if (!/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(file.type)) throw new Error('Bitte ein Bild wählen (PNG, JPG, WebP, GIF oder SVG).');
     if (file.size > 5 * 1024 * 1024) throw new Error('Das Bild ist zu groß (höchstens 5 MB).');
@@ -322,10 +325,12 @@
         if (xm < 0) throw new Error('Auf dem Bild ist nichts zu sehen.');
         bx = x0; by = y0; bw = xm - x0 + 1; bh = ym - y0 + 1;
       } catch (err) { if (err.name !== 'SecurityError') throw err; }
-      const S = 128, r = S / Math.max(bw, bh);
-      const c2 = document.createElement('canvas'); c2.width = c2.height = S;
+      const wide = bw / bh >= 1.4, r = Math.min((wide ? 192 : 128) / bw, 128 / bh);
+      // Breite Logos behalten ihr Format, alle anderen kommen mittig auf ein Quadrat
+      const cw = wide ? Math.max(16, Math.round(bw * r)) : 128, ch = wide ? Math.max(16, Math.round(bh * r)) : 128;
+      const c2 = document.createElement('canvas'); c2.width = cw; c2.height = ch;
       const x2 = c2.getContext('2d'); x2.imageSmoothingQuality = 'high';
-      x2.drawImage(c1, bx, by, bw, bh, (S - bw * r) / 2, (S - bh * r) / 2, bw * r, bh * r);
+      x2.drawImage(c1, bx, by, bw, bh, (cw - bw * r) / 2, (ch - bh * r) / 2, bw * r, bh * r);
       return c2.toDataURL('image/png');
     } finally { URL.revokeObjectURL(src); }
   }
@@ -359,6 +364,8 @@
   const titleIcon = (id) => S.awards?.titles.find((t) => t.id === id)?.icon || null;
   const titleOf = (id) => S.awards?.titles.find((t) => t.id === id);
   const logoSvg = (f, size) => (window.BCLogos ? window.BCLogos.svg(f.logo, f.color, size) : '');
+  // In Listen: breite eigene Logos ohne Rahmen, alles andere wie gewohnt
+  const logoBadge = (f, size) => (window.BCLogos ? window.BCLogos.badge(f.logo, f.color, size) : '');
   // Kamera zum Kunden fahren, dabei den Teil der Karte meiden, den das Panel verdeckt
   function showOnMap(cid) {
     const c = cid != null ? cust(cid) : S.firms.find((f) => f.mine); if (!c || !window.BCMap?.focus) return;
@@ -386,7 +393,6 @@
       map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water, sites: S.map.sites },
       clock: { t: S.t, speed: S.speed }, // Tageszeit und Jahreszeit auf der Karte
       customers: S.customers.map((c) => {
-        const T = S.tenders.find((t) => t.c === c.id);
         return {
           id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, scale: c.scale,
           holderColor: colorOf(c.holder) || null, holder: c.holder || null, app: c.app?.color || null,
@@ -1349,11 +1355,11 @@
     const mf = S.firms.find((f) => f.mine) || {}, lg = window.BCLogos?.norm(mf.logo) || { sym: 'chip', shape: 'circle' };
     h += sec('look', '🎨 Profil: Logo, Farbe, Slogan', `<div class="profprev">${logoSvg({ logo: lg, color: m.color }, 56)}<div><b style="color:${m.color}">${esc(m.name)}</b><div class="mute small">${mf.slogan ? `„${esc(mf.slogan)}“` : 'Noch kein Slogan'}</div></div></div>
       ${window.BCLogos ? `<div class="mute small" style="margin-top:10px">Eigenes Logo:</div>
-      <div class="row" style="justify-content:flex-start;gap:8px;margin-top:6px;flex-wrap:wrap">
+      ${!logoOn ? '<div class="mute small" style="margin-top:4px">Eigene Logos sind auf diesem Server gerade abgeschaltet. Deine Firma zeigt so lange ihr Symbol.</div>' : `<div class="row" style="justify-content:flex-start;gap:8px;margin-top:6px;flex-wrap:wrap">
         <label class="btn sec small logoup">📤 ${lg.img ? 'Anderes Bild' : 'Bild hochladen'}<input type="file" id="logofile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"></label>
         ${lg.img ? '<button class="btn sec small" data-act="logo-remove">✕ Eigenes Logo entfernen</button>' : ''}
       </div>
-      <div class="mute small" style="margin-top:4px">PNG, JPG, WebP oder SVG, am besten quadratisch mit durchsichtigem Hintergrund. Die gewählte Form rahmt das Bild ein. Bitte nur Logos, die du verwenden darfst: Die Verwaltung kann unpassende Bilder entfernen.</div>
+      <div class="mute small" style="margin-top:4px">PNG, JPG, WebP oder SVG, am besten quadratisch mit durchsichtigem Hintergrund. Die gewählte Form rahmt das Bild ein. Breite Logos stehen auf der Karte ohne Rahmen neben dem Namen. Bitte nur Logos, die du verwenden darfst: Die Verwaltung kann unpassende Bilder entfernen.</div>`}
       <div class="mute small" style="margin-top:10px">${lg.img ? 'Oder ein Symbol statt des Bildes:' : 'Symbol:'}</div>
       <div class="logopick">${window.BCLogos.SYMBOLS.map((k) => `<button data-act="logo-sym" data-v="${k}" aria-pressed="${!lg.img && lg.sym === k}" title="${esc(window.BCLogos.NAMES[k])}" aria-label="Symbol ${esc(window.BCLogos.NAMES[k])}">${window.BCLogos.svg({ sym: k, shape: lg.shape }, m.color, 34)}</button>`).join('')}</div>
       <div class="mute small" style="margin-top:8px">Form:</div>
@@ -1397,7 +1403,7 @@
     h += titleRace();
     let place = 0;
     h += list.map((f) => { const i = f.test ? -1 : place++; return `<div class="firm" data-act="pickfirm" data-f="${f.id}" style="cursor:pointer${f.mine ? ';background:var(--soft);border-radius:14px;padding-inline:6px' : ''}"><span class="place" style="background:${f.color}" ${f.test ? 'title="Testfirma, außer Konkurrenz"' : ''}>${f.test ? '🧪' : i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
-      <div><b>${logoSvg(f, 18)} ${esc(f.name)}${f.mine ? ' (du)' : ''}</b>${(f.titles || []).map((id) => `<span title="${esc(titleOf(id)?.name || '')}"> ${titleIcon(id) || ''}</span>`).join('')}<div class="mute small">${f.bot ? 'Computer' : esc(f.owner)} · Stufe ${f.lvl} · ${f.contracts} Verträge · 🏅 ${f.badgeCount || 0}</div>
+      <div><b>${logoBadge(f, 18)} ${esc(f.name)}${f.mine ? ' (du)' : ''}</b>${(f.titles || []).map((id) => `<span title="${esc(titleOf(id)?.name || '')}"> ${titleIcon(id) || ''}</span>`).join('')}<div class="mute small">${f.bot ? 'Computer' : esc(f.owner)} · Stufe ${f.lvl} · ${f.contracts} Verträge · 🏅 ${f.badgeCount || 0}</div>
       <div class="bar" style="height:6px;margin:4px 0 0"><i style="width:${Math.max(2, (f.value / mx) * 100)}%;background:${f.color}"></i></div></div><b>${eur(f.value)}</b></div>`; }).join('');
     h += '<p class="note">Firmenwert = Kontostand + Gebäude und Räume + 20 × Ruf + 30 × Wartungseinnahmen pro Tag.</p>';
     let hist;
@@ -1511,7 +1517,6 @@
     document.body.classList.toggle('insp-open', !!(c || f));
     if (!c && !f) { box.hidden = true; box.innerHTML = ''; return; }
     const html = `<button class="x" data-act="close-insp" aria-label="Schließen">✕</button>${c ? customerCard(c) : firmCard(f)}`;
-    const a = document.activeElement;
     morph(box, html);
     box.hidden = false;
     fitInspector();
