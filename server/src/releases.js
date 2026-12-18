@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.6.0',
+    date: '2026-12-18',
+    title: 'Dein eigenes Firmenlogo',
+    features: [
+      { title: 'Eigenes Logo hochladen', text: 'Unter Firma im Profil kannst du jetzt ein eigenes Bild als Logo hochladen, zum Beispiel das Logo deiner echten Firma. Es erscheint überall, wo bisher dein Symbol stand: in der Rangliste, auf der Karte, auf den Firmenwagen und am Infoscreen.' },
+      { title: 'Form bleibt wählbar', text: 'Die gewählte Form rahmt dein Bild ein. Gefällt es dir nicht mehr, entfernst du es mit einem Klick und hast wieder dein Symbol.' },
+    ],
+  },
+  {
     version: '1.5.12',
     date: '2026-12-18',
     title: 'Looping und Dino-Gebrüll',

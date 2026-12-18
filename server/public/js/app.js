@@ -303,6 +303,40 @@
       : `<div class="card"><b>Jahr ${y.year}</b>${rows}</div>`;
   }
 
+  // Eigenes Logo: Bild im Browser auf 128 × 128 Pixel bringen (durchsichtige Ränder weg, mittig) und als PNG schicken
+  async function logoFromFile(file) {
+    if (!/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(file.type)) throw new Error('Bitte ein Bild wählen (PNG, JPG, WebP, GIF oder SVG).');
+    if (file.size > 5 * 1024 * 1024) throw new Error('Das Bild ist zu groß (höchstens 5 MB).');
+    const src = URL.createObjectURL(file);
+    try {
+      const im = new Image();
+      await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('Das Bild konnte nicht gelesen werden.')); im.src = src; });
+      const w0 = im.naturalWidth || 512, h0 = im.naturalHeight || 512, k = 512 / Math.max(w0, h0);
+      const c1 = document.createElement('canvas'); c1.width = Math.max(1, Math.round(w0 * k)); c1.height = Math.max(1, Math.round(h0 * k));
+      const x1 = c1.getContext('2d', { willReadFrequently: true }); x1.drawImage(im, 0, 0, c1.width, c1.height);
+      let bx = 0, by = 0, bw = c1.width, bh = c1.height;
+      try {
+        const d = x1.getImageData(0, 0, c1.width, c1.height).data;
+        let x0 = c1.width, y0 = c1.height, xm = -1, ym = -1;
+        for (let y = 0; y < c1.height; y++) for (let x = 0; x < c1.width; x++) if (d[(y * c1.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > xm) xm = x; if (y < y0) y0 = y; if (y > ym) ym = y; }
+        if (xm < 0) throw new Error('Auf dem Bild ist nichts zu sehen.');
+        bx = x0; by = y0; bw = xm - x0 + 1; bh = ym - y0 + 1;
+      } catch (err) { if (err.name !== 'SecurityError') throw err; }
+      const S = 128, r = S / Math.max(bw, bh);
+      const c2 = document.createElement('canvas'); c2.width = c2.height = S;
+      const x2 = c2.getContext('2d'); x2.imageSmoothingQuality = 'high';
+      x2.drawImage(c1, bx, by, bw, bh, (S - bw * r) / 2, (S - bh * r) / 2, bw * r, bh * r);
+      return c2.toDataURL('image/png');
+    } finally { URL.revokeObjectURL(src); }
+  }
+  async function logoUpload(body) {
+    try {
+      const r = await api('/api/logo', body);
+      if (r.msg) toast(r.msg);
+      apply(r); renderAll(true); window.BCSound?.play('click');
+    } catch (err) { toast(err.message); }
+  }
+
   async function act(action, quiet) {
     try {
       const r = await api('/api/action', action);
@@ -1314,8 +1348,14 @@
     h += sec('badges', '🏅 Abzeichen und Titel', badgeSection(), false, `${S.awards?.mine?.badges.length || 0} von ${S.awards?.badges.length || 0}`);
     const mf = S.firms.find((f) => f.mine) || {}, lg = window.BCLogos?.norm(mf.logo) || { sym: 'chip', shape: 'circle' };
     h += sec('look', '🎨 Profil: Logo, Farbe, Slogan', `<div class="profprev">${logoSvg({ logo: lg, color: m.color }, 56)}<div><b style="color:${m.color}">${esc(m.name)}</b><div class="mute small">${mf.slogan ? `„${esc(mf.slogan)}“` : 'Noch kein Slogan'}</div></div></div>
-      ${window.BCLogos ? `<div class="mute small" style="margin-top:10px">Symbol:</div>
-      <div class="logopick">${window.BCLogos.SYMBOLS.map((k) => `<button data-act="logo-sym" data-v="${k}" aria-pressed="${lg.sym === k}" title="${esc(window.BCLogos.NAMES[k])}" aria-label="Symbol ${esc(window.BCLogos.NAMES[k])}">${window.BCLogos.svg({ sym: k, shape: lg.shape }, m.color, 34)}</button>`).join('')}</div>
+      ${window.BCLogos ? `<div class="mute small" style="margin-top:10px">Eigenes Logo:</div>
+      <div class="row" style="justify-content:flex-start;gap:8px;margin-top:6px;flex-wrap:wrap">
+        <label class="btn sec small logoup">📤 ${lg.img ? 'Anderes Bild' : 'Bild hochladen'}<input type="file" id="logofile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"></label>
+        ${lg.img ? '<button class="btn sec small" data-act="logo-remove">✕ Eigenes Logo entfernen</button>' : ''}
+      </div>
+      <div class="mute small" style="margin-top:4px">PNG, JPG, WebP oder SVG, am besten quadratisch mit durchsichtigem Hintergrund. Die gewählte Form rahmt das Bild ein. Bitte nur Logos, die du verwenden darfst: Die Verwaltung kann unpassende Bilder entfernen.</div>
+      <div class="mute small" style="margin-top:10px">${lg.img ? 'Oder ein Symbol statt des Bildes:' : 'Symbol:'}</div>
+      <div class="logopick">${window.BCLogos.SYMBOLS.map((k) => `<button data-act="logo-sym" data-v="${k}" aria-pressed="${!lg.img && lg.sym === k}" title="${esc(window.BCLogos.NAMES[k])}" aria-label="Symbol ${esc(window.BCLogos.NAMES[k])}">${window.BCLogos.svg({ sym: k, shape: lg.shape }, m.color, 34)}</button>`).join('')}</div>
       <div class="mute small" style="margin-top:8px">Form:</div>
       <div class="chips">${window.BCLogos.SHAPES.map((k) => `<button class="chip" data-act="logo-shape" data-v="${k}" aria-pressed="${lg.shape === k}">${esc(window.BCLogos.SHAPE_NAMES[k])}</button>`).join('')}</div>` : ''}
       <label class="field" style="margin-top:10px">Slogan (steht auf der Karte, wenn man über deine Firma fährt)<input type="text" maxlength="${K.SLOGAN_MAX || 40}" value="${esc(mf.slogan || '')}" id="slogan" placeholder="z. B. IT, die einfach läuft"></label>
@@ -1710,7 +1750,8 @@
       case 'rename': await act({ type: 'rename', name: $('firmname').value }); return;
       case 'color': await act({ type: 'color', color: b.dataset.c }, true); return;
       case 'logo-sym': { const f = S.firms.find((x) => x.mine), l = window.BCLogos.norm(f?.logo); await act({ type: 'profile', logo: { sym: b.dataset.v, shape: l.shape } }, true); window.BCSound?.play('click'); return; }
-      case 'logo-shape': { const f = S.firms.find((x) => x.mine), l = window.BCLogos.norm(f?.logo); await act({ type: 'profile', logo: { sym: l.sym, shape: b.dataset.v } }, true); window.BCSound?.play('click'); return; }
+      case 'logo-shape': { const f = S.firms.find((x) => x.mine), l = window.BCLogos.norm(f?.logo); await act({ type: 'profile', logo: { sym: l.sym, shape: b.dataset.v, keepImg: !!l.img } }, true); window.BCSound?.play('click'); return; }
+      case 'logo-remove': await logoUpload({ remove: true }); return;
       case 'slogan': await act({ type: 'profile', slogan: $('slogan').value }); return;
       case 'polchip': {
         const key = b.dataset.key, cur = new Set(me().pol[key] || []);
@@ -1839,6 +1880,12 @@
   });
   document.addEventListener('change', async (e) => {
     const t = e.target;
+    if (t.id === 'logofile') {
+      const file = t.files?.[0]; t.value = '';
+      if (!file) return;
+      try { await logoUpload({ data: await logoFromFile(file) }); } catch (err) { toast(err.message); }
+      return;
+    }
     if (t.matches('[data-certsel]')) { (ui.certSel ||= {})[t.dataset.certsel] = t.value; const c = K.CERTS[t.value], el = document.querySelector(`[data-certabout="${t.dataset.certsel}"]`); if (c && el) el.textContent = t.selectedOptions[0]?.title || ''; return; }
     if (t.matches('[data-tsort]')) { ui.boerse.sort = t.value; localStorage.setItem('bc.tsort', t.value); renderAll(true); return; }
     if (t.matches('[data-tlocked]')) { ui.boerse.open = !t.checked; renderAll(true); return; }

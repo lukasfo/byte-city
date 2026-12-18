@@ -260,6 +260,7 @@
           <div class="helps">${firmHelps(f)}</div>` : '<div class="notice">Dieser Spieler hat gerade keine Firma.</div>'}
         <div class="card" style="padding:14px 16px"><h2>📜 Protokoll der Firma</h2>${log.length ? `<div class="feed">${log.map(logRow).join('')}</div>` : '<p class="mute small">Noch nichts protokolliert.</p>'}</div>
         ${f ? `<details class="fold"><summary>✏️ Firma umbenennen</summary><div><form id="renameform" data-u="${u.id}"><label class="field">Neuer Name<input type="text" name="name" maxlength="28" minlength="2" required value="${esc(f.name)}"></label><span class="mute small">Der Spieler bekommt dazu eine Nachricht im Bericht.</span><div class="row end"><button class="btn sec small">Umbenennen</button></div></form></div></details>
+          ${f.logoImg ? `<details class="fold"><summary>🎨 Eigenes Logo</summary><div class="row between"><img src="/api/logo/${esc(f.logoImg)}.png" alt="Logo von ${esc(f.name)}" width="56" height="56" style="border-radius:8px;background:#fff;border:1px solid #dde2e6;object-fit:contain"><span class="small" style="flex:1;margin:0 12px">Passt das Logo nicht in die Stadt, kannst du es entfernen. Die Firma bekommt ihr Symbol zurück und der Spieler eine Nachricht.</span>${dangerBtn(`lg${u.id}`, 'rmlogo', '✕ Logo entfernen', 'Wirklich entfernen?', `data-u="${u.id}"`)}</div></details>` : ''}
           <details class="fold"><summary>💶 Ausgleichszahlung</summary><div><form id="grantform" data-u="${u.id}">
             <label class="field">Betrag in €<input type="number" name="amount" step="100" min="-100000" max="100000" required placeholder="z. B. 5000 oder -2000"><span class="hint">Mit Minus wird abgebucht. Höchstens 100.000 €.</span></label>
             <label class="field">Grund (sieht der Spieler)<input type="text" name="reason" maxlength="120" placeholder="z. B. Ausgleich für einen Fehler im Spiel"></label>
@@ -528,6 +529,7 @@
       case 'pw': send({ type: 'resetPassword', userId: id }); return;
       case 'tester': send({ type: 'tester', userId: id, on: !!b.dataset.v }); return;
       case 'resetfirm': send({ type: 'resetCompany', userId: id, confirm: true }); return;
+      case 'rmlogo': send({ type: 'removeLogo', userId: id }); return;
       case 'remove': if (await send({ type: 'removeUser', userId: id, confirm: true })) closeDrawer(); return;
       case 'restore': send({ type: 'restore', id, confirm: true }); return;
       case 'reset': send({ type: 'reset', confirm: true }); return;
