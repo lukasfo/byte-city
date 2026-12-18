@@ -1658,7 +1658,7 @@
         ${tool('Ereignis auslösen', btn('event', 'city', '🎉 Stadtereignis'), btn('event', 'big', '🏗 Großauftrag'), btn('event', 'wave', '🐛 Zero-Day'), btn('event', 'hack', '💥 Angriff'), btn('event', 'sick', '🤒 Krank'))}
         ${head('Werte setzen')}
         <form id="testset" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
-          <label class="field" style="flex:1;min-width:110px;margin:0">Geld<input type="number" name="cash" step="1000" value="${Math.round(m.cash || 0)}"></label>
+          <label class="field" style="flex:1;min-width:110px;margin:0">Geld<input type="number" name="cash" step="1" value="${Math.round(m.cash || 0)}"></label>
           <label class="field" style="width:90px;margin:0">Ruf<input type="number" name="rep" min="0" value="${Math.round(m.rep || 0)}"></label>
           <label class="field" style="width:80px;margin:0">Stufe<input type="number" name="lvl" min="1" max="${K.LEVELS.length - 1}" value="${m.lvl || 1}"></label>
           <button class="btn sec small">Setzen</button></form>
