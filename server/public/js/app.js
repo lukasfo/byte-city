@@ -271,7 +271,7 @@
     // Neuigkeiten nach einem Update: einmal pro Sitzung zeigen, bis der Spieler sie bestätigt
     if ('news' in data) ui.news = data.news;
     if (data.version) ui.version = data.version;
-    if (ui.news && !ui.newsShown && !ui.update && $('modal').hidden && localStorage.getItem('bc_intro')) { ui.newsShown = true; showModal(newsModal(ui.news)); }
+    if (ui.news && !ui.newsShown && !ui.update && $('modal').hidden && localStorage.getItem('bc_intro')) { ui.newsShown = true; showModal(newsModal(ui.news), true); }
     // Ankündigung der Stadtverwaltung: einmal als Fenster, sobald gerade kein anderes offen ist
     const an = S.announce;
     if (an && localStorage.getItem('bc.announceSeen') !== String(an.id) && $('modal').hidden && localStorage.getItem('bc_intro')) {
@@ -1555,7 +1555,7 @@
   }
 
   /* ---------- Fenster ---------- */
-  function showModal(html) { $('modalc').innerHTML = html; $('modalc').classList.remove('testwin'); $('modal').hidden = false; }
+  function showModal(html, wide) { $('modalc').innerHTML = html; $('modalc').classList.remove('testwin'); $('modalc').classList.toggle('relwin', !!wide); $('modal').hidden = false; }
   // Kurzfassung nach längerer Abwesenheit: kleine Karte statt großem Fenster, Details stehen unter „Neues“
   function awayCard() {
     const r = ui.away;
@@ -1634,12 +1634,12 @@
   function newsModal(list) {
     return `<h2>🎉 Neu in Byte City</h2><p class="mute small" style="margin-top:-4px">Seit deinem letzten Besuch hat sich etwas getan.</p>
       ${list.map(releaseHtml).join('')}
-      <button class="btn" data-act="news-ok" style="margin-top:8px">Gelesen, weiter geht's</button>`;
+      <div class="modfoot"><button class="btn" data-act="news-ok">Gelesen, weiter geht's</button></div>`;
   }
   async function showReleases() {
     try {
       const d = await api('/api/releases');
-      showModal(`<h2>📰 Was ist neu?</h2><p class="mute small" style="margin-top:-4px">Aktuelle Version ${esc(d.version)}</p>${d.releases.map(releaseHtml).join('')}<button class="btn" data-act="close" style="margin-top:8px">Schließen</button>`);
+      showModal(`<h2>📰 Was ist neu?</h2><p class="mute small" style="margin-top:-4px">Aktuelle Version ${esc(d.version)}</p>${d.releases.map(releaseHtml).join('')}<div class="modfoot"><button class="btn" data-act="close">Schließen</button></div>`, true);
     } catch (err) { toast(err.message); }
   }
   // Fehler melden: Spieler schreibt, was passiert ist. Version, Firma und Spielzeit hängt der Server an.
