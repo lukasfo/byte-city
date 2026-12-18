@@ -293,7 +293,9 @@ export function act(W, companyId, a) {
         if (typeof a.logo !== 'object') throw new GameError('Unbekanntes Logo-Symbol');
         const sym = AW.LOGO_SYMBOLS.includes(a.logo.sym) ? a.logo.sym : null, shape = AW.LOGO_SHAPES.includes(a.logo.shape) ? a.logo.shape : 'circle';
         if (!sym) throw new GameError('Unbekanntes Logo-Symbol');
-        C.logo = { sym, shape };
+        // keepImg: nur die Form ändern und das eigene Bild behalten. Sonst ersetzt das gewählte Symbol das Bild.
+        const img = a.logo.keepImg === true && C.logo?.img ? C.logo.img : null;
+        C.logo = img ? { sym, shape, img } : { sym, shape };
       }
       if ('slogan' in a) C.slogan = AW.cleanSlogan(a.slogan);
       return 'Profil gespeichert';

@@ -8,6 +8,7 @@ import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_H
 import { generateCity, MAP_W, MAP_H } from '../city.js';
 import { book } from '../finance.js';
 import { msBy, newTender } from './market.js';
+import { setLogoImage } from '../awards.js';
 
 export class GameError extends Error {}
 
@@ -512,6 +513,14 @@ export function renameFirm(W, C, name) {
   clog(C, W, `Die Stadtverwaltung hat deine Firma umbenannt: ${old} heißt jetzt ${n}.`, 'ko');
   adm(W, 'neu', `Verwaltung benennt ${old} um in ${n}`, C.id);
   return old;
+}
+// Eigenes Logo durch die Verwaltung entfernen (z. B. wenn es nicht in die Stadt passt). Das Symbol von vorher kommt zurück.
+export function removeFirmLogo(W, C) {
+  if (!C.logo?.img) return false;
+  setLogoImage(C, null);
+  clog(C, W, 'Die Stadtverwaltung hat dein eigenes Firmenlogo entfernt. Du kannst unter Firma › Profil ein anderes hochladen.', 'ko');
+  adm(W, 'neu', `Verwaltung entfernt das Logo von ${C.name}`, C.id);
+  return true;
 }
 // Ausgleichszahlung, z. B. nach einem Fehler im Spiel. Positiv = Gutschrift, negativ = Abzug
 export function grantMoney(W, C, amount, reason) {

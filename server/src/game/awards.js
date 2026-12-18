@@ -8,6 +8,16 @@ export const WEEK = 168;
 export const LOGO_SYMBOLS = ['chip', 'cloud', 'bolt', 'shield', 'rocket', 'gear', 'wifi', 'server', 'star', 'leaf', 'wave', 'heart', 'key', 'cube', 'globe', 'crown'];
 export const LOGO_SHAPES = ['circle', 'square', 'hex', 'shield'];
 export const SLOGAN_MAX = 40;
+// Eigenes Bild statt Symbol: Im Logo steht dann der Hash des hochgeladenen Bildes (img). Symbol und Form bleiben gespeichert,
+// die Form rahmt das Bild ein, das Symbol kommt zurück, wenn das Bild wieder entfernt wird.
+const IMG = /^[0-9a-f]{32}$/;
+export function logoBase(logo) {
+  return { sym: LOGO_SYMBOLS.includes(logo?.sym) ? logo.sym : 'chip', shape: LOGO_SHAPES.includes(logo?.shape) ? logo.shape : 'circle' };
+}
+export function setLogoImage(C, hash) {
+  if (hash != null && !IMG.test(String(hash))) throw new Error('Ungültiger Logo-Hash');
+  C.logo = hash ? { ...logoBase(C.logo), img: String(hash) } : logoBase(C.logo);
+}
 export function cleanSlogan(s) {
   return String(s || '').replace(/[<>\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, SLOGAN_MAX);
 }

@@ -256,7 +256,7 @@ export function adminInsight(W, names = {}) {
   const firms = Object.values(W.companies).map((C) => {
     const age = W.t - (C.created || 0);
     return {
-      id: C.id, userId: C.userId ?? null, name: C.name, color: C.color, bot: !!C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C),
+      id: C.id, userId: C.userId ?? null, name: C.name, color: C.color, bot: !!C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C), logoImg: C.logo?.img || null,
       cash: Math.round(C.cash), loan: Math.round(C.loan || 0), value: value(C, W), rep: Math.round(C.rep), done: C.done, staff: C.staff.length,
       contracts: contractsOf(W, C.id).length, projects: C.projects.length, age: Math.round(age),
       newbie: C.done < 8, protect: age < PROTECT_HOURS, neg: C.negSince != null,

@@ -2815,15 +2815,23 @@ function renderLegend() {
 /* ---------- Firmenwagen: fahren vom Firmensitz über die Straßen zum Kunden, parken dort, fahren zurück ---------- */
 const shuttles = new Map(); let firstSync = true;
 const logoTex = new Map();
+function paintLogo(x, f) {
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64);
+  if (f && window.BCLogos) window.BCLogos.draw(x, f.logo, f.color, 32, 32, 50); else { x.fillStyle = f ? f.color : '#2f6fd6'; x.beginPath(); x.arc(32, 32, 22, 0, 6.3); x.fill(); }
+}
 function logoTexture(f) {
   const key = f ? f.id + JSON.stringify(f.logo || {}) + f.color : 'x';
   if (logoTex.has(key)) return logoTex.get(key);
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-  x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64);
-  if (f && window.BCLogos) window.BCLogos.draw(x, f.logo, f.color, 32, 32, 50); else { x.fillStyle = f ? f.color : '#2f6fd6'; x.beginPath(); x.arc(32, 32, 22, 0, 6.3); x.fill(); }
+  paintLogo(x, f);
   if (logoTex.size > 64) { for (const t of logoTex.values()) t.dispose(); logoTex.clear(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; logoTex.set(key, t); return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData = { f, x }; logoTex.set(key, t); return t;
 }
+// Eigene Logos kommen erst nach dem Laden des Bildes: dann Wagen-Aufkleber und Beschriftungen neu zeichnen
+window.BCLogos?.onImage?.((hash) => {
+  for (const t of logoTex.values()) if (t.userData?.f?.logo?.img === hash) { paintLogo(t.userData.x, t.userData.f); t.needsUpdate = true; }
+  overlayDirty = true; dirty = true;
+});
 function makeVan(col, f) {
   const M = new Mesher(), F = frame(M, 0, 0);
   F.box(0, .03, 0, .13, .12, .25, col, shade(col, 1.1)); F.box(0, .07, .1, .132, .05, .06, P.glass);

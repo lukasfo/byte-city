@@ -3,6 +3,8 @@
  *   BCLogos.svg({sym, shape}, color, size)  -> SVG-Text
  *   BCLogos.draw(ctx, {sym, shape}, color, x, y, size)  -> zeichnet auf ein Canvas (Mitte x,y)
  *   BCLogos.SYMBOLS, BCLogos.SHAPES, BCLogos.NAMES
+ *   BCLogos.onImage(fn)  -> fn(hash) wenn ein eigenes Logo fertig geladen ist (Karte zeichnet dann neu)
+ * Eigenes Logo: {sym, shape, img} mit img = Hash des hochgeladenen Bildes. Die Form rahmt das Bild weiß ein.
  */
 (function () {
   'use strict';
@@ -42,10 +44,37 @@
     shield: 'M12 0 1.5 3.5V11c0 6.5 4.5 11.4 10.5 13 6-1.6 10.5-6.5 10.5-13V3.5z',
   };
   const SHAPE_NAMES = { circle: 'Kreis', square: 'Quadrat', hex: 'Sechseck', shield: 'Wappen' };
-  const norm = (l) => ({ sym: (l && SYMBOLS[l.sym]) ? l.sym : 'chip', shape: (l && SHAPES[l.shape]) ? l.shape : 'circle' });
+  const IMG = /^[0-9a-f]{32}$/;
+  const norm = (l) => {
+    const n = { sym: (l && SYMBOLS[l.sym]) ? l.sym : 'chip', shape: (l && SHAPES[l.shape]) ? l.shape : 'circle' };
+    if (l && IMG.test(l.img || '')) n.img = l.img;
+    return n;
+  };
+  const url = (img) => `/api/logo/${img}.png`;
+  // Bereich, in dem das Bild in der jeweiligen Form steht (x, y, Größe im 24er-Raster)
+  const BOX = { circle: [4, 4, 16], square: [2.5, 2.5, 19], hex: [4.4, 5, 15.2], shield: [4.2, 3.6, 15.6] };
+  let uid = 0;
+  function imgSvg(l, col, size) {
+    const [x, y, s] = BOX[l.shape], id = `bcl${++uid}`;
+    return `<svg viewBox="0 0 24 24" width="${size || 32}" height="${size || 32}" aria-hidden="true" class="bclogo"><defs><clipPath id="${id}"><path d="${SHAPES[l.shape]}"/></clipPath></defs>`
+      + `<path d="${SHAPES[l.shape]}" fill="#fff"/><image href="${url(l.img)}" x="${x}" y="${y}" width="${s}" height="${s}" preserveAspectRatio="xMidYMid meet" clip-path="url(#${id})"/>`
+      + `<path d="${SHAPES[l.shape]}" fill="none" stroke="${col}" stroke-width="2.2" clip-path="url(#${id})"/></svg>`;
+  }
+  // Bilder für Canvas (Karte): einmal laden, danach Bescheid geben, damit neu gezeichnet wird
+  const imgs = new Map(), waiters = new Set();
+  function image(hash) {
+    let im = imgs.get(hash);
+    if (!im) {
+      im = new Image(); im.decoding = 'async';
+      im.onload = () => { for (const fn of waiters) { try { fn(hash); } catch { /* egal */ } } };
+      im.src = url(hash); imgs.set(hash, im);
+    }
+    return im.complete && im.naturalWidth ? im : null;
+  }
 
   function svg(logo, color, size) {
     const l = norm(logo), S = SYMBOLS[l.sym], col = color || '#2f6fd6';
+    if (l.img) return imgSvg(l, col, size);
     return `<svg viewBox="0 0 24 24" width="${size || 32}" height="${size || 32}" aria-hidden="true" class="bclogo"><path d="${SHAPES[l.shape]}" fill="${col}"/>`
       + `<g transform="translate(5.4 5.4) scale(.55)">${S.f ? `<path d="${S.f}" fill="#fff" fill-rule="evenodd"/>` : ''}${S.s ? `<path d="${S.s}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : ''}${S.c ? `<path d="${S.c}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</g></svg>`;
   }
@@ -54,6 +83,17 @@
   function draw(ctx, logo, color, x, y, size) {
     const l = norm(logo), S = SYMBOLS[l.sym], k = size / 24, col = color || '#2f6fd6';
     ctx.save(); ctx.translate(x - size / 2, y - size / 2); ctx.scale(k, k);
+    if (l.img) {
+      const sh = P(SHAPES[l.shape]), im = image(l.img), [bx, by, bs] = BOX[l.shape];
+      ctx.fillStyle = '#fff'; ctx.fill(sh);
+      if (im) {
+        const r = Math.min(bs / im.naturalWidth, bs / im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r;
+        ctx.save(); ctx.clip(sh); ctx.drawImage(im, bx + (bs - w) / 2, by + (bs - h) / 2, w, h); ctx.restore();
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke(sh);
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = col; ctx.fill(P(SHAPES[l.shape]));
     ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke(P(SHAPES[l.shape]));
     ctx.translate(5.4, 5.4); ctx.scale(0.55, 0.55);
@@ -63,5 +103,6 @@
     if (S.c) { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(P(S.c)); }
     ctx.restore();
   }
-  window.BCLogos = { SYMBOLS: Object.keys(SYMBOLS), SHAPES: Object.keys(SHAPES), NAMES, SHAPE_NAMES, svg, draw, norm };
+  const onImage = (fn) => { waiters.add(fn); return () => waiters.delete(fn); };
+  window.BCLogos = { SYMBOLS: Object.keys(SYMBOLS), SHAPES: Object.keys(SHAPES), NAMES, SHAPE_NAMES, svg, draw, norm, onImage, url };
 })();

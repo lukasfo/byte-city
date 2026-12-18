@@ -8,13 +8,15 @@ import {
   touchUser, tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
-import { act, testAction, view, tvView, financeView, catalog, GameError, cleanName, adminInsight, announce, unannounce, renameFirm, grantMoney, currentEvent, seasonsAt } from './game/world.js';
+import { act, testAction, view, tvView, financeView, catalog, GameError, cleanName, adminInsight, announce, unannounce, renameFirm, removeFirmLogo, grantMoney, currentEvent, seasonsAt } from './game/world.js';
 import { SPEEDS, MONTHS } from './game/data.js';
 import { logError, listErrors, clearErrors } from './errlog.js';
 import { RELEASES, VERSION, unseenReleases } from './releases.js';
 import { cleanReport, addReport, listReports, setDone, removeReport } from './bugs.js';
 import * as assistant from './assistant.js';
 import { clientBuild } from './assets.js';
+import { decodeLogo, LogoError, LOGO_HASH, LOGO_MAX_BYTES } from './logo.js';
+import { setLogoImage } from './game/awards.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -36,12 +38,12 @@ function withMapKey(req, v) {
   return v;
 }
 
-async function readBody(req) {
+async function readBody(req, max = 20000) {
   // Nur JSON annehmen: Fremde Webseiten können so keine Formulare im Namen eines Spielers abschicken
   if (!String(req.headers['content-type'] || '').startsWith('application/json')) throw new HttpError(415, 'Bitte JSON senden');
   let size = 0;
   const chunks = [];
-  for await (const c of req) { size += c.length; if (size > 20000) throw new HttpError(413, 'Anfrage zu groß'); chunks.push(c); }
+  for await (const c of req) { size += c.length; if (size > max) throw new HttpError(413, 'Anfrage zu groß'); chunks.push(c); }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { throw new HttpError(400, 'Ungültiges JSON'); }
 }
 
@@ -252,6 +254,32 @@ const routes = {
     const msg = act(store.world(), C.id, b);
     store.markDirty();
     return { ok: true, msg, ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
+  },
+
+  // Eigenes Firmenlogo hochladen ({ data: PNG als Base64 }) oder entfernen ({ remove: true }).
+  // Der Browser verkleinert das Bild vorher, der Server prüft es und speichert es ohne Zusatzdaten.
+  // Höchstens 10 Uploads in 10 Minuten pro Konto.
+  'POST /api/logo': async (req) => {
+    const u = await requireUser(req);
+    const b = await readBody(req, Math.ceil(LOGO_MAX_BYTES / 3) * 4 + 1000);
+    const C = firmOf(u);
+    if (b.remove === true) {
+      await pool.query('delete from logos where user_id = $1', [u.id]);
+      setLogoImage(C, null);
+      store.markDirty();
+      return { ok: true, msg: 'Eigenes Logo entfernt', ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
+    }
+    if (hit(`logo:${u.id}`, 10, 10 * 60000)) throw new HttpError(429, 'Du hast gerade schon einige Logos hochgeladen. Bitte warte ein paar Minuten.');
+    let img;
+    try { img = decodeLogo(b.data); } catch (err) { if (err instanceof LogoError) throw new HttpError(400, err.message); throw err; }
+    await pool.query(
+      'insert into logos (user_id, hash, data, updated_at) values ($1, $2, $3, now()) on conflict (user_id) do update set hash = excluded.hash, data = excluded.data, updated_at = now()',
+      [u.id, img.hash, img.png],
+    );
+    setLogoImage(C, img.hash);
+    store.markDirty();
+    console.log(`[logo] ${u.username} hat ein eigenes Logo hochgeladen (${img.w}×${img.h}, ${img.png.length} Bytes)`);
+    return { ok: true, msg: 'Logo gespeichert', ...view(store.world(), C.id, store.userNames()), user: publicUser(u) };
   },
 
   // Test-Werkzeuge: nur für Konten mit der Rolle "Tester" (vergibt der Admin)
@@ -539,6 +567,15 @@ const routes = {
         console.log(`[admin] Firma ${old} umbenannt in ${C.name} von ${me.username}`);
         return { ok: true, msg: `${old} heißt jetzt ${C.name}` };
       }
+      case 'removeLogo': {
+        const r = await player(Number(b.userId));
+        const C = store.companyOf(r.id);
+        await pool.query('delete from logos where user_id = $1', [r.id]);
+        if (!C || !removeFirmLogo(store.world(), C)) throw new HttpError(400, 'Diese Firma hat kein eigenes Logo.');
+        store.markDirty();
+        console.log(`[admin] Logo von ${C.name} entfernt von ${me.username}`);
+        return { ok: true, msg: `Logo von ${C.name} entfernt, der Spieler bekommt eine Nachricht` };
+      }
       case 'grant': {
         const r = await player(Number(b.userId));
         const C = store.companyOf(r.id);
@@ -644,8 +681,26 @@ const routes = {
   },
 };
 
+// Eigene Firmenlogos als Bild. Öffentlich wie die Karte selbst (auch der Infoscreen braucht sie), der Hash ist nicht zu erraten.
+// Die Adresse ändert sich mit jedem neuen Bild, darum darf der Browser es lange zwischenspeichern.
+async function serveLogo(req, res, hash) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Methode nicht erlaubt' });
+  const { rows: [row] } = await pool.query('select data from logos where hash = $1 limit 1', [hash]);
+  if (!row) return json(res, 404, { error: 'Dieses Logo gibt es nicht (mehr).' });
+  res.writeHead(200, {
+    'content-type': 'image/png', 'content-length': row.data.length, 'cache-control': 'public, max-age=31536000, immutable',
+    'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin',
+  });
+  return res.end(req.method === 'HEAD' ? undefined : row.data);
+}
+
 export async function handleApi(req, res) {
   const path = new URL(req.url, 'http://localhost').pathname;
+  const lg = /^\/api\/logo\/([0-9a-f]+)\.png$/.exec(path);
+  if (lg) {
+    if (!LOGO_HASH.test(lg[1])) return json(res, 404, { error: 'Dieses Logo gibt es nicht (mehr).' });
+    try { return await serveLogo(req, res, lg[1]); } catch (err) { console.error('[api]', err); logError('server', err); return json(res, 500, { error: 'Interner Fehler' }); }
+  }
   const fn = routes[`${req.method} ${path}`];
   if (!fn) return json(res, 404, { error: 'Diese Schnittstelle gibt es nicht' });
   try {
