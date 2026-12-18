@@ -1725,7 +1725,7 @@
       case 'ai-toggle': aiShow(!ai.open); return;
       case 'ai-sugg': aiAsk(b.textContent); return;
       case 'ai-go': aiGo(b.dataset.k); return;
-      case 'ai-reset': ai.msgs = []; aiSave(); aiRender(); api('/api/assistant/reset', {}).catch(() => {}); $('aiq').focus(); return;
+      case 'ai-reset': ai.msgs = []; ai.hi = null; aiSave(); aiRender(); api('/api/assistant/reset', {}).catch(() => {}); $('aiq').focus(); return;
       case 'news-ok': ui.news = null; $('modal').hidden = true; await api('/api/news/seen', {}).catch(() => {}); return;
       case 'bfilter-reset': ui.boerse = null; break;
       case 'away-close': ui.away = null; banners(); await act({ type: 'seen' }, true); return;
@@ -1855,6 +1855,16 @@
     rank: 'Rangliste', 'rank.weeks': 'Frühere Wochentitel', 'rank.hall': 'Ruhmeshalle', log: 'Neues',
     handbook: 'Handbuch', keys: 'Tastenkürzel', releases: 'Was ist neu?', account: 'Konto', revier: 'Revier-Ansicht',
   };
+  // Begrüßung: jedes Mal ein anderer frecher Spruch
+  const AI_HI = [
+    'Ah, die Chefetage persönlich. Hast du schon mal versucht, die Firma aus- und wieder einzuschalten? Nein? Dann frag mich lieber.',
+    'Byte-Assistent hier. Ich kenne alle Regeln, du kennst … na ja, wir arbeiten dran. Schieß los.',
+    'Hallo! Ich bin der einzige Mitarbeiter, der nie Gehalt will. Frag mich alles zu Byte City.',
+    'Willkommen beim Support. Ihre Frage ist uns wichtig. Kleiner Scherz: Hier gibt es keine Warteschleife.',
+    'Du schon wieder? Schön. Wo brennt es denn diesmal?',
+    'Ich bin der Byte-Assistent: halb Handbuch, halb Besserwisser. Was willst du wissen?',
+    'Keine Panik, ich hab schon schlimmere Firmen gesehen. Wahrscheinlich. Frag ruhig.',
+  ];
   const AI_SUGG = ['Wie gewinne ich mehr Aufträge?', 'Wie stelle ich jemanden ein?', 'Wie komme ich auf die nächste Stufe?', 'Was machen die Richtlinien?'];
   const ai = { on: false, open: false, busy: false, msgs: [], left: null, max: null, qMax: 500 };
   const aiKey = () => `bc_ai_${session?.user?.id}`;
@@ -1872,7 +1882,8 @@
   }
   function aiRender() {
     const log = $('ailog');
-    const hello = `<div class="aimsg bot">Hallo! Ich bin der Byte-Assistent. Frag mich alles zu Byte City, ich erkläre dir die Regeln und zeige dir, wo du was findest.</div>`
+    ai.hi ??= AI_HI[Math.floor(Math.random() * AI_HI.length)];
+    const hello = `<div class="aimsg bot">${esc(ai.hi)}</div>`
       + (ai.msgs.length ? '' : `<div class="aisugg">${AI_SUGG.map((q) => `<button type="button" data-act="ai-sugg">${esc(q)}</button>`).join('')}</div>`);
     const msgs = ai.msgs.map((m) => {
       if (m.r === 'me') return `<div class="aimsg me">${esc(m.t)}</div>`;
