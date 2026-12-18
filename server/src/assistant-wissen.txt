@@ -120,5 +120,6 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Start: kleine Aufträge im Dorf mit fairem Preis (nicht zu billig), Nachbarschafts-Anfragen mitnehmen, früh eine Kaffeeküche, erst einstellen, wenn mehr Arbeit da ist als man schafft, dann passende Rollen zu den Anfragen in der Gegend.
 - Wartungskunden zuerst pflegen: Sie sind das stabile Einkommen. Servicedesk einstellen, bevor Tickets liegen bleiben.
 - Richtlinien (Firma) für Routine nutzen: zuweisen, bieten (mit Vertrieb), einstellen. Große Entscheidungen bleiben Chefsache.
+- Das automatische Zuweisen setzt Leute mit passendem Zertifikat bevorzugt auf Projekte zu ihrem Thema, auch vor erfahreneren Kollegen ohne Zertifikat. Zertifizierte werden für solche Projekte aufgespart, lösen dort Kollegen ohne Zertifikat ab und wechseln hin, wenn ihr Zertifikat im aktuellen Projekt nichts bringt.
 - Zertifikate gezielt nach entgangenen Anfragen wählen (Übersicht im Team).
 - Höhere Stadtteile zahlen mehr, wollen aber Ruf, Qualität, Referenzen und schnellen Support.

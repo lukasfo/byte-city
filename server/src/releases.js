@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.6.8',
+    date: '2026-12-18',
+    title: 'Kleine Verbesserungen',
+    features: [
+      { title: 'Zertifikate zählen beim Verteilen', text: 'Die Richtlinie, die Leute auf Projekte verteilt, setzt jetzt die Kolleginnen und Kollegen mit passendem Zertifikat auf die Projekte zu ihrem Thema. Sie werden dafür aufgespart und lösen bei Bedarf Kollegen ohne Zertifikat ab. So lohnt sich jede Schulung auch im Alltag.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.6.7',
     date: '2026-12-18',
     title: 'Kleine Verbesserungen',
