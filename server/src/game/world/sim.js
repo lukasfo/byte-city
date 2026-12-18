@@ -11,10 +11,11 @@ import {
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
 import { generateCity, districtAt, seatsFor, customerName, freeAreas, roadTiles, footTiles, footR, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
 import { book } from '../finance.js';
+import { stepOnsite } from './onsite.js';
 import {
   rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, chron, clog,
   worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, q9, contractsOf, value, monthOf,
-  seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm
+  seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm, CORP_FEE, CORP_FEE_OLD, CORP_SAT, CORP_QUIT
 } from './core.js';
 import {
   msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, QUICK_HOURS, NEWBIE_END, careCap, resolveTender, placeBid, guessPkg
@@ -146,16 +147,18 @@ function stepContracts(W, h) {
     const cu0 = customer(W, Number(cid));
     if (cu0 && !(ct.reviewAfter > W.t) && !W.tenders.some((T) => T.c === cu0.id)) {
       const ratio = ct.fee / marketFee(cu0);
-      const pressure = Math.max(0, ratio - 0.95) * 1.5 + Math.max(0, (60 - ct.sat) / 60);
+      const want = cu0.corp != null ? CORP_SAT : 60; // Konzerne schauen sich schon bei leichtem Ärger um
+      const pressure = Math.max(0, ratio - 0.95) * 1.5 + Math.max(0, (want - ct.sat) / want);
       if (rnd() < 0.012 * pressure * h) retender(W, cu0, ct);
     }
     const cev = currentEvent(W);
     if (cev?.sat && applies(cev, null, customer(W, Number(cid))?.d)) ct.sat = clamp(ct.sat + cev.sat * h, 0, 100);
-    if (ct.sat < 15) {
+    const corp = customer(W, Number(cid))?.corp != null;
+    if (ct.sat < (corp ? CORP_QUIT : 15)) {
       const cu = customer(W, Number(cid));
       delete W.contracts[cid];
-      C.rep = Math.max(0, C.rep - 5);
-      clog(C, W, `${cu.name} hat den Wartungsvertrag gekündigt, weil die Betreuung zu schlecht war. Das spricht sich rum. Stell Servicedesk-Leute ein, wenn du viele Verträge hast.${spice(FLAVOR.cancelBad, 0.4, { c: cu.name })}`, 'ko');
+      C.rep = Math.max(0, C.rep - (corp ? 40 : 5));
+      clog(C, W, corp ? `${cu.name} hat den Wartungsvertrag gekündigt. Konzerne warten nicht lange: Zu viel ist liegen geblieben. Das spricht sich in der ganzen Stadt rum.` : `${cu.name} hat den Wartungsvertrag gekündigt, weil die Betreuung zu schlecht war. Das spricht sich rum. Stell Servicedesk-Leute ein, wenn du viele Verträge hast.${spice(FLAVOR.cancelBad, 0.4, { c: cu.name })}`, 'ko');
     } else if (ct.sat < 50 && !ct.warned) {
       ct.warned = true;
       const ucu = customer(W, Number(cid)); clog(C, W, `${ucu.name} ${pick(UNHAPPY)}${spice(MOOD_QUOTES.bad, 0.4)}`, 'ko');
@@ -377,6 +380,16 @@ function stepWorld(W, h) {
       if (!cu.services.includes(s)) cu.services.push(s);
     }
   }
+  // 1.5.11: Konzerne zahlen mehr, wollen aber Techniker vor Ort. Bestehende Konzernverträge einmal anheben.
+  if (!W.corp2) {
+    W.corp2 = true;
+    for (const [cid, ct] of Object.entries(W.contracts)) {
+      const cu = customer(W, Number(cid)), C = W.companies[ct.co];
+      if (cu?.corp == null || !C) continue;
+      ct.fee = Math.round((ct.fee * CORP_FEE / CORP_FEE_OLD) / 5) * 5;
+      clog(C, W, `${cu.name} erhöht die Wartungspauschale auf ${eur(ct.fee)} pro Tag. Dafür erwartet der Konzern ab jetzt regelmäßig Techniker vor Ort.`, 'ok');
+    }
+  }
   stepLandmarks(W);
   // Stadtgeflüster: ab und zu eine harmlose Meldung über eine Firma
   if (W.nextGossip == null) W.nextGossip = W.t + ri(4, 8);
@@ -386,6 +399,7 @@ function stepWorld(W, h) {
     if (firms.length) worldLog(W, `Stadtgeflüster: ${fill(variant(W, 'gossip', FLAVOR.gossip), { f: pick(firms).name })}`);
   }
   updateBotPush(W);
+  stepOnsite(W, h); // vor den Firmen, damit freie Techniker zum Konzern fahren, bevor die Automatik sie an Projekte setzt
   for (const C of Object.values(W.companies)) { stepCompany(C, W, h); botPayout(C, h); }
   stepSoftware(W, h);
   stepContracts(W, h);

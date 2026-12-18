@@ -16,12 +16,23 @@
 
 export const RELEASES = [
   {
-    version: '1.5.11',
+    version: '1.5.12',
     date: '2026-12-18',
     title: 'Looping und Dino-Gebrüll',
     features: [
       { title: 'Achterbahn mit Looping', text: 'Die Achterbahn im Freizeitpark ist neu gebaut: Kettenlift hoch, Steilkurve hinunter und dann kopfüber durch den Looping. Oben wird sie langsam, unten richtig schnell.' },
       { title: 'Der Dino brüllt', text: 'Tipp auf den Tierpark, dann bleibt der Dino stehen, reckt den Kopf und brüllt. Wer den Ton anhat, hört es auch.' },
+    ],
+  },
+  {
+    version: '1.5.11',
+    date: '2026-12-18',
+    title: 'Konzerne wollen Techniker sehen',
+    intro: 'Konzerne sind die größten Kunden der Stadt. Ab jetzt merkt man das auch bei der Arbeit: Sie zahlen deutlich mehr, verlangen dafür aber, dass regelmäßig jemand vorbeikommt.',
+    features: [
+      { title: 'Vor-Ort-Einsätze', text: 'Wer einen Konzern wartet, bekommt alle paar Tage einen größeren Einsatz, etwa einen Abteilungsumzug oder neue Laptops für die Chefetage. Dafür müssen zwei bis drei Techniker hinfahren. Die Automatik schickt freie Techniker los und holt bei knapper Zeit auch welche von Projekten. Jeder Einsatz wird extra bezahlt.' },
+      { title: 'Mehr Geld, weniger Geduld', text: 'Konzerne zahlen für die Wartung fast doppelt so viel wie bisher, auch bei bestehenden Verträgen. Dafür sind sie schneller verärgert, holen früher Vergleichsangebote ein und kündigen eher. Eine Kündigung kostet viel Ruf.' },
+      { title: 'Nur mit genug Technikern', text: 'Einen Wartungsvertrag mit einem Konzern bekommst du erst, wenn mindestens drei Techniker im Team sind. Was gerade bei einem Konzern ansteht, siehst du unter Kunden bei den Tickets.' },
     ],
   },
   {

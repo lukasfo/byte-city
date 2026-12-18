@@ -280,7 +280,8 @@ Pro Welt gibt es vier Konzerne als riesige Kunden (Bau über 3×3 Kacheln, kind 
 - Sie arbeiten erst mit Firmen ab Stufe 4, wollen 2 Referenzen aus dem Industriegebiet und jeweils ein bestimmtes Zertifikat.
 - Eigene Großprojekte: Arbeitsplatz-Rollout, Cloud-Migration, Security-Audit (40.000 bis 90.000 € vor Größenzuschlag, sehr viel Arbeit), dazu RZ, SOC, Workplace usw.
 - Mit rund 450 Arbeitsplätzen brauchen sie ein Team von mindestens 4 passenden Leuten, melden viele Tickets und haben kaum Geduld.
-- Anfragen laufen länger (18 bis 30 Stunden) und stehen im Stadtgeflüster. Wartung zahlen sie anteilig weniger (1,2 % statt 4 %), absolut aber sehr viel.
+- Anfragen laufen länger (18 bis 30 Stunden) und stehen im Stadtgeflüster. Wartung zahlen sie anteilig weniger (2,2 % statt 4 %, bis 1.5.10 1,2 %), absolut aber sehr viel.
+- Seit 1.5.11 schwerer zu halten (world/onsite.js, ONSITE in data.js): Einen Wartungsvertrag gibt es nur mit mindestens 3 Technikern. Etwa alle 2 bis 3 Spieltage will der Konzern einen Vor-Ort-Einsatz mit 2 bis 3 Technikern für 4 bis 7 Stunden, Frist 30 Stunden. Die Automatik schickt freie Techniker hin, 8 Stunden vor der Frist auch automatisch verteilte von Projekten. Bezahlung 60 € je Technikerstunde (verspätet die Hälfte). Verpasste Frist: Stimmung sinkt um 14, 28, 42 ..., alle 12 Stunden erneut. Konzerne holen schon unter Stimmung 70 Vergleichsangebote ein und kündigen unter 20 statt 15 (Ruf minus 40).
 
 ### Große Karte und Nachfrage
 
