@@ -18,7 +18,11 @@ export const RELEASES = [
   {
     version: '1.6.4',
     date: '2026-12-18',
-    title: 'Anfragen stürzen nach Updates nicht mehr ab',
+    title: 'Ein Büro für den Vertrieb',
+    features: [
+      { title: 'Vertriebsbüro zum Ausbauen', text: 'Das Vertriebsbüro steht jetzt unter Firma beim Vertrieb statt bei den Räumen. Es hat eigene Arbeitsplätze nur für den Vertrieb, damit im Büro Platz für Techniker und Co. bleibt. Mit steigender Firmenstufe kannst du es mehrmals ausbauen, für immer mehr Leute im Vertrieb.' },
+      { title: 'Laufende Kosten', text: 'Dafür kostet das Vertriebsbüro eine kleine Miete pro Tag, die mit jeder Ausbaustufe steigt. Du findest sie auch in den Finanzen. Hattest du schon ein Vertriebsbüro, ist es jetzt die erste Stufe.' },
+    ],
     fixes: [
       'War das Spiel über ein Update hinweg offen, konnte die Liste der Anfragen bei Kunden aus neuen Stadtteilen hängen bleiben. Das Spiel holt sich jetzt sofort die neuen Daten und zeigt die Anfragen weiter an.',
     ],

@@ -54,7 +54,7 @@ window.BCHandbook = [
   ], 'certs'],
   ['🏢', 'Firma ausbauen', [
     'Mit Ruf und Erfolgen steigt deine Firmenstufe. Jede Stufe schaltet neue Stadtteile, Leistungen und den nächsten Firmensitz frei. Bauen musst du selbst, mit eigenem Geld, unter Firma, „Firmensitz und Ausbau“.',
-    'Räume wie Kaffeeküche, Schulungsraum oder Serverraum wirken dauerhaft. Ab Stufe 3 kannst du Niederlassungen in anderen Stadtteilen eröffnen.',
+    'Räume wie Kaffeeküche, Schulungsraum oder Serverraum wirken dauerhaft. Das Vertriebsbüro findest du unter Firma, Vertrieb: Ab Stufe 2 bekommt dein Vertrieb dort eigene Plätze, die nicht vom Büro abgehen, und deine Angebote kommen bei Anfragen besser an. Mit jeder Firmenstufe kannst du es um weitere Plätze ausbauen, dafür kostet es eine kleine Miete pro Tag. Ab Stufe 3 kannst du Niederlassungen in anderen Stadtteilen eröffnen.',
     'Unter „Profil“ gibst du deiner Firma Logo, Farbe und Slogan. Als Logo wählst du ein Symbol oder lädst ein eigenes Bild hoch (PNG, JPG, WebP oder SVG, am besten mit durchsichtigem Hintergrund). Die gewählte Form rahmt es ein, breite Logos stehen auf der Karte ohne Rahmen neben dem Namen. Ab dem Bürohaus hängt dein Logo an der Fassade, und bei einer neuen Stadt nimmt deine Firma Logo und Slogan mit. Die Firmenchronik sammelt deine wichtigsten Momente, andere sehen sie in deinem Firmenprofil.',
   ]],
   ['🧑‍💻', 'Software (zweites Standbein)', [

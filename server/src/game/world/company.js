@@ -1,12 +1,12 @@
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
-import { ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA } from '../data.js';
+import { ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
 import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
   rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
-  freeStaff, customer, sz, ctLoad, msLoad, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady
+  freeStaff, customer, sz, ctLoad, msLoad, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady, salesOffice
 } from './core.js';
 import { tkRecent, msHas, msBy, msDisrupt } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
@@ -158,6 +158,7 @@ export function stepCompany(C, W, h) {
   }
   if (C.bot) {
     for (const [r, def] of Object.entries(ROOMS)) if (!C.rooms[r] && def.lvl <= C.lvl && C.cash > def.price * 2.5 && rnd() < 0.02 * h) { C.rooms[r] = true; book(C, 'ausb', -def.price); }
+    { const so = SALES_OFFICE[1]; if (!salesOffice(C) && so.lvl <= C.lvl && C.cash > so.price * 2.5 && rnd() < 0.02 * h) { C.salesOffice = 1; book(C, 'ausb', -so.price); } } // wie früher der Raum
     const nb = BUILDINGS[stageOf(C) + 1];
     if (nb && !C.build && nb.lvl <= C.lvl && C.cash > nb.price * 2 && rnd() < 0.02 * h) { book(C, 'ausb', -nb.price); C.build = { stage: stageOf(C) + 1, start: W.t, end: W.t + nb.hours }; }
   }

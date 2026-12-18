@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import {
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, VENUES, VENUE_LVL, ONSITE
+  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -336,22 +336,32 @@ export const hqRent = (C) => Math.round(BUILDINGS[stageOf(C)].rent * (hasExtra(C
 export const stageOf = (C) => C.stage || 1;
 // Eigenes Rechenzentrum (Stufe 6): fertig gebaut?
 export const rzReady = (C) => !!C?.rz && !C.rz.until;
-export const dailyCost = (C) => payroll(C) + hqRent(C) + extrasRent(C) + (C.branches?.length || 0) * BRANCH.rent + (SOFT[softLvl(C)]?.rent || 0) + (rzReady(C) ? RZ.rent : 0);
+// Vertriebsbüro: Stufe (0 = keins), Plätze nur für den Vertrieb, Kosten pro Tag
+export const salesOffice = (C) => C?.salesOffice || 0;
+export const salesSeats = (C) => SALES_OFFICE[salesOffice(C)]?.seats || 0;
+export const salesRent = (C) => SALES_OFFICE[salesOffice(C)]?.rent || 0;
+export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + (C.branches?.length || 0) * BRANCH.rent + (SOFT[softLvl(C)]?.rent || 0) + (rzReady(C) ? RZ.rent : 0);
 // Wahrzeichen einer Firma (bleiben für immer auf der Karte)
 export const landmarksOf = (W, C) => (W.landmarks || []).filter((L) => L.co === C.id);
-export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max + (SOFT[softLvl(C)]?.max || 0);
-// Plätze in der Softwarebude bzw. im Entwicklerhaus sind nur für Entwickler. Entwickler dürfen auch ins normale Büro.
+export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max + (SOFT[softLvl(C)]?.max || 0) + salesSeats(C);
+// Plätze in der Softwarebude bzw. im Entwicklerhaus sind nur für Entwickler, die im Vertriebsbüro nur für den Vertrieb.
+// Beide dürfen auch ins normale Büro, wenn ihre eigenen Plätze voll sind.
 export function seatFree(C, role) {
   if (C.staff.length >= maxStaff(C)) return false;
-  if (role === 'dev') return true;
-  const devs = C.staff.filter((e) => e.role === 'dev').length, office = maxStaff(C) - (SOFT[softLvl(C)]?.max || 0);
-  return C.staff.length - devs + Math.max(0, devs - (SOFT[softLvl(C)]?.max || 0)) < office;
+  const soft = SOFT[softLvl(C)]?.max || 0, so = salesSeats(C);
+  const n = (r) => C.staff.filter((e) => e.role === r).length, devs = n('dev'), sales = n('sales');
+  if (role === 'dev' && devs < soft) return true;
+  if (role === 'sales' && sales < so) return true;
+  const office = C.staff.length - devs - sales + Math.max(0, devs - soft) + Math.max(0, sales - so);
+  return office < maxStaff(C) - soft - so;
 }
-export const fullText = (C, role) => (role !== 'dev' && C.staff.length < maxStaff(C) ? 'Im Büro ist kein Platz mehr. Die freien Plätze in der Softwarebude sind nur für Entwickler.' : 'Dein Büro ist voll. Bau deinen Firmensitz aus, um mehr Leute einzustellen.');
+export const fullText = (C, role) => (C.staff.length < maxStaff(C)
+  ? `Im Büro ist kein Platz mehr. ${role === 'sales' ? 'Bau dein Vertriebsbüro aus oder deinen Firmensitz.' : 'Die freien Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb.'}`
+  : `Dein Büro ist voll. Bau deinen Firmensitz aus${role === 'sales' ? ' oder dein Vertriebsbüro' : ''}, um mehr Leute einzustellen.`);
 export const contractsOf = (W, id) => Object.entries(W.contracts).filter(([, ct]) => ct.co === id);
 
 export function value(C, W) {
-  const rooms = Object.keys(C.rooms).reduce((a, r) => a + ROOMS[r].price * 0.5, 0)
+  const rooms = Object.keys(C.rooms).reduce((a, r) => a + (ROOMS[r]?.price || 0) * 0.5, 0) + SALES_OFFICE.slice(1, salesOffice(C) + 1).reduce((a, b) => a + b.price * 0.5, 0)
     + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (C.branches?.length || 0) * BRANCH.price * 0.6
     + SOFT.slice(1, softLvl(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (rzReady(C) ? RZ.price * 0.6 : 0) + Object.keys(C.extras || {}).reduce((a, k) => a + (EXTRAS[k]?.price || 0) * 0.5, 0);
   const fees = W ? contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0) + prodIncome(W, C) : 0;
