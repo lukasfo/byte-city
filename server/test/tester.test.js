@@ -105,3 +105,10 @@ test('Demo: Bewerber, Anfragen, Zeit, Werte, Zertifikat, Ereignisse', () => {
   assert.equal(W.nextWave, W.t);
   assert.throws(() => testAction(W, C, { type: 'event', step: 'quatsch' }, true), GameError);
 });
+
+test('Demo: Bewerber mit fester Rolle', () => {
+  const { W, C } = freshWorld();
+  testAction(W, C, { type: 'apps', step: 0, role: 'sales' }, true);
+  assert.ok(W.apps.slice(-3).every((a) => a.role === 'sales'));
+  assert.throws(() => testAction(W, C, { type: 'apps', role: '__proto__' }, true), GameError);
+});

@@ -3,7 +3,7 @@
 // im Demo-Modus läuft (TEST_TOOLS=1, Prüfung in api.js). Die erweiterten Werkzeuge (DEMO_TOOLS)
 // gibt es nur im Demo-Modus, im Live-Spiel nie.
 // Die Werkzeuge stellen nur Timer auf "jetzt". Fertig wird alles im nächsten Takt über die normale Spiellogik.
-import { FIRM_CERTS, CERTS, LEVELS, DISTRICTS } from '../data.js';
+import { FIRM_CERTS, CERTS, LEVELS, DISTRICTS, ROLES } from '../data.js';
 import { TICKETS } from '../texts.js';
 import { book } from '../finance.js';
 import { GameError, clog, adm, eur, applicant, cvNote, ri, rnd, pick, clamp, own, special, customer, SAL_BASE, SAL_STEP, MAX_CATCHUP_HOURS } from './core.js';
@@ -40,8 +40,8 @@ export const DEMO_TOOLS = new Set(['apps', 'tenders', 'tickets', 'time', 'event'
 const TIME = [24, 168]; // Spielstunden: 1 Tag, 1 Woche
 
 // Neuer Bewerber, auf Wunsch ein guter (hohe Stufe, ehrlicher Lebenslauf, keine Katastrophe)
-function testApplicant(W, good) {
-  const a = applicant(W);
+function testApplicant(W, good, role) {
+  const a = applicant(W, role);
   if (good) {
     if (a.trait === 'katastrophe') a.trait = null;
     a.skill = ri(5, 8);
@@ -59,9 +59,11 @@ const own3 = (list) => list.sort(() => rnd() - 0.5).slice(0, 3);
 function demoAction(W, C, a) {
   switch (a.type) {
     case 'apps': {
-      const good = !!Number(a.step);
-      const list = [0, 1, 2].map(() => testApplicant(W, good));
-      return `${list.length} ${good ? 'gute ' : ''}Bewerber auf dem Arbeitsmarkt (${list.map((x) => x.name).join(', ')})`;
+      // Optional eine bestimmte Rolle (z. B. Vertrieb), sonst gemischt wie auf dem echten Arbeitsmarkt
+      const good = !!Number(a.step), role = a.role ? (own(ROLES, a.role) && a.role) : undefined;
+      if (a.role && !role) throw new GameError('Unbekannte Rolle');
+      const list = [0, 1, 2].map(() => testApplicant(W, good, role));
+      return `${list.length} ${good ? 'gute ' : ''}Bewerber${role ? ` (${ROLES[role]})` : ''} auf dem Arbeitsmarkt: ${list.map((x) => x.name).join(', ')}`;
     }
     case 'tenders': {
       if (Number(a.step)) {
