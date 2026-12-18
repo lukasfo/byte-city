@@ -61,4 +61,7 @@ test('Assistent kennt Handbuch und Versionshinweise', () => {
   assert.ok(SYSTEM.includes(`Version ${RELEASES[0].version}`));
   assert.ok(SYSTEM.includes(RELEASES[0].title));
   assert.doesNotMatch(SYSTEM, /undefined/);
+  assert.match(SYSTEM, /## Anfragen gewinnen/);
+  assert.match(SYSTEM, /Datensicherung Experte \(für Systemadmin, setzt Datensicherung Basis voraus\)/);
+  assert.doesNotMatch(SYSTEM, /NaN|\[object/);
 });

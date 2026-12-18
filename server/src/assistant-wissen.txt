@@ -1,0 +1,124 @@
+# Wissen für den Byte-Assistenten
+
+Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht. Sie erklärt Zusammenhänge so, wie ein erfahrener Spieler sie kennt. Genaue Formeln und verdeckte Werte gehören nicht hierher: Wo Zahlen stehen, sind es grobe Größenordnungen oder Preise, die das Spiel ohnehin anzeigt. Gib Spielern Eindrücke und Tipps, keine Rechenwege.
+
+## Zeit und Tempo
+- Die Welt läuft in Echtzeit weiter, auch offline. Ein Spieltag hat 24 Spielstunden, eine Spielwoche entspricht einem Kalendermonat, ein Spieljahr hat 12 Wochen.
+- Wer länger weg war, bekommt beim nächsten Besuch einen Bericht. Chefsachen haben Fristen, die mindestens eine Nacht offline überstehen.
+
+## Anfragen gewinnen
+- Kunden vergleichen jedes Angebot nach vier Dingen: Preis, Team (wie gut die beste passende Person ist, plus passende Zertifikate), Ruf und ob gerade jemand Passendes frei ist.
+- Jeder Stadtteil gewichtet anders: Dorf und Weiler schauen vor allem auf den Preis, Kleinstadt und Vorstadt auf Preis und Ruf, Gewerbe gleichmäßig, Technologiepark auf Qualität, Industrie und Innenstadt vor allem auf Ruf und Qualität, der Preis ist dort zweitrangig. Die Anfrage zeigt, worauf der Kunde achtet.
+- Kundencharaktere verschieben das: Sparfuchs schaut mehr aufs Geld und mag das Basis-Paket, Perfektionist will Qualität und das Komplettpaket, Technik-Fan mag Qualität und neue Technik, Misstrauisch vertraut vor allem bekannten Namen (Ruf), Ungeduldig will jemanden, der sofort Zeit hat.
+- Preis: Große Preisunterschiede zählen, kleine merkt der Kunde kaum. Deutlich unter Budget zu gehen bringt irgendwann kaum noch etwas, kostet aber echte Marge (Material und Gehälter laufen weiter). Ein Angebot unter den eigenen Kosten ist ein gewonnener Verlust.
+- Extras, die bei jeder Anfrage etwas helfen: Firmensitz oder Niederlassung im selben Stadtteil (Nähe), ein Vertriebsbüro, jemand im Vertrieb, ein größerer Firmensitz, später Wahrzeichen. Neue Firmen haben in den ersten Aufträgen einen Neulingsbonus, auf Stufe 1 bleibt ein kleiner Rest.
+- Viele laufende Projekte gleichzeitig verschlechtern die Chancen etwas, besonders im selben Stadtteil (Kunden merken, wenn eine Firma voll ist). Ist niemand Passendes frei, wollen ungeduldige Kunden oft nicht warten.
+- Etwas Zufall ist immer dabei, auch Außenseiter gewinnen mal.
+- Direktanfragen: Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister. Ein fairer Preis wird fast immer angenommen, sehr zufriedene Kunden akzeptieren auch einen kleinen Aufschlag. Zu teuer oder kein Angebot: Der Kunde fragt die ganze Stadt, und die Zufriedenheit leidet etwas.
+- Empfehlungen: Sehr zufriedene Wartungskunden empfehlen dich manchmal an Nachbarn im selben Stadtteil weiter.
+- Neue Firmen bekommen in den ersten Tagen ein paar Eröffnungs-Anfragen direkt. Auf Stufe 1 kommen regelmäßig kleine Nachbarschafts-Anfragen.
+- Wird man oft von derselben Firma ausgestochen, wird sie zum Erzrivalen.
+- Rathaus: öffentliche Ausschreibungen, unter den zugelassenen Angeboten gewinnt der günstigste Preis.
+- Großaufträge: ein Auftraggeber für mehrere Kunden, alle bieten bis zur Frist.
+
+## Pakete
+- Basis: billiger und schneller erledigt, weniger Material, Kunde danach weniger zufrieden, weniger Ruf.
+- Premium: der Standard.
+- Komplettpaket: teurer, mehr Arbeit, Kunde zufriedener, mehr Ruf, und Backup plus Monitoring laufen danach als Managed Service mit (laufende Einnahmen, aber auch Betreuungsaufwand).
+- Welches Paket ein Kunde schätzt, hängt von seinem Charakter ab (siehe oben).
+
+## Projekte
+- Bei Start gibt es eine Anzahlung, Material wird beim Start fällig, der Rest kommt bei Abgabe. Zu spät heißt weniger Geld und weniger Ruf (auf Stufe 1 milder).
+- Tempo einer Person hängt ab von: passender Rolle (fachfremd nur etwa halb so schnell, der größte Hebel), Erfahrungsstufe (eine sehr erfahrene Kraft schafft grob doppelt so viel wie ein Anfänger), Laune (gute Laune spürbar schneller), passenden Zertifikaten (schneller bei passenden Projekten) und versteckten Eigenschaften.
+- Mehrere Leute auf einem Projekt teilen sich die Arbeit. Ein Mentor im Projekt bringt den Kollegen viel bei.
+- Die Qualität am Ende (Zufriedenheit und Ruf) hängt von der Erfahrung des Teams, dem Paket, Entscheidungen während des Projekts und Eigenschaften wie Kundenflüsterer oder Perfektionist ab.
+- Nach jedem fertigen Projekt kommt ein Wartungsvertrag zum üblichen Preis des Kunden (etwas mehr oder weniger je nach Angebot), außer der Kunde hat schon einen.
+- Manche Projekte brauchen einen Raum (Serverraum für Cloud, Security-Monitoring, Rechenzentrum; Schulungsraum für Kundenschulungen) oder ein Zertifikat (z. B. Cloud, DATEV-Partner, Microsoft-Partner). Ohne das ist die Anfrage gesperrt, die Anfrage nennt den Grund.
+- Chefsachen während Projekten (Zusatzwunsch, bessere Hardware, Zusatzproblem, Auslagern): Wer nicht entscheidet, bekommt die vorsichtige Variante. Ein übersehenes Zusatzproblem meldet sich oft später als Ticket.
+
+## Mitarbeiter
+- Rollen: Techniker (Hardware, Drucker, Arbeitsplätze), Systemadmin (Server, Netzwerk, Backup, Cloud), Security (Schutz, Firewall, Hackerangriffe und Abwehr), Berater (Microsoft 365, DATEV, Digitalisierung, Schulungen), Servicedesk (Tickets), Entwickler (nur Softwaresparte), Vertrieb (Kundenbesuche, Managed Services verkaufen, automatisch bieten, arbeitet nicht an Projekten).
+- Erfahrungsstufe 1 bis 10. Höher = schneller, bessere Arbeit, hilft beim Gewinnen anspruchsvoller Anfragen, im Vertrieb bessere Abschlüsse. Dafür höheres Gehalt, und mit jeder neuen Stufe steigt das Gehalt.
+- Bewerber zeigen nur eine Spanne laut Lebenslauf, manche flunkern nach oben. Nach etwa einem Arbeitstag wird es genauer, nach ein paar Arbeitstagen ist die echte Stufe bekannt. Alle Firmen sehen dieselben Bewerber, wer zuerst einstellt, bekommt die Person.
+- Erfahrung sammelt man durch Arbeit. Höhere Stufen brauchen immer länger. Schulungsraum und Naturtalente lernen schneller, Mentoren helfen dem Team. Eine Schulung hebt die Stufe direkt um eins (kostet Geld und ein paar Stunden).
+- Versteckte Eigenschaften zeigen sich nach einiger Arbeitszeit: Naturtalent (lernt schnell), Macher (zügig), Gemütlich (langsam), Mentor, Kundenflüsterer (Kunden zufriedener), Perfektionist (langsamer, Kunden begeistert), Nachteule (abends schnell, morgens träge), Plaudertasche (eher wechselwillig), Katastrophe (richtet bei Kunden Schaden an, zeigt sich erst beim Vorfall). Bei Entwicklern auch Frickler (schnell, aber Fehler im Code) und Aufräumer (etwas langsamer, sauberer Code).
+- Probezeit: In den ersten 48 Spielstunden kostet Kündigen keine Abfindung. Ideal, um Katastrophen und Flunkerer loszuwerden.
+- Laune sinkt mit jeder Arbeitsstunde und erholt sich in Pausen. Kaffeeküche: Erholung doppelt so schnell. Lounge: weniger Verlust bei Projekten. Teamevents (einmal pro Spielwoche, Grillfest, Bowling, Escape Room) heben die Laune aller, teurere mehr. Zertifikate machen etwas zufriedener.
+- Wer lange sehr schlecht gelaunt ist, kündigt. Unzufriedene können von der Konkurrenz abgeworben werden (Flurfunk ab Stufe 2), neue Firmen sind 48 Spielstunden geschützt.
+- Gehaltswünsche und Headhunter kommen als Chefsache. Wer für seine Stufe schon gut verdient, fragt seltener.
+- Wer gegangen ist, bewirbt sich manchmal später wieder, dann weiß man schon, was die Person kann.
+- Gehälter sind der größte Kostenblock. Nicht schneller einstellen, als Aufträge und Wartung tragen.
+
+## Wartungskunden
+- Bringen jeden Spieltag Geld. Den Preis legst du selbst fest. Erhöhen ärgert, Senken freut.
+- Zufriedenheit steigt langsam von selbst, solange kein Ticket zu lange liegt. Liegengebliebene Tickets drücken sie deutlich. Managed Services wie Helpdesk-Flatrate, Managed Workplace, Microsoft-365-Betreuung und Dokumentation lassen sie schneller steigen.
+- Kundenpflege: Nach etwa einer Spielwoche ohne Kontakt (Besuch, Gespräch, Aufmerksamkeit im Kundenfenster, oder ein Vertriebsbesuch) sinkt, wie zufrieden der Kunde höchstens werden kann. Regelmäßig pflegen.
+- Ist der Preis deutlich über dem Üblichen oder der Kunde unzufrieden, holt er irgendwann Vergleichsangebote ein. Du bist mit deinem Preis automatisch dabei und hast einen Bonus je nach Zufriedenheit. Unter Anfragen kannst du nachbessern.
+- Sehr unzufriedene Kunden kündigen und kosten Ruf. Konzerne sind viel strenger: Sie schauen sich schon bei leichtem Ärger um, kündigen früher, und das kostet viel Ruf. Dafür zahlen sie mehr und wollen Techniker vor Ort.
+- Zufriedene Kunden (ab etwa der Mitte der Skala aufwärts) schicken Direktanfragen, sehr zufriedene empfehlen weiter.
+- Kunden wachsen, ziehen um, fusionieren oder gehen pleite.
+- Unzufriedene Kunden der Konkurrenz kann man abwerben (Bereich Kunden), das kostet eine Ablöse.
+
+## Tickets und Servicedesk
+- Wartungskunden melden Störungen als Tickets. Große Kunden melden sich öfter. Monitoring und Patch-Management, Managed Network und Managed Workplace verhindern viele Störungen.
+- Geduld je Stadtteil: Dorf und Weiler warten lange, Stadt mittel, Gewerbe, Seeufer und Technologiepark kurz, Industrie und Innenstadt sehr kurz.
+- Der Servicedesk übernimmt zuerst. Mit der Richtlinie „andere helfen aus“ springen freie Leute ein. Ohne Servicedesk und ohne Aushilfe bleiben Tickets liegen.
+- Ohne Helpdesk-Flatrate zahlt der Kunde jedes Ticket nach Aufwand, bei zu langer Wartezeit gibt es Kulanz. Mit Flatrate sind Tickets inklusive, der Kunde ist zufriedener, meldet sich aber öfter.
+- Notfall-SLA 24/7: Notfälle erledigt das Team dann von selbst, auch nachts.
+
+## Managed Services
+- Laufende Zusatzdienste mit täglichem Preis, unabhängig vom Wartungsvertrag (ein Kunde kann sie auch bei einer anderen Firma buchen). Jeder Dienst braucht eine passende Rolle im Team und erzeugt Betreuungsaufwand, der den Servicedesk belastet.
+- Virenschutz und Firewall wehren Angriffe ab, Backup begrenzt den Schaden nach einem Angriff, Security-Awareness senkt erfolgreiche Angriffe, Monitoring & Patch-Management senkt Störungen stark, Managed Print weniger Druckerärger, Managed Network weniger Störungen, Helpdesk-Flatrate und Managed Workplace machen Kunden deutlich zufriedener, Dokumentation und Microsoft-365-Betreuung etwas.
+- Ob ein Kunde bucht, hängt von seinem Bedarf (Branche, Größe, Ärger mit Störungen), dem Preis und der Zufriedenheit ab. Jeder weitere Dienst muss sich für ihn mehr lohnen.
+- Was ein Projekt einrichtet, läuft danach oft als passender Dienst weiter (z. B. Backup-Projekt führt zu Managed Backup).
+
+## Vertrieb
+- Leute im Vertrieb fahren sichtbar zu Kunden, pflegen sie (zählt als Kundenpflege), bieten den passenden Managed Service an und schauen auch bei unzufriedenen Kunden der Konkurrenz vorbei (abschaltbar).
+- Automatisch bieten (Richtlinie) geht nur mit jemandem im Vertrieb. Das automatische Bieten hat eine Obergrenze je Firmenstufe.
+- Der Vertrieb passt beim Besuch zu teure Wartungspreise an und hebt viel zu günstige behutsam an (abschaltbar).
+- Das Vertriebsbüro (unter Firma) hat eigene Plätze nur für den Vertrieb und verbessert Angebote etwas. Mehrfach ausbaubar.
+- Ein Vertriebler braucht Zeit für Büroarbeit. Unter Firma zeigt ein Balken, wie ausgelastet der Vertrieb ist.
+
+## Zertifikate
+- Mitarbeiter-Zertifikate macht eine Person im Bereich Team über eine Schulung (Kosten und einige Stunden Abwesenheit). Nur bestimmte Rollen können ein Zertifikat machen, manche bauen aufeinander auf (Basis, Profi, Experte). Geht die Person, ist das Zertifikat weg.
+- Wirkung: schneller bei passenden Projekten, Kunden schätzen es bei der Vergabe, manche Projekte gibt es nur mit Zertifikat (Cloud-Umzug, DATEV-Arbeitsplätze, große Microsoft-Projekte).
+- Die Übersicht „Zertifikate im Überblick“ im Team zeigt, welche Zertifikate fehlen und für welche entgangenen Anfragen.
+- Firmenzertifikate über ein Audit unter Firma: ISO 9001 (ab Stufe 2, Kunden nachsichtiger bei Pannen) und ISO 27001 (ab Stufe 3, braucht jemanden mit Security-Zertifikat, Pflicht für KRITIS-Kunden wie Kraftwerke, Kliniken, Banken, die dafür mehr zahlen; ruht, wenn niemand mehr das Security-Zertifikat hat).
+- Weg zu ISO 27001: Security oder Systemadmin macht Security-Grundlagen, dann Security-Zertifikat, dann Audit.
+
+## Firma, Stufen und Gebäude
+- Firmenstufen steigen mit Ruf und Erfolgen (Anforderungen stehen unter Firma ganz oben). Jede Stufe schaltet Stadtteile, Projektarten, Managed Services und den nächsten Firmensitz frei.
+- Firmensitz: Garage (3 Plätze), Ladenbüro (6), Bürohaus (10), Firmenzentrale (16), Tech-Campus (25). Muss man selbst kaufen und bauen, mehr Plätze und ein kleiner Bonus bei Anfragen, aber höhere Miete.
+- Niederlassungen ab Stufe 3: kleines Büro in einem anderen Stadtteil, Nähe-Bonus dort und zwei Plätze.
+- Räume: Kaffeeküche (Stufe 1, Laune erholt sich schneller), Schulungsraum (Stufe 2, mehr Erfahrung, günstigere Schulungen, Kundenkurse), Serverraum (Stufe 3, Pflicht für Cloud, Security-Monitoring, Rechenzentrum, günstigeres Hosting eigener Software), Lounge (Stufe 3, weniger Laune-Verlust).
+- Große Kunden in höheren Stadtteilen wollen Referenzen aus dem Stadtteil davor.
+- Stufe 6 (IT-Konzern) braucht sehr viel Ruf und Firmenwert, ISO 27001 und einen Konzern als Wartungskunden. Danach: Rechenzentrum, Campus-Extras, Wahrzeichen-Aufträge des Rathauses.
+
+## Geld
+- Einnahmen: Projekte, Wartungsverträge, Managed Services, Ticketabrechnung, Wochenziele, eigenes Software-Produkt. Ausgaben: Gehälter (größter Block), Miete, Material, Schulungen, Räume, Bauen.
+- Unter Firma, Finanzen steht, wohin das Geld fließt und was im Schnitt pro Tag übrig bleibt.
+- Im Minus kosten Überziehungszinsen jeden Tag. Die Hausbank gibt Kredite, solange die Firma kreditwürdig ist (mehr Spielraum mit höherer Stufe und mehr laufenden Einnahmen), und springt bei knapper Kasse mit einem teureren Überbrückungskredit ein. Zurückgezahlt wird automatisch.
+- Gibt die Bank nichts mehr und bleibt das Konto im Minus, kommt die Notverwaltung: Nach und nach müssen die teuersten Leute gehen. Die Firma bleibt bestehen.
+- Faustregel: Laufende Einnahmen (Wartung, Dienste) sollten die laufenden Kosten tragen, Projekte sind das Extra.
+
+## Softwaresparte
+- Ab Stufe 1 eine Softwarebude (Firma, Firmensitz und Ausbau), dann Entwickler einstellen und Software-Aufträge (Webseiten, Shops, Apps) annehmen. Gibt es eine Softwarebude in der Stadt, fragen Kunden ab und zu Software an.
+- Ab Stufe 3 Entwicklerhaus im Technologiepark mit eigenem Produkt im Abo, auch für Kunden der Konkurrenz. Versionen, Funktionen, Preis und Tempo steuert man im Bereich Software. Software altert, Fehlermeldungen drücken die Zufriedenheit, Hosting kostet laufend (mit Serverraum günstiger). Das Produkt kann man später verkaufen oder einstellen.
+
+## Hackerangriffe
+- Ab Stufe 2 im Firmenprofil einer anderen Firma (Firma auf der Karte antippen). Braucht jemanden aus der Security. Werkzeug kostet auch bei Misserfolg.
+- Erfolg hängt von der eigenen Security und dem Schutz des Ziels ab (Security-Leute, Firewall-Zertifikate, Security-Zertifikat, ISO 27001). Manchmal fliegt es auf: hohe Strafe, viel Ruf weg, Beute zurück, die Stadt erfährt es. Wer oft angreift, fällt schneller auf.
+- Schutz: Neue Firmen sind 48 Spielstunden sicher, nach einem Angriff ist eine Firma eine Weile gewarnt.
+
+## Stadt und Ereignisse
+- Weltereignisse (Ransomware-Welle, Förderprogramm, Lieferengpass usw.) ändern ein paar Tage lang Nachfrage, Budgets, Materialkosten oder Laune. Saisonzeiten betreffen bestimmte Branchen (Kanzleien im Winter, Schulen in den Ferien).
+- Besondere Kunden: Konzerne, Stadion, Flughafen, Tierpark, Freizeitpark, Rathaus. Hohe Ansprüche, große Aufträge.
+- Computer-Firmen füllen die Stadt. Bietet eine junge Spielerfirma mit, halten sie sich meist zurück.
+- Revier-Ansicht (Kartenknopf): Wer betreut welchen Kunden.
+
+## Typische Tipps
+- Start: kleine Aufträge im Dorf mit fairem Preis (nicht zu billig), Nachbarschafts-Anfragen mitnehmen, früh eine Kaffeeküche, erst einstellen, wenn mehr Arbeit da ist als man schafft, dann passende Rollen zu den Anfragen in der Gegend.
+- Wartungskunden zuerst pflegen: Sie sind das stabile Einkommen. Servicedesk einstellen, bevor Tickets liegen bleiben.
+- Richtlinien (Firma) für Routine nutzen: zuweisen, bieten (mit Vertrieb), einstellen. Große Entscheidungen bleiben Chefsache.
+- Zertifikate gezielt nach entgangenen Anfragen wählen (Übersicht im Team).
+- Höhere Stadtteile zahlen mehr, wollen aber Ruf, Qualität, Referenzen und schnellen Support.
