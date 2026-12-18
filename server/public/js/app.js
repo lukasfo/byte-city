@@ -1857,13 +1857,16 @@
   };
   // Begrüßung: jedes Mal ein anderer frecher Spruch
   const AI_HI = [
-    'Ah, die Chefetage persönlich. Hast du schon mal versucht, die Firma aus- und wieder einzuschalten? Nein? Dann frag mich lieber.',
-    'Byte-Assistent hier. Ich kenne alle Regeln, du kennst … na ja, wir arbeiten dran. Schieß los.',
-    'Hallo! Ich bin der einzige Mitarbeiter, der nie Gehalt will. Frag mich alles zu Byte City.',
-    'Willkommen beim Support. Ihre Frage ist uns wichtig. Kleiner Scherz: Hier gibt es keine Warteschleife.',
-    'Du schon wieder? Schön. Wo brennt es denn diesmal?',
-    'Ich bin der Byte-Assistent: halb Handbuch, halb Besserwisser. Was willst du wissen?',
-    'Keine Panik, ich hab schon schlimmere Firmen gesehen. Wahrscheinlich. Frag ruhig.',
+    'Ah, die Chefetage persönlich. Hast du schon mal versucht, die Firma aus- und wieder einzuschalten? Nein? Dann frag halt mich.',
+    'Oh nein, du schon wieder. Was hast du diesmal kaputt gemacht?',
+    'Byte-Assistent hier. Ich kenne alle Regeln, du kennst offensichtlich keine. Schieß los.',
+    'Willkommen beim Support. Ihre Frage ist uns wichtig. War gelogen, aber ich antworte trotzdem.',
+    'Ich bin der einzige Mitarbeiter, der nie Gehalt will. Im Gegensatz zu deinen. Was gibt\'s?',
+    'Keine Panik. Ich hab schon schlimmere Firmen gesehen. Gut, eine. Und die ist pleite. Frag ruhig.',
+    'Ticket eröffnet: „Chef braucht Hilfe“. Priorität: hoch. Überraschung: keine.',
+    'Halb Handbuch, halb Besserwisser, ganz sicher klüger als deine Preispolitik. Was willst du wissen?',
+    'Lass mich raten: Du hast auf etwas geklickt und jetzt ist alles anders. Erzähl.',
+    'Hallo! Ich bin hier, damit du nicht ins Handbuch schauen musst. Bequem bist du, das muss man dir lassen.',
   ];
   const AI_SUGG = ['Wie gewinne ich mehr Aufträge?', 'Wie stelle ich jemanden ein?', 'Wie komme ich auf die nächste Stufe?', 'Was machen die Richtlinien?'];
   const ai = { on: false, open: false, busy: false, msgs: [], left: null, max: null, qMax: 500 };
