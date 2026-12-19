@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { act } from '../src/game/world.js';
-import { stepBank, bridgeLeft } from '../src/game/world/boss.js';
+import { stepBank, bridgeLeft, bridgeUntil, BRIDGE_LOCK } from '../src/game/world/boss.js';
 import { freshWorld } from './helpers.js';
 
 const bridged = () => {
@@ -18,7 +18,7 @@ test('Die Bank springt ein, Einstellen ist gesperrt, die Meldung sagt wie viel u
   assert.equal(bridgeLeft(C), Math.round(C.loan));
   assert.ok(C.cash > 0 && C.loan > C.cash, 'Konto wieder im Plus, Überbrückung samt Gebühr offen');
   const a = W.apps[0];
-  assert.throws(() => act(W, C.id, { type: 'hire', appId: a.id }), /noch .*€.*zurückzahlst/s);
+  assert.throws(() => act(W, C.id, { type: 'hire', appId: a.id }), /Spieltag.*Gehälter frei.*zurückzahlst/s);
 });
 
 test('Ein normaler Kredit verlängert die Sperre nicht, die Überbrückung lässt sich gezielt zurückzahlen', () => {
@@ -55,4 +55,31 @@ test('Die Überbrückung ist nie größer als der ganze offene Kredit', () => {
   const { C } = freshWorld();
   C.loan = 1000; C.bridge = true; C.bridgeLeft = 1200;
   assert.equal(bridgeLeft(C), 1000);
+});
+
+test('Nach Ablauf der Frist ist Einstellen wieder frei, der Rest läuft als normaler Kredit weiter', () => {
+  const { W, C } = bridged();
+  C.cash = 500; // kein Geld zum Zurückzahlen
+  const loan = C.loan;
+  W.t = bridgeUntil(C, W) - 1; stepBank(C, W, 0.1);
+  assert.ok(C.bridge, 'vor Ablauf noch gesperrt');
+  W.t += 1; stepBank(C, W, 0.1);
+  assert.equal(C.bridge, false, 'nach Ablauf frei');
+  assert.ok(Math.abs(C.loan - loan) < 1, 'Kredit bleibt offen und wird normal weiter abgezahlt');
+  assert.ok(C.log.some((l) => /wieder Gehälter frei/.test(l.text)));
+  act(W, C.id, { type: 'hire', appId: W.apps[0].id });
+});
+
+test('Springt die Bank erneut ein, beginnt die Frist von vorn', () => {
+  const { W, C } = bridged();
+  const first = bridgeUntil(C, W);
+  W.t += 30; C.cash = -3000; stepBank(C, W, 0.1);
+  assert.equal(bridgeUntil(C, W), W.t + BRIDGE_LOCK);
+  assert.ok(bridgeUntil(C, W) > first);
+});
+
+test('Alte Spielstände ohne Frist bekommen sie einmalig ab jetzt', () => {
+  const { W, C } = freshWorld();
+  C.loan = 80000; C.bridge = true; C.bridgeLeft = 80000; delete C.bridgeUntil;
+  assert.equal(bridgeUntil(C, W), W.t + BRIDGE_LOCK);
 });

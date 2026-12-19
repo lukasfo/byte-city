@@ -234,7 +234,7 @@ export function checkLevel(C, W) {
 export function hire(C, W, a) {
   if (!seatFree(C, a.role)) throw new GameError(fullText(C, a.role));
   if (C.cash < 0) throw new GameError('Mit negativem Kontostand kannst du niemanden einstellen.');
-  if (C.bridge) throw new GameError(bridgeText(C));
+  if (C.bridge) throw new GameError(bridgeText(C, W));
   if (a.role === 'dev' && !softLvl(C)) throw new GameError('Für Entwickler brauchst du erst eine Softwarebude (Bereich Firma).');
   W.apps = W.apps.filter((x) => x !== a);
   const e = { ...a, pid: 0, mot: 85 };

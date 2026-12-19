@@ -23,7 +23,7 @@ import {
   msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, pkgKey, CARE, careText,
   fairText
 } from './market.js';
-import { REACTIONS, creditRoom, pushOf, bridgeLeft } from './boss.js';
+import { REACTIONS, creditRoom, pushOf, bridgeLeft, bridgeUntil } from './boss.js';
 import { avgNet, ticketBill, patience, ticketOrder, supportBalance, autoHirePick } from './company.js';
 import { awardHelpers, goalHelpers } from './sim.js';
 import { softView, subOf, verText, starsOf, hostTotal } from './software.js';
@@ -161,7 +161,7 @@ export function view(W, companyId, names = {}) {
         if (queue) return r <= 1.4 ? 'Dein Team kommt kaum hinterher, die Kunden merken das.' : 'Dein Team ist hoffnungslos überlastet.';
         return workers ? 'Dein Team hat gut zu tun, kommt aber noch hinterher.' : 'Gerade hat niemand Zeit für Tickets. Ein neues Ticket wartet, bis jemand frei wird.';
       })(),
-      value: value(C, W), negSince: C.negSince, loan: Math.round(C.loan || 0), bridge: bridgeLeft(C), creditRoom: creditRoom(C, W),
+      value: value(C, W), negSince: C.negSince, loan: Math.round(C.loan || 0), bridge: bridgeLeft(C), bridgeUntil: bridgeUntil(C, W), creditRoom: creditRoom(C, W),
       staff: C.staff.map((e) => {
         const k = knownSkill(e), T = e.trait && e.traitKnown ? TRAITS[e.trait] : null;
         return {
