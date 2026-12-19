@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, advance, view, addCompany, lockReason, GameError } from '../src/game/world.js';
-import { RZ, EXTRAS, LVL6, CITYHALL } from '../src/game/data.js';
+import { RZ, EXTRAS, LVL6, LVL7, CITYHALL } from '../src/game/data.js';
 import { dailyCost, value, special } from '../src/game/world/core.js';
 import { msBlock, newTender, resolveTender } from '../src/game/world/market.js';
 import { checkLevel, finishProject } from '../src/game/world/staff.js';
@@ -38,6 +38,21 @@ test('Stufe 6 braucht Ruf, Firmenwert, ISO 27001 und einen Konzern, Computer-Fir
   W.contracts[corp2.id] = { co: B.id, fee: 500, sat: 80, since: W.t };
   checkLevel(B, W);
   assert.equal(B.lvl, 5);
+});
+
+test('Stufe 7 braucht Ruf und Firmenwert, nur für Spielerfirmen', () => {
+  const { W, C } = freshWorld();
+  advance(W, 0.2);
+  C.lvl = 6; C.rep = LVL7.rep - 1; C.cash = LVL7.value + 100000;
+  checkLevel(C, W);
+  assert.equal(C.lvl, 6, 'zu wenig Ruf');
+  C.rep = LVL7.rep; C.cash = 1000;
+  checkLevel(C, W);
+  assert.equal(C.lvl, 6, 'zu wenig Firmenwert');
+  C.cash = LVL7.value + 100000;
+  checkLevel(C, W);
+  assert.equal(C.lvl, 7);
+  assert.ok(view(W, C.id).me);
 });
 
 test('eigenes Rechenzentrum: bauen, Kosten, Hosting freischalten', () => {
@@ -94,15 +109,19 @@ test('Rathaus: öffentliche Ausschreibung, der günstigste zugelassene Preis gew
   assert.match(lockReason(D, W, { c: H.id, s: 'ratsnetz' }), /ISO 9001/);
 });
 
-test('Wahrzeichen: nur für Stufe 6, nach der Abgabe steht es für immer auf der Karte', () => {
+test('Wahrzeichen: erst ab Stufe 7, nach der Abgabe steht es für immer auf der Karte', () => {
   const { W, C } = freshWorld();
   advance(W, 0.2);
   const H = hall(W);
-  C.lvl = 5; C.iso9 = true; team(C, W, 7);
-  assert.match(lockReason(C, W, { c: H.id, s: 'inselwlan' }), /Stufe 6/);
-  C.lvl = 6;
+  C.lvl = 6; C.iso9 = true; team(C, W, 7);
+  assert.match(lockReason(C, W, { c: H.id, s: 'inselwlan' }), /Stufe 7/);
+  // Ein IT-Konzern auf Stufe 6 bringt das Rathaus noch nicht dazu, Wahrzeichen auszuschreiben
+  W.tenders = W.tenders.filter((T) => T.c !== H.id); W.nextLandmark = 0;
+  advance(W, 0.2);
+  assert.ok(!W.tenders.some((x) => x.c === H.id && ['inselwlan', 'glasfaserring', 'leitstelle'].includes(x.s)));
+  C.lvl = 7;
   assert.equal(lockReason(C, W, { c: H.id, s: 'inselwlan' }), '');
-  // Das Rathaus schreibt ein Wahrzeichen aus, sobald es einen IT-Konzern gibt
+  // Das Rathaus schreibt ein Wahrzeichen aus, sobald es einen Digitalkonzern gibt
   W.tenders = W.tenders.filter((T) => T.c !== H.id); W.nextLandmark = 0;
   advance(W, 0.2);
   const T = W.tenders.find((x) => x.c === H.id && ['inselwlan', 'glasfaserring', 'leitstelle'].includes(x.s));

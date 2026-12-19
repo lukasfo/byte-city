@@ -96,7 +96,8 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
   - Passt am besten zu den Bereichen, in denen die Firma ohnehin viel macht. Erste Wahl kostenlos, Wechsel kostet Geld und hat eine Sperrfrist von zwei Spielwochen. Computer-Firmen spezialisieren sich ab Stufe 3 von selbst.
 - Räume: Kaffeeküche (Stufe 1, Laune erholt sich schneller), Schulungsraum (Stufe 2, mehr Erfahrung, günstigere Schulungen, Kundenkurse), Serverraum (Stufe 3, Pflicht für Cloud, Security-Monitoring, Rechenzentrum, günstigeres Hosting eigener Software), Lounge (Stufe 3, weniger Laune-Verlust).
 - Große Kunden in höheren Stadtteilen wollen Referenzen aus dem Stadtteil davor.
-- Stufe 6 (IT-Konzern) braucht sehr viel Ruf und Firmenwert, ISO 27001 und einen Konzern als Wartungskunden. Danach: Rechenzentrum, Campus-Extras, Wahrzeichen-Aufträge des Rathauses.
+- Stufe 6 (IT-Konzern) braucht sehr viel Ruf und Firmenwert, ISO 27001 und einen Konzern als Wartungskunden. Danach: Rechenzentrum, Campus-Extras.
+- Stufe 7 (Digitalkonzern, höchste Stufe) braucht noch deutlich mehr Ruf und Firmenwert. Erst dann darf man bei den Wahrzeichen-Aufträgen des Rathauses mitbieten.
 
 ## Geld
 - Einnahmen: Projekte, Wartungsverträge, Managed Services, Ticketabrechnung, Wochenziele, eigenes Software-Produkt. Ausgaben: Gehälter (größter Block), Miete, Material, Schulungen, Räume, Bauen.
