@@ -56,7 +56,7 @@ export function step(W, H) {
     W.map.sites = (W.map.sites || []).filter(([x, y]) => !N.lots.some(([lx, ly]) => lx === x && ly === y));
     if (!W.map.sites.length) delete W.map.sites;
     W.nbg = null;
-    H.worldLog(W, `🏘️ Das Neubaugebiet ${N.name} ist fertig. Neu eingezogen: ${made.join(', ')}. Die brauchen bestimmt bald IT.`);
+    H.worldLog(W, `🏘️ Das Neubaugebiet ${N.name} ist fertig. Neu eingezogen: ${made.join(', ')}. Die brauchen bestimmt bald IT.`, 'growth');
     return;
   }
   if ((W.boom || 0) < boomNeed(W) || (W.nbgCount || 0) >= MAX_AREAS) return;
@@ -70,5 +70,5 @@ export function step(W, H) {
   W.nbgCount = (W.nbgCount || 0) + 1;
   const name = H.areaName(W, site.d);
   W.nbg = { d: site.d, lots: site.lots, until: W.t + H.ri(BUILD_HOURS[0], BUILD_HOURS[1]), name };
-  H.worldLog(W, `🏗️ ${H.districtName(site.d)} wächst: Am Rand entsteht das Neubaugebiet ${name} mit ${site.lots.length} Bauplätzen. In ein paar Spieltagen ziehen dort neue Betriebe ein.`);
+  H.worldLog(W, `🏗️ ${H.districtName(site.d)} wächst: Am Rand entsteht das Neubaugebiet ${name} mit ${site.lots.length} Bauplätzen. In ein paar Spieltagen ziehen dort neue Betriebe ein.`, 'growth');
 }

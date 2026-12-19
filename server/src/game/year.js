@@ -42,7 +42,7 @@ export function step(W, H) {
   if (champ) {
     champ.cups = (champ.cups || 0) + 1;
     H.chron(champ, W, '🏆', `Jahrespokal für Jahr ${done + 1}`);
-    H.worldLog(W, `🏆 Jahrespokal für Jahr ${done + 1}: ${champ.name} ist am stärksten gewachsen. Glückwunsch!`);
+    H.worldLog(W, `🏆 Jahrespokal für Jahr ${done + 1}: ${champ.name} ist am stärksten gewachsen. Glückwunsch!`, 'cup');
     H.pop(W, champ.x, champ.y, 'trophy', '🏆 Jahrespokal', champ);
   }
   for (const { C, growth } of rows) {

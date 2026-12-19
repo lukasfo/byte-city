@@ -81,12 +81,14 @@ window.BCHandbook = [
   ]],
   ['🏙️', 'Die Stadt', [
     'Weltereignisse wie Ransomware-Wellen, Förderprogramme oder Lieferengpässe verändern für ein paar Tage die Nachfrage. Dazu kommen Saisonzeiten: Kanzleien haben im Winter Jahresabschluss, Schulen bauen in den Sommerferien um.',
+    'Jeden Morgen erscheint der Byte-City-Bote, die Zeitung der Stadt. Du findest ihn unter „Neues“, „Zeitung“. Er bringt die wichtigsten Nachrichten des Vortags: Aufstiege, Großaufträge, Ereignisse, neue Software, Pleiten und den Polizeibericht. Dazu steht im Kasten „Lage in der Stadt“, was gerade los ist. Die Ausgaben der letzten sieben Tage kannst du durchblättern.',
     'Kunden wachsen, ziehen um, fusionieren oder gehen pleite. Wird in der Stadt viel gearbeitet, entstehen Neubaugebiete mit neuen Betrieben.',
     'Konzerne, das Stadion und der Flughafen sind besondere Großkunden mit hohen Ansprüchen.',
     'Konzerne zahlen für die Wartung sehr gut, wollen aber regelmäßig mehrere Techniker vor Ort sehen. Einen Wartungsvertrag bekommst du erst mit mindestens drei Technikern. Kommt zu einem Einsatz niemand, ist der Konzern schnell verärgert und kündigt auch schneller als andere Kunden.',
     'Mit dem Kartenknopf 🗺️ unten rechts oder der Taste V schaltest du die Revier-Ansicht ein: Jeder Kunde leuchtet in der Farbe der Firma, die ihn betreut, freie Kunden sind grau. So siehst du auf einen Blick, wo noch Platz ist. Tippst du eine andere Firma an, öffnet sich ihr Firmenprofil.',
   ]],
   ['🏆', 'Wettbewerb', [
+    'Am Ende jeder Spielwoche steht unter „Neues“ ganz oben deine Woche in Kurzform: Einnahmen, wie sich dein Konto verändert hat, gewonnene und verlorene Anfragen, fertige Projekte, Wartungskunden, Team, Ruf und deine Wochentitel. Der Bericht bleibt dort, bis die nächste Woche vorbei ist.',
     'Jede Spielwoche gibt es Wochentitel wie Umsatzkönig oder Kundenliebling. Abzeichen gibt es für Meilensteine, manche davon sind geheim. Frühere Wochentitel und die Ruhmeshalle stehen in der Rangliste.',
     'Wer dir am häufigsten Aufträge wegschnappt, wird dein Erzrivale. Am Ende jedes Spieljahres gibt es einen Jahresbericht, und die am stärksten gewachsene Firma holt den Jahrespokal.',
   ]],

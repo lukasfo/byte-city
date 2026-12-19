@@ -134,7 +134,7 @@ export function finishJob(C, W) {
     chron(C, W, '📱', `${P.name} 1.0 veröffentlicht`);
     AW.note(C, 'prodLaunch');
     adm(W, 'soft', `${C.name}: ${P.name} 1.0 veröffentlicht, verdeckte Fehler ${Math.round(P.bugs)}`, C.id);
-    worldLog(W, `📱 Neu in der Stadt: ${P.name} von ${C.name}, ${PRODUCTS[P.k].name.replace(/^./, (x) => x.toLowerCase())} für ${whoText(P.k)}.`);
+    worldLog(W, `📱 Neu in der Stadt: ${P.name} von ${C.name}, ${PRODUCTS[P.k].name.replace(/^./, (x) => x.toLowerCase())} für ${whoText(P.k)}.`, 'launch');
     P.hype = W.t + PROD.launchHype; // Neues Produkt in der Stadt: in den ersten Tagen schauen mehr Kunden hin
     if (!C.bot) clog(C, W, `Version 1.0 von ${P.name} ist draußen! Passende Kunden schauen es sich jetzt nach und nach an. Wie viele Fehler drinstecken, zeigt sich erst bei echten Nutzern.${spiceRel(C)}`, 'ok');
     if (!C.bot) pilotUser(C, W);
@@ -152,7 +152,7 @@ export function finishJob(C, W) {
     for (const [, x] of subs) x.sat = Math.min(100, x.sat + 5);
     const what = d ? `${d.icon} ${d.name}` : 'neuen Funktionen';
     chron(C, W, '🚀', `${P.name} ${verText(P)} mit ${d ? d.name : 'neuen Funktionen'}`);
-    worldLog(W, `🚀 ${C.name} bringt ${P.name} ${verText(P)} heraus, jetzt mit ${d ? d.name : 'neuen Funktionen'}.`);
+    worldLog(W, `🚀 ${C.name} bringt ${P.name} ${verText(P)} heraus, jetzt mit ${d ? d.name : 'neuen Funktionen'}.`, 'launch');
     if (!C.bot) clog(C, W, `${P.name} ${verText(P)} ist draußen, jetzt mit ${what}.${wishers ? ` ${wishers === 1 ? 'Ein Kunde hatte' : `${wishers} Kunden hatten`} sich das gewünscht und ${wishers === 1 ? 'ist' : 'sind'} begeistert.` : ''} Neue Funktionen bringen meist auch neue Fehler mit.${spiceRel(C)}`, 'ok');
   }
   // Das Update wandert sichtbar zu den Nutzern
@@ -246,7 +246,7 @@ function stepProduct(C, W, h) {
     if (r.sec && !r.found && !r.public) {
       r.public = true; r.due = W.t + 1e6; C.rep = Math.max(0, C.rep - 10);
       for (const [, x] of mySubs(W, C)) x.sat = Math.max(0, x.sat - 15);
-      worldLog(W, `📰 In der Zeitung: Sicherheitslücke in ${P.name} von ${C.name}. Die Nutzer sind verunsichert.`);
+      worldLog(W, `🔓 Sicherheitslücke in ${P.name} von ${C.name}. Die Nutzer sind verunsichert.`, 'leak');
       if (!C.bot) clog(C, W, `Die Sicherheitslücke in ${P.name} wurde nicht rechtzeitig gestopft und steht jetzt in der Zeitung. Dein Ruf leidet, die Nutzer sind sauer.`, 'ko');
       continue;
     }
@@ -296,7 +296,7 @@ function productEvents(C, W, h) {
     const cu = customer(W, Number(pick(subs)[0]));
     if (cu) {
       P.viral = { until: W.t + 24, d: cu.d };
-      worldLog(W, `📣 Im Stadtteil ${DISTRICTS[cu.d].name} redet man über ${P.name} von ${C.name}. Plötzlich wollen es alle haben.`);
+      worldLog(W, `📣 Im Stadtteil ${DISTRICTS[cu.d].name} redet man über ${P.name} von ${C.name}. Plötzlich wollen es alle haben.`, 'hype');
       if (!C.bot) clog(C, W, `📣 ${P.name} ist Stadtgespräch im Stadtteil ${DISTRICTS[cu.d].name}! Dort melden sich jetzt viele neue Interessenten. Hoffentlich halten deine Entwickler die Fehlermeldungen aus.`, 'ok');
     }
   }
@@ -308,7 +308,7 @@ function productEvents(C, W, h) {
     } else {
       for (const [, x] of subs) x.sat = Math.max(0, x.sat - 20);
       C.rep = Math.max(0, C.rep - 8);
-      worldLog(W, `💥 Bei ${P.name} von ${C.name} sind Daten verloren gegangen. Die Nutzer tippen jetzt alles neu ein.`);
+      worldLog(W, `💥 Bei ${P.name} von ${C.name} sind Daten verloren gegangen. Die Nutzer tippen jetzt alles neu ein.`, 'crash');
       if (!C.bot) clog(C, W, `Die Datenbank von ${P.name} ist weg, und ein Backup gab es nicht. Die Nutzer sind stinksauer. Ein Serverraum oder jemand mit Backup-Zertifikat hätte das verhindert.`, 'ko');
     }
   }
@@ -336,7 +336,7 @@ function stepPeak(C, W, h) {
   }
   for (const [, x] of subs) x.sat = Math.max(0, x.sat - 7);
   C.rep = Math.max(0, C.rep - 2);
-  worldLog(W, `🔥 ${P.name} von ${C.name} ist unter dem Saison-Ansturm zusammengebrochen.`);
+  worldLog(W, `🔥 ${P.name} von ${C.name} ist unter dem Saison-Ansturm zusammengebrochen.`, 'crash');
   if (!C.bot) { clog(C, W, `${fill(pick(PROD_TEXT.down), { p: P.name })} Ein Serverraum (Bereich Firma, Räume, ${eur(ROOMS.serverraum.price)}) verhindert das.`, 'ko'); pop(W, C.soft?.x ?? C.x, C.soft?.y ?? C.y, 'warn', `${P.name} down`, C, true); }
 }
 
@@ -419,10 +419,10 @@ function sellProduct(W, C) {
     buyer.prod = { ...P, offer: null, custom: null, reps: [], tempo: 'normal' };
     if (softLvl(buyer) < 2) { const plot = devPlot(W, buyer); buyer.soft = { lvl: 2, build: null, ...(plot ? { x: plot.x, y: plot.y, d: plot.d } : {}) }; }
     for (const [, x] of subs) { x.co = buyer.id; delete x.s; }
-    worldLog(W, `💰 ${C.name} verkauft ${P.name} an ${buyer.name}. Die Nutzer bekommen einen neuen Ansprechpartner.`);
+    worldLog(W, `💰 ${C.name} verkauft ${P.name} an ${buyer.name}. Die Nutzer bekommen einen neuen Ansprechpartner.`, 'prodsale');
   } else {
     for (const [cid] of subs) delete W.subs[cid];
-    worldLog(W, `💰 ${C.name} verkauft ${P.name} an einen Konzern aus der Großstadt. Der stellt es in Byte City ein, die Nutzer suchen sich etwas Neues.`);
+    worldLog(W, `💰 ${C.name} verkauft ${P.name} an einen Konzern aus der Großstadt. Der stellt es in Byte City ein, die Nutzer suchen sich etwas Neues.`, 'prodsale');
   }
   chron(C, W, '💰', `${P.name} für ${eur(O.price)} verkauft`);
   adm(W, 'soft', `${C.name} verkauft ${P.name} für ${eur(O.price)} an ${buyer ? buyer.name : 'Großstadt-Konzern'}`, C.id);
@@ -441,7 +441,7 @@ function dropProduct(W, C) {
   const loss = P.launched ? Math.min(15, Math.ceil(n / 2)) : 0;
   C.rep = Math.max(0, C.rep - loss);
   if (P.launched) {
-    worldLog(W, `🗑️ ${C.name} stellt ${P.name} ein.${n ? ` ${n === 1 ? 'Ein Nutzer muss' : `${n} Nutzer müssen`} sich etwas Neues suchen.` : ''}`);
+    worldLog(W, `🗑️ ${C.name} stellt ${P.name} ein.${n ? ` ${n === 1 ? 'Ein Nutzer muss' : `${n} Nutzer müssen`} sich etwas Neues suchen.` : ''}`, 'prodend');
     chron(C, W, '🗑️', `${P.name} eingestellt`);
   }
   adm(W, 'soft', `${C.name} stellt ${P.name} ein (${n} Nutzer)`, C.id);

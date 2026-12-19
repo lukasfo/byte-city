@@ -1590,12 +1590,51 @@
     const pick = open ? (K.REACTIONS || []).map((e) => `<button class="rx" data-act="react" data-id="${l.id}" data-v="${esc(e)}">${esc(e)}</button>`).join('') : '';
     return `<p><time>${gt(l.t)}</time>${esc(l.text)}${l.id != null ? `<span class="rxs">${chips}${pick}<button class="rx add" data-act="react-pick" data-id="${l.id}" aria-expanded="${open}" aria-label="Reagieren">${open ? '✕' : '☺+'}</button></span>` : ''}</p>`;
   }
+  // Wochenbericht: Kurzfassung der letzten Spielwoche, oben unter „Neues“, bis die nächste Woche endet
+  function weekCard(m) {
+    const R = m.weekRep;
+    if (!R) return '';
+    const pl = (k, one, many) => `${k} ${k === 1 ? one : many}`, d = (v) => (v > 0 ? ` (+${v})` : v < 0 ? ` (−${-v})` : '');
+    const lines = [
+      `💶 ${R.earned > 0 ? `${eur(R.earned)} eingenommen` : 'Keine Einnahmen'}, Kontostand ${sgn(R.cash)}`,
+      R.won || R.lost ? `📋 ${pl(R.won, 'Anfrage', 'Anfragen')} gewonnen, ${R.lost} verloren` : '📋 Keine Anfragen entschieden',
+      R.done ? `✅ ${pl(R.done, 'Projekt', 'Projekte')} fertig` : '',
+      `🤝 ${pl(R.contracts, 'Wartungskunde', 'Wartungskunden')}${d(R.dContracts)} · 👥 ${pl(R.staff, 'Person', 'Leute')} im Team${d(R.dStaff)}`,
+      R.rep ? `⭐ Ruf ${R.rep > 0 ? '+' : '−'}${Math.abs(R.rep)}` : '',
+      ...R.titles.map((id) => `🏆 Wochentitel: ${titleIcon(id) || ''} ${esc(titleOf(id)?.name || '')}`),
+    ].filter(Boolean);
+    return sec('week', `📅 Deine Woche ${R.week}`, lines.map((l) => `<div class="small">${l}</div>`).join(''), true, R.cash >= 0 ? sgn(R.cash) : `<span class="ko">${sgn(R.cash)}</span>`);
+  }
+  // Stadtzeitung: Ausgaben der letzten Spieltage, die neueste zuerst. „neu“, bis man die neueste Ausgabe gesehen hat.
+  const paperSeen = () => { try { return Number(localStorage.getItem('bc.paperSeen')) || 0; } catch { return 0; } };
+  const paperFresh = () => { const E = S.papers?.[0]; return !!E && E.no > paperSeen() && E.no > 1; };
+  function paperView() {
+    const P = S.papers || [], PK = K.PAPER || { name: 'Stadtzeitung', rubrics: {} };
+    if (!P.length) return empty('📰', `Die erste Ausgabe vom ${esc(PK.name)} erscheint nach dem nächsten Tageswechsel.`);
+    const i = Math.min(Math.max(ui.paperIdx || 0, 0), P.length - 1), E = P[i];
+    if (i === 0 && E.no > paperSeen()) { try { localStorage.setItem('bc.paperSeen', String(E.no)); } catch { /* egal */ } }
+    const rub = (r) => esc(PK.rubrics[r] || '');
+    const groups = Object.keys(PK.rubrics).map((r) => [r, E.items.filter((x) => x.r === r)]).filter(([, l]) => l.length);
+    const L = E.lage, lage = [
+      L.event ? `⚡ ${esc(L.event.name)}` : '☕ Kein besonderes Ereignis',
+      ...L.seasons.map((x) => `${x.icon} ${esc(x.name)}`),
+      `📋 ${L.tenders === 1 ? 'Eine offene Anfrage' : `${L.tenders} offene Anfragen`} · 🏢 ${L.firms} Firmen`,
+    ];
+    return `<div class="paper"><div class="mast"><b>📰 ${esc(PK.name)}</b><span class="mute small">Ausgabe ${E.no} · ${gday(E.d * 24)}</span></div>
+      <div class="row" style="margin:4px 0 10px">${i + 1 < P.length ? `<button class="linkbtn small" data-act="paper" data-v="${i + 1}">‹ Ältere Ausgabe</button>` : '<span></span>'}
+        ${i > 0 ? `<button class="linkbtn small" data-act="paper" data-v="${i - 1}">Neuere Ausgabe ›</button>` : '<span></span>'}</div>
+      ${E.top ? `<div class="mute small">${rub(E.top.r)}</div><h3 class="head">${esc(E.top.text)}</h3>` : '<h3 class="head">Ein ruhiger Tag in Byte City.</h3><p class="small mute">Keine besonderen Vorkommnisse. Die Kaffeemaschinen der Stadt laufen trotzdem auf Hochtouren.</p>'}
+      ${groups.map(([r, l]) => `<div class="rub">${rub(r)}</div>${l.map((x) => `<p class="small">${esc(x.text)}</p>`).join('')}`).join('')}
+      ${E.more ? `<p class="mute small">Dazu ${E.more === 1 ? 'eine kleinere Meldung' : `${E.more} kleinere Meldungen`} unter 🏙️ Stadt.</p>` : ''}
+      <div class="card small lage"><b>Lage in der Stadt</b>${lage.map((x) => `<div>${x}</div>`).join('')}</div></div>`;
+  }
   function pLog() {
     const m = me();
     const f = ui.logFilter || 'all';
     const list = m.log.filter((l) => f === 'all' || (f === 'auto' ? l.kind === 'auto' : l.kind !== 'auto'));
-    return `<div class="chips" style="margin-bottom:12px">${[['all', 'Alles'], ['manual', 'Ohne Automatik'], ['auto', '🤖 Automatik'], ['city', '🏙️ Stadt']].map(([k, n]) => `<button class="chip" data-act="logfilter" data-k="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}</div>
-      <div class="log">${f === 'city' ? S.worldLog.map(cityLine).join('') : list.map(logLine).join('')}</div>`;
+    const fresh = paperFresh();
+    return (f === 'paper' ? '' : weekCard(m)) + `<div class="chips" style="margin-bottom:12px">${[['all', 'Alles'], ['manual', 'Ohne Automatik'], ['auto', '🤖 Automatik'], ['city', '🏙️ Stadt'], ['paper', `📰 Zeitung${fresh ? ' <span class="tag ok">neu</span>' : ''}`]].map(([k, n]) => `<button class="chip" data-act="logfilter" data-k="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}</div>
+      ${f === 'paper' ? paperView() : `<div class="log">${f === 'city' ? S.worldLog.map(cityLine).join('') : list.map(logLine).join('')}</div>`}`;
   }
 
   /* ---------- Fenster ---------- */
@@ -1933,7 +1972,8 @@
       case 'testreset': testReset(); return;
       case 'testcertall': testDo({ type: 'cert', emp: Number($('testcert').elements.emp.value), cert: 'all' }); return;
       case 'bfilter': { const k = b.dataset.k, v = b.dataset.v; ui.boerse[k] = k === 'open' ? !!v : v; if (k === 'sort') localStorage.setItem('bc.tsort', v); break; }
-      case 'logfilter': ui.logFilter = b.dataset.k; break;
+      case 'logfilter': ui.logFilter = b.dataset.k; if (b.dataset.k === 'paper') ui.paperIdx = 0; break;
+      case 'paper': ui.paperIdx = Number(b.dataset.v) || 0; break;
       case 'react-pick': ui.reactOpen = ui.reactOpen === Number(b.dataset.id) ? null : Number(b.dataset.id); break;
       case 'react': ui.reactOpen = null; await act({ type: 'react', logId: Number(b.dataset.id), emoji: b.dataset.v }, true); return;
       case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
