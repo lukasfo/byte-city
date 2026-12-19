@@ -78,7 +78,7 @@ window.BCHandbook = [
   ]],
   ['💶', 'Geld und Hausbank', [
     'Gehälter sind der größte Kostenblock, dazu kommen Miete und Strom. Unter Firma, Finanzen siehst du, wohin das Geld fließt.',
-    'Die Hausbank gibt Kredite, solange du kreditwürdig bist. Bleibt das Konto lange im Minus, kommt die Notverwaltung: Leute müssen gehen, aber die Firma bleibt bestehen.',
+    'Die Hausbank gibt Kredite, solange du kreditwürdig bist. Wird es richtig knapp, springt sie mit einer Überbrückung ein. Bis die abbezahlt ist, kannst du niemanden einstellen. Die Bank holt sie sich zuerst zurück, und unter Chefsachen, „Hausbank“ kannst du sie auch sofort selbst zurückzahlen. Normale Kredite sperren das Einstellen nicht. Bleibt das Konto lange im Minus, kommt die Notverwaltung: Leute müssen gehen, aber die Firma bleibt bestehen.',
   ]],
   ['🏙️', 'Die Stadt', [
     'Weltereignisse wie Ransomware-Wellen, Förderprogramme oder Lieferengpässe verändern für ein paar Tage die Nachfrage. Dazu kommen Saisonzeiten: Kanzleien haben im Winter Jahresabschluss, Schulen bauen in den Sommerferien um.',

@@ -12,6 +12,7 @@ import {
 import { freeLot } from './customers.js';
 import { newTicket } from './company.js';
 import { msFee } from './market.js';
+import { bridgeText } from './boss.js';
 
 // Neue Wartungsverträge nach einem Projekt: Anteil vom üblichen Preis, je nach Angebot (gegrenzt)
 export const CT_FEE_MIN = 0.85, CT_FEE_MAX = 1.05;
@@ -233,7 +234,7 @@ export function checkLevel(C, W) {
 export function hire(C, W, a) {
   if (!seatFree(C, a.role)) throw new GameError(fullText(C, a.role));
   if (C.cash < 0) throw new GameError('Mit negativem Kontostand kannst du niemanden einstellen.');
-  if (C.bridge) throw new GameError('Solange der Überbrückungskredit läuft, stellt die Bank keine neuen Gehälter frei.');
+  if (C.bridge) throw new GameError(bridgeText(C));
   if (a.role === 'dev' && !softLvl(C)) throw new GameError('Für Entwickler brauchst du erst eine Softwarebude (Bereich Firma).');
   W.apps = W.apps.filter((x) => x !== a);
   const e = { ...a, pid: 0, mot: 85 };
