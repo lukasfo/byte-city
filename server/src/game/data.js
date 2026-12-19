@@ -717,4 +717,31 @@ export const AREAS = {
   branche: { name: 'Branchen-IT (Kanzlei, Schule, Praxis)', icon: '🏫', services: ['datev', 'praxis', 'tafeln', 'schulnetz'] },
   software: { name: 'Softwareentwicklung', icon: '🧑‍💻', services: ['web', 'webshop', 'flow', 'api', 'app', 'portal', 'newsletter', 'oldprog', 'booking', 'barrierefrei', 'dbmove', 'schulapp', 'dashboard', 'intranet', 'maschinen'] },
 };
+// Spezialisierung ab Stufe 3: ein Schwerpunkt (strong = Leistungsbereiche oben), bewusst leicht gehalten.
+// bid = kleiner Vorteil in der Angebotswertung (etwa so viel wie jemand im Vertrieb, kleiner als der Zufall bei jeder Anfrage),
+// work = Projekte im Schwerpunkt etwas schneller. Keine Nachteile in anderen Bereichen, damit alle weiter überall gegeneinander bieten.
+// Spieler sehen nur die Texte, nie die Zahlen. Erste Wahl kostenlos, ein Wechsel kostet Geld und geht erst nach einer Sperrfrist.
+export const SPEC = { lvl: 3, bid: 0.02, work: 1.1, switchPrice: 25000, switchCool: 336 };
+export const SPECS = {
+  security: {
+    name: 'Security-Spezialist', icon: '🛡️', strong: ['security'],
+    text: 'Firewalls, Zugänge, Angriffe abwehren: Wenn es brennt, ruft man euch.',
+    plus: 'Etwas bessere Chancen bei Security-Aufträgen, und dein Team erledigt sie etwas schneller.',
+  },
+  msp: {
+    name: 'Managed Service Provider', icon: '🛟', strong: ['support', 'cloud'],
+    text: 'Ihr betreut Kunden dauerhaft, statt von Projekt zu Projekt zu springen.',
+    plus: 'Etwas bessere Chancen bei Support, Cloud und Datensicherung, und dein Team erledigt die Arbeit dort etwas schneller.',
+  },
+  software: {
+    name: 'Softwarehaus', icon: '🧑‍💻', strong: ['software'],
+    text: 'Webseiten, Apps, Schnittstellen und eigene Produkte: Ihr schreibt Code statt Kabel zu ziehen.',
+    plus: 'Etwas bessere Chancen bei Software-Aufträgen, und dein Team erledigt sie etwas schneller.',
+  },
+  systemhaus: {
+    name: 'Systemhaus', icon: '🖥️', strong: ['arbeitsplatz', 'netz', 'druck'],
+    text: 'Hardware liefern, Netze bauen, Arbeitsplätze einrichten: das klassische Handwerk der IT.',
+    plus: 'Etwas bessere Chancen bei Arbeitsplätzen, Netzwerk und Druckern, und dein Team erledigt die Arbeit dort etwas schneller.',
+  },
+};
 export const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, x]) => x.services.map((s) => [s, a])));

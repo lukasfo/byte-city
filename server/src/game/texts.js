@@ -861,6 +861,11 @@ export const NEWS = {
     '{g} hat {e} von {f} abgeworben.',
     '{e} sagt {f} Tschüss und heuert bei {g} an. Die Abschiedskarte war eher kurz.',
   ],
+  spec: [
+    '{f} setzt jetzt auf einen Schwerpunkt: {i} {s}.',
+    '{f} wird {s}. Die Konkurrenz schaut genau hin.',
+    'Neu aufgestellt: {f} ist jetzt {i} {s}.',
+  ],
   level: [
     '{f} ist aufgestiegen: {l}.',
     '{f} gilt in der Stadt jetzt als {l}.',

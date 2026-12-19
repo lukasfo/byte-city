@@ -91,6 +91,9 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Firmenstufen steigen mit Ruf und Erfolgen (Anforderungen stehen unter Firma ganz oben). Jede Stufe schaltet Stadtteile, Projektarten, Managed Services und den nächsten Firmensitz frei.
 - Firmensitz: Garage (3 Plätze), Ladenbüro (6), Bürohaus (10), Firmenzentrale (16), Tech-Campus (25). Muss man selbst kaufen und bauen, mehr Plätze und ein kleiner Bonus bei Anfragen, aber höhere Miete.
 - Niederlassungen ab Stufe 3: kleines Büro in einem anderen Stadtteil, Nähe-Bonus dort und zwei Plätze.
+- Spezialisierung ab Stufe 3 (Firma, Spezialisierung): kleiner Vorteil bei Anfragen in den Leistungsbereichen des Schwerpunkts (so wie die Bereiche bei der Automatik), etwa so viel wie jemand im Vertrieb, und Projekte dort gehen etwas schneller. Keine Nachteile in anderen Bereichen, keine weiteren Effekte.
+  - Security-Spezialist: Security. Managed Service Provider: Support und Wartung, Cloud und Datensicherung. Softwarehaus: Softwareentwicklung. Systemhaus: Arbeitsplatz, Netzwerk, Drucken.
+  - Passt am besten zu den Bereichen, in denen die Firma ohnehin viel macht. Erste Wahl kostenlos, Wechsel kostet Geld und hat eine Sperrfrist von zwei Spielwochen. Computer-Firmen spezialisieren sich ab Stufe 3 von selbst.
 - Räume: Kaffeeküche (Stufe 1, Laune erholt sich schneller), Schulungsraum (Stufe 2, mehr Erfahrung, günstigere Schulungen, Kundenkurse), Serverraum (Stufe 3, Pflicht für Cloud, Security-Monitoring, Rechenzentrum, günstigeres Hosting eigener Software), Lounge (Stufe 3, weniger Laune-Verlust).
 - Große Kunden in höheren Stadtteilen wollen Referenzen aus dem Stadtteil davor.
 - Stufe 6 (IT-Konzern) braucht sehr viel Ruf und Firmenwert, ISO 27001 und einen Konzern als Wartungskunden. Danach: Rechenzentrum, Campus-Extras, Wahrzeichen-Aufträge des Rathauses.
