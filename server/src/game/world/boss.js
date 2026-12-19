@@ -278,18 +278,40 @@ export const LOAN_FEE = 0.08, BRIDGE_FEE = 0.12;
 const dailyIncome = (C, W) => contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0);
 export const creditLimit = (C, W) => Math.round((5000 + C.lvl * 5000 + dailyIncome(C, W) * 25) / 500) * 500;
 export const creditRoom = (C, W) => Math.max(0, creditLimit(C, W) - (C.loan || 0));
+// Überbrückungskredit: eigener Restbetrag (C.bridgeLeft) im gesamten Kredit. Solange er offen ist, keine neuen Gehälter.
+// Normale Kredite zählen nicht dazu. Ältere Spielstände ohne Restbetrag: der ganze offene Kredit, wie bisher.
+export function bridgeLeft(C) {
+  if (!C.bridge) return 0;
+  if (C.bridgeLeft == null) C.bridgeLeft = Math.round(C.loan || 0);
+  return Math.max(0, Math.round(Math.min(C.bridgeLeft, C.loan || 0))); // nie mehr als der ganze offene Kredit
+}
+export const bridgeText = (C) => `Solange die Überbrückung der Hausbank läuft (noch ${eur(bridgeLeft(C))}), kannst du niemanden einstellen. Die Bank holt sie sich automatisch zurück, sobald wieder Geld da ist. Schneller geht es, wenn du sie unter Chefsachen, Hausbank selbst zurückzahlst.`;
+// Tilgung: zuerst die Überbrückung, dann normale Kredite. Ist die Überbrückung weg, darf wieder eingestellt werden.
+export function payLoan(C, W, pay, cat = 'tilg') {
+  pay = Math.min(pay, C.loan || 0);
+  if (pay <= 0) return 0;
+  const was = bridgeLeft(C);
+  book(C, cat, -pay); C.loan -= pay;
+  if (C.bridge) {
+    C.bridgeLeft = Math.max(0, was - pay);
+    if (C.bridgeLeft < 1 || C.loan < 1) { C.bridge = false; C.bridgeLeft = 0; if (!C.bot && C.loan >= 1) clog(C, W, 'Die Überbrückung der Hausbank ist abbezahlt. Du kannst wieder Leute einstellen.', 'ok'); }
+  }
+  if (C.loan < 1) { C.loan = 0; C.bridge = false; C.bridgeLeft = 0; }
+  return pay;
+}
 export function stepBank(C, W, h) {
   if (C.cash < -1000) {
     const room = creditRoom(C, W), need = Math.ceil((-C.cash + 2000) / 500) * 500, amount = Math.min(room, need);
     if (amount >= 500) {
-      book(C, 'kred', amount); C.loan = (C.loan || 0) + Math.round(amount * (1 + BRIDGE_FEE)); C.bridge = true;
+      const left = bridgeLeft(C), owe = Math.round(amount * (1 + BRIDGE_FEE));
+      book(C, 'kred', amount); C.loan = (C.loan || 0) + owe; C.bridge = true; C.bridgeLeft = left + owe;
       adm(W, 'geld', `${C.name}: Überbrückungskredit ${eur(amount)} (Konto lag bei ${eur(C.cash - amount)})`, C.id);
-      if (!C.bot) clog(C, W, `Die Hausbank springt ein: Überbrückungskredit über ${eur(amount)}. Zurückgezahlt wird automatisch, sobald wieder Geld da ist (Gebühr ${Math.round(BRIDGE_FEE * 100)} %).`, 'ko');
+      if (!C.bot) clog(C, W, `Die Hausbank springt ein: Überbrückungskredit über ${eur(amount)}. Zurückgezahlt wird automatisch, sobald wieder Geld da ist (Gebühr ${Math.round(BRIDGE_FEE * 100)} %). Bis dahin kannst du niemanden einstellen. Schneller geht es, wenn du die Überbrückung unter Chefsachen, Hausbank selbst zurückzahlst.`, 'ko');
     }
   }
   if (C.loan > 0 && C.cash > 1500) {
     const pay = Math.min(C.loan, C.cash - 1500, Math.max(40, C.loan * 0.1) / 24 * h);
-    book(C, 'tilg', -pay); C.loan -= pay;
-    if (C.loan < 1) { C.loan = 0; C.bridge = false; if (!C.bot) clog(C, W, 'Der Kredit bei der Hausbank ist abbezahlt.', 'ok'); }
+    payLoan(C, W, pay);
+    if (!C.loan && pay > 0 && !C.bot) clog(C, W, 'Der Kredit bei der Hausbank ist abbezahlt.', 'ok');
   }
 }

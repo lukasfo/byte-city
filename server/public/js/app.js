@@ -702,10 +702,12 @@
     const amounts = [1000, 3000, 8000].filter((x) => x <= m.creditRoom);
     const body = `<p class="small" style="margin-top:0">${m.loan ? `Offener Kredit: <b>${eur(m.loan)}</b>. Wird automatisch abbezahlt, sobald genug Geld da ist.` : 'Kein Kredit offen.'}
       Wird es richtig knapp, springt die Bank von selbst ein (Überbrückungskredit, etwas teurer).</p>
+      ${m.bridge ? `<div class="card small" style="margin:8px 0"><b>Überbrückung läuft: noch ${eur(m.bridge)}</b><br>Bis sie abbezahlt ist, kannst du niemanden einstellen. Zahlst du sie selbst zurück, geht es sofort wieder.
+        <div style="margin-top:6px">${m.cash >= m.bridge ? `<button class="btn small" data-act="repay" data-bridge="1">Überbrückung zurückzahlen (${eur(m.bridge)})</button>` : `<span class="mute">Dafür fehlen dir noch ${eur(m.bridge - Math.max(0, m.cash))}.</span>`}</div></div>` : ''}
       <div class="chips">${amounts.map((x) => `<button class="chip" data-act="loan" data-v="${x}">+ ${eur(x)} leihen</button>`).join('') || '<span class="mute small">Mehr gibt die Bank gerade nicht.</span>'}
       ${m.loan && m.cash >= m.loan ? `<button class="chip" data-act="repay" data-v="${m.loan}">Alles zurückzahlen</button>` : ''}</div>
       <p class="mute small">Ein normaler Kredit kostet 8 % Gebühr. Wie viel die Bank gibt, hängt von Stufe und Wartungseinnahmen ab.</p>`;
-    return sec('bank', '🏦 Hausbank', body, m.cash < 0, m.loan ? eur(m.loan) : '');
+    return sec('bank', '🏦 Hausbank', body, m.cash < 0 || m.bridge > 0, m.bridge ? 'Überbrückung läuft' : m.loan ? eur(m.loan) : '');
   }
 
   /* ---------- Aufträge ---------- */
@@ -989,16 +991,20 @@
     const cmpIds = (ui.cmp ||= []).filter((id) => apps.some((a) => a.id === id)); ui.cmp = cmpIds;
     // Platz frei? Vertrieb und Entwickler haben eigene Plätze, alle anderen brauchen einen im Büro.
     const seatOk = (role) => (role === 'sales' ? m.salesSeatFree : role === 'dev' ? (m.devSeatFree ?? !m.officeFull) && !!m.soft?.lvl : !m.officeFull);
-    const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? `<div class="card small"><b>Im Büro ist kein Platz mehr.</b> ${m.salesSeatFree ? 'Im Vertriebsbüro ist noch Platz für den Vertrieb. ' : ''}Freie Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb. Für alle anderen Rollen bau deinen Firmensitz aus.</div>` : '')
+    // Überbrückung der Hausbank oder Konto im Minus: Einstellen geht gerade nicht, das steht oben statt erst beim Klick
+    const blocked = m.bridge ? `<div class="card small"><b>🏦 Gerade kannst du niemanden einstellen.</b> Die Überbrückung der Hausbank läuft noch (${eur(m.bridge)}). Sie wird automatisch abbezahlt, sobald wieder Geld da ist. ${m.cash >= m.bridge ? 'Du kannst sie auch gleich selbst zurückzahlen:' : 'Sobald genug Geld da ist, kannst du sie unter Chefsachen, Hausbank auch selbst zurückzahlen.'}<div style="margin-top:6px">${m.cash >= m.bridge ? `<button class="btn small" data-act="repay" data-bridge="1">Überbrückung zurückzahlen (${eur(m.bridge)})</button>` : '<button class="btn sec small" data-act="tab" data-k="boss" data-open="bank">Zur Hausbank</button>'}</div></div>`
+      : m.cash < 0 ? '<div class="card small"><b>Dein Konto ist im Minus.</b> Solange kannst du niemanden einstellen.</div>' : '';
+    const canHire = (role) => !full && !blocked && seatOk(role);
+    const market = blocked + (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? `<div class="card small"><b>Im Büro ist kein Platz mehr.</b> ${m.salesSeatFree ? 'Im Vertriebsbüro ist noch Platz für den Vertrieb. ' : ''}Freie Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb. Für alle anderen Rollen bau deinen Firmensitz aus.</div>` : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
-      + appCompare(apps.filter((a) => cmpIds.includes(a.id)), m, (a) => !full && seatOk(a.role))
+      + appCompare(apps.filter((a) => cmpIds.includes(a.id)), m, (a) => canHire(a.role))
       + (apps.length ? apps.map((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
         <div class="small">${a.back ? `🪃 Kennst du schon${a.back.skill ? `: Stufe ${a.cvMin}` : `, laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.back.trait ? ` · <b class="${a.back.trait.good ? 'ok' : 'ko'}">${esc(a.back.trait.name)}</b>` : ''}` : `Laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.note ? ` · <i>${esc(a.note)}</i>` : ''}</div>
         ${a.role === 'sales' ? '<div class="small mute" style="margin-top:4px">💼 Besucht Kunden, bietet Managed Services an und bietet automatisch auf Anfragen. Arbeitet nicht an Projekten oder Tickets.</div>' : ''}
         ${a.role === 'dev' && !m.soft?.lvl ? '<div class="small mute" style="margin-top:4px">🔒 Entwickler brauchen einen Platz in einer Softwarebude (Bereich Firma, Firmensitz).</div>' : ''}
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
         <span class="row" style="gap:6px;flex-wrap:nowrap">${apps.length > 1 ? `<button class="chip" data-act="cmp" data-a="${a.id}" aria-pressed="${cmpIds.includes(a.id)}" title="Bis zu drei Bewerber nebeneinander ansehen">⚖️ Vergleichen</button>` : ''}
-        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || !seatOk(a.role) ? 'disabled' : ''}>Einstellen</button></span></div>${hireCalc(m, a.sal)}</div>`).join('')
+        <button class="btn small" data-act="hire" data-a="${a.id}" ${canHire(a.role) ? '' : 'disabled'}>Einstellen</button></span></div>${hireCalc(m, a.sal)}</div>`).join('')
         : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
     h += sec('apps', '📮 Bewerber', market, false, apps.length ? `${apps.length}` : '');
     if (m.lvl >= 2 || S.rumors.length) {
@@ -1407,7 +1413,7 @@
     const why = {
       full: 'Alle Plätze im Firmensitz sind besetzt. Erst nach einem Ausbau kommt jemand dazu.',
       cash: 'Solange das Konto nicht im Plus ist, stellt die Richtlinie niemanden ein.',
-      bridge: 'Solange der Überbrückungskredit läuft, stellt die Richtlinie niemanden ein.',
+      bridge: 'Solange die Überbrückung der Hausbank läuft, stellt die Richtlinie niemanden ein. Zurückzahlen kannst du sie unter Chefsachen, Hausbank.',
       seats: 'Für die passenden Bewerber ist gerade kein Platz frei.',
       none: 'Gerade bewirbt sich niemand in den gewählten Rollen.',
       budget: `Die Grenze ist erreicht: Mit dem günstigsten passenden Bewerber wären es ${eur(ah.need)} pro Tag. Erhöhe die Grenze, wenn die Richtlinie weiter einstellen soll.`,
@@ -1963,7 +1969,7 @@
       case 'finrange': ui.finRange = b.dataset.v; ui.finHover = null; renderAll(true); return;
       case 'finper': ui.finPer = Number(b.dataset.v); renderAll(true); return;
       case 'loan': await act({ type: 'loan', amount: Number(b.dataset.v) }); return;
-      case 'repay': await act({ type: 'repay', amount: Number(b.dataset.v) }); return;
+      case 'repay': await act(b.dataset.bridge ? { type: 'repay', bridge: true } : { type: 'repay', amount: Number(b.dataset.v) }); return;
       case 'ticket': await act({ type: 'ticket', ticketId: Number(b.dataset.id) }); return;
       case 'tkhelp': await act({ type: 'policy', policy: { ticketHelp: !me().ticketHelp } }, true); return;
       case 'care': await act({ type: 'care', customerId: Number(b.dataset.c), kind: b.dataset.k }); return;
