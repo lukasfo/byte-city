@@ -16,6 +16,16 @@
 
 export const RELEASES = [
   {
+    version: '1.6.11',
+    date: '2026-12-19',
+    title: 'Mehr Chancen für kleinere Firmen',
+    features: [
+      { title: 'Gewerbesteuer und Wirtschaftsförderung', text: 'Die großen Firmen der Stadt zahlen jetzt Steuer auf hohe Tagesgewinne. Einen Teil davon bekommen Firmen, die weit zurückliegen, als täglichen Zuschuss. Wie hoch er ist, hängt auch von deinem eigenen Umsatz ab, eigene Aufträge bleiben also das Wichtigste. Beides siehst du in den Finanzen.' },
+      { title: 'Kein Hacken nach unten', text: 'Viel kleinere Firmen kannst du nicht mehr angreifen. Größere Firmen bleiben angreifbar.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.6.10',
     date: '2026-12-19',
     title: 'Kleine Verbesserungen',

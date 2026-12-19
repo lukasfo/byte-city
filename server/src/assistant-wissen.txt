@@ -112,7 +112,13 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 ## Hackerangriffe
 - Ab Stufe 2 im Firmenprofil einer anderen Firma (Firma auf der Karte antippen). Braucht jemanden aus der Security. Werkzeug kostet auch bei Misserfolg.
 - Erfolg hängt von der eigenen Security und dem Schutz des Ziels ab (Security-Leute, Firewall-Zertifikate, Security-Zertifikat, ISO 27001). Manchmal fliegt es auf: hohe Strafe, viel Ruf weg, Beute zurück, die Stadt erfährt es. Wer oft angreift, fällt schneller auf.
-- Schutz: Neue Firmen sind 48 Spielstunden sicher, nach einem Angriff ist eine Firma eine Weile gewarnt.
+- Schutz: Neue Firmen sind 48 Spielstunden sicher, nach einem Angriff ist eine Firma eine Weile gewarnt. Eine Firma kann keine viel kleinere Firma angreifen (gemessen am Firmenwert), nach oben angreifen geht.
+
+## Gewerbesteuer und Wirtschaftsförderung
+- Gilt nur für Spielerfirmen, nicht für Computer-Firmen, und erst, wenn die größte Spielerfirma eine gewisse Größe hat und es kleinere Firmen gibt, die weit zurückliegen.
+- Firmen, deren Firmenwert mindestens halb so groß ist wie der der größten Spielerfirma, zahlen einmal am Tag Gewerbesteuer auf den Gewinn des Vortags. Kleine Tagesgewinne bleiben frei, darüber steigt der Satz in Stufen. Kredite zählen nicht als Gewinn.
+- Ein Teil der Steuer geht als täglicher Zuschuss an die Spielerfirmen, die weniger als halb so viel wert sind wie die größte. Je weiter hinten, desto größer der Anteil, mit einer Obergrenze pro Tag. Der Zuschuss ist außerdem an den eigenen Umsatz des Vortags gekoppelt und bleibt immer deutlich kleiner als dieser: Wer selbst nichts verdient, bekommt nichts. Die Förderung hilft beim Aufholen, ersetzt aber nicht eigene Aufträge. Geförderte Firmen zahlen keine Gewerbesteuer.
+- Beides steht in den Finanzen als eigene Zeile. Wer wächst, verliert irgendwann die Förderung und zahlt später Steuer, das ist so gewollt: Es bremst die Spitze und hilft beim Aufholen.
 
 ## Stadt und Ereignisse
 - Weltereignisse (Ransomware-Welle, Förderprogramm, Lieferengpass usw.) ändern ein paar Tage lang Nachfrage, Budgets, Materialkosten oder Laune. Saisonzeiten betreffen bestimmte Branchen (Kanzleien im Winter, Schulen in den Ferien).
