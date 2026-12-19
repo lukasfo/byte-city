@@ -1590,11 +1590,26 @@
     const pick = open ? (K.REACTIONS || []).map((e) => `<button class="rx" data-act="react" data-id="${l.id}" data-v="${esc(e)}">${esc(e)}</button>`).join('') : '';
     return `<p><time>${gt(l.t)}</time>${esc(l.text)}${l.id != null ? `<span class="rxs">${chips}${pick}<button class="rx add" data-act="react-pick" data-id="${l.id}" aria-expanded="${open}" aria-label="Reagieren">${open ? '✕' : '☺+'}</button></span>` : ''}</p>`;
   }
+  // Wochenbericht: Kurzfassung der letzten Spielwoche, oben unter „Neues“, bis die nächste Woche endet
+  function weekCard(m) {
+    const R = m.weekRep;
+    if (!R) return '';
+    const pl = (k, one, many) => `${k} ${k === 1 ? one : many}`, d = (v) => (v > 0 ? ` (+${v})` : v < 0 ? ` (−${-v})` : '');
+    const lines = [
+      `💶 ${R.earned > 0 ? `${eur(R.earned)} eingenommen` : 'Keine Einnahmen'}, Kontostand ${sgn(R.cash)}`,
+      R.won || R.lost ? `📋 ${pl(R.won, 'Anfrage', 'Anfragen')} gewonnen, ${R.lost} verloren` : '📋 Keine Anfragen entschieden',
+      R.done ? `✅ ${pl(R.done, 'Projekt', 'Projekte')} fertig` : '',
+      `🤝 ${pl(R.contracts, 'Wartungskunde', 'Wartungskunden')}${d(R.dContracts)} · 👥 ${pl(R.staff, 'Person', 'Leute')} im Team${d(R.dStaff)}`,
+      R.rep ? `⭐ Ruf ${R.rep > 0 ? '+' : '−'}${Math.abs(R.rep)}` : '',
+      ...R.titles.map((id) => `🏆 Wochentitel: ${titleIcon(id) || ''} ${esc(titleOf(id)?.name || '')}`),
+    ].filter(Boolean);
+    return sec('week', `📅 Deine Woche ${R.week}`, lines.map((l) => `<div class="small">${l}</div>`).join(''), true, R.cash >= 0 ? sgn(R.cash) : `<span class="ko">${sgn(R.cash)}</span>`);
+  }
   function pLog() {
     const m = me();
     const f = ui.logFilter || 'all';
     const list = m.log.filter((l) => f === 'all' || (f === 'auto' ? l.kind === 'auto' : l.kind !== 'auto'));
-    return `<div class="chips" style="margin-bottom:12px">${[['all', 'Alles'], ['manual', 'Ohne Automatik'], ['auto', '🤖 Automatik'], ['city', '🏙️ Stadt']].map(([k, n]) => `<button class="chip" data-act="logfilter" data-k="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}</div>
+    return weekCard(m) + `<div class="chips" style="margin-bottom:12px">${[['all', 'Alles'], ['manual', 'Ohne Automatik'], ['auto', '🤖 Automatik'], ['city', '🏙️ Stadt']].map(([k, n]) => `<button class="chip" data-act="logfilter" data-k="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}</div>
       <div class="log">${f === 'city' ? S.worldLog.map(cityLine).join('') : list.map(logLine).join('')}</div>`;
   }
 
