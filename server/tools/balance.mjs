@@ -26,6 +26,11 @@ const STRATS = {
   UpsTeuer:  { pct: 88, payroll: 2500, upgrade: 1.5, rooms: true, manual: true, ms: 135 },
   UpsHai:    { pct: 88, payroll: 2500, upgrade: 1.5, rooms: true, manual: true, ms: 95, msPrey: true },
   Fehler:    { pct: 65, payroll: 6000, upgrade: 1.0, rooms: true, manual: true, greedy: true },
+  // Spezialisierung ab Stufe 3 (sonst wie Ausgewogen)
+  SpSec:     { pct: 88, payroll: 2500, upgrade: 1.5, rooms: true, manual: true, spec: 'security' },
+  SpMsp:     { pct: 88, payroll: 2500, upgrade: 1.5, rooms: true, manual: true, spec: 'msp', ms: 100 },
+  SpSoft:    { pct: 88, payroll: 2500, upgrade: 1.5, rooms: true, manual: true, spec: 'software' },
+  SpSys:     { pct: 88, payroll: 2500, upgrade: 1.5, rooms: true, manual: true, spec: 'systemhaus' },
 };
 const ONLY = process.argv[5] ? process.argv[5].split(',') : null;
 if (ONLY) for (const k of Object.keys(STRATS)) if (!ONLY.includes(k)) delete STRATS[k];
@@ -62,6 +67,7 @@ for (let run = 0; run < RUNS; run++) {
         const nb = BUILDINGS[(C.stage || 1) + 1];
         if (nb && !C.build && nb.lvl <= C.lvl && C.cash > nb.price * s.upgrade) try { act(W, C.id, { type: 'upgrade' }); } catch {}
         if (s.rooms) for (const [r, d] of Object.entries(ROOMS)) if (!C.rooms[r] && d.lvl <= C.lvl && C.cash > d.price * (s.greedy ? 1 : 2.5)) try { act(W, C.id, { type: 'room', room: r }); } catch {}
+        if (s.spec && C.lvl >= 3 && !C.spec) try { act(W, C.id, { type: 'spec', spec: s.spec }); } catch {}
         if (s.train) for (const e of C.staff) if (!e.pid && !e.training && C.cash > 8000) try { act(W, C.id, { type: 'train', employeeId: e.id }); } catch {}
       }
       // Managed Services: einmal am Tag dem Kunden mit dem größten Interesse einen Dienst anbieten

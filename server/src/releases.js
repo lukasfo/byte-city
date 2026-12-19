@@ -16,6 +16,23 @@
 
 export const RELEASES = [
   {
+    version: '1.6.8',
+    date: '2026-12-18',
+    title: 'Mehr Chancen für kleinere Firmen',
+    features: [
+      { title: 'Spezialisierung', text: 'Ab Stufe 3 gibst du deiner Firma unter Firma einen Schwerpunkt: Security, Managed Services, Software oder Systemhaus. In deinem Bereich hast du bei Anfragen einen kleinen Vorsprung und dein Team arbeitet dort etwas schneller. Alle anderen Aufträge laufen wie bisher.' },
+      { title: 'Aufholen lohnt sich', text: 'Liegt deine Firma weit hinter der größten Firma der Stadt, geben dir Kunden bei Anfragen etwas öfter eine Chance. Je näher du herankommst, desto weniger brauchst du den Rückenwind.' },
+      { title: 'Platz in Kleinstadt, Vorstadt und Altstadt', text: 'Große Firmen ab Stufe 5 nehmen dort keine kleineren Aufträge mehr an, so wie es im Dorf schon ab Stufe 3 ist. Damit bleibt für wachsende Firmen mehr Arbeit, um Ruf für den nächsten Aufstieg zu sammeln.' },
+      { title: 'Vor dem Einstellen nachrechnen', text: 'Bei jedem Bewerber steht jetzt, wie deine Firma danach pro Tag dasteht und wie lange dein Geld ohne neue Aufträge reichen würde. Mit „Vergleichen“ siehst du bis zu drei Bewerber nebeneinander.' },
+      { title: 'Deine Woche auf einen Blick', text: 'Am Ende jeder Spielwoche findest du unter „Neues“ ganz oben eine Kurzfassung: Umsatz, wie sich dein Konto verändert hat, gewonnene Anfragen, Kunden, Team und Wochentitel.' },
+      { title: 'Der Byte-City-Bote', text: 'Byte City hat jetzt eine eigene Zeitung. Jeden Morgen bringt sie unter „Neues“, „Zeitung“ die wichtigsten Nachrichten des Vortags, mit Schlagzeile, Rubriken und einem Blick auf die Lage in der Stadt.' },
+      { title: 'Zertifikate zählen beim Verteilen', text: 'Die Richtlinie, die Leute auf Projekte verteilt, setzt jetzt die Kolleginnen und Kollegen mit passendem Zertifikat auf die Projekte zu ihrem Thema. Sie werden dafür aufgespart und lösen bei Bedarf Kollegen ohne Zertifikat ab. So lohnt sich jede Schulung auch im Alltag.' },
+    ],
+    fixes: [
+      'Unter den Bewerbern ist jetzt immer jemand aus jeder Sparte, auch aus dem Vertrieb. Wer eingestellt wird oder abspringt, bekommt nach kurzer Zeit einen Nachfolger.',
+    ],
+  },
+  {
     version: '1.6.7',
     date: '2026-12-18',
     title: 'Kleine Verbesserungen',

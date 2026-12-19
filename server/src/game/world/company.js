@@ -11,6 +11,7 @@ import {
 import { tkRecent, msHas, msBy, msDisrupt } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
 import { pushOf, stepDecisions, creditRoom, stepBank, projectEvent } from './boss.js';
+import { specWork, botSpec } from './spec.js';
 
 // ---------- Simulation ----------
 
@@ -66,6 +67,7 @@ export function autoHirePick(C, W) {
 }
 
 export function stepCompany(C, W, h) {
+  botSpec(C);
   noteFlow(C, W);
   noteFin(C, W, value);
   book(C, 'geh', -(payroll(C) / 24) * h);
@@ -81,7 +83,7 @@ export function stepCompany(C, W, h) {
       staffWork(C, W, e, h, mentorIn(C, W, P, e));
       if (e.trait === 'katastrophe' && rnd() < 0.025 * h) incident(C, W, e, P);
     }
-    P.done += rate * h;
+    P.done += rate * specWork(C, P.s) * h; // Spezialisierung: im Schwerpunkt etwas schneller
     // Einmal pro größerem Projekt: vielleicht eine Entscheidung (Zusatzwunsch, Hardware, Zusatzproblem, Auslagern)
     if (!C.bot && !P.ev && P.work >= 4 && P.done >= P.work * 0.25 && P.done < P.work * 0.8) { P.ev = true; projectEvent(C, W, P); }
     if (!P.late && W.t > P.due) { P.late = true; C.rep = Math.max(0, C.rep - (C.lvl === 1 ? 3 : 6)); /* auf Stufe 1 sind die Kunden noch nachsichtiger */ YR.noteFlop(C, W, P.price * 0.3, `Das Projekt bei ${customer(W, P.c).name} wurde nicht rechtzeitig fertig.`); clog(C, W, `Verspätung bei ${customer(W, P.c).name}: Der Termin ist überschritten, dein Ruf leidet. Weise mehr Leute zu.${spice(FLAVOR.late, 0.5, { c: customer(W, P.c).name })}`, 'ko'); }
@@ -133,7 +135,7 @@ export function stepCompany(C, W, h) {
     C.rz.until = 0;
     chron(C, W, '🗄️', `Eigenes ${RZ.name} im Stadtteil ${DISTRICTS[C.rz.d].name} eröffnet`);
     clog(C, W, `🗄️ Dein ${RZ.name} läuft! Deine Kunden können jetzt Hosting im eigenen Rechenzentrum buchen, und die Betreuung aller Managed Services geht deinem Team leichter von der Hand. Kosten: ${eur(RZ.rent)} pro Tag.`, 'ok');
-    worldLog(W, `🗄️ ${C.name} hat ein eigenes Rechenzentrum im Stadtteil ${DISTRICTS[C.rz.d].name} eröffnet. Die Kühltürme brummen.`);
+    worldLog(W, `🗄️ ${C.name} hat ein eigenes Rechenzentrum im Stadtteil ${DISTRICTS[C.rz.d].name} eröffnet. Die Kühltürme brummen.`, 'rz');
     pop(W, C.rz.x, C.rz.y, 'build', RZ.name, C);
     adm(W, 'stufe', `${C.name}: Rechenzentrum fertig`, C.id);
   }
@@ -151,7 +153,7 @@ export function stepCompany(C, W, h) {
       C[A.run] = null; C[A.has] = true;
       chron(C, W, A.icon, `${A.name} zertifiziert`);
       if (!C.bot) clog(C, W, `Bestanden: ${C.name} ist jetzt ${A.name} zertifiziert. ${A === KRITIS.cert ? 'Kraftwerke, Kliniken, Banken und andere Kunden aus der kritischen Infrastruktur nehmen jetzt deine Angebote an und zahlen gut.' : 'Kunden verzeihen dir jetzt eher mal einen Patzer.'}`, 'ok');
-      worldLog(W, `${A.icon} ${C.name} ist jetzt ${A.name} zertifiziert.`);
+      worldLog(W, `${A.icon} ${C.name} ist jetzt ${A.name} zertifiziert.`, 'iso');
       pop(W, C.x, C.y, 'build', A.name, C);
     }
   }

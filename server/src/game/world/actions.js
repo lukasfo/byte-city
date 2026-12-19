@@ -1,11 +1,11 @@
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, avail, autoFree,
+  GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
   TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice
 } from './core.js';
 import { freeLot } from './customers.js';
@@ -15,6 +15,7 @@ import { REACTIONS, decide, LOAN_FEE, creditRoom } from './boss.js';
 import { ticketFit } from './company.js';
 import { softAct } from './software.js';
 import { hackAct } from './hack.js';
+import { specOf, specNext } from './spec.js';
 
 // ---------- Aktionen der Spieler ----------
 
@@ -144,6 +145,25 @@ export function act(W, companyId, a) {
       if (!e.plan) throw new GameError('Da ist nichts vorgemerkt.');
       book(C, 'schul', e.plan.cost); delete e.plan;
       return `Vormerkung für ${e.name} gestrichen, das Geld ist zurück.`;
+    }
+    // Spezialisierung ab Stufe 3: erste Wahl kostenlos, ein Wechsel kostet Geld und geht erst nach einer Sperrfrist
+    case 'spec': {
+      const S = own(SPECS, a.spec);
+      if (!S) throw new GameError('Unbekannte Spezialisierung');
+      if (C.lvl < SPEC.lvl) throw new GameError(`Spezialisieren kannst du dich ab Stufe ${SPEC.lvl}.`);
+      if (C.spec === a.spec) throw new GameError(`Du bist schon ${S.name}.`);
+      const old = specOf(C);
+      if (old) {
+        const next = specNext(C);
+        if (next != null && W.t < next) throw new GameError(`Ein neuer Wechsel geht erst in ${Math.ceil((next - W.t) / 24)} Spieltagen.`);
+        if (C.cash < SPEC.switchPrice) throw new GameError(`Der Wechsel kostet ${eur(SPEC.switchPrice)}.`);
+        book(C, 'ausb', -SPEC.switchPrice);
+      }
+      C.spec = a.spec; C.specAt = W.t;
+      chron(C, W, S.icon, old ? `Neuer Schwerpunkt: ${S.name} statt ${old.name}` : `Spezialisiert: ${S.name}`);
+      news(W, 'spec', { f: C.name, i: S.icon, s: S.name });
+      clog(C, W, `${old ? `Umgestellt von ${old.name} auf ${S.name} (${eur(SPEC.switchPrice)})` : `Deine Firma ist jetzt ${S.name}`}. ${S.plus}`, 'ok');
+      return old ? `Jetzt ${S.name}` : `Spezialisiert: ${S.name}`;
     }
     case 'room': {
       const r = own(ROOMS, a.room);

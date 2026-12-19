@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
-import { ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, RZ, LANDMARKS, LANDMARK } from '../data.js';
+import { SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, RZ, LANDMARKS, LANDMARK } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -35,7 +35,12 @@ export function planStaff(C, W, quiet) {
   // Entwickler, die von der Automatik ans eigene Produkt gesetzt wurden, gelten als frei: Kundenprojekte gehen vor
   const onProd = (e) => (e.pid === -1 || e.pid === -2) && e.auto && !(e.sickUntil > W.t) && !e.plan;
   const free = () => C.staff.filter((e) => (autoFree(e, W) || onProd(e)) && e.role !== 'desk' && e.role !== 'sales' && !onTicketHold(e, C, W) && !holdsTicket(e, W));
-  const best = (list, P) => list.sort((a, b) => pace(b, P) - pace(a, P))[0];
+  // Zertifikate zählen beim Aussuchen deutlich mehr als beim Tempo: Wer für das Thema geschult ist, macht es.
+  // Wer ein Zertifikat für ein anderes offenes Projekt hat, auf dem noch niemand Zertifiziertes sitzt, wird dafür aufgespart.
+  const certed = (P) => team(P).some((x) => certPower(x, P.s) > 0);
+  const neededElsewhere = (e, P) => projs.some((Q) => Q !== P && fits(e, Q) && certPower(e, Q.s) > certPower(e, P.s) && !certed(Q));
+  const score = (e, P) => pace(e, P) + certPower(e, P.s) - (neededElsewhere(e, P) ? 0.6 : 0);
+  const best = (list, P) => list.sort((a, b) => score(b, P) - score(a, P))[0];
   const notes = [];
   const put = (e, P, out) => { e.pid = P.id; e.auto = true; notes.push(out ? `${e.name} löst ${out.name} bei ${customer(W, P.c).name} ab` : `${e.name} arbeitet jetzt an ${customer(W, P.c).name}`); };
   // 1. Passende freie Leute lösen fachfremde Aushilfen ab
@@ -43,6 +48,28 @@ export function planStaff(C, W, quiet) {
     if (!e.auto || fits(e, P)) continue;
     const f = best(free().filter((x) => fits(x, P)), P);
     if (f) { e.pid = 0; e.auto = false; put(f, P, e); }
+  }
+  // 1b. Freie Leute mit passendem Zertifikat lösen Kollegen ohne Zertifikat ab
+  for (const P of projs) for (const e of team(P)) {
+    if (!e.auto || certPower(e, P.s) > 0 || !fits(e, P)) continue;
+    const f = best(free().filter((x) => fits(x, P) && certPower(x, P.s) > 0 && !neededElsewhere(x, P)), P);
+    if (f) { e.pid = 0; e.auto = false; put(f, P, e); }
+  }
+  // 1c. Zertifizierte, deren Zertifikat im eigenen Projekt nichts bringt, wechseln zu einem Projekt, das es braucht.
+  // Nur wenn im alten Projekt noch jemand weiterarbeitet.
+  for (const P of projs) {
+    if (certed(P)) continue;
+    const size = P.big ? 4 : P.work > 20 ? 3 : 2;
+    const cand = projs.filter((Q) => Q !== P && team(Q).length > 1).flatMap((Q) => team(Q)
+      .filter((e) => e.auto && fits(e, P) && certPower(e, P.s) > 0 && certPower(e, Q.s) === 0));
+    const e = best(cand, P);
+    if (!e) continue;
+    if (team(P).length >= size) {
+      const out = team(P).find((x) => x.auto && certPower(x, P.s) === 0);
+      if (!out) continue;
+      out.pid = 0; out.auto = false;
+    }
+    e.pid = P.id; notes.push(`${e.name} wechselt zu ${customer(W, P.c).name}, dort hilft das Zertifikat`);
   }
   // 2. Wer fachfremd aushilft, wechselt zu einem Projekt aus seinem Fach, wenn dort noch Leute fehlen
   for (const P of projs) {
@@ -55,6 +82,13 @@ export function planStaff(C, W, quiet) {
         e.pid = P.id; notes.push(`${e.name} wechselt zu ${customer(W, P.c).name}, das passt besser`);
       }
     }
+  }
+  // 2b. Freie Zertifizierte zuerst zu den Projekten, die ihr Thema brauchen
+  for (const P of projs) {
+    const size = P.big ? 4 : P.work > 20 ? 3 : 2;
+    if (certed(P) || team(P).length >= size) continue;
+    const f = best(free().filter((x) => fits(x, P) && certPower(x, P.s) > 0), P);
+    if (f) put(f, P);
   }
   // 3. Projekte nach Dringlichkeit besetzen
   for (const P of projs) {
@@ -142,7 +176,7 @@ export function buildLandmark(C, W, k) {
   C.rep += 50; AW.note(C, 'landmark');
   chron(C, W, L.icon, `Wahrzeichen gebaut: ${L.name} (${SERVICES[k].name})`);
   clog(C, W, `${L.icon} Ein Wahrzeichen für Byte City! ${L.text} Es steht ab jetzt für immer auf der Karte, und die ganze Stadt weiß, wer es gebaut hat. Bei Anfragen hast du dadurch einen kleinen Vorteil.`, 'ok');
-  worldLog(W, `${L.icon} ${C.name} hat ein Wahrzeichen für die Stadt gebaut: ${SERVICES[k].name}. Der Bürgermeister hat ein Band durchgeschnitten und eine Rede gehalten, die etwas zu lang war.`);
+  worldLog(W, `${L.icon} ${C.name} hat ein Wahrzeichen für die Stadt gebaut: ${SERVICES[k].name}. Der Bürgermeister hat ein Band durchgeschnitten und eine Rede gehalten, die etwas zu lang war.`, 'landmark');
   if (lot) { pop(W, lot[0], lot[1], 'build', L.name, C); fx(W, { type: 'pop', x: lot[0], y: lot[1], icon: 'star', text: L.name, color: C.color, firm: C.id }); }
   adm(W, 'auftrag', `Wahrzeichen ${L.name} für ${C.name} ${lot ? `bei ${lot[0]},${lot[1]}` : 'ohne freien Platz'}`, C.id);
 }
@@ -187,6 +221,7 @@ export function checkLevel(C, W) {
     if (sv.length) parts.push(`Neue Leistungen: ${sv.join(', ')}.`);
     if (nb) parts.push(`Du kannst deinen Firmensitz jetzt ${nb.zu} ${nb.name} ausbauen (Tab Firma).`);
     if (nl === BRANCH.lvl) parts.push('Außerdem kannst du Niederlassungen in anderen Stadtteilen eröffnen.');
+    if (nl === SPEC.lvl && !C.bot) parts.push('Und du kannst deine Firma spezialisieren: Security, Managed Services, Software oder Systemhaus (Bereich Firma).');
     if (nl === RZ.lvl) parts.push(`Du kannst ein eigenes ${RZ.name} bauen, deinen Campus mit Extras ausstatten und bei Wahrzeichen der Stadt mitbieten (Bereich Firma).`);
     chron(C, W, '⭐', `Aufgestiegen zu Stufe ${nl}: ${LEVELS[nl].name}`);
     clog(C, W, `Aufgestiegen: ${LEVELS[nl].name}! ${parts.join(' ')}${spice(FLAVOR.levelUp, 0.6)}`, 'ok');

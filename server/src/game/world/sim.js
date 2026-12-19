@@ -5,7 +5,7 @@ import * as GL from '../goals.js';
 import * as YR from '../year.js';
 import * as GR from '../growth.js';
 import {
-  AREA_OF, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
+  AREA_OF, ROLES, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
   STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
@@ -26,6 +26,7 @@ import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, t
 import { newBusiness, addNeeds, addCourse, stepCustomerLife, freeLot } from './customers.js';
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
+import { stepPaper } from './paper.js';
 import { stepSales, hasSales, stamp } from './sales.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
@@ -50,7 +51,7 @@ function newBigJob(W) {
     big: { id: B.id, title: city ? `${B.title} der Stadt` : `${B.title} ${dn}`, icon: B.icon, cs: cs.map((c) => c.id), n: cs.length } };
   W.tenders.push(T);
   for (const c of cs) W.busyUntil[c.id] = T.end + 1;
-  worldLog(W, `${B.icon} Großauftrag: ${T.big.title} vergibt ${sv.name} für ${cs.length} Kunden. Alle Firmen können bis zur Frist bieten.`);
+  worldLog(W, `${B.icon} Großauftrag: ${T.big.title} vergibt ${sv.name} für ${cs.length} Kunden. Alle Firmen können bis zur Frist bieten.`, 'big');
   for (const C of Object.values(W.companies)) if (!C.bot && !lockReason(C, W, T)) clog(C, W, `${B.icon} Großauftrag: ${T.big.title} vergibt ${sv.name} für ${cs.length} Kunden auf einmal. ${B.text} Schau in die Anfragen.`, 'ask');
 }
 
@@ -61,7 +62,7 @@ function zeroDayWave(W) {
   for (const t of (W.tickets || []).slice(before)) t.zd = true;
   const n = (W.tickets || []).length - before;
   if (!n) return;
-  worldLog(W, '🐛 Zero-Day-Welle: Eine frische Sicherheitslücke geht um. Überall klingeln gleichzeitig die Telefone.');
+  worldLog(W, '🐛 Zero-Day-Welle: Eine frische Sicherheitslücke geht um. Überall klingeln gleichzeitig die Telefone.', 'zeroday');
   for (const C of Object.values(W.companies)) {
     if (C.bot) continue;
     const mine = W.tickets.slice(before).filter((t) => t.co === C.id).length;
@@ -209,7 +210,7 @@ function placeCorps(W, n = 4) {
     // Rund um den Bau (5×5) nichts anderes mehr hinsetzen
     areas = areas.filter((b) => Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) > 3);
     if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - a.x), Math.abs(ty - a.y)) > 1);
-    worldLog(W, `${K.icon} ${K.name} eröffnet einen Standort im Stadtteil ${DISTRICTS[d].name}. Konzerne arbeiten nur mit großen Systemhäusern (ab Stufe 4).`);
+    worldLog(W, `${K.icon} ${K.name} eröffnet einen Standort im Stadtteil ${DISTRICTS[d].name}. Konzerne arbeiten nur mit großen Systemhäusern (ab Stufe 4).`, 'city');
   }
 }
 
@@ -221,7 +222,7 @@ function placeStadium(W) {
   const a = pick(areas.filter((b) => b.d === d)), id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
   W.customers.push({ id, name: STADIUM.name, d, x: a.x, y: a.y, kind: 'stadium', services: [...STADIUM.services], size: 3, scale: STADIUM.scale, seats: seatsFor(STADIUM.scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t });
   if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - a.x), Math.abs(ty - a.y)) > 1);
-  worldLog(W, `${STADIUM.icon} Im Stadtteil ${DISTRICTS[d].name} steht jetzt die ${STADIUM.name}, Heimat des ${STADIUM.club}. Die Flutlichter sieht man bis ins Dorf.`);
+  worldLog(W, `${STADIUM.icon} Im Stadtteil ${DISTRICTS[d].name} steht jetzt die ${STADIUM.name}, Heimat des ${STADIUM.club}. Die Flutlichter sieht man bis ins Dorf.`, 'city');
   return true;
 }
 
@@ -235,7 +236,7 @@ function placeVenue(W, K) {
   const list = areas.filter((b) => b.d === d), a = list[Math.floor(rnd() * list.length)], id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
   W.customers.push({ id, name: K.name, d, x: a.x, y: a.y, kind: K.kind, services: [...K.services], size: 3, scale: K.scale, seats: seatsFor(K.scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t });
   if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - a.x), Math.abs(ty - a.y)) > 2);
-  worldLog(W, `${K.icon} ${fill(K.open, { n: K.name })}`);
+  worldLog(W, `${K.icon} ${fill(K.open, { n: K.name })}`, 'city');
   return true;
 }
 
@@ -245,7 +246,7 @@ function placeAirport(W) {
   const w = W.map.w || MAP_W, x = Math.round((w - 1) / 2) - 3, d = districtAt(x, 0);
   const id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
   W.customers.push({ id, name: AIRPORT.name, d, x, y: -3, kind: 'airport', services: [...AIRPORT.services], size: 3, scale: AIRPORT.scale, seats: seatsFor(AIRPORT.scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t });
-  worldLog(W, `${AIRPORT.icon} Am Inselrand hinter dem Stadtteil ${DISTRICTS[d].name} hat der ${AIRPORT.name} eröffnet. Ab und zu sieht man jetzt Flugzeuge über der Stadt.`);
+  worldLog(W, `${AIRPORT.icon} Am Inselrand hinter dem Stadtteil ${DISTRICTS[d].name} hat der ${AIRPORT.name} eröffnet. Ab und zu sieht man jetzt Flugzeuge über der Stadt.`, 'city');
 }
 
 // Rathaus: einmal pro Welt, auf einem freien Platz in der Innenstadt (sonst in einem anderen Stadtteil)
@@ -256,7 +257,7 @@ function placeCityhall(W) {
   const id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
   W.customers.push({ id, name: CITYHALL.name, d, x: lot[0], y: lot[1], kind: 'cityhall', services: [...CITYHALL.services], size: 3, scale: CITYHALL.scale, seats: seatsFor(CITYHALL.scale, rnd()), persona: 'perfektionist', since: W.t });
   if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - lot[0]), Math.abs(ty - lot[1])) > 0);
-  worldLog(W, `${CITYHALL.icon} Das ${CITYHALL.name} im Stadtteil ${DISTRICTS[d].name} schreibt ab jetzt IT-Aufträge öffentlich aus. Mitbieten dürfen große Systemhäuser mit ${FIRM_CERTS[CITYHALL.cert].name}, und am Ende zählt nur der Preis.`);
+  worldLog(W, `${CITYHALL.icon} Das ${CITYHALL.name} im Stadtteil ${DISTRICTS[d].name} schreibt ab jetzt IT-Aufträge öffentlich aus. Mitbieten dürfen große Systemhäuser mit ${FIRM_CERTS[CITYHALL.cert].name}, und am Ende zählt nur der Preis.`, 'city');
   return true;
 }
 // Wahrzeichen: Gibt es IT-Konzerne in der Stadt, schreibt das Rathaus ab und zu eins aus (jedes nur einmal pro Welt)
@@ -417,7 +418,7 @@ function stepWorld(W, h) {
   if (W.t >= W.nextGossip) {
     W.nextGossip = W.t + ri(5, 10);
     const firms = Object.values(W.companies);
-    if (firms.length) worldLog(W, `Stadtgeflüster: ${fill(variant(W, 'gossip', FLAVOR.gossip), { f: pick(firms).name })}`);
+    if (firms.length) worldLog(W, `Stadtgeflüster: ${fill(variant(W, 'gossip', FLAVOR.gossip), { f: pick(firms).name })}`, 'gossip');
   }
   updateBotPush(W);
   stepOnsite(W, h); // vor den Firmen, damit freie Techniker zum Konzern fahren, bevor die Automatik sie an Projekte setzt
@@ -503,8 +504,15 @@ function stepWorld(W, h) {
   }
   // Arbeitsmarkt
   W.apps = W.apps.filter((a) => a.until > W.t);
-  // Immer mindestens ein Entwickler auf der Liste (Softwaresparte)
-  if (!W.apps.some((a) => a.role === 'dev')) W.apps.push(applicant(W, 'dev'));
+  // Von jeder Sparte steht immer mindestens ein Bewerber auf der Liste. Fehlt eine Rolle (eingestellt oder Bewerbung abgelaufen),
+  // kommt nach ein, zwei Spielstunden jemand Neues nach. Entwickler sofort, wie bisher. Bei Fachkräftemangel (Ereignis) kommt niemand nach.
+  const gap = (W.roleGap ||= {});
+  for (const r of Object.keys(ROLES)) {
+    if (W.apps.some((a) => a.role === r)) { delete gap[r]; continue; }
+    if (r !== 'dev' && ev?.apps === 'stop') continue;
+    gap[r] ??= W.t + (r === 'dev' ? 0 : ri(1, 2));
+    if (W.t >= gap[r]) { W.apps.push(applicant(W, r)); delete gap[r]; }
+  }
   stepAlumni(W);
   if (W.t >= W.nextApps && ev?.apps !== 'stop') {
     W.nextApps = W.t + 4;
@@ -517,6 +525,8 @@ function stepWorld(W, h) {
   GR.step(W, growthHelpers);
   YR.step(W, yearHelpers);
   if (W.t - (W.goalCheck || 0) >= 0.5) { W.goalCheck = W.t; GL.step(W, goalHelpers(W)); }
+  // Stadtzeitung: zum Tageswechsel die Ausgabe des Vortags
+  stepPaper(W, seasonsAt(W.t).map((x) => ({ name: x.name, icon: x.icon })));
   // Saisonzeiten: Beginn und Ende im Bericht
   const seaNow = seasonsAt(W.t).map((x) => x.id).join(',');
   if (W.season == null) W.season = seaNow;
@@ -525,7 +535,7 @@ function stepWorld(W, h) {
     for (const S of SEASONS) {
       const on = seaNow.split(',').includes(S.id), before = was.includes(S.id);
       if (on === before) continue;
-      worldLog(W, `${S.icon} ${on ? S.text : S.end}`);
+      worldLog(W, `${S.icon} ${on ? S.text : S.end}`, 'season');
       for (const C of Object.values(W.companies)) if (!C.bot) clog(C, W, `${S.icon} ${on ? S.text : S.end}`);
     }
     W.season = seaNow;
@@ -548,7 +558,7 @@ function stepWorld(W, h) {
     W.lastEventId = e.id;
     W.nextEvent = W.t + hours + ri(48, 96);
     if (typeof e.apps === 'number') for (let i = 0; i < e.apps; i++) W.apps.push(applicant(W));
-    worldLog(W, `Ereignis: ${e.name}. ${e.text} (${hours >= 24 ? `${Math.round(hours / 24 * 10) / 10} Spieltage`.replace('.', ',') : `${hours} Spielstunden`})`);
+    worldLog(W, `Ereignis: ${e.name}. ${e.text} (${hours >= 24 ? `${Math.round(hours / 24 * 10) / 10} Spieltage`.replace('.', ',') : `${hours} Spielstunden`})`, 'event');
     for (const C of Object.values(W.companies)) if (!C.bot) clog(C, W, `Ereignis in der Stadt: ${e.name}. ${e.text}`, 'ok');
   }
 }
@@ -562,7 +572,7 @@ const growthHelpers = {
   areaName: (W) => { const used = new Set(W.nbgNames || []); const n = pick(NBG_NAMES.filter((x) => !used.has(x))) || `Neubaugebiet ${(W.nbgCount || 0) + 1}`; (W.nbgNames ||= []).push(n); return n; },
 };
 const yearHelpers = { chron, clog, worldLog, pop, value: (C, W) => value(C, W), customerName: (W, id) => customer(W, id)?.name || null };
-export const awardHelpers = { clog, worldLog, pop, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length, extraCount: Object.keys(EXTRAS).length };
+export const awardHelpers = { clog, worldLog, pop, eur, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length, extraCount: Object.keys(EXTRAS).length };
 export const goalHelpers = (W) => ({ clog, pop, eur, book, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
 
 export function advance(W, hours) {

@@ -10,12 +10,12 @@ window.BCHandbook = [
   ['🌱', 'Der Anfang', [
     'Gleich nach der Gründung fragen die ersten Kunden direkt bei dir an. Bei einem fairen Preis sagt der erste sofort zu. Stell früh ein bis zwei passende Leute ein, damit die Arbeit nicht liegen bleibt.',
     'Solange deine Firma auf Stufe 1 ist, kommen regelmäßig kleine Aufträge aus der Nachbarschaft direkt zu dir. Mit einem fairen Preis sind sie so gut wie sicher. Deine Projekte haben großzügigere Termine, und wird doch mal etwas zu spät fertig, leidet dein Ruf weniger.',
-    'Im Dorf und im Weiler bleiben kleine Anfragen länger offen. Bietet eine Firma auf Stufe 1 mit, halten sich die Computer-Firmen meist heraus, und große Firmen ab Stufe 3 nehmen dort keine kleinen Aufträge mehr an.',
+    'Im Dorf und im Weiler bleiben kleine Anfragen länger offen. Bietet eine Firma auf Stufe 1 mit, halten sich die Computer-Firmen meist heraus, und große Firmen ab Stufe 3 nehmen dort keine kleinen Aufträge mehr an. In Kleinstadt, Vorstadt und Altstadt gilt das Gleiche für kleinere Aufträge ab Stufe 5.',
     'Was dir zur nächsten Stufe fehlt, steht im Bereich Firma ganz oben. Auf Stufe 1 bringt jeder fertige Auftrag besonders viel Ruf, wer fleißig ist, steigt nach wenigen Tagen auf. In den ersten Tagen kann dir außerdem niemand Kunden abwerben.',
   ]],
   ['📋', 'Anfragen und Angebote', [
     'Kunden suchen unter „Anfragen“ jemanden für ein Projekt. Du gibst ein verdecktes Angebot ab, also einen Preis im Verhältnis zum Budget des Kunden.',
-    'Wer gewinnt, entscheidet nicht nur der Preis. Passende Leute, freie Kapazität, Ruf und Nähe zählen mit. Im Dorf schaut man eher aufs Geld, in der Industrie eher auf Qualität. Mit jemandem im Vertrieb kommen deine Angebote ein kleines bisschen besser an.',
+    'Wer gewinnt, entscheidet nicht nur der Preis. Passende Leute, freie Kapazität, Ruf und Nähe zählen mit. Im Dorf schaut man eher aufs Geld, in der Industrie eher auf Qualität. Mit jemandem im Vertrieb kommen deine Angebote ein kleines bisschen besser an. Liegt deine Firma weit hinter der größten Firma der Stadt, geben dir Kunden etwas öfter eine Chance.',
     'Zu billig ist gefährlich: Hardware, Lizenzen und Gehälter kosten echtes Geld. Ein gewonnener Auftrag mit Verlust bleibt ein Verlust.',
     'Bei den meisten Projekten wählst du ein Paket: Basis ist günstig und schnell erledigt, der Kunde ist aber weniger begeistert. Premium ist der Standard. Das Komplettpaket kostet mehr, bringt mehr Arbeit und gleich Backup und Monitoring als laufenden Dienst mit. Welches Paket ein Kunde mag, verrät am ehesten sein Charakter.',
     'Manche Aufträge gibt es nur mit dem passenden Zertifikat im Team. Software-Aufträge siehst du auch ohne Softwarebude, damit du weißt, was dich erwartet.',
@@ -28,7 +28,8 @@ window.BCHandbook = [
     'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',
   ]],
   ['👥', 'Mitarbeiter', [
-    'Neue Leute findest du im Bereich Team unter „Bewerber“. Ein Tipp aufs Wort klappt die Liste auf. Unter „Wer macht was?“ steht kurz, wofür jede Rolle gut ist. Dein Team und die Bewerber sind nach Rollen sortiert, innerhalb einer Rolle stehen die Erfahrensten oben.',
+    'Neue Leute findest du im Bereich Team unter „Bewerber“. Aus jeder Sparte ist immer mindestens jemand dabei, nach einer Einstellung kommt nach kurzer Zeit jemand nach. Ein Tipp aufs Wort klappt die Liste auf. Unter „Wer macht was?“ steht kurz, wofür jede Rolle gut ist. Dein Team und die Bewerber sind nach Rollen sortiert, innerhalb einer Rolle stehen die Erfahrensten oben.',
+    'Unter jedem Bewerber steht, wie deine Firma danach pro Tag dasteht: bleibt sie im Plus, oder wie lange reicht dein Geld ohne neue Aufträge? Gerechnet wird mit deinem bisherigen Tagesschnitt, die Aufträge, die die neue Person bringt, sind also noch nicht drin. Mit „Vergleichen“ legst du bis zu drei Bewerber nebeneinander.',
     'Bewerber zeigen nur ihren Lebenslauf. Was jemand wirklich kann, zeigt sich erst nach ein paar Tagen Arbeit. Manche sind besser als gedacht, manche flunkern. Auch wie gut jemand im Vertrieb verkauft, merkst du nur an den Ergebnissen.',
     'Manche haben verborgene Eigenschaften, gute wie schlechte. Die zeigen sich irgendwann von selbst. In den ersten 48 Spielstunden ist Probezeit: Kündigen kostet dann keine Abfindung.',
     'Wer lange unzufrieden ist, kündigt oder lässt sich von der Konkurrenz abwerben. Einmal pro Spielwoche hebt ein Teamevent die Laune aller. Wer gegangen ist, bewirbt sich manchmal später wieder.',
@@ -55,6 +56,7 @@ window.BCHandbook = [
   ['🏢', 'Firma ausbauen', [
     'Mit Ruf und Erfolgen steigt deine Firmenstufe. Jede Stufe schaltet neue Stadtteile, Leistungen und den nächsten Firmensitz frei. Bauen musst du selbst, mit eigenem Geld, unter Firma, „Firmensitz und Ausbau“.',
     'Räume wie Kaffeeküche, Schulungsraum oder Serverraum wirken dauerhaft. Das Vertriebsbüro findest du unter Firma, Vertrieb: Ab Stufe 2 bekommt dein Vertrieb dort eigene Plätze, die nicht vom Büro abgehen, und deine Angebote kommen bei Anfragen besser an. Mit jeder Firmenstufe kannst du es um weitere Plätze ausbauen, dafür kostet es eine kleine Miete pro Tag. Ab Stufe 3 kannst du Niederlassungen in anderen Stadtteilen eröffnen.',
+    'Ab Stufe 3 wählst du unter Firma, „Spezialisierung“, einen Schwerpunkt: Security-Spezialist, Managed Service Provider, Softwarehaus oder Systemhaus. In deinem Bereich hast du bei Anfragen einen kleinen Vorsprung, und dein Team arbeitet dort etwas schneller. Alle anderen Aufträge laufen wie bisher, du verlierst also nichts. Die erste Wahl ist kostenlos, ein Wechsel kostet Geld und geht erst nach einer Weile wieder. Welchen Schwerpunkt andere Firmen haben, steht in ihrem Firmenprofil.',
     'Unter „Profil“ gibst du deiner Firma Logo, Farbe und Slogan. Als Logo wählst du ein Symbol oder lädst ein eigenes Bild hoch (PNG, JPG, WebP oder SVG, am besten mit durchsichtigem Hintergrund). Die gewählte Form rahmt es ein, breite Logos stehen auf der Karte ohne Rahmen neben dem Namen. Ab dem Bürohaus hängt dein Logo an der Fassade, und bei einer neuen Stadt nimmt deine Firma Logo und Slogan mit. Die Firmenchronik sammelt deine wichtigsten Momente, andere sehen sie in deinem Firmenprofil.',
   ]],
   ['🧑‍💻', 'Software (zweites Standbein)', [
@@ -66,7 +68,7 @@ window.BCHandbook = [
     'Läuft es nicht, kannst du das Produkt einstellen oder die Entwicklung abbrechen. Geld gibt es dafür keins, und bisherige Nutzer sind verärgert, aber du kannst sofort neu anfangen.',
   ]],
   ['🤖', 'Richtlinien und Chefsachen', [
-    'Richtlinien findest du unter Firma, „Richtlinien (Automatik)“. Sie verteilen Leute auf Projekte und stellen ein, auch wenn du offline bist. Was der Vertrieb automatisch tut, stellst du unter Firma, „Vertrieb“ ein. Alles Automatische steht mit 🤖 unter „Neues“.',
+    'Richtlinien findest du unter Firma, „Richtlinien (Automatik)“. Sie verteilen Leute auf Projekte und stellen ein, auch wenn du offline bist. Wer ein passendes Zertifikat hat, bekommt dabei die Projekte zu seinem Thema. Was der Vertrieb automatisch tut, stellst du unter Firma, „Vertrieb“ ein. Alles Automatische steht mit 🤖 unter „Neues“.',
     'Automatisch bieten und Kundenbesuche brauchen jemanden im Vertrieb. Der fährt sichtbar auf der Karte zu deinen Wartungskunden, bietet den passenden Managed Service zu dem Preis an, den du einstellst, und schaut auf Wunsch auch bei unzufriedenen Kunden der Konkurrenz vorbei. Jeder Kunde höchstens einmal pro Woche, und warten bei deinem Servicedesk schon Tickets auf jemanden, verkauft er deinen Kunden nichts Neues.',
     'Findet ein Kunde die Wartung zu teuer, senkt der Vertrieb beim Besuch den Preis auf das Übliche. Ist sie viel zu günstig, hebt er sie behutsam an. Das kannst du unter Firma, Vertrieb abschalten.',
     'Unter Firma, „Vertrieb“ zeigt ein Balken, wie ausgelastet dein Vertrieb ist. Zur Arbeit zählen Kundenbesuche (jeder Kunde einmal pro Woche), automatische Angebote, Rechnungen für Wartung und Managed Services und die Auftragsplanung, wenn Leute automatisch verteilt werden. Ist der Balken rot, schafft der Vertrieb nicht alles: Büroarbeit geht vor, deine Kunden werden seltener besucht. Dann hilft eine weitere Person im Vertrieb. Darunter steht, wie viele Besuche und Angebote es in den letzten sieben Tagen gab.',
@@ -80,12 +82,14 @@ window.BCHandbook = [
   ]],
   ['🏙️', 'Die Stadt', [
     'Weltereignisse wie Ransomware-Wellen, Förderprogramme oder Lieferengpässe verändern für ein paar Tage die Nachfrage. Dazu kommen Saisonzeiten: Kanzleien haben im Winter Jahresabschluss, Schulen bauen in den Sommerferien um.',
+    'Jeden Morgen erscheint der Byte-City-Bote, die Zeitung der Stadt. Du findest ihn unter „Neues“, „Zeitung“. Er bringt die wichtigsten Nachrichten des Vortags: Aufstiege, Großaufträge, Ereignisse, neue Software, Pleiten und den Polizeibericht. Dazu steht im Kasten „Lage in der Stadt“, was gerade los ist. Die Ausgaben der letzten sieben Tage kannst du durchblättern.',
     'Kunden wachsen, ziehen um, fusionieren oder gehen pleite. Wird in der Stadt viel gearbeitet, entstehen Neubaugebiete mit neuen Betrieben.',
     'Konzerne, das Stadion und der Flughafen sind besondere Großkunden mit hohen Ansprüchen.',
     'Konzerne zahlen für die Wartung sehr gut, wollen aber regelmäßig mehrere Techniker vor Ort sehen. Einen Wartungsvertrag bekommst du erst mit mindestens drei Technikern. Kommt zu einem Einsatz niemand, ist der Konzern schnell verärgert und kündigt auch schneller als andere Kunden.',
     'Mit dem Kartenknopf 🗺️ unten rechts oder der Taste V schaltest du die Revier-Ansicht ein: Jeder Kunde leuchtet in der Farbe der Firma, die ihn betreut, freie Kunden sind grau. So siehst du auf einen Blick, wo noch Platz ist. Tippst du eine andere Firma an, öffnet sich ihr Firmenprofil.',
   ]],
   ['🏆', 'Wettbewerb', [
+    'Am Ende jeder Spielwoche steht unter „Neues“ ganz oben deine Woche in Kurzform: Umsatz, wie sich dein Konto verändert hat, gewonnene und verlorene Anfragen, fertige Projekte, Wartungskunden, Team, Ruf und deine Wochentitel. Der Bericht bleibt dort, bis die nächste Woche vorbei ist.',
     'Jede Spielwoche gibt es Wochentitel wie Umsatzkönig oder Kundenliebling. Abzeichen gibt es für Meilensteine, manche davon sind geheim. Frühere Wochentitel und die Ruhmeshalle stehen in der Rangliste.',
     'Wer dir am häufigsten Aufträge wegschnappt, wird dein Erzrivale. Am Ende jedes Spieljahres gibt es einen Jahresbericht, und die am stärksten gewachsene Firma holt den Jahrespokal.',
   ]],

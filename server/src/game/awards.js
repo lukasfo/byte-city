@@ -129,6 +129,7 @@ export function step(W, H) {
   const A = W.aw;
   for (const C of Object.values(W.companies)) {
     if (!A.snap[C.id]) A.snap[C.id] = snapshot(C);
+    if (!C.bot && !C.wk) C.wk = weekBase(W, C, H);
     if (C.cash < -1000) C.wasRed = true;
   }
   // Abzeichen höchstens alle halbe Spielstunde prüfen
@@ -150,12 +151,32 @@ export function step(W, H) {
       if (!C.bot) H.clog(C, W, `Wochentitel: ${T.icon} ${T.name}! ${C.name} ${T.text}`, 'ok');
       H.pop(W, C.x, C.y, 'trophy', `${T.icon} ${T.name}`, C);
     }
-    if (won.length) H.worldLog(W, `Die Titel der Woche ${A.week + 1}: ${won.map((w) => `${TITLES.find((t) => t.id === w.id).icon} ${TITLES.find((t) => t.id === w.id).name}: ${w.name}`).join(' · ')}`);
+    for (const C of Object.values(W.companies)) if (!C.bot) weekReport(W, C, H, A, won);
+    if (won.length) H.worldLog(W, `Die Titel der Woche ${A.week + 1}: ${won.map((w) => `${TITLES.find((t) => t.id === w.id).icon} ${TITLES.find((t) => t.id === w.id).name}: ${w.name}`).join(' · ')}`, 'titles');
     A.hist.unshift({ week: A.week + 1, titles: won });
     if (A.hist.length > 12) A.hist.length = 12;
     A.current = won; A.week = wk; A.snap = {};
     for (const C of Object.values(W.companies)) { A.snap[C.id] = snapshot(C); checkBadges(W, C, H); }
   }
+}
+
+// ---------- Wochenbericht ----------
+// Zum Wochenwechsel bekommt jede Spielerfirma eine Kurzfassung ihrer Woche (unter „Neues“ und als Eintrag im Logbuch).
+// Kontostand, Wartungskunden und Team vergleicht sie mit dem Stand zu Wochenbeginn (C.wk), der Rest kommt aus den Wochenzählern.
+function weekBase(W, C, H) { return { cash: Math.round(C.cash), contracts: H.contractsOf(W, C.id).length, staff: C.staff.length }; }
+function weekReport(W, C, H, A, won) {
+  const d = delta(C, A.snap[C.id]), b = C.wk || weekBase(W, C, H), now = weekBase(W, C, H);
+  const R = {
+    week: A.week + 1, earned: Math.round(d.earned), cash: now.cash - b.cash, won: d.won, lost: d.lost, done: d.done, rep: Math.round(d.rep),
+    contracts: now.contracts, dContracts: now.contracts - b.contracts, staff: now.staff, dStaff: now.staff - b.staff,
+    titles: won.filter((w) => w.firm === C.id).map((w) => w.id),
+  };
+  C.weekRep = R; C.wk = now;
+  const eur = H.eur || ((v) => `${v} €`), n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  const parts = [`Umsatz ${eur(Math.max(0, R.earned))}, Konto ${R.cash >= 0 ? 'plus' : 'minus'} ${eur(Math.abs(R.cash))}`];
+  if (R.won || R.lost) parts.push(`${n(R.won, 'Anfrage', 'Anfragen')} gewonnen, ${R.lost} verloren`);
+  if (R.dContracts) parts.push(`${n(Math.abs(R.dContracts), 'Wartungskunde', 'Wartungskunden')} ${R.dContracts > 0 ? 'dazu' : 'weniger'}`);
+  H.clog(C, W, `📅 Deine Woche ${R.week}: ${parts.join(', ')}. Die ganze Übersicht steht unter „Neues“.`, R.cash >= 0 ? 'ok' : 'ko');
 }
 
 function checkBadges(W, C, H) {

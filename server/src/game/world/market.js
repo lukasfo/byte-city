@@ -11,6 +11,8 @@ import {
 } from './core.js';
 import { planStaff } from './staff.js';
 import { hasSales, SALES_BID } from './sales.js';
+import { catchUpOf } from './boss.js';
+import { specBid } from './spec.js';
 
 // ---------- Managed Services ----------
 // Laufende Zusatzdienste für Kunden (W.managed[kundenId][dienst] = { co, fee, sat, since }). Unabhängig vom Wartungsvertrag:
@@ -176,7 +178,7 @@ export function newTender(W, cu, s, opener, starter) {
   const mult = (ev?.budget || 1) * (groups || 1 + (sz(cu) - 1) * 0.25) * (kr ? KRITIS.budget : 1);
   const T = { id: nextId(W), c: cu.id, s, ...(groups ? { groups } : {}), bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : DISTRICTS[cu.d].lvl === 1 && sv.lvl === 1 ? ri(8, 16) : ri(4, 10)), bids: {} };
   if (kr) T.kritis = kr;
-  if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`); }
+  if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`, 'corp'); }
   if (cu.kind === 'stadium') worldLog(W, `${STADIUM.icon} ${fill(variant(W, 'stadium', STADIUM.lines), { s: sv.name })}`);
   if (VENUES[cu.kind]) worldLog(W, `${VENUES[cu.kind].icon} ${fill(variant(W, cu.kind, VENUES[cu.kind].lines), { s: sv.name })}`);
   if (cu.kind === 'airport') worldLog(W, `${AIRPORT.icon} ${fill(variant(W, 'airport', AIRPORT.lines), { s: sv.name })}`);
@@ -306,8 +308,10 @@ function score(W, C, T) {
   // Abnehmender Ertrag: viele eigene Projekte im selben Stadtteil verschlechtern den Score
   const load = C.projects.length * 0.07 + C.projects.filter((P) => customer(W, P.c)?.d === cu.d).length * 0.03;
   // Kunden entscheiden nicht ganz rational: etwas Zufall gibt auch Außenseitern eine Chance
-  let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + rnd() * 0.08;
-  total += newbieBonus(C); // Neue Gesichter: Kunden geben Neulingen gern eine Chance
+  // Spezialisierung: im eigenen Schwerpunkt etwas überzeugender
+  let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + specBid(C, T.s) + rnd() * 0.08;
+  // Neue Gesichter und kleinere Firmen: Kunden geben ihnen gern eine Chance (der größere Bonus zählt, nicht beide)
+  total += Math.max(newbieBonus(C), C.bot ? 0 : catchUpOf(C));
   if (T.wasDirect === C.id) total += 0.04; // kennt den Kunden schon
   if (T.incumbent === C.id) { const ct = W.contracts[T.c]; total += 0.06 + ((ct?.sat ?? 50) - 50) / 250; } // Bestandskunde: Zufriedenheit zählt
   return { id: C.id, p, q, r, z, total };

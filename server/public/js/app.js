@@ -647,6 +647,56 @@
     return h;
   }
 
+  // Bewerber nebeneinander: nur, was ohnehin sichtbar ist (Lebenslauf, Gehalt), dazu die Was-wäre-wenn-Rechnung
+  function appCompare(list, m, canHire) {
+    if (list.length < 2) return '';
+    const best = (f, low) => { const v = list.map(f); return low ? Math.min(...v) : Math.max(...v); };
+    const lo = best((a) => a.sal, true), hi = best((a) => (a.cvMin + a.cvMax) / 2);
+    const cv = (a) => (a.cvMin === a.cvMax ? `Stufe ${a.cvMin}` : `Stufe ${a.cvMin} bis ${a.cvMax}`);
+    const left = (a) => { const h = a.until - S.t; return h <= 0 ? 'gleich weg' : h < 24 ? `noch ${Math.ceil(h)} Std.` : Math.round(h / 24) === 1 ? 'noch 1 Tag' : `noch ${Math.round(h / 24)} Tage`; };
+    const row = (label, f) => `<tr><td class="mute">${label}</td>${list.map((a) => `<td>${f(a)}</td>`).join('')}</tr>`;
+    return `<div class="card"><div class="row"><b>⚖️ Vergleich</b><button class="linkbtn small" data-act="cmpclear">Leeren</button></div>
+      <table class="users cmp"><tr><td></td>${list.map((a) => `<td><b>${esc(a.name)}</b></td>`).join('')}</tr>
+      ${row('Rolle', (a) => esc(K.ROLES[a.role]))}
+      ${row('Laut Lebenslauf', (a) => `<span class="${(a.cvMin + a.cvMax) / 2 === hi ? 'ok' : ''}">${cv(a)}</span>${a.back ? ' 🪃' : ''}`)}
+      ${row('Gehalt pro Tag', (a) => `<span class="${a.sal === lo ? 'ok' : ''}">${eur(a.sal)}</span>`)}
+      ${row('Danach pro Tag', (a) => sgn((m.avgNet ?? -m.dailyCost) - a.sal))}
+      ${row('Bewerbung', (a) => left(a))}
+      ${list.some((a) => a.note || a.back?.trait) ? row('Bekannt', (a) => [a.note ? `<i>${esc(a.note)}</i>` : '', a.back?.trait ? `<b class="${a.back.trait.good ? 'ok' : 'ko'}">${esc(a.back.trait.name)}</b>` : ''].filter(Boolean).join(' · ') || '–') : ''}
+      ${row('', (a) => `<button class="btn small" data-act="hire" data-a="${a.id}" ${canHire(a) ? '' : 'disabled'}>Einstellen</button>`)}</table>
+      <div class="mute small" style="margin-top:4px">Was jemand wirklich kann, zeigt sich erst bei der Arbeit.</div></div>`;
+  }
+  // Was wäre, wenn: Wie steht die Firma pro Tag da, wenn diese Person dazukommt? Gerechnet mit dem bisherigen
+  // Tagesschnitt (Einnahmen minus alle Kosten), also ohne die Aufträge, die die neue Person bringt.
+  function hireCalc(m, sal) {
+    const base = m.avgNet ?? -m.dailyCost, after = base - sal;
+    let t, c = '';
+    if (after >= 0) t = `📈 Danach bleibst du im Schnitt bei etwa ${sgn(after)} pro Tag.`;
+    else if (m.cash <= 0) { t = '📉 Dein Konto ist schon im Minus. Mit dieser Person wird es pro Tag noch teurer.'; c = 'ko'; }
+    else {
+      const days = Math.floor(m.cash / -after);
+      t = `⏳ Danach ${m.avgNet == null ? 'kostet die Firma' : 'verlierst du im Schnitt'} etwa ${eur(-after)} pro Tag. Ohne neue Aufträge reicht dein Geld ${days > 60 ? 'noch über 60 Tage' : days < 1 ? 'keinen ganzen Tag mehr' : `noch etwa ${days === 1 ? 'einen Tag' : `${days} Tage`}`}.`;
+      if (days < 7) c = 'ko';
+    }
+    return `<div class="small ${c || 'mute'}" style="margin-top:4px">${t}</div>`;
+  }
+  // Spezialisierung: ab Stufe 3 einen Schwerpunkt wählen. Nur Texte, keine Zahlen (die bleiben verdeckt).
+  function specSection(m) {
+    const SP = K.SPEC, cur = m.spec && K.SPECS[m.spec];
+    if (m.lvl < SP.lvl) return `<p class="mute small" style="margin:0">Ab Stufe ${SP.lvl} wählst du einen Schwerpunkt: Security, Managed Services, Software oder Systemhaus. Er gibt dir in deinem Bereich einen kleinen Vorsprung.</p>`;
+    const wait = m.specNext != null && m.specNext > S.t ? Math.ceil((m.specNext - S.t) / 24) : 0;
+    const intro = cur
+      ? `Deine Firma ist <b>${cur.icon} ${esc(cur.name)}</b>. Ein Wechsel kostet ${eur(SP.switchPrice)}${wait ? ` und geht erst in ${wait === 1 ? 'einem Spieltag' : `${wait} Spieltagen`}` : ''}.`
+      : 'Wähle einen Schwerpunkt für deine Firma. In deinem Bereich hast du dann einen kleinen Vorsprung, alle anderen Aufträge laufen wie bisher. Die erste Wahl ist kostenlos, ein späterer Wechsel kostet Geld.';
+    return `<p class="mute small" style="margin-top:0">${intro}</p>` + Object.entries(K.SPECS).map(([k, x]) => {
+      const on = m.spec === k;
+      const btn = on ? '<span class="tag ok">✓ aktiv</span>'
+        : `<button class="btn ${cur ? 'sec ' : ''}small" data-act="spec" data-v="${k}" ${cur && (wait || m.cash < SP.switchPrice) ? 'disabled' : ''}>${cur ? (ui.confirm === `spec${k}` ? `Wirklich wechseln? ${eur(SP.switchPrice)}` : `Wechseln (${eur(SP.switchPrice)})`) : 'Spezialisieren'}</button>`;
+      return `<div class="card${on ? ' on' : ''}"><div class="row"><b>${x.icon} ${esc(x.name)}</b>${btn}</div>
+        <div class="small" style="margin-top:2px">${esc(x.text)}</div>
+        <div class="small">＋ ${esc(x.plus)}</div></div>`;
+    }).join('');
+  }
   // Hausbank: Kredit bei knapper Kasse, Rückzahlung läuft automatisch
   function bankBox(m) {
     const amounts = [1000, 3000, 8000].filter((x) => x <= m.creditRoom);
@@ -935,16 +985,20 @@
     let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
     h += certPanel(m);
     const apps = [...S.apps].sort((a, b) => byRole(a) - byRole(b) || b.cvMax - a.cvMax);
+    // Bewerbervergleich: nur, wer noch im Angebot ist
+    const cmpIds = (ui.cmp ||= []).filter((id) => apps.some((a) => a.id === id)); ui.cmp = cmpIds;
     // Platz frei? Vertrieb und Entwickler haben eigene Plätze, alle anderen brauchen einen im Büro.
     const seatOk = (role) => (role === 'sales' ? m.salesSeatFree : role === 'dev' ? (m.devSeatFree ?? !m.officeFull) && !!m.soft?.lvl : !m.officeFull);
     const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? `<div class="card small"><b>Im Büro ist kein Platz mehr.</b> ${m.salesSeatFree ? 'Im Vertriebsbüro ist noch Platz für den Vertrieb. ' : ''}Freie Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb. Für alle anderen Rollen bau deinen Firmensitz aus.</div>` : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
+      + appCompare(apps.filter((a) => cmpIds.includes(a.id)), m, (a) => !full && seatOk(a.role))
       + (apps.length ? apps.map((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
         <div class="small">${a.back ? `🪃 Kennst du schon${a.back.skill ? `: Stufe ${a.cvMin}` : `, laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.back.trait ? ` · <b class="${a.back.trait.good ? 'ok' : 'ko'}">${esc(a.back.trait.name)}</b>` : ''}` : `Laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.note ? ` · <i>${esc(a.note)}</i>` : ''}</div>
         ${a.role === 'sales' ? '<div class="small mute" style="margin-top:4px">💼 Besucht Kunden, bietet Managed Services an und bietet automatisch auf Anfragen. Arbeitet nicht an Projekten oder Tickets.</div>' : ''}
         ${a.role === 'dev' && !m.soft?.lvl ? '<div class="small mute" style="margin-top:4px">🔒 Entwickler brauchen einen Platz in einer Softwarebude (Bereich Firma, Firmensitz).</div>' : ''}
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
-        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || !seatOk(a.role) ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
+        <span class="row" style="gap:6px;flex-wrap:nowrap">${apps.length > 1 ? `<button class="chip" data-act="cmp" data-a="${a.id}" aria-pressed="${cmpIds.includes(a.id)}" title="Bis zu drei Bewerber nebeneinander ansehen">⚖️ Vergleichen</button>` : ''}
+        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || !seatOk(a.role) ? 'disabled' : ''}>Einstellen</button></span></div>${hireCalc(m, a.sal)}</div>`).join('')
         : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
     h += sec('apps', '📮 Bewerber', market, false, apps.length ? `${apps.length}` : '');
     if (m.lvl >= 2 || S.rumors.length) {
@@ -1414,6 +1468,7 @@
     { const mf = S.firms.find((f) => f.mine); if (mf?.chron?.length) h += sec('chron', '📜 Firmenchronik', `<p class="mute small" style="margin-top:0">Die wichtigsten Momente deiner Firma. Die anderen sehen sie in deinem Firmenprofil.</p>${chronList(mf)}`); }
     if (S.year?.years?.length) h += sec('years', '📜 Jahresberichte', S.year.years.map((y) => yearReport(y, false)).join(''), false, S.year.cups ? '🏆'.repeat(Math.min(5, S.year.cups)) : '');
     h += sec('fin', '📊 Finanzen', ui.secs.fin ? finSection(m) : '', false, m.avgNet == null ? '' : `${sgn(m.avgNet)} pro Tag`);
+    if (K.SPECS) h += sec('spec', '🎯 Spezialisierung', specSection(m), false, m.spec ? `${K.SPECS[m.spec]?.icon || ''} ${K.SPECS[m.spec]?.name || ''}` : m.lvl >= K.SPEC.lvl ? '!' : `ab Stufe ${K.SPEC.lvl}`);
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), false, m.build ? 'im Bau' : '');
     const seller = m.staff.some((e) => e.role === 'sales'), sl = m.salesLoad;
     h += sec('sales', '💼 Vertrieb', salesSection(m, areas), false, !seller ? 'niemand' : sl.need > sl.have ? 'überlastet' : `${Math.round((sl.need / Math.max(1, sl.have)) * 100)} % ausgelastet`);
@@ -1518,6 +1573,7 @@
       ${rivalLine(sf)}
       ${(sf.titles || []).length ? `<div class="small" style="margin-top:4px">${sf.titles.map((id) => `${titleIcon(id) || ''} ${esc(titleOf(id)?.name || '')}`).join(' · ')}</div>` : ''}
       <div class="mute small">${sf.cups ? `🏆 ${sf.cups === 1 ? 'Ein Jahrespokal' : `${sf.cups} Jahrespokale`} · ` : ''}🏅 ${sf.badgeCount || 0} Abzeichen${sf.titleTotal ? ` · ${sf.titleTotal} Wochentitel insgesamt` : ''}</div>
+      ${sf.spec && K.SPECS?.[sf.spec] ? `<div class="small" style="margin-top:4px">${K.SPECS[sf.spec].icon} Spezialisiert: <b>${esc(K.SPECS[sf.spec].name)}</b></div>` : ''}
       <div class="small" style="margin-top:4px">Stufe ${sf.lvl} · ${esc(K.LEVELS[sf.lvl].name)} · ${esc(K.BUILDINGS[sf.stage].name)}${sf.construction ? ` (baut gerade ${esc(K.BUILDINGS[sf.construction.stage].name)})` : ''}</div>
       <div class="mute small">${sf.staff} Mitarbeiter · ${sf.contracts} Wartungsverträge · Firmenwert ${eur(sf.value)}</div>
       ${sf.rooms.length ? `<div class="mute small">Ausstattung: ${sf.rooms.map((r) => esc(K.ROOMS[r].name)).join(', ')}</div>` : ''}
@@ -1553,12 +1609,51 @@
     const pick = open ? (K.REACTIONS || []).map((e) => `<button class="rx" data-act="react" data-id="${l.id}" data-v="${esc(e)}">${esc(e)}</button>`).join('') : '';
     return `<p><time>${gt(l.t)}</time>${esc(l.text)}${l.id != null ? `<span class="rxs">${chips}${pick}<button class="rx add" data-act="react-pick" data-id="${l.id}" aria-expanded="${open}" aria-label="Reagieren">${open ? '✕' : '☺+'}</button></span>` : ''}</p>`;
   }
+  // Wochenbericht: Kurzfassung der letzten Spielwoche, oben unter „Neues“, bis die nächste Woche endet
+  function weekCard(m) {
+    const R = m.weekRep;
+    if (!R) return '';
+    const pl = (k, one, many) => `${k} ${k === 1 ? one : many}`, d = (v) => (v > 0 ? ` (+${v})` : v < 0 ? ` (−${-v})` : '');
+    const lines = [
+      `💶 Umsatz ${eur(Math.max(0, R.earned))} · Konto diese Woche ${sgn(R.cash)}`,
+      R.won || R.lost ? `📋 ${pl(R.won, 'Anfrage', 'Anfragen')} gewonnen, ${R.lost} verloren` : '📋 Keine Anfragen entschieden',
+      R.done ? `✅ ${pl(R.done, 'Projekt', 'Projekte')} fertig` : '',
+      `🤝 ${pl(R.contracts, 'Wartungskunde', 'Wartungskunden')}${d(R.dContracts)} · 👥 ${pl(R.staff, 'Person', 'Leute')} im Team${d(R.dStaff)}`,
+      R.rep ? `⭐ Ruf ${R.rep > 0 ? '+' : '−'}${Math.abs(R.rep)}` : '',
+      ...R.titles.map((id) => `🏆 Wochentitel: ${titleIcon(id) || ''} ${esc(titleOf(id)?.name || '')}`),
+    ].filter(Boolean);
+    return sec('week', `📅 Deine Woche ${R.week}`, lines.map((l) => `<div class="small">${l}</div>`).join(''), true, R.cash >= 0 ? sgn(R.cash) : `<span class="ko">${sgn(R.cash)}</span>`);
+  }
+  // Stadtzeitung: Ausgaben der letzten Spieltage, die neueste zuerst. „neu“, bis man die neueste Ausgabe gesehen hat.
+  const paperSeen = () => { try { return Number(localStorage.getItem('bc.paperSeen')) || 0; } catch { return 0; } };
+  const paperFresh = () => { const E = S.papers?.[0]; return !!E && E.no > paperSeen() && E.no > 1; };
+  function paperView() {
+    const P = S.papers || [], PK = K.PAPER || { name: 'Stadtzeitung', rubrics: {} };
+    if (!P.length) return empty('📰', `Die erste Ausgabe vom ${esc(PK.name)} erscheint nach dem nächsten Tageswechsel.`);
+    const i = Math.min(Math.max(ui.paperIdx || 0, 0), P.length - 1), E = P[i];
+    if (i === 0 && E.no > paperSeen()) { try { localStorage.setItem('bc.paperSeen', String(E.no)); } catch { /* egal */ } }
+    const rub = (r) => esc(PK.rubrics[r] || '');
+    const groups = Object.keys(PK.rubrics).map((r) => [r, E.items.filter((x) => x.r === r)]).filter(([, l]) => l.length);
+    const L = E.lage, lage = [
+      L.event ? `⚡ ${esc(L.event.name)}` : '☕ Kein besonderes Ereignis',
+      ...L.seasons.map((x) => `${x.icon} ${esc(x.name)}`),
+      `📋 ${L.tenders === 1 ? 'Eine offene Anfrage' : `${L.tenders} offene Anfragen`} · 🏢 ${L.firms} Firmen`,
+    ];
+    return `<div class="paper"><div class="mast"><b>📰 ${esc(PK.name)}</b><span class="mute small">Ausgabe ${E.no} · ${gday(E.d * 24)}</span></div>
+      <div class="row" style="margin:4px 0 10px">${i + 1 < P.length ? `<button class="linkbtn small" data-act="paper" data-v="${i + 1}">‹ Ältere Ausgabe</button>` : '<span></span>'}
+        ${i > 0 ? `<button class="linkbtn small" data-act="paper" data-v="${i - 1}">Neuere Ausgabe ›</button>` : '<span></span>'}</div>
+      ${E.top ? `<div class="mute small">${rub(E.top.r)}</div><h3 class="head">${esc(E.top.text)}</h3>` : '<h3 class="head">Ein ruhiger Tag in Byte City.</h3><p class="small mute">Keine besonderen Vorkommnisse. Die Kaffeemaschinen der Stadt laufen trotzdem auf Hochtouren.</p>'}
+      ${groups.map(([r, l]) => `<div class="rub">${rub(r)}</div>${l.map((x) => `<p class="small">${esc(x.text)}</p>`).join('')}`).join('')}
+      ${E.more ? `<p class="mute small">Dazu ${E.more === 1 ? 'eine kleinere Meldung' : `${E.more} kleinere Meldungen`} unter 🏙️ Stadt.</p>` : ''}
+      <div class="card small lage"><b>Lage in der Stadt</b>${lage.map((x) => `<div>${x}</div>`).join('')}</div></div>`;
+  }
   function pLog() {
     const m = me();
     const f = ui.logFilter || 'all';
     const list = m.log.filter((l) => f === 'all' || (f === 'auto' ? l.kind === 'auto' : l.kind !== 'auto'));
-    return `<div class="chips" style="margin-bottom:12px">${[['all', 'Alles'], ['manual', 'Ohne Automatik'], ['auto', '🤖 Automatik'], ['city', '🏙️ Stadt']].map(([k, n]) => `<button class="chip" data-act="logfilter" data-k="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}</div>
-      <div class="log">${f === 'city' ? S.worldLog.map(cityLine).join('') : list.map(logLine).join('')}</div>`;
+    const fresh = paperFresh();
+    return (f === 'paper' ? '' : weekCard(m)) + `<div class="chips" style="margin-bottom:12px">${[['all', 'Alles'], ['manual', 'Ohne Automatik'], ['auto', '🤖 Automatik'], ['city', '🏙️ Stadt'], ['paper', `📰 Zeitung${fresh ? ' <span class="tag ok">neu</span>' : ''}`]].map(([k, n]) => `<button class="chip" data-act="logfilter" data-k="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}</div>
+      ${f === 'paper' ? paperView() : `<div class="log">${f === 'city' ? S.worldLog.map(cityLine).join('') : list.map(logLine).join('')}</div>`}`;
   }
 
   /* ---------- Fenster ---------- */
@@ -1825,12 +1920,16 @@
       case 'assign': await act({ type: 'assign', employeeId: id, projectId: Number(b.dataset.p) }, true); return;
       case 'unassign': await act({ type: 'unassign', employeeId: id }, true); return;
       case 'hire': await act({ type: 'hire', appId: Number(b.dataset.a) }); return;
+      case 'cmp': { const id = Number(b.dataset.a), l = ui.cmp || []; ui.cmp = l.includes(id) ? l.filter((x) => x !== id) : [...l, id].slice(-3); break; }
+      case 'cmpclear': ui.cmp = []; break;
       case 'train': await act({ type: 'train', employeeId: id }); return;
       case 'plantrain': await act({ type: 'plan', employeeId: id }); return;
       case 'certgo': { const k = b.dataset.k, e = me().staff.find((x) => x.id === Number(document.querySelector(`[data-certwho="${k}"]`)?.value)); if (e) await act({ type: staffBusy(e) ? 'plan' : 'certify', employeeId: e.id, cert: k }); return; }
       case 'unplan': await act({ type: 'unplan', employeeId: id }); return;
       case 'plancert': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'plan', employeeId: id, cert: sel?.value }); return; }
       case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
+      // Erste Wahl sofort, ein Wechsel kostet Geld und braucht einen zweiten Klick
+      case 'spec': { const v = b.dataset.v; if (!me()?.spec || ui.confirm === `spec${v}`) { ui.confirm = ''; await act({ type: 'spec', spec: v }); return; } ui.confirm = `spec${v}`; break; }
       case 'room': await act({ type: 'room', room: b.dataset.r }); return;
       case 'salesoffice': await act({ type: 'salesoffice' }); return;
       case 'teamevent': await act({ type: 'teamevent', kind: b.dataset.k }); return;
@@ -1894,7 +1993,8 @@
       case 'testreset': testReset(); return;
       case 'testcertall': testDo({ type: 'cert', emp: Number($('testcert').elements.emp.value), cert: 'all' }); return;
       case 'bfilter': { const k = b.dataset.k, v = b.dataset.v; ui.boerse[k] = k === 'open' ? !!v : v; if (k === 'sort') localStorage.setItem('bc.tsort', v); break; }
-      case 'logfilter': ui.logFilter = b.dataset.k; break;
+      case 'logfilter': ui.logFilter = b.dataset.k; if (b.dataset.k === 'paper') ui.paperIdx = 0; break;
+      case 'paper': ui.paperIdx = Number(b.dataset.v) || 0; break;
       case 'react-pick': ui.reactOpen = ui.reactOpen === Number(b.dataset.id) ? null : Number(b.dataset.id); break;
       case 'react': ui.reactOpen = null; await act({ type: 'react', logId: Number(b.dataset.id), emoji: b.dataset.v }, true); return;
       case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
