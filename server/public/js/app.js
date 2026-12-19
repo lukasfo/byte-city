@@ -1596,7 +1596,7 @@
     if (!R) return '';
     const pl = (k, one, many) => `${k} ${k === 1 ? one : many}`, d = (v) => (v > 0 ? ` (+${v})` : v < 0 ? ` (−${-v})` : '');
     const lines = [
-      `💶 ${R.earned > 0 ? `${eur(R.earned)} eingenommen` : 'Keine Einnahmen'}, Kontostand ${sgn(R.cash)}`,
+      `💶 Umsatz ${eur(Math.max(0, R.earned))} · Konto diese Woche ${sgn(R.cash)}`,
       R.won || R.lost ? `📋 ${pl(R.won, 'Anfrage', 'Anfragen')} gewonnen, ${R.lost} verloren` : '📋 Keine Anfragen entschieden',
       R.done ? `✅ ${pl(R.done, 'Projekt', 'Projekte')} fertig` : '',
       `🤝 ${pl(R.contracts, 'Wartungskunde', 'Wartungskunden')}${d(R.dContracts)} · 👥 ${pl(R.staff, 'Person', 'Leute')} im Team${d(R.dStaff)}`,
