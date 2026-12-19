@@ -562,7 +562,7 @@ const growthHelpers = {
   areaName: (W) => { const used = new Set(W.nbgNames || []); const n = pick(NBG_NAMES.filter((x) => !used.has(x))) || `Neubaugebiet ${(W.nbgCount || 0) + 1}`; (W.nbgNames ||= []).push(n); return n; },
 };
 const yearHelpers = { chron, clog, worldLog, pop, value: (C, W) => value(C, W), customerName: (W, id) => customer(W, id)?.name || null };
-export const awardHelpers = { clog, worldLog, pop, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length, extraCount: Object.keys(EXTRAS).length };
+export const awardHelpers = { clog, worldLog, pop, eur, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length, extraCount: Object.keys(EXTRAS).length };
 export const goalHelpers = (W) => ({ clog, pop, eur, book, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
 
 export function advance(W, hours) {
