@@ -57,3 +57,14 @@ test('Kein Hacken nach unten, nach oben schon', () => {
   small.lvl = 3; small.staff.push({ id: 9902, role: 'sec', skill: 6, sal: 100 });
   assert.doesNotMatch(hackBlock(small, W, big), /viel kleiner/);
 });
+
+test('Förderung höchstens ein Viertel des eigenen Umsatzes, ohne Umsatz keine', () => {
+  const { W, big, small } = setup();
+  yesterday(W, big, { proj: 80000 }); yesterday(W, small, { proj: 4000, geh: -6000, kred: 20000 });
+  let cs = small.cash; stepTax(W);
+  assert.equal(Math.round(small.cash - cs), 1000, 'ein Viertel von 4.000 € Umsatz, Kredit zählt nicht');
+  W.taxDay = Math.floor(W.t / 24) - 1; W.t += 24;
+  yesterday(W, big, { proj: 80000 }); yesterday(W, small, { geh: -6000 });
+  cs = small.cash; stepTax(W);
+  assert.equal(small.cash, cs, 'ohne Umsatz keine Förderung');
+});

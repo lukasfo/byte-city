@@ -117,7 +117,7 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 ## Gewerbesteuer und Wirtschaftsförderung
 - Gilt nur für Spielerfirmen, nicht für Computer-Firmen, und erst, wenn die größte Spielerfirma eine gewisse Größe hat und es kleinere Firmen gibt, die weit zurückliegen.
 - Firmen, deren Firmenwert mindestens halb so groß ist wie der der größten Spielerfirma, zahlen einmal am Tag Gewerbesteuer auf den Gewinn des Vortags. Kleine Tagesgewinne bleiben frei, darüber steigt der Satz in Stufen. Kredite zählen nicht als Gewinn.
-- Ein Teil der Steuer geht als täglicher Zuschuss an die Spielerfirmen, die weniger als halb so viel wert sind wie die größte. Je weiter hinten, desto größer der Anteil, mit einer Obergrenze pro Tag. Geförderte Firmen zahlen keine Gewerbesteuer.
+- Ein Teil der Steuer geht als täglicher Zuschuss an die Spielerfirmen, die weniger als halb so viel wert sind wie die größte. Je weiter hinten, desto größer der Anteil, mit einer Obergrenze pro Tag. Der Zuschuss ist außerdem an den eigenen Umsatz des Vortags gekoppelt und bleibt immer deutlich kleiner als dieser: Wer selbst nichts verdient, bekommt nichts. Die Förderung hilft beim Aufholen, ersetzt aber nicht eigene Aufträge. Geförderte Firmen zahlen keine Gewerbesteuer.
 - Beides steht in den Finanzen als eigene Zeile. Wer wächst, verliert irgendwann die Förderung und zahlt später Steuer, das ist so gewollt: Es bremst die Spitze und hilft beim Aufholen.
 
 ## Stadt und Ereignisse
