@@ -9,6 +9,7 @@ import {
 } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtRects } from '../city.js';
+import { RUBRICS, PAPER } from './paper.js';
 import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
@@ -112,6 +113,7 @@ export function view(W, companyId, names = {}) {
     }),
     // Ankündigung der Verwaltung, 3 Tage lang (echte Zeit)
     announce: W.announce && Date.now() - W.announce.at < 3 * 86400000 ? { id: W.announce.id, text: W.announce.text } : null,
+    papers: W.papers || [],
     worldLog: W.log.slice(0, 30).map((l) => ({ id: l.id ?? null, t: l.t, text: l.text,
       r: l.r ? Object.entries(l.r).filter(([, ids]) => ids.length).map(([e, ids]) => ({ e, n: ids.length, me: !!C && ids.includes(C.id), who: ids.map((i) => W.companies[i]?.name).filter(Boolean) })) : [] })),
     // Wahrzeichen der Stadt: stehen für immer auf der Karte, in der Farbe der Firma, die sie gebaut hat
@@ -253,6 +255,7 @@ function softMap(F) {
   return { lvl, building: b ? b.lvl : 0, x: F.soft.x ?? null, y: F.soft.y ?? null };
 }
 export const catalog = { PACKAGES: Object.fromEntries(Object.entries(PACKAGES).map(([k, { name, icon, price, work, mat, ms, text }]) => [k, { name, icon, price, work, mat, ms, text }])), HACKS, HACK, SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, SALES_OFFICE, FIRM_COLORS,
+  PAPER: { name: PAPER.name, rubrics: RUBRICS },
   RZ, EXTRAS, EXTRA, LVL6, LANDMARK, LANDMARKS, CITYHALL: { name: CITYHALL.name, icon: CITYHALL.icon, lvl: CITYHALL.lvl, cert: CITYHALL.cert, hint: CITYHALL.hint } };
 
 // ---------- Hintergrund für die Verwaltung (/admin) ----------

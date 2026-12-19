@@ -152,7 +152,7 @@ export function step(W, H) {
       H.pop(W, C.x, C.y, 'trophy', `${T.icon} ${T.name}`, C);
     }
     for (const C of Object.values(W.companies)) if (!C.bot) weekReport(W, C, H, A, won);
-    if (won.length) H.worldLog(W, `Die Titel der Woche ${A.week + 1}: ${won.map((w) => `${TITLES.find((t) => t.id === w.id).icon} ${TITLES.find((t) => t.id === w.id).name}: ${w.name}`).join(' · ')}`);
+    if (won.length) H.worldLog(W, `Die Titel der Woche ${A.week + 1}: ${won.map((w) => `${TITLES.find((t) => t.id === w.id).icon} ${TITLES.find((t) => t.id === w.id).name}: ${w.name}`).join(' · ')}`, 'titles');
     A.hist.unshift({ week: A.week + 1, titles: won });
     if (A.hist.length > 12) A.hist.length = 12;
     A.current = won; A.week = wk; A.snap = {};

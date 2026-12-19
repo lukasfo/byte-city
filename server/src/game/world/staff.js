@@ -176,7 +176,7 @@ export function buildLandmark(C, W, k) {
   C.rep += 50; AW.note(C, 'landmark');
   chron(C, W, L.icon, `Wahrzeichen gebaut: ${L.name} (${SERVICES[k].name})`);
   clog(C, W, `${L.icon} Ein Wahrzeichen für Byte City! ${L.text} Es steht ab jetzt für immer auf der Karte, und die ganze Stadt weiß, wer es gebaut hat. Bei Anfragen hast du dadurch einen kleinen Vorteil.`, 'ok');
-  worldLog(W, `${L.icon} ${C.name} hat ein Wahrzeichen für die Stadt gebaut: ${SERVICES[k].name}. Der Bürgermeister hat ein Band durchgeschnitten und eine Rede gehalten, die etwas zu lang war.`);
+  worldLog(W, `${L.icon} ${C.name} hat ein Wahrzeichen für die Stadt gebaut: ${SERVICES[k].name}. Der Bürgermeister hat ein Band durchgeschnitten und eine Rede gehalten, die etwas zu lang war.`, 'landmark');
   if (lot) { pop(W, lot[0], lot[1], 'build', L.name, C); fx(W, { type: 'pop', x: lot[0], y: lot[1], icon: 'star', text: L.name, color: C.color, firm: C.id }); }
   adm(W, 'auftrag', `Wahrzeichen ${L.name} für ${C.name} ${lot ? `bei ${lot[0]},${lot[1]}` : 'ohne freien Platz'}`, C.id);
 }
