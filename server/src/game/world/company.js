@@ -133,7 +133,7 @@ export function stepCompany(C, W, h) {
     C.rz.until = 0;
     chron(C, W, '🗄️', `Eigenes ${RZ.name} im Stadtteil ${DISTRICTS[C.rz.d].name} eröffnet`);
     clog(C, W, `🗄️ Dein ${RZ.name} läuft! Deine Kunden können jetzt Hosting im eigenen Rechenzentrum buchen, und die Betreuung aller Managed Services geht deinem Team leichter von der Hand. Kosten: ${eur(RZ.rent)} pro Tag.`, 'ok');
-    worldLog(W, `🗄️ ${C.name} hat ein eigenes Rechenzentrum im Stadtteil ${DISTRICTS[C.rz.d].name} eröffnet. Die Kühltürme brummen.`);
+    worldLog(W, `🗄️ ${C.name} hat ein eigenes Rechenzentrum im Stadtteil ${DISTRICTS[C.rz.d].name} eröffnet. Die Kühltürme brummen.`, 'rz');
     pop(W, C.rz.x, C.rz.y, 'build', RZ.name, C);
     adm(W, 'stufe', `${C.name}: Rechenzentrum fertig`, C.id);
   }
@@ -151,7 +151,7 @@ export function stepCompany(C, W, h) {
       C[A.run] = null; C[A.has] = true;
       chron(C, W, A.icon, `${A.name} zertifiziert`);
       if (!C.bot) clog(C, W, `Bestanden: ${C.name} ist jetzt ${A.name} zertifiziert. ${A === KRITIS.cert ? 'Kraftwerke, Kliniken, Banken und andere Kunden aus der kritischen Infrastruktur nehmen jetzt deine Angebote an und zahlen gut.' : 'Kunden verzeihen dir jetzt eher mal einen Patzer.'}`, 'ok');
-      worldLog(W, `${A.icon} ${C.name} ist jetzt ${A.name} zertifiziert.`);
+      worldLog(W, `${A.icon} ${C.name} ist jetzt ${A.name} zertifiziert.`, 'iso');
       pop(W, C.x, C.y, 'build', A.name, C);
     }
   }

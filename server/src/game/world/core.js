@@ -220,9 +220,10 @@ export function adm(W, k, text, ...f) {
   (W.adminLog ||= []).unshift({ t: Math.round(W.t * 100) / 100, k, text, f: f.filter((x) => x != null) });
   if (W.adminLog.length > ADMIN_LOG_MAX) W.adminLog.length = ADMIN_LOG_MAX;
 }
-export function worldLog(W, text) {
-  W.log.unshift({ id: nextId(W), t: W.t, text });
-  if (W.log.length > 80) W.log.length = 80;
+// k = Art der Meldung (z. B. 'level', 'event'), damit die Stadtzeitung sie einordnen kann. Ohne k zählt sie als Kleinkram.
+export function worldLog(W, text, k) {
+  W.log.unshift({ id: nextId(W), t: W.t, text, ...(k ? { k } : {}) });
+  if (W.log.length > 160) W.log.length = 160; // genug für einen ganzen Spieltag, die Stadtzeitung braucht den Vortag
 }
 // Öffentliche Meldung aus vielen Varianten; die zuletzt benutzten kommen eine Weile nicht wieder
 export function variant(W, key, list) {
@@ -233,7 +234,7 @@ export function variant(W, key, list) {
   W.recentNews[key] = used;
   return list[i];
 }
-export const news = (W, key, v) => worldLog(W, fill(variant(W, key, NEWS[key]), v));
+export const news = (W, key, v) => worldLog(W, fill(variant(W, key, NEWS[key]), v), key);
 export const avail = (e, W) => !e.pid && !(e.sickUntil > W.t) && !(e.trainUntil > W.t) && !(e.busyUntil > W.t);
 // Wer eine Schulung oder ein Zertifikat vorgemerkt hat, wird von der Automatik nicht mehr eingeplant
 export const autoFree = (e, W) => avail(e, W) && !e.plan;
@@ -501,7 +502,7 @@ export function marketFee(cu) {
 export function announce(W, text) {
   const t = cleanName(text, 200);
   if (t.length < 3) throw new GameError('Die Ankündigung ist zu kurz.');
-  worldLog(W, `📢 Stadtverwaltung: ${t}`);
+  worldLog(W, `📢 Stadtverwaltung: ${t}`, 'admin');
   W.announce = { id: W.log[0].id, at: Date.now(), text: t }; // jeder Spieler sieht sie einmal als Fenster
   (W.announces ||= []).unshift({ id: W.log[0].id, at: W.announce.at, t: W.t, text: t });
   if (W.announces.length > 20) W.announces.length = 20;
