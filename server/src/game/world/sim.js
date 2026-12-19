@@ -5,7 +5,7 @@ import * as GL from '../goals.js';
 import * as YR from '../year.js';
 import * as GR from '../growth.js';
 import {
-  AREA_OF, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
+  AREA_OF, ROLES, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
   STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
@@ -504,8 +504,15 @@ function stepWorld(W, h) {
   }
   // Arbeitsmarkt
   W.apps = W.apps.filter((a) => a.until > W.t);
-  // Immer mindestens ein Entwickler auf der Liste (Softwaresparte)
-  if (!W.apps.some((a) => a.role === 'dev')) W.apps.push(applicant(W, 'dev'));
+  // Von jeder Sparte steht immer mindestens ein Bewerber auf der Liste. Fehlt eine Rolle (eingestellt oder Bewerbung abgelaufen),
+  // kommt nach ein, zwei Spielstunden jemand Neues nach. Entwickler sofort, wie bisher. Bei Fachkräftemangel (Ereignis) kommt niemand nach.
+  const gap = (W.roleGap ||= {});
+  for (const r of Object.keys(ROLES)) {
+    if (W.apps.some((a) => a.role === r)) { delete gap[r]; continue; }
+    if (r !== 'dev' && ev?.apps === 'stop') continue;
+    gap[r] ??= W.t + (r === 'dev' ? 0 : ri(1, 2));
+    if (W.t >= gap[r]) { W.apps.push(applicant(W, r)); delete gap[r]; }
+  }
   stepAlumni(W);
   if (W.t >= W.nextApps && ev?.apps !== 'stop') {
     W.nextApps = W.t + 4;
