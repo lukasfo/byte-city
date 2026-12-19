@@ -16,6 +16,16 @@
 
 export const RELEASES = [
   {
+    version: '1.6.12',
+    date: '2026-12-19',
+    title: 'Stufe 7: Digitalkonzern',
+    features: [
+      { title: 'Neue Firmenstufe: Digitalkonzern', text: 'Über dem IT-Konzern gibt es jetzt noch eine Stufe. Dafür brauchst du noch mehr Ruf und einen deutlich höheren Firmenwert. Was dir noch fehlt, siehst du wie immer im Bereich Firma.' },
+      { title: 'Wahrzeichen erst für Digitalkonzerne', text: 'Die großen Wahrzeichen-Aufträge des Rathauses gibt es ab sofort erst auf Stufe 7. Wer schon an einem baut, macht es in Ruhe fertig.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.6.11',
     date: '2026-12-19',
     title: 'Mehr Chancen für kleinere Firmen',

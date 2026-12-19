@@ -45,6 +45,7 @@ const CAREER = [
   { t: 'Bau den Tech-Campus', ok: (C) => (C.stage || 1) >= 5 },
   { t: 'Werde IT-Konzern (Stufe 6)', ok: (C) => C.lvl >= 6 },
   { t: 'Bau ein eigenes Rechenzentrum', ok: (C) => !!C.rz && !C.rz.until },
+  { t: 'Werde Digitalkonzern (Stufe 7)', ok: (C) => C.lvl >= 7 },
   { t: 'Bau der Stadt ein Wahrzeichen', ok: (C) => (stats(C).landmark || 0) >= 1 },
 ];
 

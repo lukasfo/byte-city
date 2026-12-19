@@ -190,7 +190,7 @@ export function testAction(W, C, a, demo = false) {
       break;
     }
     case 'level': {
-      if (C.lvl >= 6) throw new GameError('Deine Firma ist schon auf der höchsten Stufe.');
+      if (C.lvl >= LEVELS.length - 1) throw new GameError('Deine Firma ist schon auf der höchsten Stufe.');
       C.lvl += 1;
       msg = `Firmenstufe ${C.lvl}`;
       break;

@@ -1085,6 +1085,7 @@
       case 3: return `Ruf ${Math.round(m.rep)} / 1.500 und ${m.contracts} / 10 Wartungsverträge`;
       case 4: return `Ruf ${Math.round(m.rep)} / 3.000 und Firmenwert ${eur(firmRow?.value || m.value)} / 1.500.000 €`;
       case 5: return `Ruf ${Math.round(m.rep)} / ${K.LVL6.rep.toLocaleString('de-DE')}, Firmenwert ${eur(firmRow?.value || m.value)} / ${eur(K.LVL6.value)}, ISO 27001 ${m.lvl6?.iso ? '✓' : 'fehlt'}, Konzern als Wartungskunde ${m.lvl6?.corp ? '✓' : 'fehlt'}`;
+      case 6: return `Ruf ${Math.round(m.rep)} / ${K.LVL7.rep.toLocaleString('de-DE')}, Firmenwert ${eur(firmRow?.value || m.value)} / ${eur(K.LVL7.value)}`;
       default: return 'Höchste Stufe erreicht.';
     }
   }

@@ -278,7 +278,7 @@ export const pop = (W, x, y, icon, text, C, priv = false) => fx(W, { type: 'pop'
 export const trip = (W, C, cu, icon, priv = false) => fx(W, { type: 'trip', firm: C.id, color: C.color, from: baseFor(C, cu), to: [cu.x, cu.y], icon }, priv ? C.id : null);
 
 // Wie weit Richtlinien automatisch bieten dürfen: Größere Aufträge bleiben Chefsache
-export const AUTO_BID_CAP = [0, 2000, 4000, 7000, 10000, 12000, 15000];
+export const AUTO_BID_CAP = [0, 2000, 4000, 7000, 10000, 12000, 15000, 15000];
 export const autoBidCap = (C) => Math.min(C.pol.maxBudget || AUTO_BID_CAP[C.lvl], AUTO_BID_CAP[C.lvl]);
 // Mentor im selben Projekt: die anderen lernen schneller (nicht der Mentor selbst)
 export const mentorIn = (C, W, P, e) => C.staff.some((x) => x !== e && x.pid === P.id && x.trait === 'mentor' && !(x.sickUntil > W.t));
@@ -431,7 +431,7 @@ export function lockReason(C, W, T) {
     if (fit < need) return `Für so viele Kunden auf einmal brauchst du mindestens ${need} Mitarbeiter als ${SERVICES[T.s].roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
   }
   if (cu.kind === 'cityhall') {
-    if (sv.lm && C.lvl < LANDMARK.lvl) return `Wahrzeichen vergibt die Stadt nur an IT-Konzerne (ab Stufe ${LANDMARK.lvl}).`;
+    if (sv.lm && C.lvl < LANDMARK.lvl) return `Wahrzeichen vergibt die Stadt erst an Digitalkonzerne (ab Stufe ${LANDMARK.lvl}).`;
     if (C.lvl < CITYHALL.lvl) return `Das Rathaus arbeitet nur mit großen Systemhäusern (ab Stufe ${CITYHALL.lvl}).`;
     const A = FIRM_CERTS[CITYHALL.cert];
     if (!C[A.has]) return `Für öffentliche Ausschreibungen braucht deine Firma das Firmenzertifikat ${A.name}. Das bekommst du über ein Audit (Bereich Firma).`;

@@ -185,7 +185,7 @@ export function newTender(W, cu, s, opener, starter) {
   // Rathaus: öffentliche Ausschreibung, keine Direktanfragen, der günstigste zugelassene Preis gewinnt
   if (cu.kind === 'cityhall') {
     T.pub = true;
-    if (sv.lm) { T.end = W.t + ri(36, 60); worldLog(W, `${CITYHALL.icon} Großes Vorhaben im Rathaus: ${sv.name}. Mitbieten dürfen nur IT-Konzerne, und wer es baut, setzt der Stadt ein Wahrzeichen.`); }
+    if (sv.lm) { T.end = W.t + ri(36, 60); worldLog(W, `${CITYHALL.icon} Großes Vorhaben im Rathaus: ${sv.name}. Mitbieten dürfen nur Digitalkonzerne, und wer es baut, setzt der Stadt ein Wahrzeichen.`); }
     else worldLog(W, `${CITYHALL.icon} ${fill(variant(W, 'cityhall', CITYHALL.lines), { s: sv.name })}`);
   }
   // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
