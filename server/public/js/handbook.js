@@ -78,6 +78,7 @@ window.BCHandbook = [
   ]],
   ['💶', 'Geld und Hausbank', [
     'Gehälter sind der größte Kostenblock, dazu kommen Miete und Strom. Unter Firma, Finanzen siehst du, wohin das Geld fließt.',
+    'Gewerbesteuer und Wirtschaftsförderung: Die großen Firmen der Stadt zahlen jeden Tag Steuer auf ihren Gewinn vom Vortag. Kleine Gewinne bleiben frei, sehr hohe werden spürbar besteuert. Einen Teil davon gibt die Stadt als Zuschuss an Firmen, die weit hinter der Spitze liegen, je weiter hinten, desto mehr. Wer gefördert wird, zahlt keine Gewerbesteuer. Beides siehst du in den Finanzen.',
     'Die Hausbank gibt Kredite, solange du kreditwürdig bist. Wird es richtig knapp, springt sie mit einer Überbrückung ein. Danach gibt sie zwei Spieltage lang keine neuen Gehälter frei, du kannst also niemanden einstellen. Zahlst du die Überbrückung unter Chefsachen, „Hausbank“ vorher zurück, geht es sofort wieder. Nach den zwei Tagen läuft der Rest wie ein normaler Kredit weiter. Springt die Bank erneut ein, beginnt die Frist von vorn. Normale Kredite sperren das Einstellen nicht. Bleibt das Konto lange im Minus, kommt die Notverwaltung: Leute müssen gehen, aber die Firma bleibt bestehen.',
   ]],
   ['🏙️', 'Die Stadt', [
@@ -97,7 +98,7 @@ window.BCHandbook = [
     'Ab Stufe 2 kannst du andere Firmen angreifen: Website verunstalten, Server lahmlegen oder per Phishing Geld abzweigen. Das geht im Firmenprofil (Firma auf der Karte antippen) und braucht jemanden aus der Security im Team.',
     'Ob es klappt, hängt von deiner Security und vom Schutz der anderen Firma ab: deren Security-Leute, Firewall-Zertifikate, das Security-Zertifikat und ISO 27001. Das Werkzeug kostet auch dann, wenn es schiefgeht.',
     'Manchmal fliegt es auf, oft erst Stunden später. Dann kommt die Polizei: hohe Strafe, viel Ruf weg, die Beute geht zurück und die ganze Stadt erfährt es. Wer oft angreift, fällt schneller auf.',
-    'Schutzregeln: Neue Firmen sind 48 Spielstunden sicher, nach einem Angriff ist eine Firma eine Weile in Alarmbereitschaft, und wer gerade nicht reinschaut, wird bis zum nächsten Besuch höchstens einmal getroffen.',
+    'Schutzregeln: Viel kleinere Firmen kannst du nicht angreifen, größere schon. Neue Firmen sind 48 Spielstunden sicher, nach einem Angriff ist eine Firma eine Weile in Alarmbereitschaft, und wer gerade nicht reinschaut, wird bis zum nächsten Besuch höchstens einmal getroffen.',
   ]],
   ['💬', 'Byte-Assistent', [
     'Hat dein Server den Assistenten eingeschaltet, öffnet der Knopf mit dem lila Funkeln unten rechts an der Karte einen Chat. Dort kannst du Fragen zum Spiel stellen. Passt ein Menü zur Antwort, öffnet ein Knopf es direkt.',

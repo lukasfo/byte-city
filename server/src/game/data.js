@@ -193,7 +193,8 @@ export const HACKS = {
   ddos: { name: 'Server lahmlegen (DDoS)', icon: '🌊', cost: 1200, odds: 0, heat: 0.03, text: 'Stundenlang ist niemand erreichbar. Die Kunden der Firma werden unzufrieden.' },
   phish: { name: 'Phishing-Mail an die Buchhaltung', icon: '🎣', cost: 1500, odds: -0.1, heat: 0.07, text: 'Eine gefälschte Rechnung. Wenn sie bezahlt wird, landet das Geld bei dir.' },
 };
-export const HACK = { lvl: 2, cool: 12, shield: 24, fine: 6000, fineLvl: 3000, rep: 10, window: 168 };
+// down: Angriffe nur auf Firmen mit mindestens diesem Anteil am eigenen Firmenwert (kein Hacken nach unten)
+export const HACK = { lvl: 2, cool: 12, shield: 24, fine: 6000, fineLvl: 3000, rep: 10, window: 168, down: 0.3 };
 
 // Stadtteile: Freischaltung, Kartenstil, Gewichtung beim Angebotsvergleich
 // p = Preis, q = Team-Qualität, r = Ruf, z = freie Kapazität
