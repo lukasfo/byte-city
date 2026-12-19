@@ -9,6 +9,7 @@ import {
 } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtRects } from '../city.js';
+import { RUBRICS, PAPER } from './paper.js';
 import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
@@ -16,7 +17,6 @@ import {
   currentEvent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf, rzReady, hqRent, extrasRent, hasIso, salesOffice, salesSeats, salesRent
 } from './core.js';
 import { corpClient } from './staff.js';
-import { RUBRICS, PAPER } from './paper.js';
 import {
   msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, pkgKey, CARE, careText,
   fairText

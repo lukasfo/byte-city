@@ -21,12 +21,12 @@ import {
   msFee, msInterest, msBlock, msResolve, msHas, msDisrupt, msSatBonus, cyberAttack, retender, newTender, openingTender, QUICK_HOURS, NEWBIE_END, careCap, resolveTender, placeBid, guessPkg
 } from './market.js';
 import { stepAlumni } from './staff.js';
-import { stepPaper } from './paper.js';
 import { updateBotPush, pushOf, botMarkup, botPayout } from './boss.js';
 import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder, supportBalance, deskOver } from './company.js';
 import { newBusiness, addNeeds, addCourse, stepCustomerLife, freeLot } from './customers.js';
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
+import { stepPaper } from './paper.js';
 import { stepSales, hasSales, stamp } from './sales.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
