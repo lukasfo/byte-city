@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
-import { ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, RZ, LANDMARKS, LANDMARK } from '../data.js';
+import { SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, RZ, LANDMARKS, LANDMARK } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -221,6 +221,7 @@ export function checkLevel(C, W) {
     if (sv.length) parts.push(`Neue Leistungen: ${sv.join(', ')}.`);
     if (nb) parts.push(`Du kannst deinen Firmensitz jetzt ${nb.zu} ${nb.name} ausbauen (Tab Firma).`);
     if (nl === BRANCH.lvl) parts.push('Außerdem kannst du Niederlassungen in anderen Stadtteilen eröffnen.');
+    if (nl === SPEC.lvl && !C.bot) parts.push('Und du kannst deine Firma spezialisieren: Security, Managed Services, Software oder Systemhaus (Bereich Firma).');
     if (nl === RZ.lvl) parts.push(`Du kannst ein eigenes ${RZ.name} bauen, deinen Campus mit Extras ausstatten und bei Wahrzeichen der Stadt mitbieten (Bereich Firma).`);
     chron(C, W, '⭐', `Aufgestiegen zu Stufe ${nl}: ${LEVELS[nl].name}`);
     clog(C, W, `Aufgestiegen: ${LEVELS[nl].name}! ${parts.join(' ')}${spice(FLAVOR.levelUp, 0.6)}`, 'ok');

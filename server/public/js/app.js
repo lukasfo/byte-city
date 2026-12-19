@@ -680,6 +680,23 @@
     }
     return `<div class="small ${c || 'mute'}" style="margin-top:4px">${t}</div>`;
   }
+  // Spezialisierung: ab Stufe 3 einen Schwerpunkt wählen. Nur Texte, keine Zahlen (die bleiben verdeckt).
+  function specSection(m) {
+    const SP = K.SPEC, cur = m.spec && K.SPECS[m.spec];
+    if (m.lvl < SP.lvl) return `<p class="mute small" style="margin:0">Ab Stufe ${SP.lvl} wählst du einen Schwerpunkt: Security, Managed Services, Software oder Systemhaus. Er gibt dir in deinem Bereich einen kleinen Vorsprung.</p>`;
+    const wait = m.specNext != null && m.specNext > S.t ? Math.ceil((m.specNext - S.t) / 24) : 0;
+    const intro = cur
+      ? `Deine Firma ist <b>${cur.icon} ${esc(cur.name)}</b>. Ein Wechsel kostet ${eur(SP.switchPrice)}${wait ? ` und geht erst in ${wait === 1 ? 'einem Spieltag' : `${wait} Spieltagen`}` : ''}.`
+      : 'Wähle einen Schwerpunkt für deine Firma. In deinem Bereich hast du dann einen kleinen Vorsprung, alle anderen Aufträge laufen wie bisher. Die erste Wahl ist kostenlos, ein späterer Wechsel kostet Geld.';
+    return `<p class="mute small" style="margin-top:0">${intro}</p>` + Object.entries(K.SPECS).map(([k, x]) => {
+      const on = m.spec === k;
+      const btn = on ? '<span class="tag ok">✓ aktiv</span>'
+        : `<button class="btn ${cur ? 'sec ' : ''}small" data-act="spec" data-v="${k}" ${cur && (wait || m.cash < SP.switchPrice) ? 'disabled' : ''}>${cur ? (ui.confirm === `spec${k}` ? `Wirklich wechseln? ${eur(SP.switchPrice)}` : `Wechseln (${eur(SP.switchPrice)})`) : 'Spezialisieren'}</button>`;
+      return `<div class="card${on ? ' on' : ''}"><div class="row"><b>${x.icon} ${esc(x.name)}</b>${btn}</div>
+        <div class="small" style="margin-top:2px">${esc(x.text)}</div>
+        <div class="small">＋ ${esc(x.plus)}</div></div>`;
+    }).join('');
+  }
   // Hausbank: Kredit bei knapper Kasse, Rückzahlung läuft automatisch
   function bankBox(m) {
     const amounts = [1000, 3000, 8000].filter((x) => x <= m.creditRoom);
@@ -1451,6 +1468,7 @@
     { const mf = S.firms.find((f) => f.mine); if (mf?.chron?.length) h += sec('chron', '📜 Firmenchronik', `<p class="mute small" style="margin-top:0">Die wichtigsten Momente deiner Firma. Die anderen sehen sie in deinem Firmenprofil.</p>${chronList(mf)}`); }
     if (S.year?.years?.length) h += sec('years', '📜 Jahresberichte', S.year.years.map((y) => yearReport(y, false)).join(''), false, S.year.cups ? '🏆'.repeat(Math.min(5, S.year.cups)) : '');
     h += sec('fin', '📊 Finanzen', ui.secs.fin ? finSection(m) : '', false, m.avgNet == null ? '' : `${sgn(m.avgNet)} pro Tag`);
+    if (K.SPECS) h += sec('spec', '🎯 Spezialisierung', specSection(m), false, m.spec ? `${K.SPECS[m.spec]?.icon || ''} ${K.SPECS[m.spec]?.name || ''}` : m.lvl >= K.SPEC.lvl ? '!' : `ab Stufe ${K.SPEC.lvl}`);
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), false, m.build ? 'im Bau' : '');
     const seller = m.staff.some((e) => e.role === 'sales'), sl = m.salesLoad;
     h += sec('sales', '💼 Vertrieb', salesSection(m, areas), false, !seller ? 'niemand' : sl.need > sl.have ? 'überlastet' : `${Math.round((sl.need / Math.max(1, sl.have)) * 100)} % ausgelastet`);
@@ -1555,6 +1573,7 @@
       ${rivalLine(sf)}
       ${(sf.titles || []).length ? `<div class="small" style="margin-top:4px">${sf.titles.map((id) => `${titleIcon(id) || ''} ${esc(titleOf(id)?.name || '')}`).join(' · ')}</div>` : ''}
       <div class="mute small">${sf.cups ? `🏆 ${sf.cups === 1 ? 'Ein Jahrespokal' : `${sf.cups} Jahrespokale`} · ` : ''}🏅 ${sf.badgeCount || 0} Abzeichen${sf.titleTotal ? ` · ${sf.titleTotal} Wochentitel insgesamt` : ''}</div>
+      ${sf.spec && K.SPECS?.[sf.spec] ? `<div class="small" style="margin-top:4px">${K.SPECS[sf.spec].icon} Spezialisiert: <b>${esc(K.SPECS[sf.spec].name)}</b></div>` : ''}
       <div class="small" style="margin-top:4px">Stufe ${sf.lvl} · ${esc(K.LEVELS[sf.lvl].name)} · ${esc(K.BUILDINGS[sf.stage].name)}${sf.construction ? ` (baut gerade ${esc(K.BUILDINGS[sf.construction.stage].name)})` : ''}</div>
       <div class="mute small">${sf.staff} Mitarbeiter · ${sf.contracts} Wartungsverträge · Firmenwert ${eur(sf.value)}</div>
       ${sf.rooms.length ? `<div class="mute small">Ausstattung: ${sf.rooms.map((r) => esc(K.ROOMS[r].name)).join(', ')}</div>` : ''}
@@ -1909,6 +1928,8 @@
       case 'unplan': await act({ type: 'unplan', employeeId: id }); return;
       case 'plancert': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'plan', employeeId: id, cert: sel?.value }); return; }
       case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
+      // Erste Wahl sofort, ein Wechsel kostet Geld und braucht einen zweiten Klick
+      case 'spec': { const v = b.dataset.v; if (!me()?.spec || ui.confirm === `spec${v}`) { ui.confirm = ''; await act({ type: 'spec', spec: v }); return; } ui.confirm = `spec${v}`; break; }
       case 'room': await act({ type: 'room', room: b.dataset.r }); return;
       case 'salesoffice': await act({ type: 'salesoffice' }); return;
       case 'teamevent': await act({ type: 'teamevent', kind: b.dataset.k }); return;

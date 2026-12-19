@@ -17,6 +17,8 @@ import {
   currentEvent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf, rzReady, hqRent, extrasRent, hasIso, salesOffice, salesSeats, salesRent
 } from './core.js';
 import { corpClient } from './staff.js';
+import { specNext } from './spec.js';
+import { SPEC, SPECS } from '../data.js';
 import {
   msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, pkgKey, CARE, careText,
   fairText
@@ -33,7 +35,7 @@ import { onsiteTrips, onsiteOf, onsiteJob } from './onsite.js';
 
 export function ranking(W, names = {}) {
   return Object.values(W.companies)
-    .map((C) => ({ id: C.id, name: C.name, color: C.color, bot: C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C), rep: Math.round(C.rep), value: value(C, W), contracts: contractsOf(W, C.id).length, staff: C.staff.length, userId: C.userId, logo: C.logo || null, slogan: C.slogan || '', cups: C.cups || 0, ...(C.test ? { test: true } : {}), ...AW.firmAwards(W, C) }))
+    .map((C) => ({ id: C.id, name: C.name, color: C.color, bot: C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C), rep: Math.round(C.rep), value: value(C, W), contracts: contractsOf(W, C.id).length, staff: C.staff.length, userId: C.userId, logo: C.logo || null, slogan: C.slogan || '', spec: C.spec || null, cups: C.cups || 0, ...(C.test ? { test: true } : {}), ...AW.firmAwards(W, C) }))
     .sort((a, b) => b.value - a.value);
 }
 
@@ -136,7 +138,7 @@ export function view(W, companyId, names = {}) {
     const mc = contractsOf(W, C.id);
     out.me = {
       id: C.id, name: C.name, color: C.color, d: C.d, x: C.x, y: C.y, cash: C.cash, rep: C.rep, lvl: C.lvl, done: C.done, earned: C.earned,
-      rooms: C.rooms, teamEventNext: (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
+      rooms: C.rooms, spec: C.spec || null, specNext: specNext(C), teamEventNext: (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
       dailyCost: dailyCost(C), avgNet: avgNet(C, W), weekRep: C.weekRep || null, rz: C.rz ? { d: C.rz.d, start: C.rz.start, until: C.rz.until || 0, ready: rzReady(C) } : null, extras: C.extras || {}, hqRent: hqRent(C),
       lvl6: C.lvl === 5 ? { iso: hasIso(C), corp: corpClient(W, C) } : null, contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), officeFull: !seatFree(C, 'tech'), salesSeatFree: seatFree(C, 'sales'), devSeatFree: seatFree(C, 'dev'), salesOffice: { lvl: salesOffice(C), seats: salesSeats(C), rent: salesRent(C), used: C.staff.filter((e) => e.role === 'sales').length }, contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
       tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
@@ -256,6 +258,9 @@ function softMap(F) {
 }
 export const catalog = { PACKAGES: Object.fromEntries(Object.entries(PACKAGES).map(([k, { name, icon, price, work, mat, ms, text }]) => [k, { name, icon, price, work, mat, ms, text }])), HACKS, HACK, SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, SALES_OFFICE, FIRM_COLORS,
   PAPER: { name: PAPER.name, rubrics: RUBRICS },
+  // Spezialisierungen ohne Zahlen: nur Name, Symbol und Texte
+  SPEC: { lvl: SPEC.lvl, switchPrice: SPEC.switchPrice, switchCool: SPEC.switchCool },
+  SPECS: Object.fromEntries(Object.entries(SPECS).map(([k, { name, icon, text, plus }]) => [k, { name, icon, text, plus }])),
   RZ, EXTRAS, EXTRA, LVL6, LANDMARK, LANDMARKS, CITYHALL: { name: CITYHALL.name, icon: CITYHALL.icon, lvl: CITYHALL.lvl, cert: CITYHALL.cert, hint: CITYHALL.hint } };
 
 // ---------- Hintergrund für die Verwaltung (/admin) ----------
