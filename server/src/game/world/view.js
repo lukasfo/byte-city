@@ -134,8 +134,8 @@ export function view(W, companyId, names = {}) {
     const mc = contractsOf(W, C.id);
     out.me = {
       id: C.id, name: C.name, color: C.color, d: C.d, x: C.x, y: C.y, cash: C.cash, rep: C.rep, lvl: C.lvl, done: C.done, earned: C.earned,
-      rooms: C.rooms, weekRep: C.weekRep || null, teamEventNext: (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
-      dailyCost: dailyCost(C), avgNet: avgNet(C, W), rz: C.rz ? { d: C.rz.d, start: C.rz.start, until: C.rz.until || 0, ready: rzReady(C) } : null, extras: C.extras || {}, hqRent: hqRent(C),
+      rooms: C.rooms, teamEventNext: (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
+      dailyCost: dailyCost(C), avgNet: avgNet(C, W), weekRep: C.weekRep || null, rz: C.rz ? { d: C.rz.d, start: C.rz.start, until: C.rz.until || 0, ready: rzReady(C) } : null, extras: C.extras || {}, hqRent: hqRent(C),
       lvl6: C.lvl === 5 ? { iso: hasIso(C), corp: corpClient(W, C) } : null, contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), officeFull: !seatFree(C, 'tech'), salesSeatFree: seatFree(C, 'sales'), devSeatFree: seatFree(C, 'dev'), salesOffice: { lvl: salesOffice(C), seats: salesSeats(C), rent: salesRent(C), used: C.staff.filter((e) => e.role === 'sales').length }, contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0), services: msBy(W, C.id).length,
       tickets: (W.tickets || []).filter((t) => t.co === C.id).sort(ticketOrder).map((t) => {
         const cu = customer(W, t.c), e = t.who && C.staff.find((x) => x.id === t.who), left = t.due - W.t;
