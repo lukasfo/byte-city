@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.6.10',
+    date: '2026-12-19',
+    title: 'Kleine Verbesserungen',
+    features: [],
+    fixes: [
+      'Aus jeder Sparte steht jetzt wirklich immer jemand unter den Bewerbern. Wird jemand eingestellt, rückt sofort ein Nachfolger nach, auch während eines Fachkräftemangels.',
+    ],
+  },
+  {
     version: '1.6.9',
     date: '2026-12-19',
     title: 'Kleine Verbesserungen',

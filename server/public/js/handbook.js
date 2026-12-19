@@ -28,7 +28,7 @@ window.BCHandbook = [
     'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',
   ]],
   ['👥', 'Mitarbeiter', [
-    'Neue Leute findest du im Bereich Team unter „Bewerber“. Aus jeder Sparte ist immer mindestens jemand dabei, nach einer Einstellung kommt nach kurzer Zeit jemand nach. Ein Tipp aufs Wort klappt die Liste auf. Unter „Wer macht was?“ steht kurz, wofür jede Rolle gut ist. Dein Team und die Bewerber sind nach Rollen sortiert, innerhalb einer Rolle stehen die Erfahrensten oben.',
+    'Neue Leute findest du im Bereich Team unter „Bewerber“. Aus jeder Sparte ist immer mindestens jemand dabei. Wird jemand eingestellt, rückt gleich jemand Neues nach, auch beim Fachkräftemangel. Ein Tipp aufs Wort klappt die Liste auf. Unter „Wer macht was?“ steht kurz, wofür jede Rolle gut ist. Dein Team und die Bewerber sind nach Rollen sortiert, innerhalb einer Rolle stehen die Erfahrensten oben.',
     'Unter jedem Bewerber steht, wie deine Firma danach pro Tag dasteht: bleibt sie im Plus, oder wie lange reicht dein Geld ohne neue Aufträge? Gerechnet wird mit deinem bisherigen Tagesschnitt, die Aufträge, die die neue Person bringt, sind also noch nicht drin. Mit „Vergleichen“ legst du bis zu drei Bewerber nebeneinander.',
     'Bewerber zeigen nur ihren Lebenslauf. Was jemand wirklich kann, zeigt sich erst nach ein paar Tagen Arbeit. Manche sind besser als gedacht, manche flunkern. Auch wie gut jemand im Vertrieb verkauft, merkst du nur an den Ergebnissen.',
     'Manche haben verborgene Eigenschaften, gute wie schlechte. Die zeigen sich irgendwann von selbst. In den ersten 48 Spielstunden ist Probezeit: Kündigen kostet dann keine Abfindung.',
