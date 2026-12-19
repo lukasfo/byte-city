@@ -30,7 +30,7 @@ test('Ein normaler Kredit verlängert die Sperre nicht, die Überbrückung läss
   const msg = act(W, C.id, { type: 'repay', bridge: true });
   assert.match(msg, /wieder Leute einstellen/);
   assert.equal(C.bridge, false); assert.ok(C.loan > 3000, 'normaler Kredit bleibt offen');
-  act(W, C.id, { type: 'hire', appId: W.apps[0].id });
+  act(W, C.id, { type: 'hire', appId: W.apps.find((x) => x.role !== 'dev').id });
 });
 
 test('Automatische Tilgung zahlt zuerst die Überbrückung ab, danach ist Einstellen wieder frei', () => {
@@ -67,7 +67,7 @@ test('Nach Ablauf der Frist ist Einstellen wieder frei, der Rest läuft als norm
   assert.equal(C.bridge, false, 'nach Ablauf frei');
   assert.ok(Math.abs(C.loan - loan) < 1, 'Kredit bleibt offen und wird normal weiter abgezahlt');
   assert.ok(C.log.some((l) => /wieder Gehälter frei/.test(l.text)));
-  act(W, C.id, { type: 'hire', appId: W.apps[0].id });
+  act(W, C.id, { type: 'hire', appId: W.apps.find((x) => x.role !== 'dev').id });
 });
 
 test('Springt die Bank erneut ein, beginnt die Frist von vorn', () => {
@@ -78,8 +78,11 @@ test('Springt die Bank erneut ein, beginnt die Frist von vorn', () => {
   assert.ok(bridgeUntil(C, W) > first);
 });
 
-test('Alte Spielstände ohne Frist bekommen sie einmalig ab jetzt', () => {
+test('Überbrückungen von vor dem Update sind sofort frei, der Kredit bleibt', () => {
   const { W, C } = freshWorld();
-  C.loan = 80000; C.bridge = true; C.bridgeLeft = 80000; delete C.bridgeUntil;
-  assert.equal(bridgeUntil(C, W), W.t + BRIDGE_LOCK);
+  C.loan = 80000; C.bridge = true; C.bridgeLeft = 80000; delete C.bridgeUntil; C.cash = 500;
+  stepBank(C, W, 0.1);
+  assert.equal(C.bridge, false, 'sofort frei');
+  assert.ok(C.loan > 79000, 'Kredit läuft normal weiter');
+  act(W, C.id, { type: 'hire', appId: W.apps.find((x) => x.role !== 'dev').id });
 });

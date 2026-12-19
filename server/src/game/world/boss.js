@@ -288,10 +288,11 @@ export function bridgeLeft(C) {
   if (C.bridgeLeft == null) C.bridgeLeft = Math.round(C.loan || 0);
   return Math.max(0, Math.round(Math.min(C.bridgeLeft, C.loan || 0))); // nie mehr als der ganze offene Kredit
 }
-// Bis wann die Sperre läuft. Spielstände ohne Frist (vor 1.6.10) bekommen sie einmalig ab jetzt.
+// Bis wann die Sperre läuft. Überbrückungen von vor 1.6.10 haben keine Frist: Die alte Sperre bis zur vollständigen
+// Rückzahlung war ein Fehler, darum sind sie sofort frei (stepBank hebt die Sperre im nächsten Takt auf, bei gedecktem Konto).
 export function bridgeUntil(C, W) {
   if (!C.bridge) return null;
-  if (C.bridgeUntil == null) C.bridgeUntil = W.t + BRIDGE_LOCK;
+  if (C.bridgeUntil == null) C.bridgeUntil = W.t;
   return C.bridgeUntil;
 }
 // Frist abgelaufen: Sperre weg, der Rest der Überbrückung läuft wie ein normaler Kredit weiter
