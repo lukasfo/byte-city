@@ -78,7 +78,7 @@ window.BCHandbook = [
   ]],
   ['💶', 'Geld und Hausbank', [
     'Gehälter sind der größte Kostenblock, dazu kommen Miete und Strom. Unter Firma, Finanzen siehst du, wohin das Geld fließt.',
-    'Gewerbesteuer und Wirtschaftsförderung: Die großen Firmen der Stadt zahlen jeden Tag Steuer auf ihren Gewinn vom Vortag. Kleine Gewinne bleiben frei, sehr hohe werden spürbar besteuert. Einen Teil davon gibt die Stadt als Zuschuss an Firmen, die weit hinter der Spitze liegen, je weiter hinten, desto mehr. Wer gefördert wird, zahlt keine Gewerbesteuer. Beides siehst du in den Finanzen.',
+    'Gewerbesteuer und Wirtschaftsförderung: Die großen Firmen der Stadt zahlen jeden Tag Steuer auf ihren Gewinn vom Vortag. Kleine Gewinne bleiben frei, sehr hohe werden spürbar besteuert. Einen Teil davon gibt die Stadt als Zuschuss an Firmen, die weit hinter der Spitze liegen, je weiter hinten, desto mehr. Der Zuschuss richtet sich auch nach deinem eigenen Umsatz vom Vortag und bleibt deutlich kleiner als dieser: Wer selbst nichts verdient, bekommt nichts. Wer gefördert wird, zahlt keine Gewerbesteuer. Beides siehst du in den Finanzen.',
     'Die Hausbank gibt Kredite, solange du kreditwürdig bist. Wird es richtig knapp, springt sie mit einer Überbrückung ein. Danach gibt sie zwei Spieltage lang keine neuen Gehälter frei, du kannst also niemanden einstellen. Zahlst du die Überbrückung unter Chefsachen, „Hausbank“ vorher zurück, geht es sofort wieder. Nach den zwei Tagen läuft der Rest wie ein normaler Kredit weiter. Springt die Bank erneut ein, beginnt die Frist von vorn. Normale Kredite sperren das Einstellen nicht. Bleibt das Konto lange im Minus, kommt die Notverwaltung: Leute müssen gehen, aber die Firma bleibt bestehen.',
   ]],
   ['🏙️', 'Die Stadt', [

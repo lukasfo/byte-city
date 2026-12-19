@@ -2,7 +2,8 @@
 // Einmal pro Spieltag, nachdem die Finanzen den Vortag abgeschlossen haben:
 // - Spielerfirmen ab der Hälfte des Firmenwerts der größten Spielerfirma zahlen Steuer auf den Gewinn des Vortags,
 //   gestaffelt: kleine Gewinne bleiben frei, sehr hohe Gewinne werden deutlich besteuert.
-// - Ein Teil davon geht als Wirtschaftsförderung an die Spielerfirmen, die weit hinten liegen (je weiter, desto mehr).
+// - Ein Teil davon geht als Wirtschaftsförderung an die Spielerfirmen, die weit hinten liegen (je weiter, desto mehr),
+//   höchstens ein Viertel des eigenen Umsatzes vom Vortag: Die Förderung hilft, ersetzt aber nicht das eigene Geschäft.
 //   Wer gefördert wird, zahlt keine Gewerbesteuer.
 // Computer-Firmen und Testfirmen sind außen vor. Erst ab einer gewissen Größe der Spitze (minBest), und nur wenn es
 // überhaupt Firmen zu fördern gibt: Ohne kleine Firmen fällt keine Steuer an.
@@ -15,11 +16,14 @@ export const TAX = {
   free: 0.5, // unter diesem Anteil am Wert der größten Spielerfirma: keine Steuer, dafür Förderung
   back: 0.6, // so viel der eingenommenen Steuer geht als Förderung zurück an die Kleinen
   cap: 8000, // höchstens so viel Förderung pro Firma und Spieltag
+  ofRev: 0.25, // und höchstens dieser Anteil am eigenen Umsatz des Vortags: Wer nichts verdient, bekommt nichts
   minBest: 100000,
 };
 // Geldbewegungen, die kein Gewinn sind (Kredite, Steuer selbst, Förderung, Ausgleich der Verwaltung)
 const NOT_PROFIT = new Set(['kred', 'tilg', 'steuer', 'foerd', 'amt']);
 export const dayProfit = (cats) => Object.entries(cats || {}).reduce((a, [k, v]) => (NOT_PROFIT.has(k) ? a : a + v), 0);
+// Umsatz des Vortags: alle Einnahmen ohne Kredite, Förderung und Ausgleich der Verwaltung
+export const dayRevenue = (cats) => Object.entries(cats || {}).reduce((a, [k, v]) => (NOT_PROFIT.has(k) || v <= 0 ? a : a + v), 0);
 export function taxOn(profit) {
   let t = 0, lo = 0;
   for (const [hi, rate] of TAX.brackets) { if (profit > lo) t += (Math.min(profit, hi) - lo) * rate; lo = hi; }
@@ -51,9 +55,11 @@ export function stepTax(W) {
   if (!pool) return;
   const sum = needy.reduce((a, [, w]) => a + w, 0), avail = pool * TAX.back;
   for (const [C, w] of needy) {
-    const g = Math.min(TAX.cap, Math.round((avail * w) / sum));
+    const last = C.fin?.days?.at(-1);
+    const rev = last && last[0] === day - 1 ? dayRevenue(last[1]) : 0;
+    const g = Math.min(TAX.cap, Math.round(rev * TAX.ofRev), Math.round((avail * w) / sum));
     if (g < 1) continue;
     book(C, 'foerd', g); W.taxLast.aid += g;
-    if (!C.aidSeen) { C.aidSeen = true; clog(C, W, `🏛️ Wirtschaftsförderung: Die Stadt unterstützt kleinere IT-Firmen mit einem täglichen Zuschuss, bezahlt aus der Gewerbesteuer der Großen. Heute bekommst du ${eur(g)}. Je weiter du hinter der Spitze liegst, desto mehr gibt es.`, 'ok'); }
+    if (!C.aidSeen) { C.aidSeen = true; clog(C, W, `🏛️ Wirtschaftsförderung: Die Stadt unterstützt kleinere IT-Firmen mit einem täglichen Zuschuss, bezahlt aus der Gewerbesteuer der Großen. Heute bekommst du ${eur(g)}. Je weiter du hinter der Spitze liegst und je mehr du selbst umsetzt, desto mehr gibt es.`, 'ok'); }
   }
 }
