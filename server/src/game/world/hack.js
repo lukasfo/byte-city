@@ -4,7 +4,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import { HACKS, HACK } from '../data.js';
 import { book } from '../finance.js';
-import { GameError, rnd, ri, clamp, own, eur, clog, news, pop, chron, adm, hasCert, hasIso, PROTECT_HOURS, contractsOf, realPlayer, TEST_BLOCK } from './core.js';
+import { GameError, rnd, ri, clamp, own, eur, clog, news, pop, chron, adm, hasCert, hasIso, PROTECT_HOURS, contractsOf, realPlayer, TEST_BLOCK, value } from './core.js';
 
 const present = (e, W) => !(e.sickUntil > W.t) && !(e.trainUntil > W.t) && !(e.busyUntil > W.t);
 
@@ -46,6 +46,7 @@ export function hackBlock(C, W, F) {
   if (!hackPower(C, W)) return 'Deine Security-Leute sind gerade nicht im Büro.';
   if ((C.hackAt ?? -1e9) + HACK.cool > W.t) return 'Dein Team hat gerade erst zugeschlagen. Lieber etwas Gras über die Sache wachsen lassen.';
   if (W.t - F.created < PROTECT_HOURS) return `${F.name} ist neu in der Stadt und noch geschützt.`;
+  if (value(F, W) < HACK.down * value(C, W)) return `${F.name} ist viel kleiner als deine Firma. Bei so ungleichen Fällen schaut die Polizei ganz genau hin, das lässt du lieber.`;
   if ((W.hackShield?.[F.id] ?? 0) > W.t) return `${F.name} ist nach dem letzten Angriff noch in Alarmbereitschaft.`;
   if (!F.bot && (F.hackHits || []).some((t) => t > lastVisit(F))) return `Bei ${F.name} ist gerade nichts zu holen. Versuch es später.`;
   return '';
