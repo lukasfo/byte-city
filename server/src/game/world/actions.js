@@ -11,7 +11,7 @@ import {
 import { freeLot } from './customers.js';
 import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
 import { hire, certLoss, leave } from './staff.js';
-import { REACTIONS, decide, LOAN_FEE, creditRoom } from './boss.js';
+import { REACTIONS, decide, LOAN_FEE, creditRoom, bridgeLeft, bridgeText, payLoan } from './boss.js';
 import { ticketFit } from './company.js';
 import { softAct } from './software.js';
 import { hackAct } from './hack.js';
@@ -91,11 +91,13 @@ export function act(W, companyId, a) {
       return null; // Meldung kommt über das Firmenprotokoll
     }
     case 'repay': {
-      const amount = Math.min(C.loan || 0, Math.round(Number(a.amount)));
+      // a.bridge: genau die Überbrückung zurückzahlen (danach darf wieder eingestellt werden)
+      const amount = Math.min(C.loan || 0, a.bridge ? bridgeLeft(C) : Math.round(Number(a.amount)));
       if (!Number.isFinite(amount) || amount <= 0) throw new GameError('Da ist nichts zurückzuzahlen.');
       if (C.cash - amount < 0) throw new GameError('Dafür reicht dein Kontostand nicht.');
-      book(C, 'tilg', -amount); C.loan -= amount; if (C.loan < 1) { C.loan = 0; C.bridge = false; }
-      return C.loan ? `${eur(amount)} zurückgezahlt.` : 'Kredit komplett zurückgezahlt.';
+      const hadBridge = !!C.bridge;
+      payLoan(C, W, amount);
+      return !C.loan ? 'Kredit komplett zurückgezahlt.' : hadBridge && !C.bridge ? `Überbrückung zurückgezahlt (${eur(amount)}). Du kannst wieder Leute einstellen.` : `${eur(amount)} zurückgezahlt.`;
     }
     case 'ticket': {
       const t = W.tickets?.find((x) => x.id === Number(a.ticketId) && x.co === C.id);
@@ -347,7 +349,7 @@ export function act(W, companyId, a) {
       if (W.t - F.created < PROTECT_HOURS) throw new GameError(`${F.name} ist neu in der Stadt und noch geschützt.`);
       if (!seatFree(C, e.role)) throw new GameError(fullText(C, e.role));
       if (C.cash < 0) throw new GameError('Mit negativem Kontostand kann man niemanden locken.');
-      if (C.bridge) throw new GameError('Solange der Überbrückungskredit läuft, stellt die Bank keine neuen Gehälter frei.');
+      if (C.bridge) throw new GameError(bridgeText(C));
       if (e.role === 'dev' && !softLvl(C)) throw new GameError('Für Entwickler brauchst du erst eine Softwarebude (Bereich Firma).');
       const offer = Math.round(Number(a.offer) / 10) * 10;
       if (!(offer > 0) || offer > 5000) throw new GameError('Ungültiges Gehaltsangebot');

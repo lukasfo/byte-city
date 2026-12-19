@@ -16,6 +16,16 @@
 
 export const RELEASES = [
   {
+    version: '1.6.9',
+    date: '2026-12-19',
+    title: 'Kleine Verbesserungen',
+    features: [],
+    fixes: [
+      'Nach einer Überbrückung der Hausbank kannst du wieder einstellen, sobald genau diese Überbrückung abbezahlt ist. Bisher musste dafür jeder Kredit bis zum letzten Euro weg sein. Die Bank zahlt die Überbrückung zuerst ab, und unter Chefsachen, Hausbank kannst du sie auch sofort selbst zurückzahlen.',
+      'Bei den Bewerbern steht jetzt gleich oben, wenn du gerade niemanden einstellen kannst und warum. Die Knöpfe zum Einstellen sind dann ausgegraut.',
+    ],
+  },
+  {
     version: '1.6.8',
     date: '2026-12-18',
     title: 'Mehr Chancen für kleinere Firmen',
