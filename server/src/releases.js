@@ -27,7 +27,9 @@ export const RELEASES = [
       { title: 'Der Byte-City-Bote', text: 'Byte City hat jetzt eine eigene Zeitung. Jeden Morgen bringt sie unter „Neues“, „Zeitung“ die wichtigsten Nachrichten des Vortags, mit Schlagzeile, Rubriken und einem Blick auf die Lage in der Stadt.' },
       { title: 'Zertifikate zählen beim Verteilen', text: 'Die Richtlinie, die Leute auf Projekte verteilt, setzt jetzt die Kolleginnen und Kollegen mit passendem Zertifikat auf die Projekte zu ihrem Thema. Sie werden dafür aufgespart und lösen bei Bedarf Kollegen ohne Zertifikat ab. So lohnt sich jede Schulung auch im Alltag.' },
     ],
-    fixes: [],
+    fixes: [
+      'Unter den Bewerbern ist jetzt immer jemand aus jeder Sparte, auch aus dem Vertrieb. Wer eingestellt wird oder abspringt, bekommt nach kurzer Zeit einen Nachfolger.',
+    ],
   },
   {
     version: '1.6.7',
