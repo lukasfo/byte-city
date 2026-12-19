@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
-import { SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, RZ, LANDMARKS, LANDMARK } from '../data.js';
+import { SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -211,6 +211,7 @@ export function checkLevel(C, W) {
   else if (C.lvl === 3 && C.rep >= 1500 && fees >= 10) nl = 4;
   else if (C.lvl === 4 && C.rep >= 3000 && value(C, W) >= 1500000) nl = 5;
   else if (C.lvl === 5 && !C.bot && C.rep >= LVL6.rep && hasIso(C) && corpClient(W, C) && value(C, W) >= LVL6.value) nl = 6; // Computer-Firmen bleiben auf Stufe 5
+  else if (C.lvl === 6 && !C.bot && C.rep >= LVL7.rep && value(C, W) >= LVL7.value) nl = 7;
   if (nl > C.lvl) {
     adm(W, 'stufe', `${C.name} steigt auf Stufe ${nl}`, C.id);
     C.lvl = nl;
@@ -223,7 +224,8 @@ export function checkLevel(C, W) {
     if (nb) parts.push(`Du kannst deinen Firmensitz jetzt ${nb.zu} ${nb.name} ausbauen (Tab Firma).`);
     if (nl === BRANCH.lvl) parts.push('Außerdem kannst du Niederlassungen in anderen Stadtteilen eröffnen.');
     if (nl === SPEC.lvl && !C.bot) parts.push('Und du kannst deine Firma spezialisieren: Security, Managed Services, Software oder Systemhaus (Bereich Firma).');
-    if (nl === RZ.lvl) parts.push(`Du kannst ein eigenes ${RZ.name} bauen, deinen Campus mit Extras ausstatten und bei Wahrzeichen der Stadt mitbieten (Bereich Firma).`);
+    if (nl === RZ.lvl) parts.push(`Du kannst ein eigenes ${RZ.name} bauen und deinen Campus mit Extras ausstatten (Bereich Firma).`);
+    if (nl === LANDMARK.lvl) parts.push('Jetzt darfst du bei den Wahrzeichen der Stadt mitbieten: Das Rathaus schreibt ab und zu riesige Vorhaben aus, und wer eins baut, steht damit für immer auf der Karte.');
     chron(C, W, '⭐', `Aufgestiegen zu Stufe ${nl}: ${LEVELS[nl].name}`);
     clog(C, W, `Aufgestiegen: ${LEVELS[nl].name}! ${parts.join(' ')}${spice(FLAVOR.levelUp, 0.6)}`, 'ok');
     news(W, 'level', { f: C.name, l: LEVELS[nl].name });

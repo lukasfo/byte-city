@@ -118,10 +118,10 @@ export const SERVICES = {
   eakte: { name: 'Elektronische Akte für alle Ämter', lvl: 5, work: 40, bud: [14000, 24000], roles: ['berater', 'admin'], rep: 32, mat: 0.15, hall: true, ms: ['docu', 'backup'] },
   ratsnetz: { name: 'Netz und WLAN im Rathaus erneuern', lvl: 5, work: 24, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 22, mat: 0.4, hall: true, ms: ['network'] },
   wahl: { name: 'IT für die Kommunalwahl', lvl: 5, work: 16, bud: [7000, 12000], roles: ['admin', 'sec', 'tech'], rep: 20, mat: 0.3, hall: true, ms: ['firewall'] },
-  // Wahrzeichen (lm): riesige Vorhaben der Stadt, jedes nur einmal pro Welt, nur für IT-Konzerne (Stufe 6). Vergibt das Rathaus.
-  inselwlan: { name: 'Freies WLAN für die ganze Insel', lvl: 6, work: 110, bud: [150000, 210000], roles: ['admin', 'tech'], rep: 160, mat: 0.4, lm: true, hall: true },
-  glasfaserring: { name: 'Glasfaserring rund um die Insel', lvl: 6, work: 120, bud: [160000, 230000], roles: ['admin', 'tech', 'sec'], rep: 170, mat: 0.45, lm: true, hall: true },
-  leitstelle: { name: 'Neue Leitstelle für Feuerwehr und Rettungsdienst', lvl: 6, work: 100, bud: [140000, 200000], roles: ['admin', 'sec', 'tech'], rep: 150, mat: 0.35, lm: true, hall: true },
+  // Wahrzeichen (lm): riesige Vorhaben der Stadt, jedes nur einmal pro Welt, erst ab Stufe 7 (Digitalkonzern). Vergibt das Rathaus.
+  inselwlan: { name: 'Freies WLAN für die ganze Insel', lvl: 7, work: 110, bud: [150000, 210000], roles: ['admin', 'tech'], rep: 160, mat: 0.4, lm: true, hall: true },
+  glasfaserring: { name: 'Glasfaserring rund um die Insel', lvl: 7, work: 120, bud: [160000, 230000], roles: ['admin', 'tech', 'sec'], rep: 170, mat: 0.45, lm: true, hall: true },
+  leitstelle: { name: 'Neue Leitstelle für Feuerwehr und Rettungsdienst', lvl: 7, work: 100, bud: [140000, 200000], roles: ['admin', 'sec', 'tech'], rep: 150, mat: 0.35, lm: true, hall: true },
   // Neuvergabe eines Wartungsvertrags (kein Projekt, nur der laufende Vertrag)
   wartung: { name: 'Wartungsvertrag', lvl: 1, work: 0, bud: [0, 0], roles: ['desk', 'tech', 'admin'], rep: 0, mat: 0, contract: true },
 };
@@ -135,9 +135,12 @@ export const LEVELS = [
   { name: 'Regionales Systemhaus', need: 'Ruf 1.500 und 10 Wartungsverträge' },
   { name: 'Systemhaus-Gruppe', need: 'Ruf 3.000 und Firmenwert 1,5 Mio. €' },
   { name: 'IT-Konzern', need: 'Ruf 6.000, Firmenwert 3 Mio. €, ISO 27001 und ein Konzern als Wartungskunde' },
+  { name: 'Digitalkonzern', need: 'Ruf 12.000 und Firmenwert 8 Mio. €' },
 ];
 // Voraussetzungen für Stufe 6 (Computer-Firmen bleiben auf Stufe 5)
 export const LVL6 = { rep: 6000, value: 3000000 };
+// Voraussetzungen für Stufe 7
+export const LVL7 = { rep: 12000, value: 8000000 };
 
 // Gebäudestufen des Firmensitzes: werden gekauft und gebaut, sobald die Firmenstufe reicht.
 // max = Arbeitsplätze, rent = laufende Kosten pro Tag, hours = Bauzeit in Spielstunden, bonus = Punkte bei Anfragen
@@ -183,7 +186,7 @@ export const LANDMARKS = {
   glasfaserring: { name: 'Glasfaser-Knoten', icon: '🔌', text: 'Der Knotenpunkt des Glasfaserrings, mit leuchtendem Logo.' },
   leitstelle: { name: 'Leitstelle', icon: '🚨', text: 'Die Leitstelle für Feuerwehr und Rettungsdienst, gebaut und betreut von dir.' },
 };
-export const LANDMARK = { lvl: 6, bonus: 0.02, gap: [96, 168], fit: 6, d: ['innenstadt', 'stadt', 'seeufer', 'vorstadt', 'technologiepark', 'gewerbe'] };
+export const LANDMARK = { lvl: 7, bonus: 0.02, gap: [96, 168], fit: 6, d: ['innenstadt', 'stadt', 'seeufer', 'vorstadt', 'technologiepark', 'gewerbe'] };
 
 // Hackerangriffe auf andere Firmen. Braucht jemanden aus der Security im Team.
 // cost = Werkzeug aus dem Darknet (auch bei Misserfolg weg), odds = Zu- oder Abschlag auf die Erfolgschance,
