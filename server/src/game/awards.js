@@ -173,7 +173,7 @@ function weekReport(W, C, H, A, won) {
   };
   C.weekRep = R; C.wk = now;
   const eur = H.eur || ((v) => `${v} €`), n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
-  const parts = [`${R.earned > 0 ? `${eur(R.earned)} eingenommen` : 'keine Einnahmen'}, Konto ${R.cash >= 0 ? 'plus' : 'minus'} ${eur(Math.abs(R.cash))}`];
+  const parts = [`Umsatz ${eur(Math.max(0, R.earned))}, Konto ${R.cash >= 0 ? 'plus' : 'minus'} ${eur(Math.abs(R.cash))}`];
   if (R.won || R.lost) parts.push(`${n(R.won, 'Anfrage', 'Anfragen')} gewonnen, ${R.lost} verloren`);
   if (R.dContracts) parts.push(`${n(Math.abs(R.dContracts), 'Wartungskunde', 'Wartungskunden')} ${R.dContracts > 0 ? 'dazu' : 'weniger'}`);
   H.clog(C, W, `📅 Deine Woche ${R.week}: ${parts.join(', ')}. Die ganze Übersicht steht unter „Neues“.`, R.cash >= 0 ? 'ok' : 'ko');
