@@ -28,7 +28,7 @@ window.BCHandbook = [
     'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',
   ]],
   ['👥', 'Mitarbeiter', [
-    'Neue Leute findest du im Bereich Team unter „Bewerber“. Aus jeder Sparte ist immer mindestens jemand dabei, nach einer Einstellung kommt nach kurzer Zeit jemand nach. Ein Tipp aufs Wort klappt die Liste auf. Unter „Wer macht was?“ steht kurz, wofür jede Rolle gut ist. Dein Team und die Bewerber sind nach Rollen sortiert, innerhalb einer Rolle stehen die Erfahrensten oben.',
+    'Neue Leute findest du im Bereich Team unter „Bewerber“. Aus jeder Sparte ist immer mindestens jemand dabei. Wird jemand eingestellt, rückt gleich jemand Neues nach, auch beim Fachkräftemangel. Ein Tipp aufs Wort klappt die Liste auf. Unter „Wer macht was?“ steht kurz, wofür jede Rolle gut ist. Dein Team und die Bewerber sind nach Rollen sortiert, innerhalb einer Rolle stehen die Erfahrensten oben.',
     'Unter jedem Bewerber steht, wie deine Firma danach pro Tag dasteht: bleibt sie im Plus, oder wie lange reicht dein Geld ohne neue Aufträge? Gerechnet wird mit deinem bisherigen Tagesschnitt, die Aufträge, die die neue Person bringt, sind also noch nicht drin. Mit „Vergleichen“ legst du bis zu drei Bewerber nebeneinander.',
     'Bewerber zeigen nur ihren Lebenslauf. Was jemand wirklich kann, zeigt sich erst nach ein paar Tagen Arbeit. Manche sind besser als gedacht, manche flunkern. Auch wie gut jemand im Vertrieb verkauft, merkst du nur an den Ergebnissen.',
     'Manche haben verborgene Eigenschaften, gute wie schlechte. Die zeigen sich irgendwann von selbst. In den ersten 48 Spielstunden ist Probezeit: Kündigen kostet dann keine Abfindung.',
@@ -78,7 +78,7 @@ window.BCHandbook = [
   ]],
   ['💶', 'Geld und Hausbank', [
     'Gehälter sind der größte Kostenblock, dazu kommen Miete und Strom. Unter Firma, Finanzen siehst du, wohin das Geld fließt.',
-    'Die Hausbank gibt Kredite, solange du kreditwürdig bist. Wird es richtig knapp, springt sie mit einer Überbrückung ein. Bis die abbezahlt ist, kannst du niemanden einstellen. Die Bank holt sie sich zuerst zurück, und unter Chefsachen, „Hausbank“ kannst du sie auch sofort selbst zurückzahlen. Normale Kredite sperren das Einstellen nicht. Bleibt das Konto lange im Minus, kommt die Notverwaltung: Leute müssen gehen, aber die Firma bleibt bestehen.',
+    'Die Hausbank gibt Kredite, solange du kreditwürdig bist. Wird es richtig knapp, springt sie mit einer Überbrückung ein. Danach gibt sie zwei Spieltage lang keine neuen Gehälter frei, du kannst also niemanden einstellen. Zahlst du die Überbrückung unter Chefsachen, „Hausbank“ vorher zurück, geht es sofort wieder. Nach den zwei Tagen läuft der Rest wie ein normaler Kredit weiter. Springt die Bank erneut ein, beginnt die Frist von vorn. Normale Kredite sperren das Einstellen nicht. Bleibt das Konto lange im Minus, kommt die Notverwaltung: Leute müssen gehen, aber die Firma bleibt bestehen.',
   ]],
   ['🏙️', 'Die Stadt', [
     'Weltereignisse wie Ransomware-Wellen, Förderprogramme oder Lieferengpässe verändern für ein paar Tage die Nachfrage. Dazu kommen Saisonzeiten: Kanzleien haben im Winter Jahresabschluss, Schulen bauen in den Sommerferien um.',

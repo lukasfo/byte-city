@@ -349,7 +349,7 @@ export function act(W, companyId, a) {
       if (W.t - F.created < PROTECT_HOURS) throw new GameError(`${F.name} ist neu in der Stadt und noch geschützt.`);
       if (!seatFree(C, e.role)) throw new GameError(fullText(C, e.role));
       if (C.cash < 0) throw new GameError('Mit negativem Kontostand kann man niemanden locken.');
-      if (C.bridge) throw new GameError(bridgeText(C));
+      if (C.bridge) throw new GameError(bridgeText(C, W));
       if (e.role === 'dev' && !softLvl(C)) throw new GameError('Für Entwickler brauchst du erst eine Softwarebude (Bereich Firma).');
       const offer = Math.round(Number(a.offer) / 10) * 10;
       if (!(offer > 0) || offer > 5000) throw new GameError('Ungültiges Gehaltsangebot');

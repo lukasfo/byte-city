@@ -151,10 +151,11 @@ test('neuer Wartungsvertrag startet beim üblichen Preis, alte Billigverträge w
   const { W, C, near } = setup();
   const cu = near[0], m = marketFee(cu);
   W.contracts[cu.id].fee = Math.round(m * 0.3);
-  const cu2 = near[1]; W.contracts[cu2.id].fee = m; // schon fair, bleibt
+  const cu2 = near[1], m2 = marketFee(cu2); W.contracts[cu2.id].fee = m2; // schon fair, bleibt
   delete W.ctFeeFix; advance(W, 0.1);
   assert.ok(W.contracts[cu.id].fee >= m * 0.8, 'angehoben');
-  assert.equal(W.contracts[cu2.id].fee, m);
+  // Bekommt der Kunde im selben Takt zufällig neue Bedürfnisse, ändert sich sein üblicher Preis. Dann gilt nur: nicht gesenkt.
+  if (marketFee(cu2) === m2) assert.equal(W.contracts[cu2.id].fee, m2); else assert.ok(W.contracts[cu2.id].fee >= m2);
   assert.ok(C.log.some((l) => /Nachverhandelt/.test(l.text)));
   // Kleines Projekt mit 60 % geboten: Vertrag trotzdem beim unteren Rand, nicht beim Projektpreis
   const { finishProject } = await import('../src/game/world/staff.js');

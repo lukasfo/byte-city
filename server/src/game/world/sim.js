@@ -505,14 +505,9 @@ function stepWorld(W, h) {
   // Arbeitsmarkt
   W.apps = W.apps.filter((a) => a.until > W.t);
   // Von jeder Sparte steht immer mindestens ein Bewerber auf der Liste. Fehlt eine Rolle (eingestellt oder Bewerbung abgelaufen),
-  // kommt nach ein, zwei Spielstunden jemand Neues nach. Entwickler sofort, wie bisher. Bei Fachkräftemangel (Ereignis) kommt niemand nach.
-  const gap = (W.roleGap ||= {});
-  for (const r of Object.keys(ROLES)) {
-    if (W.apps.some((a) => a.role === r)) { delete gap[r]; continue; }
-    if (r !== 'dev' && ev?.apps === 'stop') continue;
-    gap[r] ??= W.t + (r === 'dev' ? 0 : ri(1, 2));
-    if (W.t >= gap[r]) { W.apps.push(applicant(W, r)); delete gap[r]; }
-  }
+  // rückt im nächsten Takt jemand nach, auch bei Fachkräftemangel (dann nur mit höherem Gehalt, siehe applicant).
+  delete W.roleGap; // Wartezeit aus 1.6.9, nicht mehr nötig
+  for (const r of Object.keys(ROLES)) if (!W.apps.some((a) => a.role === r)) W.apps.push(applicant(W, r));
   stepAlumni(W);
   if (W.t >= W.nextApps && ev?.apps !== 'stop') {
     W.nextApps = W.t + 4;
