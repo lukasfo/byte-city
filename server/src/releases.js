@@ -22,6 +22,7 @@ export const RELEASES = [
     features: [],
     fixes: [
       'Aus jeder Sparte steht jetzt wirklich immer jemand unter den Bewerbern. Wird jemand eingestellt, rückt sofort ein Nachfolger nach, auch während eines Fachkräftemangels.',
+      'Nach einer Überbrückung der Hausbank bist du nicht mehr gesperrt, bis alles abbezahlt ist. Die Bank gibt nach zwei Spieltagen wieder Gehälter frei, der Rest läuft wie ein normaler Kredit weiter. Zahlst du die Überbrückung vorher zurück, geht es sofort. Wer gerade noch durch eine ältere Überbrückung gesperrt war, kann ab sofort wieder einstellen.',
     ],
   },
   {

@@ -698,12 +698,14 @@
     }).join('');
   }
   // Hausbank: Kredit bei knapper Kasse, Rückzahlung läuft automatisch
+  // Wann die Bank nach einer Überbrückung wieder Gehälter freigibt
+  const bridgeWait = (m) => { const h = (m.bridgeUntil ?? S.t) - S.t; return h > 0 ? `In ${dur(h)} gibt die Bank wieder Gehälter frei, der Rest läuft dann wie ein normaler Kredit weiter.` : 'Die Bank gibt gleich wieder Gehälter frei.'; };
   function bankBox(m) {
     const amounts = [1000, 3000, 8000].filter((x) => x <= m.creditRoom);
     const body = `<p class="small" style="margin-top:0">${m.loan ? `Offener Kredit: <b>${eur(m.loan)}</b>. Wird automatisch abbezahlt, sobald genug Geld da ist.` : 'Kein Kredit offen.'}
       Wird es richtig knapp, springt die Bank von selbst ein (Überbrückungskredit, etwas teurer).</p>
-      ${m.bridge ? `<div class="card small" style="margin:8px 0"><b>Überbrückung läuft: noch ${eur(m.bridge)}</b><br>Bis sie abbezahlt ist, kannst du niemanden einstellen. Zahlst du sie selbst zurück, geht es sofort wieder.
-        <div style="margin-top:6px">${m.cash >= m.bridge ? `<button class="btn small" data-act="repay" data-bridge="1">Überbrückung zurückzahlen (${eur(m.bridge)})</button>` : `<span class="mute">Dafür fehlen dir noch ${eur(m.bridge - Math.max(0, m.cash))}.</span>`}</div></div>` : ''}
+      ${m.bridge ? `<div class="card small" style="margin:8px 0"><b>Überbrückung: noch ${eur(m.bridge)}</b><br>${bridgeWait(m)}${m.cash >= m.bridge ? ' Zahlst du die Überbrückung vorher zurück, geht es sofort wieder.' : ''}
+        ${m.cash >= m.bridge ? `<div style="margin-top:6px"><button class="btn small" data-act="repay" data-bridge="1">Überbrückung zurückzahlen (${eur(m.bridge)})</button></div>` : ''}</div>` : ''}
       <div class="chips">${amounts.map((x) => `<button class="chip" data-act="loan" data-v="${x}">+ ${eur(x)} leihen</button>`).join('') || '<span class="mute small">Mehr gibt die Bank gerade nicht.</span>'}
       ${m.loan && m.cash >= m.loan ? `<button class="chip" data-act="repay" data-v="${m.loan}">Alles zurückzahlen</button>` : ''}</div>
       <p class="mute small">Ein normaler Kredit kostet 8 % Gebühr. Wie viel die Bank gibt, hängt von Stufe und Wartungseinnahmen ab.</p>`;
@@ -992,7 +994,7 @@
     // Platz frei? Vertrieb und Entwickler haben eigene Plätze, alle anderen brauchen einen im Büro.
     const seatOk = (role) => (role === 'sales' ? m.salesSeatFree : role === 'dev' ? (m.devSeatFree ?? !m.officeFull) && !!m.soft?.lvl : !m.officeFull);
     // Überbrückung der Hausbank oder Konto im Minus: Einstellen geht gerade nicht, das steht oben statt erst beim Klick
-    const blocked = m.bridge ? `<div class="card small"><b>🏦 Gerade kannst du niemanden einstellen.</b> Die Überbrückung der Hausbank läuft noch (${eur(m.bridge)}). Sie wird automatisch abbezahlt, sobald wieder Geld da ist. ${m.cash >= m.bridge ? 'Du kannst sie auch gleich selbst zurückzahlen:' : 'Sobald genug Geld da ist, kannst du sie unter Chefsachen, Hausbank auch selbst zurückzahlen.'}<div style="margin-top:6px">${m.cash >= m.bridge ? `<button class="btn small" data-act="repay" data-bridge="1">Überbrückung zurückzahlen (${eur(m.bridge)})</button>` : '<button class="btn sec small" data-act="tab" data-k="boss" data-open="bank">Zur Hausbank</button>'}</div></div>`
+    const blocked = m.bridge ? `<div class="card small"><b>🏦 Gerade kannst du niemanden einstellen.</b> Die Hausbank musste mit einer Überbrückung einspringen. ${bridgeWait(m)}${m.cash >= m.bridge ? ` Sofort geht es, wenn du die Überbrückung zurückzahlst:<div style="margin-top:6px"><button class="btn small" data-act="repay" data-bridge="1">Überbrückung zurückzahlen (${eur(m.bridge)})</button></div>` : ''}</div>`
       : m.cash < 0 ? '<div class="card small"><b>Dein Konto ist im Minus.</b> Solange kannst du niemanden einstellen.</div>' : '';
     const canHire = (role) => !full && !blocked && seatOk(role);
     const market = blocked + (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? `<div class="card small"><b>Im Büro ist kein Platz mehr.</b> ${m.salesSeatFree ? 'Im Vertriebsbüro ist noch Platz für den Vertrieb. ' : ''}Freie Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb. Für alle anderen Rollen bau deinen Firmensitz aus.</div>` : '')
