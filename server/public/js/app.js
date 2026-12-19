@@ -647,6 +647,39 @@
     return h;
   }
 
+  // Bewerber nebeneinander: nur, was ohnehin sichtbar ist (Lebenslauf, Gehalt), dazu die Was-wäre-wenn-Rechnung
+  function appCompare(list, m, canHire) {
+    if (list.length < 2) return '';
+    const best = (f, low) => { const v = list.map(f); return low ? Math.min(...v) : Math.max(...v); };
+    const lo = best((a) => a.sal, true), hi = best((a) => (a.cvMin + a.cvMax) / 2);
+    const cv = (a) => (a.cvMin === a.cvMax ? `Stufe ${a.cvMin}` : `Stufe ${a.cvMin} bis ${a.cvMax}`);
+    const left = (a) => { const h = a.until - S.t; return h <= 0 ? 'gleich weg' : h < 24 ? `noch ${Math.ceil(h)} Std.` : Math.round(h / 24) === 1 ? 'noch 1 Tag' : `noch ${Math.round(h / 24)} Tage`; };
+    const row = (label, f) => `<tr><td class="mute">${label}</td>${list.map((a) => `<td>${f(a)}</td>`).join('')}</tr>`;
+    return `<div class="card"><div class="row"><b>⚖️ Vergleich</b><button class="linkbtn small" data-act="cmpclear">Leeren</button></div>
+      <table class="users cmp"><tr><td></td>${list.map((a) => `<td><b>${esc(a.name)}</b></td>`).join('')}</tr>
+      ${row('Rolle', (a) => esc(K.ROLES[a.role]))}
+      ${row('Laut Lebenslauf', (a) => `<span class="${(a.cvMin + a.cvMax) / 2 === hi ? 'ok' : ''}">${cv(a)}</span>${a.back ? ' 🪃' : ''}`)}
+      ${row('Gehalt pro Tag', (a) => `<span class="${a.sal === lo ? 'ok' : ''}">${eur(a.sal)}</span>`)}
+      ${row('Danach pro Tag', (a) => sgn((m.avgNet ?? -m.dailyCost) - a.sal))}
+      ${row('Bewerbung', (a) => left(a))}
+      ${list.some((a) => a.note || a.back?.trait) ? row('Bekannt', (a) => [a.note ? `<i>${esc(a.note)}</i>` : '', a.back?.trait ? `<b class="${a.back.trait.good ? 'ok' : 'ko'}">${esc(a.back.trait.name)}</b>` : ''].filter(Boolean).join(' · ') || '–') : ''}
+      ${row('', (a) => `<button class="btn small" data-act="hire" data-a="${a.id}" ${canHire(a) ? '' : 'disabled'}>Einstellen</button>`)}</table>
+      <div class="mute small" style="margin-top:4px">Was jemand wirklich kann, zeigt sich erst bei der Arbeit.</div></div>`;
+  }
+  // Was wäre, wenn: Wie steht die Firma pro Tag da, wenn diese Person dazukommt? Gerechnet mit dem bisherigen
+  // Tagesschnitt (Einnahmen minus alle Kosten), also ohne die Aufträge, die die neue Person bringt.
+  function hireCalc(m, sal) {
+    const base = m.avgNet ?? -m.dailyCost, after = base - sal;
+    let t, c = '';
+    if (after >= 0) t = `📈 Danach bleibst du im Schnitt bei etwa ${sgn(after)} pro Tag.`;
+    else if (m.cash <= 0) { t = '📉 Dein Konto ist schon im Minus. Mit dieser Person wird es pro Tag noch teurer.'; c = 'ko'; }
+    else {
+      const days = Math.floor(m.cash / -after);
+      t = `⏳ Danach ${m.avgNet == null ? 'kostet die Firma' : 'verlierst du im Schnitt'} etwa ${eur(-after)} pro Tag. Ohne neue Aufträge reicht dein Geld ${days > 60 ? 'noch über 60 Tage' : days < 1 ? 'keinen ganzen Tag mehr' : `noch etwa ${days === 1 ? 'einen Tag' : `${days} Tage`}`}.`;
+      if (days < 7) c = 'ko';
+    }
+    return `<div class="small ${c || 'mute'}" style="margin-top:4px">${t}</div>`;
+  }
   // Hausbank: Kredit bei knapper Kasse, Rückzahlung läuft automatisch
   function bankBox(m) {
     const amounts = [1000, 3000, 8000].filter((x) => x <= m.creditRoom);
@@ -935,16 +968,20 @@
     let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
     h += certPanel(m);
     const apps = [...S.apps].sort((a, b) => byRole(a) - byRole(b) || b.cvMax - a.cvMax);
+    // Bewerbervergleich: nur, wer noch im Angebot ist
+    const cmpIds = (ui.cmp ||= []).filter((id) => apps.some((a) => a.id === id)); ui.cmp = cmpIds;
     // Platz frei? Vertrieb und Entwickler haben eigene Plätze, alle anderen brauchen einen im Büro.
     const seatOk = (role) => (role === 'sales' ? m.salesSeatFree : role === 'dev' ? (m.devSeatFree ?? !m.officeFull) && !!m.soft?.lvl : !m.officeFull);
     const market = (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? `<div class="card small"><b>Im Büro ist kein Platz mehr.</b> ${m.salesSeatFree ? 'Im Vertriebsbüro ist noch Platz für den Vertrieb. ' : ''}Freie Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb. Für alle anderen Rollen bau deinen Firmensitz aus.</div>` : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
+      + appCompare(apps.filter((a) => cmpIds.includes(a.id)), m, (a) => !full && seatOk(a.role))
       + (apps.length ? apps.map((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
         <div class="small">${a.back ? `🪃 Kennst du schon${a.back.skill ? `: Stufe ${a.cvMin}` : `, laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.back.trait ? ` · <b class="${a.back.trait.good ? 'ok' : 'ko'}">${esc(a.back.trait.name)}</b>` : ''}` : `Laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.note ? ` · <i>${esc(a.note)}</i>` : ''}</div>
         ${a.role === 'sales' ? '<div class="small mute" style="margin-top:4px">💼 Besucht Kunden, bietet Managed Services an und bietet automatisch auf Anfragen. Arbeitet nicht an Projekten oder Tickets.</div>' : ''}
         ${a.role === 'dev' && !m.soft?.lvl ? '<div class="small mute" style="margin-top:4px">🔒 Entwickler brauchen einen Platz in einer Softwarebude (Bereich Firma, Firmensitz).</div>' : ''}
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
-        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || !seatOk(a.role) ? 'disabled' : ''}>Einstellen</button></div></div>`).join('')
+        <span class="row" style="gap:6px;flex-wrap:nowrap">${apps.length > 1 ? `<button class="chip" data-act="cmp" data-a="${a.id}" aria-pressed="${cmpIds.includes(a.id)}" title="Bis zu drei Bewerber nebeneinander ansehen">⚖️ Vergleichen</button>` : ''}
+        <button class="btn small" data-act="hire" data-a="${a.id}" ${full || !seatOk(a.role) ? 'disabled' : ''}>Einstellen</button></span></div>${hireCalc(m, a.sal)}</div>`).join('')
         : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
     h += sec('apps', '📮 Bewerber', market, false, apps.length ? `${apps.length}` : '');
     if (m.lvl >= 2 || S.rumors.length) {
@@ -1825,6 +1862,8 @@
       case 'assign': await act({ type: 'assign', employeeId: id, projectId: Number(b.dataset.p) }, true); return;
       case 'unassign': await act({ type: 'unassign', employeeId: id }, true); return;
       case 'hire': await act({ type: 'hire', appId: Number(b.dataset.a) }); return;
+      case 'cmp': { const id = Number(b.dataset.a), l = ui.cmp || []; ui.cmp = l.includes(id) ? l.filter((x) => x !== id) : [...l, id].slice(-3); break; }
+      case 'cmpclear': ui.cmp = []; break;
       case 'train': await act({ type: 'train', employeeId: id }); return;
       case 'plantrain': await act({ type: 'plan', employeeId: id }); return;
       case 'certgo': { const k = b.dataset.k, e = me().staff.find((x) => x.id === Number(document.querySelector(`[data-certwho="${k}"]`)?.value)); if (e) await act({ type: staffBusy(e) ? 'plan' : 'certify', employeeId: e.id, cert: k }); return; }
