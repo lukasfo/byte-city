@@ -27,6 +27,7 @@ import { newBusiness, addNeeds, addCourse, stepCustomerLife, freeLot } from './c
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
 import { stepPaper } from './paper.js';
+import { stepTax } from './tax.js';
 import { stepSales, hasSales, stamp } from './sales.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
@@ -423,6 +424,7 @@ function stepWorld(W, h) {
   updateBotPush(W);
   stepOnsite(W, h); // vor den Firmen, damit freie Techniker zum Konzern fahren, bevor die Automatik sie an Projekte setzt
   for (const C of Object.values(W.companies)) { stepCompany(C, W, h); botPayout(C, h); }
+  stepTax(W); // nach den Firmen: der Vortag ist in den Finanzen abgeschlossen
   stepSoftware(W, h);
   stepContracts(W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
