@@ -17,7 +17,8 @@
   const MON_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
   const gday = (t) => `${Math.floor((t % 168) / 24) + 1}. ${MON_SHORT[Math.floor(t / 168) % 12]}`;
   const gyear = (t) => Math.floor(t / (168 * 12)) + 1;
-  const gt = (t) => `${gday(t)}, ${pad(Math.floor(t % 24))}:${pad(Math.floor((t * 60) % 60))}`;
+  const gameClock = (t) => `${pad(Math.floor(t % 24))}:${pad(Math.floor((t * 60) % 60))}`;
+  const gt = (t) => `${gday(t)}, ${gameClock(t)}`;
   function dur(h) {
     if (h < 1) return `${Math.max(1, Math.ceil(h * 60))} Min.`;
     if (h >= 48) return `${Math.round(h / 24)} Tage`;
@@ -532,7 +533,7 @@
     if (open && (pref.w !== G.weekEnd || seen !== done)) localStorage.setItem('bc.goals', JSON.stringify({ open, w: G.weekEnd, seen: done }));
     const fresh = !open && done > seen;
     // Knopf rechts neben der Firmenkarte, die Liste klappt darunter auf
-    const ph = `<span aria-hidden="true">🎯</span><b>${done}/${G.list.length}</b><span class="sr">Ziele diese Woche${fresh ? ', neues Ziel geschafft' : ''}</span>`;
+    const ph = `<b style="--goals:${100 * done / (G.list.length || 1)}%">${done}/${G.list.length}</b><span class="sr">Ziele diese Woche${fresh ? ', neues Ziel geschafft' : ''}</span>`;
     if (pill.dataset.h !== ph) { pill.innerHTML = ph; pill.dataset.h = ph; }
     pill.classList.toggle('fresh', fresh);
     pill.setAttribute('aria-expanded', open);
@@ -566,11 +567,24 @@
     box.hidden = false;
   }
 
+  function hudMetric(icon, value, label, tab) {
+    const attrs = unlocked?.has(tab) ? `data-act="tab" data-k="${tab}" title="${TAB[tab][1]} öffnen"` : 'disabled';
+    return `<button class="pill opt ${icon}" ${attrs}><span class="ic" aria-hidden="true">${ico(icon)}</span><span><b>${value}</b><small>${label}</small></span></button>`;
+  }
+
+  function hudMoney(value) {
+    if (Math.abs(value) < 1e6) return eur(value);
+    return `<span class="hud-full">${eur(value)}</span><span class="hud-short">${keur(value)} €</span>`;
+  }
+
   let lastCash = null, lastHud = '', lastBanner = '', lastDock = '';
   function stats() {
     const m = me(), fixNet = m.contractIncome - m.dailyCost, net = m.avgNet ?? fixNet;
     $('worldname').textContent = `Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}`;
     $('firmname-hud').textContent = m.name;
+    const firmLabel = `${m.name} · ${$('worldname').textContent}${session.demo ? ' · Demo' : ''}`;
+    $('hudfirm').title = firmLabel;
+    $('hudfirm').setAttribute('aria-label', 'Firma öffnen: ' + firmLabel);
     // Oben rechts das eigene Firmenlogo statt des Anfangsbuchstabens (nur neu zeichnen, wenn es sich ändert)
     const ub = $('userbtn'), mf = S.firms.find((f) => f.mine), lk = window.BCLogos && mf ? JSON.stringify([mf.logo, m.color]) : '';
     if (ub.dataset.lk !== lk) {
@@ -582,13 +596,19 @@
     $('userbtn').title = `Konto: ${session.user.displayName}`;
     $('testbtn').hidden = !testAllowed();
     $('demotag').hidden = !session.demo;
-    const pill = (ic, v, l, cls = '', id = '') => `<div class="pill ${cls}"${id ? ` id="${id}"` : ''}><span class="ic" aria-hidden="true">${ic}</span><span><b>${v}</b><small>${l}</small></span></div>`;
+    const t = now(), date = gday(t), time = gameClock(t);
+    const seasons = S.calendar?.seasons.map((x) => ` <span title="${esc(x.text)}">${SEASON_ICO[x.id] ? ico(SEASON_ICO[x.id]) : x.icon}</span>`).join('') || '';
+    const year = S.calendar ? `Jahr ${gyear(t)}` : 'Spielzeit';
+    const daily = `${m.avgNet != null ? '≈ ' : ''}${sgn(net)}`;
     const html = [
-      pill(ico('geld'), `<span class="${m.cash < 0 ? 'neg' : ''}">${eur(m.cash)}</span>`, `${m.avgNet != null ? '≈ ' : ''}${net >= 0 ? '+' : '−'}${eur(Math.abs(net))} am Tag`, '', 'cashpill'),
-      pill(ico('ruf'), Math.round(m.rep), 'Ruf', 'opt'),
-      pill(ico('team'), `${m.staff.length}/${m.maxStaff}`, 'Team', 'opt'),
-      pill(ico('vertraege'), m.contracts, 'Verträge', 'opt'),
-      pill(ico('uhr'), gt(now()).replace(/ /g, '&nbsp;'), S.calendar ? `Jahr ${gyear(now())}${S.calendar.seasons.map((x) => ` <span title="${esc(x.text)}">${SEASON_ICO[x.id] ? ico(SEASON_ICO[x.id]) : x.icon}</span>`).join('')}` : 'Spielzeit'),
+      `<button class="pill${net < 0 ? ' loss' : ''}" id="cashpill" data-act="hud-fin" title="Finanzen · ${eur(m.cash)} · ${daily} am Tag" aria-label="Finanzen: ${eur(m.cash)}, ${daily} am Tag">
+        <span class="ic" aria-hidden="true">${ico('geld')}</span>
+        <span><b class="${m.cash < 0 ? 'neg' : ''}">${hudMoney(m.cash)}</b><small>${m.avgNet != null ? '≈ ' : ''}${net > 0 ? '+' : net < 0 ? '−' : ''}${hudMoney(Math.abs(net))}/Tag</small></span></button>`,
+      hudMetric('ruf', nf.format(Math.round(m.rep)), 'Ruf', 'firm'),
+      hudMetric('team', `${m.staff.length}/${m.maxStaff}`, 'Team', 'team'),
+      hudMetric('vertraege', m.contracts, 'Verträge', 'customers'),
+      `<div class="pill uhr" title="${gt(t)} · ${year}"><span class="ic" aria-hidden="true">${ico('uhr')}</span>
+        <span><b><span class="hud-full">${date}, </span>${time}</b><small><span class="hud-short">${date}</span><span class="hud-year"><span class="hud-short"> · </span>${year}</span>${seasons}</small></span></div>`,
     ].join('');
     if (html !== lastHud) { morph($('stats'), html); lastHud = html; }
     if (lastCash != null && Math.round(m.cash) !== Math.round(lastCash)) {
@@ -737,10 +757,13 @@
   }
   // Charakter des Kunden: nur ein Eindruck, keine Zahlen
   function personaLine(c) {
-    if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div><div class="small mute">🔧 Zahlt für die Wartung sehr gut, will aber regelmäßig mehrere Techniker vor Ort sehen und ist schnell verärgert.</div>`;
+    if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div><div class="small mute">🔧 Zahlt für die Wartung sehr gut, will aber regelmäßig mehrere Techniker vor Ort sehen und ist schnell verärgert.</div>${c.niche && K.NICHES?.[c.niche.k] ? `<div class="small mute">${K.NICHES[c.niche.k].icon} Zieht Firmen mit ${hbLink(K.FIRM_CERTS[K.NICHES[c.niche.k].cert].name)} etwas vor.</div>` : ''}`;
     const kr = c.kritis ? `<div class="small">${c.kritis.icon} Kritische Infrastruktur (${esc(c.kritis.name)}): nimmt nur Angebote von Firmen mit ${hbLink(K.FIRM_CERTS?.[K.KRITIS?.cert]?.name || 'ISO 27001')} an und zahlt dafür gut.</div>` : '';
     if (c.airport) return `<div class="small mute">${c.airport.icon} Flughafen: ${esc(c.airport.hint)}</div>${kr}${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     if (kr) return kr + (c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '');
+    const N = c.niche && K.NICHES?.[c.niche.k], NA = N && K.FIRM_CERTS[N.cert];
+    if (N && c.niche.must) return `<div class="small">${N.icon} ${esc(N.name)}: nimmt nur Angebote von Firmen mit ${hbLink(NA.name)} an und zahlt dafür gut.</div>${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
+    if (N && !c.corp) return `<div class="small mute">${N.icon} ${esc(N.name)}: wählen Firmen mit ${hbLink(NA.name)} lieber und bleiben ihnen eher treu.</div>${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     if (c.cityhall) return `<div class="small mute">${c.cityhall.icon} Rathaus: ${esc(c.cityhall.hint)} Mitbieten ab Stufe ${K.CITYHALL.lvl} mit ${hbLink(K.FIRM_CERTS?.[K.CITYHALL.cert]?.name || 'ISO 9001')}.</div>`;
     if (c.stadium) return `<div class="small mute">${c.stadium.icon} ${esc(c.stadium.label || 'Stadion')}: ${esc(c.stadium.hint)}</div>${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     return c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '';
@@ -809,7 +832,7 @@
         <span class="sicon" aria-hidden="true">${sicon(T.s)}</span>
         <span><b>${T.big ? `${T.big.icon} ${esc(T.big.title)}` : esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : T.big ? `${esc(sv.name)} für ${T.big.n} Kunden` : esc(sv.name)}</span></span>
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
-      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.lm ? '<span class="tag hot">🗼 Wahrzeichen</span>' : T.pub ? '<span class="tag">🏛️ Öffentliche Ausschreibung</span>' : ''}${c.kind === 'airport' ? '<span class="tag">✈️ Flughafen</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
+      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${T.niche && K.NICHES?.[T.niche] ? `<span class="tag">${K.NICHES[T.niche].icon} ${esc(K.NICHES[T.niche].name)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.lm ? '<span class="tag hot">🗼 Wahrzeichen</span>' : T.pub ? '<span class="tag">🏛️ Öffentliche Ausschreibung</span>' : ''}${c.kind === 'airport' ? '<span class="tag">✈️ Flughafen</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
     let body = personaLine(c);
     if (T.pub) body += `<div class="small" style="margin-top:6px">🏛️ Öffentliche Ausschreibung: Unter allen zugelassenen Angeboten gewinnt der günstigste Preis. Ruf und Team zählen nur bei Gleichstand.${T.lm ? ' Wer das baut, setzt der Stadt ein Wahrzeichen: Es steht danach für immer in deiner Firmenfarbe auf der Karte.' : ''}</div>`;
@@ -880,6 +903,7 @@
     if (/Stammdienstleister/.test(why)) return 'nur für den Stammdienstleister';
     if (/kleineren Firmen/.test(why)) return 'nur für kleinere Firmen';
     if (/kritischen Infrastruktur/.test(why)) return 'ISO 27001 fehlt';
+    { const n = why.match(/gehört zur Branche .*? (?:Firmen, die (\S+) zertifiziert|Dein (\S+) ruht)/); if (n) return `${n[1] || n[2]} fehlt`; }
     if (/öffentliche Ausschreibungen/.test(why)) return 'ISO 9001 fehlt';
     if (/eigenes Rechenzentrum/.test(why)) return 'Rechenzentrum fehlt';
     if (/schon an einem Wahrzeichen/.test(why)) return 'schon ein Wahrzeichen im Bau';
@@ -896,6 +920,175 @@
     const n = [P.hw && '🔧 bessere Hardware', P.fix && '🔍 Zusatzproblem gleich mit erledigt', P.flaw && '⚠️ ein Problem bleibt offen', P.out && '🧩 teilweise ausgelagert'].filter(Boolean);
     return n.length ? `<div class="mute small">${n.join(' · ')}</div>` : '';
   };
+  // Ein Pool im geöffneten Projekt. Ein Wechsel geht direkt an den Server,
+  // damit die Automatik niemanden zwischen Abziehen und Zuweisen verplant.
+  function projectCerts(e, P) {
+    return e.certs.map((k) => K.CERTS[k]).filter((c) => c?.topics.includes(P.s));
+  }
+
+  function projectTeam(P, team) {
+    const open = ui.staffProject === P.id, roles = svc(P.s).roles;
+    const pool = open ? freeStaff().filter((e) => !e.away) : [];
+    const tickets = new Map(open ? (me().tickets || []).map((t) => [t.wid, t]) : []);
+    const busy = [];
+    const groups = [
+      { title: 'Passendes Zertifikat', people: [] },
+      { title: 'Passende Rolle', people: [] },
+      { title: 'Fachfremde Unterstützung', people: [] },
+    ];
+    for (const e of pool) {
+      if (tickets.has(e.id)) { busy.push(e); continue; }
+      const group = projectCerts(e, P).length ? 0 : roles.includes(e.role) ? 1 : 2;
+      groups[group].people.push(e);
+    }
+    if (busy.length) groups.push({ title: 'Bearbeitet Ticket', people: busy });
+    const chip = (e, inTeam) => {
+      const match = projectCerts(e, P), label = inTeam ? 'Vom Projekt abziehen' : 'Zuweisen';
+      const info = match.map((c) => c.name).join(', ');
+      const initials = e.founder ? 'Du' : e.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+      const auto = inTeam && e.auto, ticket = !inTeam && tickets.get(e.id);
+      const foreign = !roles.includes(e.role) && (inTeam || ticket || match.length);
+      const hint = [label, info, auto && 'Automatisch zugewiesen', ticket && `Bearbeitet Ticket bei ${ticket.name}`];
+      return `<button class="chip project-person" data-act="${inTeam ? 'unassign' : 'assign'}" data-e="${e.id}" data-p="${P.id}" title="${esc(hint.filter(Boolean).join(' · '))}">
+        <span class="project-grip" aria-hidden="true">⠿<span class="project-initials tone${e.id % 4}">${esc(initials)}${auto ? '<span class="project-auto" title="Automatisch zugewiesen">🤖</span>' : ''}</span></span>
+        <span class="project-info">${esc(e.name)}${e.sick ? ' 🤒' : ''}
+          <span class="mute">${K.ROLES[e.role]}${foreign ? ' · fachfremd' : ''}${auto ? '<span class="sr">Automatisch zugewiesen</span>' : ''}</span>
+          ${match.length ? '<span class="ok">✓ zertifiziert</span>' : ''}</span>
+        <span class="project-sign" aria-label="${label}">${inTeam ? '✕' : '+'}</span></button>`;
+    };
+    return `<button class="linkbtn" data-act="project-pool" data-p="${P.id}" aria-expanded="${open}">Team planen · ${team.length} im Einsatz ${open ? '▴' : '▾'}</button>
+      <div class="chips project-team">${team.map((e) => chip(e, true)).join('') || '<span class="ko small">Niemand arbeitet daran.</span>'}</div>
+      ${open ? `<div class="project-pool"><b class="small">Freie Mitarbeiter · ${pool.length - busy.length}</b>
+        <div class="mute small">Am Griff ziehen oder antippen. Mit ✕ zurück in den Pool.${team.some((e) => e.auto) ? ' 🤖 Automatisch zugewiesen.' : ''}</div>
+        ${groups.filter((g) => g.people.length).map((g) => `<div class="project-group small">${g.title} · ${g.people.length}</div>
+          <div class="chips">${g.people.map((e) => chip(e, false)).join('')}</div>`).join('') || '<span class="mute small">Gerade ist niemand frei.</span>'}
+      </div>` : ''}`;
+  }
+
+  // Nur beim Öffnen scrollen. Bei langen Listen sollen Team und Poolanfang zusammen sichtbar sein.
+  function showProjectPool() {
+    const pane = $('pane'), pool = pane.querySelector('.project-pool');
+    if (!pool || ui.tab !== 'projects' || !ui.drawer) return;
+    const card = pool.closest('[data-project]'), team = card.querySelector('.project-team');
+    const area = pane.getBoundingClientRect(), box = card.getBoundingClientRect();
+    const header = card.querySelector('.project-head').offsetHeight;
+    const visible = Math.max(0, area.height - header);
+    const top = box.height <= area.height ? box.top
+      : Math.max(team.getBoundingClientRect().top, pool.getBoundingClientRect().top - visible / 3) - header;
+    const delta = Math.min(top - area.top - 6, Math.max(0, box.bottom - area.bottom + 6));
+    if (delta) pane.scrollTop += delta;
+  }
+
+  function staffPreview(d, target) {
+    if (!target) return '';
+    if (!target.dataset.project) return 'Zurück in den Pool';
+    const p = me().projects.find((item) => item.id === Number(target.dataset.project));
+    if (!p) return '';
+    const n = me().staff.filter((e) => e.pid === p.id).length;
+    const cert = projectCerts(d.person, p).length > 0;
+    const fit = svc(p.s).roles.includes(d.person.role);
+    const help = fit ? 'Passende Rolle' : 'Fachfremde Hilfe';
+    const ticket = (me().tickets || []).some((t) => t.wid === d.id);
+    return `Team: ${n} → ${n + 1} · ${help}${cert ? ' · Zertifikatsbonus' : ''}${ticket ? ' · Bearbeitet gerade ein Ticket' : ''}`;
+  }
+
+  let staffDrag = null;
+  function staffTarget(x, y) {
+    const el = document.elementFromPoint(x, y);
+    const target = el?.closest('#pane .project-pool, #pane [data-project]');
+    if (!target) return null;
+    const to = Number(target.dataset.project || 0);
+    return to === staffDrag.from ? null : target;
+  }
+
+  function trackStaff() {
+    const d = staffDrag, pane = $('pane'), rect = pane.getBoundingClientRect();
+    if (d.x >= rect.left && d.x <= rect.right && d.y >= rect.top && d.y <= rect.bottom) {
+      if (d.y < rect.top + 35) pane.scrollTop -= 7;
+      else if (d.y > rect.bottom - 35) pane.scrollTop += 7;
+    }
+    const target = staffTarget(d.x, d.y);
+    if (target !== d.target) {
+      d.target?.classList.remove('staff-over');
+      target?.classList.add('staff-over');
+      d.target = target;
+      const hint = staffPreview(d, target);
+      d.ghost.textContent = hint ? d.person.name + '\n' + hint : d.person.name;
+    }
+    d.ghost.style.left = Math.max(4, Math.min(d.x + 10, innerWidth - d.ghost.offsetWidth - 4)) + 'px';
+    d.ghost.style.top = Math.max(4, d.y - d.ghost.offsetHeight - 12) + 'px';
+    d.frame = requestAnimationFrame(trackStaff);
+  }
+
+  function stopStaffDrag() {
+    const d = staffDrag;
+    if (!d) return;
+    staffDrag = null;
+    cancelAnimationFrame(d.frame);
+    d.ghost?.remove();
+    d.matches?.forEach((el) => el.classList.remove('staff-match'));
+    d.target?.classList.remove('staff-over');
+    d.button.classList.remove('staff-moving');
+    pointerDown = false;
+  }
+
+  document.addEventListener('pointerdown', (ev) => {
+    const button = ev.target.closest('#pane .project-person');
+    if (!button || !ev.isPrimary || ev.button !== 0 || staffDrag) return;
+    if (ev.pointerType === 'touch' && !ev.target.closest('.project-grip')) return;
+    button.setPointerCapture(ev.pointerId);
+    staffDrag = { button, pointer: ev.pointerId, x: ev.clientX, y: ev.clientY,
+      id: Number(button.dataset.e), from: button.dataset.act === 'assign' ? 0 : Number(button.dataset.p) };
+  });
+  document.addEventListener('pointermove', (ev) => {
+    const d = staffDrag;
+    if (!d || d.pointer !== ev.pointerId) return;
+    if (!d.ghost) {
+      if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 6) return;
+      d.ghost = document.createElement('span');
+      d.ghost.className = 'chip staff-ghost';
+      const person = me().staff.find((e) => e.id === d.id);
+      if (!person) { stopStaffDrag(); return; }
+      d.person = person;
+      d.ghost.textContent = person.name;
+      d.matches = [...$('pane').querySelectorAll('[data-project]')].filter((el) => {
+        const p = me().projects.find((item) => item.id === Number(el.dataset.project));
+        return p && p.id !== d.from && projectCerts(person, p).length;
+      });
+      d.matches.forEach((el) => el.classList.add('staff-match'));
+      document.body.append(d.ghost);
+      // Nach einem Zug trifft der abschließende Klick die Fläche, nicht den Plus-/Entfernen-Knopf.
+      $('pane').setPointerCapture(ev.pointerId);
+      d.button.classList.add('staff-moving');
+      d.frame = requestAnimationFrame(trackStaff);
+    }
+    d.x = ev.clientX; d.y = ev.clientY;
+  });
+  document.addEventListener('pointerup', (ev) => {
+    const d = staffDrag;
+    if (!d || d.pointer !== ev.pointerId) return;
+    const target = d.ghost && staffTarget(ev.clientX, ev.clientY);
+    stopStaffDrag();
+    if (target) changeProject(d.id, d.from, Number(target.dataset.project || 0));
+  });
+  document.addEventListener('lostpointercapture', (ev) => { if (staffDrag?.pointer === ev.pointerId && ev.target === $('pane')) stopStaffDrag(); });
+  addEventListener('pointercancel', () => { pointerDown = false; stopStaffDrag(); });
+  addEventListener('blur', stopStaffDrag);
+
+  async function changeProject(employeeId, fromProjectId, projectId) {
+    const ok = await act({ type: projectId ? 'assign' : 'unassign', employeeId, fromProjectId, projectId }, true);
+    if (!ok || ui.tab !== 'projects' || !ui.drawer) return;
+    const dest = projectId ? `[data-project="${projectId}"] .project-team` : '.project-pool';
+    const area = $('pane').querySelector(dest);
+    const el = area?.querySelector(`[data-e="${employeeId}"]`) || area;
+    if (!el) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.animate([
+      { boxShadow: 'inset 0 0 0 2px var(--good)', transform: reduced ? 'none' : 'translateY(-3px)' },
+      { boxShadow: 'inset 0 0 0 0 transparent', transform: 'none' },
+    ], { duration: 650, easing: 'ease-out' });
+  }
+
   function pProjects() {
     const m = me();
     if (!m.projects.length) return empty('🧰', 'Gerade keine laufenden Projekte. Gewinne einen Auftrag unter Anfragen.');
@@ -912,16 +1105,12 @@
     const list = m.projects.map((P) => [P, risk(P)]).sort((a, b) => b[1] - a[1] || a[0].due - b[0].due);
     return `<p class="intro">${TAB.projects[3]}</p>` + list.map(([P, r]) => {
       const sv = svc(P.s), team = m.staff.filter((e) => e.pid === P.id), t = now();
-      // Alle Freien anbieten, Passende zuerst (Fachfremde, auch der Servicedesk, arbeiten halb so schnell)
-      const free = freeStaff().sort((x, y) => sv.roles.includes(y.role) - sv.roles.includes(x.role));
-      const why = !free.length && !team.length ? '<div class="mute small" style="margin-top:6px">Gerade ist niemand frei.</div>' : '';
       const pc = Math.min(100, (P.done / P.work) * 100), [cls, dot, txt] = AMPEL[r];
-      return `<div class="card${r === 2 ? ' risk' : ''}"><div class="row"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}${P.pkg && P.pkg !== 'premium' && K.PACKAGES?.[P.pkg] ? ` · ${K.PACKAGES[P.pkg].icon} ${esc(K.PACKAGES[P.pkg].name)}` : ''}</span></span></span><b>${eur(P.price)}</b></div>
+      return `<div data-project="${P.id}" class="card${r === 2 ? ' risk' : ''}"><button class="row project-head" data-act="project-pool" data-p="${P.id}" aria-expanded="${ui.staffProject === P.id}"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}${P.pkg && P.pkg !== 'premium' && K.PACKAGES?.[P.pkg] ? ` · ${K.PACKAGES[P.pkg].icon} ${esc(K.PACKAGES[P.pkg].name)}` : ''}</span></span></span><b>${eur(P.price)}</b></button>
         <div class="bar"><i style="width:${pc}%"></i></div>
         <div class="mute small"><span title="${txt}" aria-label="${txt}">${dot}</span> ${Math.floor(pc)} % · ${P.late ? '<span class="ko">⏰ überfällig</span>' : `Abgabe in ${dur(P.due - t)}`}${r && !P.late ? ` · <span class="${cls}">${txt}</span>` : ''}</div>
         ${projNotes(P)}
-        <div class="chips">${team.map((e) => `<button class="chip" data-act="unassign" data-e="${e.id}" title="Vom Projekt abziehen">${esc(e.name)}${e.sick ? ' 🤒' : ''} ✕</button>`).join('') || '<span class="ko small">Niemand arbeitet daran.</span>'}</div>
-        ${free.length ? `<div class="chips">${free.map((e) => `<button class="chip" data-act="assign" data-p="${P.id}" data-e="${e.id}" style="background:transparent;border:1px dashed var(--line)">+ ${esc(e.name)} · ${K.ROLES[e.role]}${sv.roles.includes(e.role) ? '' : ' (fachfremd)'}</button>`).join('')}</div>` : ''}${why}
+        ${projectTeam(P, team)}
       </div>`;
     }).join('');
   }
@@ -1095,14 +1284,18 @@
   function hbLink(text) { return `<button class="linkbtn small hblink" data-act="hb" data-k="certs" title="Im Handbuch nachlesen, wer welches Zertifikat machen kann">🎓 ${esc(text)}</button>`; }
   function fcertSection(m) {
     return Object.entries(K.FIRM_CERTS).map(([k, A]) => {
-      const i = m.fcerts?.[k] || {}, staffCert = A.staff ? K.CERTS[A.staff]?.name || A.staff : '';
+      const i = m.fcerts?.[k] || {}, sl = [].concat(A.staff || []), staffCert = sl.map((x) => K.CERTS[x]?.name || x).join(' oder das '), staffOk = !sl.length || sl.some((x) => m.certs.includes(x));
       const sectors = k === K.KRITIS.cert ? `<div class="small" style="margin-top:4px">${Object.values(K.KRITIS.sectors).map((x) => `${x.icon} ${esc(x.name)}`).join(' · ')}</div>` : '';
-      let h = `<div class="card"><div class="row"><b>${A.icon} ${esc(A.name)}</b>${i.active ? '<span class="tag ok">✓ zertifiziert</span>' : i.has ? '<span class="tag">ruht</span>' : i.audit ? '<span class="tag">Audit läuft</span>' : `<span>${eur(A.price)}</span>`}</div>
+      let h = `<div class="card"><div class="row"><b>${A.icon} ${esc(A.name)}</b>${i.audit ? '<span class="tag">Audit läuft</span>' : i.active ? '<span class="tag ok">✓ zertifiziert</span>' : i.has ? '<span class="tag ko">ruht</span>' : i.audit ? '<span class="tag">Audit läuft</span>' : `<span>${eur(A.price)}</span>`}</div>
         <div class="mute small">${esc(A.text)}</div>${sectors}`;
-      if (i.has && !i.active) h += `<div class="small ko" style="margin-top:6px">Ruht, bis wieder jemand im Team das ${hbLink(staffCert)} hat.</div>`;
-      else if (i.audit) h += `<div class="small" style="margin-top:6px">⏳ ${i.audit.redo ? 'Nachprüfung' : 'Die Auditoren sind im Haus'}, noch ${dur(Math.max(0, i.audit.end - now()))}.</div>`;
+      if (i.audit) h += `<div class="small" style="margin-top:6px">⏳ ${i.audit.surv ? 'Überwachungsaudit läuft' : i.audit.redo || i.audit.re ? 'Nachprüfung läuft' : 'Die Auditoren sind im Haus'}, noch ${dur(Math.max(0, i.audit.end - now()))}.</div>`;
+      else if (i.hold) {
+        const p = Math.round(A.price * (K.SURVEIL?.redo ?? 0.5)), why = !staffOk ? `Für die Nachprüfung braucht jemand im Team das ${hbLink(staffCert)}.` : '';
+        h += `<div class="small ko" style="margin-top:6px">Ruht: Beim Überwachungsaudit gab es zu viele Mängel. Mit einer bestandenen Nachprüfung gilt es wieder.</div>${why ? `<div class="small mute">${why}</div>` : ''}<button class="btn sec small" style="margin-top:6px" data-act="audit" data-k="${k}" ${why || m.cash < p ? 'disabled' : ''}>Nachprüfung beauftragen (${eur(p)})</button>`;
+      } else if (i.has && !i.active) h += `<div class="small ko" style="margin-top:6px">${esc(i.why || `Ruht, bis wieder jemand im Team das ${staffCert} hat.`)}</div>`;
+      else if (i.has && i.due) h += `<div class="small mute" style="margin-top:6px">Bis zum nächsten Überwachungsaudit: ${dur(Math.max(0, i.due - now()))}. Die Auditoren schauen vor allem auf pünktliche Tickets und Ärger bei Kunden.</div>`;
       else if (!i.has) {
-        const why = m.lvl < A.lvl ? `Ab Stufe ${A.lvl}.` : A.staff && !m.certs.includes(A.staff) ? `Dafür braucht jemand im Team das ${hbLink(staffCert)}. Wer das machen kann, steht im Handbuch.` : '';
+        const why = m.lvl < A.lvl ? `Ab Stufe ${A.lvl}.` : !staffOk ? `Dafür braucht jemand im Team das ${hbLink(staffCert)}. Wer das machen kann, steht im Handbuch.` : A.needFc && !m.fcerts?.[A.needFc]?.active ? `Dafür muss deine Firma erst ${esc(K.FIRM_CERTS[A.needFc]?.name || A.needFc)} zertifiziert sein.` : '';
         h += `${why ? `<div class="small mute" style="margin-top:6px">${why}</div>` : ''}<button class="btn sec small" style="margin-top:6px" data-act="audit" data-k="${k}" ${why || m.cash < A.price ? 'disabled' : ''}>Audit beauftragen</button>`;
       }
       return `${h}</div>`;
@@ -1394,7 +1587,6 @@
     ui.finHover = idx; $('finchart').innerHTML = finChart(ui.fin, me());
   }
   document.addEventListener('pointermove', finHover);
-  document.addEventListener('click', (e) => { if (S && e.target.closest?.('#cashpill')) { openTab('firm'); ui.secs.fin = true; renderAll(true); } });
 
   // Vertrieb: Auslastung als Balken, darunter die Einstellungen
   const SALES_TASKS = [['visit', '🚗', 'Kunden besuchen', 'jeden Kunden einmal pro Woche'], ['bid', '✍️', 'Angebote schreiben', 'automatisch auf Anfragen'], ['bill', '🧾', 'Rechnungen und Zahlungen', 'Wartung und Managed Services'], ['plan', '🗂️', 'Auftragsplanung', 'Leute auf Projekte verteilen']];
@@ -1729,6 +1921,7 @@
   }
   addEventListener('resize', () => { if (!$('inspector').hidden) fitInspector(); if (S) tabs(); });
   function openTab(k) {
+    ui.staffProject = null;
     ui.tab = k; ui.drawer = true; ui.fresh?.delete(k); if (ui.hint === k) ui.hint = null;
     ui.open = {}; ui.secs = {}; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; delete $('pane').dataset.tab; // beim Öffnen ist alles zugeklappt
     if (k === 'rank') ui.history = null;
@@ -1871,6 +2064,10 @@
     document.documentElement.dataset.acc = light ? 'light' : 'dark';
   }
   function renderAll(force) {
+    if (staffDrag) {
+      if (!force && ui.drawer && ui.tab === 'projects' && S?.me) return;
+      stopStaffDrag();
+    }
     if (!S || !S.me) return;
     applyAccent(me()?.color);
     if (!unlocked?.has(ui.tab)) ui.tab = 'tenders';
@@ -1926,8 +2123,12 @@
       case 'bid': { const T = S.tenders.find((x) => x.id === Number(b.dataset.t)); if (T) { await act({ type: 'bid', tenderId: T.id, pct: ui.draft[T.id] ?? T.myBid ?? me().pol.pct, pkg: tPkg(T) }); delete ui.draft[T.id]; if (ui.pkg) delete ui.pkg[T.id]; } return; }
       case 'pkg': { (ui.pkg ||= {})[b.dataset.t] = b.dataset.v; renderAll(true); return; }
       case 'withdraw': await act({ type: 'withdraw', tenderId: Number(b.dataset.t) }); return;
-      case 'assign': await act({ type: 'assign', employeeId: id, projectId: Number(b.dataset.p) }, true); return;
-      case 'unassign': await act({ type: 'unassign', employeeId: id }, true); return;
+      case 'project-pool':
+        ui.staffProject = ui.staffProject === Number(b.dataset.p) ? null : Number(b.dataset.p);
+        if (ui.staffProject) requestAnimationFrame(showProjectPool);
+        break;
+      case 'assign': await changeProject(id, 0, Number(b.dataset.p)); return;
+      case 'unassign': await changeProject(id, Number(b.dataset.p), 0); return;
       case 'hire': await act({ type: 'hire', appId: Number(b.dataset.a) }); return;
       case 'cmp': { const id = Number(b.dataset.a), l = ui.cmp || []; ui.cmp = l.includes(id) ? l.filter((x) => x !== id) : [...l, id].slice(-3); break; }
       case 'cmpclear': ui.cmp = []; break;
@@ -1992,6 +2193,7 @@
         cur.has(b.dataset.v) ? cur.delete(b.dataset.v) : cur.add(b.dataset.v);
         await act({ type: 'policy', policy: { [key]: [...cur] } }, true); return;
       }
+      case 'hud-fin': openTab('firm'); ui.secs.fin = true; break;
       case 'account': showAccount(); return;
       case 'testtools': showTestTools(); return;
       case 'testdo': {
@@ -2075,7 +2277,7 @@
   }
   function certOverview() {
     const C = K.CERTS || {}, R = K.ROLES || {};
-    const firm = Object.values(K.FIRM_CERTS || {}).map((A) => `<li>${A.icon} <b>${esc(A.name)}</b>: ab Stufe ${A.lvl}, ${eur(A.price)}${A.staff ? `, jemand im Team braucht das ${esc(C[A.staff]?.name || A.staff)}` : ''}. ${esc(A.text)}</li>`).join('');
+    const firm = Object.values(K.FIRM_CERTS || {}).map((A) => `<li>${A.icon} <b>${esc(A.name)}</b>: ab Stufe ${A.lvl}, ${eur(A.price)}${A.staff ? `, jemand im Team braucht das ${esc([].concat(A.staff).map((x) => C[x]?.name || x).join(' oder das '))}` : ''}. ${esc(A.text)}</li>`).join('');
     const roles = Object.entries(R).map(([r, rn]) => {
       const list = Object.entries(C).filter(([, c]) => c.roles.includes(r));
       if (!list.length) return '';
@@ -2100,6 +2302,7 @@
     if (!$('modal').hidden) return;
     const k = e.key.toLowerCase();
     if (KEYS[k] && unlocked?.has(KEYS[k])) { e.preventDefault(); if (ui.drawer && ui.tab === KEYS[k]) ui.drawer = false; else openTab(KEYS[k]); renderAll(true); return; }
+    if (e.key === ' ' && e.target.closest?.('#hud button')) return;
     if (e.key === ' ') { e.preventDefault(); window.BCMap?.fit?.(); return; }
     if (e.key === '?') { e.preventDefault(); keyHelp(); return; }
     if (k === 'h') { e.preventDefault(); handbook(); return; }
