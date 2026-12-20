@@ -17,7 +17,8 @@
   const MON_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
   const gday = (t) => `${Math.floor((t % 168) / 24) + 1}. ${MON_SHORT[Math.floor(t / 168) % 12]}`;
   const gyear = (t) => Math.floor(t / (168 * 12)) + 1;
-  const gt = (t) => `${gday(t)}, ${pad(Math.floor(t % 24))}:${pad(Math.floor((t * 60) % 60))}`;
+  const gameClock = (t) => `${pad(Math.floor(t % 24))}:${pad(Math.floor((t * 60) % 60))}`;
+  const gt = (t) => `${gday(t)}, ${gameClock(t)}`;
   function dur(h) {
     if (h < 1) return `${Math.max(1, Math.ceil(h * 60))} Min.`;
     if (h >= 48) return `${Math.round(h / 24)} Tage`;
@@ -532,7 +533,7 @@
     if (open && (pref.w !== G.weekEnd || seen !== done)) localStorage.setItem('bc.goals', JSON.stringify({ open, w: G.weekEnd, seen: done }));
     const fresh = !open && done > seen;
     // Knopf rechts neben der Firmenkarte, die Liste klappt darunter auf
-    const ph = `<span aria-hidden="true">🎯</span><b>${done}/${G.list.length}</b><span class="sr">Ziele diese Woche${fresh ? ', neues Ziel geschafft' : ''}</span>`;
+    const ph = `<b style="--goals:${100 * done / (G.list.length || 1)}%">${done}/${G.list.length}</b><span class="sr">Ziele diese Woche${fresh ? ', neues Ziel geschafft' : ''}</span>`;
     if (pill.dataset.h !== ph) { pill.innerHTML = ph; pill.dataset.h = ph; }
     pill.classList.toggle('fresh', fresh);
     pill.setAttribute('aria-expanded', open);
@@ -566,11 +567,24 @@
     box.hidden = false;
   }
 
+  function hudMetric(icon, value, label, tab) {
+    const attrs = unlocked?.has(tab) ? `data-act="tab" data-k="${tab}" title="${TAB[tab][1]} öffnen"` : 'disabled';
+    return `<button class="pill opt ${icon}" ${attrs}><span class="ic" aria-hidden="true">${ico(icon)}</span><span><b>${value}</b><small>${label}</small></span></button>`;
+  }
+
+  function hudMoney(value) {
+    if (Math.abs(value) < 1e6) return eur(value);
+    return `<span class="hud-full">${eur(value)}</span><span class="hud-short">${keur(value)} €</span>`;
+  }
+
   let lastCash = null, lastHud = '', lastBanner = '', lastDock = '';
   function stats() {
     const m = me(), fixNet = m.contractIncome - m.dailyCost, net = m.avgNet ?? fixNet;
     $('worldname').textContent = `Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}`;
     $('firmname-hud').textContent = m.name;
+    const firmLabel = `${m.name} · ${$('worldname').textContent}${session.demo ? ' · Demo' : ''}`;
+    $('hudfirm').title = firmLabel;
+    $('hudfirm').setAttribute('aria-label', 'Firma öffnen: ' + firmLabel);
     // Oben rechts das eigene Firmenlogo statt des Anfangsbuchstabens (nur neu zeichnen, wenn es sich ändert)
     const ub = $('userbtn'), mf = S.firms.find((f) => f.mine), lk = window.BCLogos && mf ? JSON.stringify([mf.logo, m.color]) : '';
     if (ub.dataset.lk !== lk) {
@@ -582,13 +596,19 @@
     $('userbtn').title = `Konto: ${session.user.displayName}`;
     $('testbtn').hidden = !testAllowed();
     $('demotag').hidden = !session.demo;
-    const pill = (ic, v, l, cls = '', id = '') => `<div class="pill ${cls}"${id ? ` id="${id}"` : ''}><span class="ic" aria-hidden="true">${ic}</span><span><b>${v}</b><small>${l}</small></span></div>`;
+    const t = now(), date = gday(t), time = gameClock(t);
+    const seasons = S.calendar?.seasons.map((x) => ` <span title="${esc(x.text)}">${SEASON_ICO[x.id] ? ico(SEASON_ICO[x.id]) : x.icon}</span>`).join('') || '';
+    const year = S.calendar ? `Jahr ${gyear(t)}` : 'Spielzeit';
+    const daily = `${m.avgNet != null ? '≈ ' : ''}${sgn(net)}`;
     const html = [
-      pill(ico('geld'), `<span class="${m.cash < 0 ? 'neg' : ''}">${eur(m.cash)}</span>`, `${m.avgNet != null ? '≈ ' : ''}${net >= 0 ? '+' : '−'}${eur(Math.abs(net))} am Tag`, '', 'cashpill'),
-      pill(ico('ruf'), Math.round(m.rep), 'Ruf', 'opt'),
-      pill(ico('team'), `${m.staff.length}/${m.maxStaff}`, 'Team', 'opt'),
-      pill(ico('vertraege'), m.contracts, 'Verträge', 'opt'),
-      pill(ico('uhr'), gt(now()).replace(/ /g, '&nbsp;'), S.calendar ? `Jahr ${gyear(now())}${S.calendar.seasons.map((x) => ` <span title="${esc(x.text)}">${SEASON_ICO[x.id] ? ico(SEASON_ICO[x.id]) : x.icon}</span>`).join('')}` : 'Spielzeit'),
+      `<button class="pill${net < 0 ? ' loss' : ''}" id="cashpill" data-act="hud-fin" title="Finanzen · ${eur(m.cash)} · ${daily} am Tag" aria-label="Finanzen: ${eur(m.cash)}, ${daily} am Tag">
+        <span class="ic" aria-hidden="true">${ico('geld')}</span>
+        <span><b class="${m.cash < 0 ? 'neg' : ''}">${hudMoney(m.cash)}</b><small>${m.avgNet != null ? '≈ ' : ''}${net > 0 ? '+' : net < 0 ? '−' : ''}${hudMoney(Math.abs(net))}/Tag</small></span></button>`,
+      hudMetric('ruf', nf.format(Math.round(m.rep)), 'Ruf', 'firm'),
+      hudMetric('team', `${m.staff.length}/${m.maxStaff}`, 'Team', 'team'),
+      hudMetric('vertraege', m.contracts, 'Verträge', 'customers'),
+      `<div class="pill uhr" title="${gt(t)} · ${year}"><span class="ic" aria-hidden="true">${ico('uhr')}</span>
+        <span><b><span class="hud-full">${date}, </span>${time}</b><small><span class="hud-short">${date}</span><span class="hud-year"><span class="hud-short"> · </span>${year}</span>${seasons}</small></span></div>`,
     ].join('');
     if (html !== lastHud) { morph($('stats'), html); lastHud = html; }
     if (lastCash != null && Math.round(m.cash) !== Math.round(lastCash)) {
@@ -1559,7 +1579,6 @@
     ui.finHover = idx; $('finchart').innerHTML = finChart(ui.fin, me());
   }
   document.addEventListener('pointermove', finHover);
-  document.addEventListener('click', (e) => { if (S && e.target.closest?.('#cashpill')) { openTab('firm'); ui.secs.fin = true; renderAll(true); } });
 
   // Vertrieb: Auslastung als Balken, darunter die Einstellungen
   const SALES_TASKS = [['visit', '🚗', 'Kunden besuchen', 'jeden Kunden einmal pro Woche'], ['bid', '✍️', 'Angebote schreiben', 'automatisch auf Anfragen'], ['bill', '🧾', 'Rechnungen und Zahlungen', 'Wartung und Managed Services'], ['plan', '🗂️', 'Auftragsplanung', 'Leute auf Projekte verteilen']];
@@ -2165,6 +2184,7 @@
         cur.has(b.dataset.v) ? cur.delete(b.dataset.v) : cur.add(b.dataset.v);
         await act({ type: 'policy', policy: { [key]: [...cur] } }, true); return;
       }
+      case 'hud-fin': openTab('firm'); ui.secs.fin = true; break;
       case 'account': showAccount(); return;
       case 'testtools': showTestTools(); return;
       case 'testdo': {
@@ -2273,6 +2293,7 @@
     if (!$('modal').hidden) return;
     const k = e.key.toLowerCase();
     if (KEYS[k] && unlocked?.has(KEYS[k])) { e.preventDefault(); if (ui.drawer && ui.tab === KEYS[k]) ui.drawer = false; else openTab(KEYS[k]); renderAll(true); return; }
+    if (e.key === ' ' && e.target.closest?.('#hud button')) return;
     if (e.key === ' ') { e.preventDefault(); window.BCMap?.fit?.(); return; }
     if (e.key === '?') { e.preventDefault(); keyHelp(); return; }
     if (k === 'h') { e.preventDefault(); handbook(); return; }

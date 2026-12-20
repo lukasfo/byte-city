@@ -11,6 +11,7 @@ window.BCHandbook = [
     'Gleich nach der Gründung fragen die ersten Kunden direkt bei dir an. Bei einem fairen Preis sagt der erste sofort zu. Stell früh ein bis zwei passende Leute ein, damit die Arbeit nicht liegen bleibt.',
     'Solange deine Firma auf Stufe 1 ist, kommen regelmäßig kleine Aufträge aus der Nachbarschaft direkt zu dir. Mit einem fairen Preis sind sie so gut wie sicher. Deine Projekte haben großzügigere Termine, und wird doch mal etwas zu spät fertig, leidet dein Ruf weniger.',
     'Im Dorf und im Weiler bleiben kleine Anfragen länger offen. Bietet eine Firma auf Stufe 1 mit, halten sich die Computer-Firmen meist heraus, und große Firmen ab Stufe 3 nehmen dort keine kleinen Aufträge mehr an. In Kleinstadt, Vorstadt und Altstadt gilt das Gleiche für kleinere Aufträge ab Stufe 5.',
+    'Oben öffnest du mit dem Firmenlogo links deine Firma und mit dem Kontostand die Finanzen. Der Ring zeigt die Wochenziele. Auf größeren Bildschirmen kommst du über Team und Verträge direkt zu deinen Leuten und Kunden.',
     'Was dir zur nächsten Stufe fehlt, steht im Bereich Firma ganz oben. Auf Stufe 1 bringt jeder fertige Auftrag besonders viel Ruf, wer fleißig ist, steigt nach wenigen Tagen auf. In den ersten Tagen kann dir außerdem niemand Kunden abwerben.',
   ]],
   ['📋', 'Anfragen und Angebote', [
