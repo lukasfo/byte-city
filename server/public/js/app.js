@@ -1159,6 +1159,12 @@
       return `<div class="card small" style="margin:8px 0 0"><div>🔍 Mit einem Code-Review-Training hinterlässt ${esc(e.name)} deutlich weniger Baustellen im Code, arbeitet dafür etwas langsamer.</div>
         ${traitBtn(e, 'review', '🔍', 'Code-Review-Training', e.review.cost)}</div>`;
     };
+    // Bindungsvereinbarung für bekannte Plaudertaschen (einmal, gilt sofort)
+    const bondRow = (e) => {
+      if (!e.bond) return '';
+      return `<div class="card small" style="margin:8px 0 0"><div>🤝 ${esc(e.name)} lässt sich leichter abwerben, und Headhunter rufen bevorzugt hier an. Mit einer Verschwiegenheits- und Bindungsvereinbarung ist ${esc(e.name)} so treu wie alle anderen.</div>
+        <button class="btn sec small" style="margin-top:6px" data-act="bond" data-e="${e.id}" ${m.cash < e.bond.cost ? 'disabled' : ''}>🤝 Bindungsvereinbarung (${eur(e.bond.cost)} Prämie)</button></div>`;
+    };
     const status = (e) => {
       if (e.sick) return `<span class="ko">🤒 krank, noch ${dur(e.sickUntil - t)}</span>`;
       if (e.training && e.trainReview) return `🔍 im Code-Review-Training, noch ${dur(e.trainUntil - t)}`;
@@ -1191,7 +1197,7 @@
         <div class="row" style="margin-top:8px">
           ${e.plan || e.skill === 10 ? '<span></span>' : staffBusy(e) ? `<button class="btn sec small" data-act="plantrain" data-e="${e.id}" title="Startet, sobald ${esc(e.name)} Luft hat">📌 Schulung vormerken (${eur(e.trainCost)})</button>` : `<button class="btn sec small" data-act="train" data-e="${e.id}">📚 Schulung (${eur(e.trainCost)})</button>`}
           ${e.founder ? '' : `<button class="btn sec small" data-act="fire" data-e="${e.id}">${ui.confirm === `fire${e.id}` ? (e.probation ? 'Wirklich? (Probezeit, keine Abfindung)' : `Wirklich? Abfindung ${eur(e.sal * 3)}`) : 'Entlassen'}</button>`}
-        </div>${careRow(e)}${reviewRow(e)}${e.plan ? `<div class="card small" style="margin:8px 0 0"><div class="row"><span>📌 Vorgemerkt: <b>${planText(e)}</b></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div>
+        </div>${careRow(e)}${reviewRow(e)}${bondRow(e)}${e.plan ? `<div class="card small" style="margin:8px 0 0"><div class="row"><span>📌 Vorgemerkt: <b>${planText(e)}</b></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div>
         <div class="mute">Startet, sobald ${esc(e.name)} Luft hat. Bis dahin plant die Automatik ${esc(e.name)} für nichts Neues ein. Schon bezahlt, beim Abbrechen gibt es das Geld zurück.</div></div>` : ''}${certRow(e, m)}</div>` : ''}</div>`;
     }).join('');
     let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
@@ -2158,6 +2164,7 @@
       case 'train': await act({ type: 'train', employeeId: id }); return;
       case 'careful': await act({ type: 'careful', employeeId: id }); return;
       case 'review': await act({ type: 'review', employeeId: id }); return;
+      case 'bond': await act({ type: 'bond', employeeId: id }); return;
       case 'plantrain': await act({ type: 'plan', employeeId: id, ...(b.dataset.kind ? { kind: b.dataset.kind } : {}) }); return;
       case 'certgo': { const k = b.dataset.k, e = me().staff.find((x) => x.id === Number(document.querySelector(`[data-certwho="${k}"]`)?.value)); if (e) await act({ type: staffBusy(e) ? 'plan' : 'certify', employeeId: e.id, cert: k }); return; }
       case 'unplan': await act({ type: 'unplan', employeeId: id }); return;

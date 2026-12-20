@@ -1,7 +1,7 @@
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { CHATTY, chatty, bondCost, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -115,6 +115,17 @@ export function act(W, companyId, a) {
       if (!e) throw new GameError('Gerade ist niemand frei. Alle stecken in Projekten oder anderen Tickets.');
       t.who = e.id; t.boost = true;
       return `${e.name} kümmert sich sofort um „${t.txt}“ bei ${customer(W, t.c).name}.`;
+    }
+    case 'bond': {
+      // Bindungsvereinbarung mit einer bekannten Plaudertasche: einmal zahlen, danach nicht mehr leichter abzuwerben
+      const e = emp(a.employeeId);
+      if (e.trait !== 'plaudertasche' || !e.traitKnown) throw new GameError(`${e.name} braucht keine Bindungsvereinbarung.`);
+      if (e.bond) throw new GameError(`Mit ${e.name} gibt es schon eine Bindungsvereinbarung.`);
+      const cost = bondCost(e);
+      if (C.cash < cost) throw new GameError(`Die Bindungsvereinbarung kostet ${eur(cost)}. Dafür reicht dein Kontostand nicht.`);
+      book(C, 'geh', -cost); e.bond = true;
+      clog(C, W, `${e.name} unterschreibt eine Verschwiegenheits- und Bindungsvereinbarung (Prämie ${eur(cost)}). Erzählt wird weiter gern, aber nicht mehr über einen Wechsel.`, 'ok');
+      return `Bindungsvereinbarung mit ${e.name} abgeschlossen`;
     }
     case 'careful':
     case 'review': {
@@ -384,12 +395,12 @@ export function act(W, companyId, a) {
       if ((W.poachCooldown[key] || 0) > W.t) throw new GameError(`${e.name} hat dir gerade erst abgesagt. Lass etwas Zeit vergehen.`);
       W.poachCooldown[key] = W.t + 24;
       // Unzufriedene und gut bezahlte Angebote ziehen, zufriedene Leute bleiben meistens
-      const chance = clamp(0.05 + Math.max(0, 1 - e.mot / 60) * 0.45 + (offer / Math.max(1, e.sal) - 1) * 1.2 + (e.trait === 'plaudertasche' ? 0.15 : 0), 0.02, 0.9);
+      const chance = clamp(0.05 + Math.max(0, 1 - e.mot / 60) * 0.45 + (offer / Math.max(1, e.sal) - 1) * 1.2 + (chatty(e) ? CHATTY.poach : 0), 0.02, 0.9);
       if (rnd() < chance) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
         if (e.plan) { book(F, 'schul', e.plan.cost); delete e.plan; }
         e.pid = 0; e.sal = offer; e.mot = 85; e.worked = 0; e.hiredAt = W.t; e.traitKnown = false; e.lowSince = null;
-        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.trainCare; delete e.trainReview; delete e.busyUntil; delete e.tour; delete e.salesNext;
+        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.trainCare; delete e.trainReview; delete e.busyUntil; delete e.tour; delete e.salesNext; delete e.bond;
         C.staff.push(e);
         AW.note(C, 'poachE');
         clog(C, W, `${e.name} wechselt von ${F.name} zu dir (${eur(offer)} pro Tag). Was ${e.name} wirklich kann, zeigt sich in den nächsten Tagen.${spice(FLAVOR.poachYes, 0.5)}`, 'ok');

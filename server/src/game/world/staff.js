@@ -283,7 +283,7 @@ export function leave(C, W, e, why) {
   if (e.plan) book(C, 'schul', e.plan.cost); // vorgemerkte Schulung wird erstattet
   certLoss(C, W, e);
   const a = { ...e, pid: 0, mot: 70, until: W.t + 36, traitKnown: false, worked: 0, note: cvNote(W, e.trait, e.role) };
-  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.trainCare; delete a.trainReview; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
+  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.trainCare; delete a.trainReview; delete a.bond; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
   W.apps.push(a); // landet auf dem Arbeitsmarkt, andere Firmen können zugreifen
   rememberAlumnus(C, W, e);
   pop(W, C.x, C.y, 'quit', e.name, C);
@@ -296,7 +296,7 @@ const ALUMNI_MAX = 40;
 function rememberAlumnus(C, W, e) {
   if (C.bot || rnd() > 0.5) return;
   const p = { ...e };
-  for (const k of ['pid', 'sickUntil', 'trainUntil', 'trainCert', 'trainCare', 'trainReview', 'busyUntil', 'lowSince', 'hiredAt', 'plan', 'auto', 'ticketHold', 'askedAt', 'until', 'note', 'boom', 'worked', 'traitKnown']) delete p[k];
+  for (const k of ['pid', 'sickUntil', 'trainUntil', 'trainCert', 'trainCare', 'trainReview', 'bond', 'busyUntil', 'lowSince', 'hiredAt', 'plan', 'auto', 'ticketHold', 'askedAt', 'until', 'note', 'boom', 'worked', 'traitKnown']) delete p[k];
   (W.alumni ||= []).push({ p, co: C.id, coName: C.name, knew: { skill: e.worked == null || e.worked >= 24, trait: !!e.traitKnown }, at: W.t + ri(96, 240) });
   if (W.alumni.length > ALUMNI_MAX) W.alumni.splice(0, W.alumni.length - ALUMNI_MAX);
 }
