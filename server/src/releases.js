@@ -27,6 +27,7 @@ export const RELEASES = [
       { title: 'Überwachungsaudit', text: 'Firmenzertifikate werden jetzt regelmäßig wieder geprüft. Die Auditoren schauen vor allem, ob du Tickets pünktlich erledigst und ob bei Kunden etwas schiefgeht. Fällst du durch, ruht das Zertifikat, bis du eine Nachprüfung bestehst. Wann das nächste Audit ansteht, siehst du beim Zertifikat.' },
     ],
     fixes: [
+      'Auf dem Handy sind Kontostand und Uhrzeit gleichmäßiger verteilt. Stadtmeldungen zeigen zuerst den Titel und die Restzeit. Antippen öffnet die Details.',
       'Wer gerade ein Ticket bearbeitet, wird im Projekt nicht mehr als frei gezählt.',
       'Bei langen Listen bleibt der Projektname beim Scrollen sichtbar.',
       'Wenn du die Projekte erneut öffnest, sind alle Mitarbeiterlisten wieder eingeklappt.',

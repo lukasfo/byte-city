@@ -441,29 +441,47 @@ table.users{width:100%;border-collapse:collapse;font-size:14px}table.users td{pa
   #toasts{bottom:90px}
   .meta{padding-left:14px}
 }
+/* Auf dem Handy teilen sich alle Bedienelemente eine Glasfläche. */
 @media(max-width:620px){
-  .pill.opt{display:none}
-  #hud .res{flex:1;justify-content:safe space-evenly}
-  .pill.uhr{text-align:right}
-  .hud-year{display:none}
+  #hud{top:7px;left:8px;right:8px;gap:3px;padding:4px;border-radius:18px;background:var(--glass);box-shadow:var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  #hud>.glass{background:none;box-shadow:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #hud .brand,#hud .goalpill,#hud .avatar{width:42px;height:44px;padding:0;border-radius:13px}
+  #hud .brand{justify-content:center}
+  .brand .logo{width:34px;height:34px}
+  .brand:has(.demotag:not([hidden])) .logo{transform:translateY(-5px);width:29px;height:29px}
+  .brand .demotag{bottom:0;padding:0 4px;font-size:9px}
+  #hud .goalpill[aria-expanded=true]{background:var(--soft)}
+  .goalpill b{width:36px;height:36px}
+  #hud .res{flex:1;padding:0;gap:0;border-radius:10px}
+  .pill.opt,.hud-year{display:none}
+  #cashpill,.pill.uhr{justify-content:center;min-height:44px;font-size:14px;padding:2px 4px;text-align:center}
+  #cashpill{flex:1.55 0 auto;border-radius:11px}
+  .pill.uhr{flex:1 0 auto}
+  .pill b,#cashpill b{font-size:15px}
+  .pill small{margin-top:1px}
+  #hud button.testbtn{background:var(--soft);color:var(--ink);box-shadow:none}
+  #banners{width:calc(100vw - 16px);top:66px}
+  .banner[data-act=evtoggle]{font-size:13px;padding:8px 12px;gap:7px;min-height:38px}
+  .banner[data-act=evtoggle]::after{content:'';flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 3px 4px}
+  .banner[data-act=evtoggle].open::after{transform:rotate(225deg);margin:4px 3px 0}
+  .banner:not(.open) .event-text{display:none}
+  .banner[data-act=evtoggle]:not(.open) .t{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .banner[data-act=evtoggle]:not(.open) b{overflow:hidden;text-overflow:ellipsis}
+  .banner:not(.open) .event-time{flex:none;color:var(--mute);font-weight:700}
 }
-@media(max-width:450px){
-  #hud{gap:4px;left:5px;right:5px}
-  #hud .brand{padding:3px}
-  .brand .logo{width:32px;height:32px}
-  #hud .avatar{width:38px;height:40px}
-  #hud .res{gap:0;padding:2px}
-  .pill,#cashpill{padding:2px 4px}
-  .pill b,#cashpill b{font-size:13px}
+@media(max-width:400px){
+  #hud{left:5px;right:5px;gap:2px}
+  #hud .brand,#hud .goalpill,#hud .avatar{width:38px}
+  .pill b,#cashpill b{font-size:14px}
   .pill small{font-size:10px}
-  .goalpill{padding:3px}
-  .goalpill b{width:32px;height:32px;font-size:12px}
+  #cashpill,.pill.uhr{padding-inline:3px}
 }
 @media(max-width:360px){
-  #hud{gap:3px;left:3px;right:3px}
-  #hud .avatar{width:34px}
-  .pill,#cashpill{padding-inline:3px}
+  #hud{left:3px;right:3px;gap:1px;padding-inline:2px}
+  #hud .brand,#hud .goalpill,#hud .avatar{width:35px}
+  .goalpill b{width:32px;height:32px;font-size:12px}
   .pill small .ico{display:none}
+  .pill b,#cashpill b{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 table.keys{border-collapse:collapse;width:100%}table.keys td{padding:5px 8px;border-bottom:1px solid var(--line)}table.keys td:first-child{width:1%;white-space:nowrap}kbd{display:inline-block;min-width:26px;text-align:center;padding:2px 8px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font:700 13px Nunito,system-ui,sans-serif;box-shadow:0 2px 0 var(--line)}

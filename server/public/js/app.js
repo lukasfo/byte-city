@@ -620,7 +620,7 @@
   function banners() {
     const ev = S.event, nd = me().decisions.length;
     const html = (nd && !(ui.drawer && ui.tab === 'boss') ? `<button class="banner boss" data-act="tab" data-k="boss">${ico('chefsachen')} ${nd} Chefsache${nd > 1 ? 'n warten' : ' wartet'} auf dich</button>` : '')
-      + (ev ? `<button class="banner glass${ui.evOpen ? ' open' : ''}" data-act="evtoggle" aria-expanded="${!!ui.evOpen}"><span aria-hidden="true">${ev.good ? '🎉' : '🌩️'}</span><span class="t"><b>${esc(ev.name)}</b> · ${esc(ev.text)} Noch ${dur(ev.until - now())}.</span></button>` : '');
+      + (ev ? `<button class="banner glass${ui.evOpen ? ' open' : ''}" data-act="evtoggle" aria-expanded="${!!ui.evOpen}"><span aria-hidden="true">${ev.good ? '🎉' : '🌩️'}</span><span class="t"><b>${esc(ev.name)}</b><span class="event-text"> · ${esc(ev.text)}</span> <span class="event-time">Noch ${dur(ev.until - now())}.</span></span></button>` : '');
     const upd = ui.update ? `<button class="banner glass upd" data-act="reload"><span aria-hidden="true">✨</span><span class="t"><b>Neue Version von Byte City ist da.</b> ${ui.updateManual ? 'Bitte einmal neu laden.' : 'Das Spiel lädt gleich kurz neu, oder jetzt tippen.'}</span></button>` : '';
     const html2 = upd + awayCard() + html;
     if (html2 !== lastBanner) { morph($('banners'), html2); lastBanner = html2; }
