@@ -36,6 +36,7 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
             :{outcome:'won',trace:77,total:2,index:2,msg:'Ziel erreicht'}};
         let clock=0, tick;
         Object.defineProperty(win.performance,'now',{value:()=>clock});
+        Object.defineProperty(doc,'hidden',{value:false});
         win.setInterval=fn=>{tick=fn;return 1};
         win.BCHeist(opts);
         const root=doc.querySelector('#bc-breakin').shadowRoot;
@@ -76,8 +77,10 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
         await click('reveal');
         clock+=2999;tick();
         check(calls===2 && !lit(),'Countdown');
-        clock++;tick();await Promise.resolve();await Promise.resolve();
-        check(lit()===q('s4'),'Erstes Signal');
+        clock++;tick();
+        // Auf die asynchrone Antwort aus dem anderen Fenster warten, ohne die Spieluhr vorzuspulen.
+        for(let i=0;i<10 && !lit();i++)await Promise.resolve();
+        check(lit()===q('s4'),'Erstes Signal '+w+' '+calls+' '+root.querySelector('#cue')?.textContent);
         const after=q('s4').getBoundingClientRect();
         check(Math.abs(bounds.top-after.top)<1 && Math.abs(bounds.left-after.left)<1,'Raster springt '+w);
         clock+=650;tick();check(lit()===q('s0'),'Zweites Signal');
