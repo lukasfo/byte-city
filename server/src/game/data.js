@@ -609,6 +609,9 @@ export const FIRM_CERTS = {
   // needFc = Firmenzertifikat, das gelten muss (sonst kein Audit, und das Zertifikat ruht)
   tisax: { name: 'TISAX', icon: '🚗', price: 15000, hours: 24, lvl: 4, staff: 'security', needFc: 'iso27001', has: 'tisax', run: 'auditT', sec: true,
     text: 'Firmenzertifikat für die Autoindustrie. Zulieferer im Industriegebiet arbeiten nur mit TISAX-Firmen und zahlen gut, die Volksflitzer Werke ziehen sie vor.' },
+  // staff als Liste: eines der Mitarbeiterzertifikate reicht
+  dsgvo: { name: 'Datenschutz-geprüft', icon: '🔐', price: 6000, hours: 16, lvl: 2, staff: ['datev2', 'praxis'], has: 'dsgvo', run: 'auditD',
+    text: 'Firmenzertifikat für Datenschutz. Arztpraxen, Kanzleien, Notariate und Steuerberater wählen dich lieber und bleiben dir eher treu.' },
 };
 // Branchen, die bestimmte Firmenzertifikate verlangen oder bevorzugen. Erkannt wird der Kunde am Namen (re) und an der
 // Gebäudeart (kinds); Konzerne mit corp: true bevorzugen zertifizierte Firmen nur (pref), statt sie zu verlangen.
@@ -616,6 +619,9 @@ export const FIRM_CERTS = {
 // pref = kleiner Vorteil bei der Angebotswertung.
 export const NICHES = {
   auto: { name: 'Autoindustrie', icon: '🚗', cert: 'tisax', re: /automobilzulieferer|antriebstechnik/, kinds: ['factory'], must: true, budget: 1.3, fee: 1.2, pref: 0.05 },
+  // keep = zusätzlicher Vorteil, wenn die zertifizierte Firma den Kunden schon betreut (bleibt eher treu)
+  datenschutz: { name: 'Praxen und Kanzleien', icon: '🔐', cert: 'dsgvo', re: /arztpraxis|zahnarzt|augenzentrum|physiotherapie|tierarzt|kanzlei|notariat|steuerber|rechtsanw/,
+    kinds: ['house', 'townhouse'], must: false, budget: 1, fee: 1, pref: 0.06, keep: 0.06 },
 };
 // Überwachungsaudit: Wer ein Firmenzertifikat hat, wird regelmäßig wieder geprüft (every Spielstunden, kostet share vom
 // Preis, dauert hours). Durchgefallen ist man bei zu vielen verspäteten Tickets (late, ab minTk erledigten Tickets),

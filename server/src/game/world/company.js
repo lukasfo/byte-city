@@ -6,7 +6,7 @@ import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
   rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
-  freeStaff, customer, sz, ctLoad, msLoad, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady, salesOffice
+  freeStaff, customer, sz, ctLoad, msLoad, fcStaffOk, fcStaffName, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady, salesOffice
 } from './core.js';
 import { tkRecent, msHas, msBy, msDisrupt } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
@@ -145,9 +145,9 @@ export function stepCompany(C, W, h) {
     const au = C[A.run];
     if (!au || W.t < au.end) continue;
     if (au.surv) { finishSurveil(C, W, k); continue; }
-    if (A.staff && !hasCert(C, A.staff)) {
+    if (!fcStaffOk(C, A)) {
       book(C, 'schul', Math.round((au.paid ?? A.price) / 2)); C[A.run] = null;
-      if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das ${CERTS[A.staff].name}. Die Hälfte der Kosten kommt zurück.`, 'ko');
+      if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das ${fcStaffName(A)}. Die Hälfte der Kosten kommt zurück.`, 'ko');
     } else if (!au.redo && rnd() < 0.25) {
       au.redo = true; au.end = W.t + 12;
       if (!C.bot) clog(C, W, `Die Auditoren für ${A.name} haben ein paar Mängel gefunden.${spice(AUDIT_FINDINGS, 0.7)} Nachprüfung in 12 Spielstunden, ohne Zusatzkosten.`, 'ask');
