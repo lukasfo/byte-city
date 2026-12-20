@@ -904,32 +904,38 @@
 
   function projectTeam(P, team) {
     const open = ui.staffProject === P.id, roles = svc(P.s).roles;
-    const free = open ? freeStaff().filter((e) => !e.away) : [];
+    const pool = open ? freeStaff().filter((e) => !e.away) : [];
+    const tickets = new Map(open ? (me().tickets || []).map((t) => [t.wid, t]) : []);
+    const busy = [];
     const groups = [
       { title: 'Passendes Zertifikat', people: [] },
       { title: 'Passende Rolle', people: [] },
       { title: 'Fachfremde Unterstützung', people: [] },
     ];
-    for (const e of free) {
+    for (const e of pool) {
+      if (tickets.has(e.id)) { busy.push(e); continue; }
       const group = projectCerts(e, P).length ? 0 : roles.includes(e.role) ? 1 : 2;
       groups[group].people.push(e);
     }
+    if (busy.length) groups.push({ title: 'Bearbeitet Ticket', people: busy });
     const chip = (e, inTeam) => {
       const match = projectCerts(e, P), label = inTeam ? 'Vom Projekt abziehen' : 'Zuweisen';
       const info = match.map((c) => c.name).join(', ');
       const initials = e.founder ? 'Du' : e.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-      const auto = inTeam && e.auto;
-      return `<button class="chip project-person" data-act="${inTeam ? 'unassign' : 'assign'}" data-e="${e.id}" data-p="${P.id}" title="${esc([label, info, auto && 'Automatisch zugewiesen'].filter(Boolean).join(' · '))}">
-        <span class="project-grip" aria-hidden="true">⠿<span class="project-initials tone${e.id % 4}">${esc(initials)}</span></span>
+      const auto = inTeam && e.auto, ticket = !inTeam && tickets.get(e.id);
+      const foreign = !roles.includes(e.role) && (inTeam || ticket || match.length);
+      const hint = [label, info, auto && 'Automatisch zugewiesen', ticket && `Bearbeitet Ticket bei ${ticket.name}`];
+      return `<button class="chip project-person" data-act="${inTeam ? 'unassign' : 'assign'}" data-e="${e.id}" data-p="${P.id}" title="${esc(hint.filter(Boolean).join(' · '))}">
+        <span class="project-grip" aria-hidden="true">⠿<span class="project-initials tone${e.id % 4}">${esc(initials)}${auto ? '<span class="project-auto" title="Automatisch zugewiesen">🤖</span>' : ''}</span></span>
         <span class="project-info">${esc(e.name)}${e.sick ? ' 🤒' : ''}
-          <span class="mute">${K.ROLES[e.role]}${roles.includes(e.role) ? '' : ' · fachfremd'}${auto ? ' · Auto' : ''}</span>
+          <span class="mute">${K.ROLES[e.role]}${foreign ? ' · fachfremd' : ''}${auto ? '<span class="sr">Automatisch zugewiesen</span>' : ''}</span>
           ${match.length ? '<span class="ok">✓ zertifiziert</span>' : ''}</span>
         <span class="project-sign" aria-label="${label}">${inTeam ? '✕' : '+'}</span></button>`;
     };
     return `<button class="linkbtn" data-act="project-pool" data-p="${P.id}" aria-expanded="${open}">Team planen · ${team.length} im Einsatz ${open ? '▴' : '▾'}</button>
       <div class="chips project-team">${team.map((e) => chip(e, true)).join('') || '<span class="ko small">Niemand arbeitet daran.</span>'}</div>
-      ${open ? `<div class="project-pool"><b class="small">Freie Mitarbeiter · ${free.length}</b>
-        <div class="mute small">Am Griff ziehen oder antippen. Zurück in den Pool geht es auch mit ✕.</div>
+      ${open ? `<div class="project-pool"><b class="small">Freie Mitarbeiter · ${pool.length - busy.length}</b>
+        <div class="mute small">Am Griff ziehen oder antippen. Mit ✕ zurück in den Pool.${team.some((e) => e.auto) ? ' 🤖 Automatisch zugewiesen.' : ''}</div>
         ${groups.filter((g) => g.people.length).map((g) => `<div class="project-group small">${g.title} · ${g.people.length}</div>
           <div class="chips">${g.people.map((e) => chip(e, false)).join('')}</div>`).join('') || '<span class="mute small">Gerade ist niemand frei.</span>'}
       </div>` : ''}`;
@@ -941,7 +947,10 @@
     if (!pool || ui.tab !== 'projects' || !ui.drawer) return;
     const card = pool.closest('[data-project]'), team = card.querySelector('.project-team');
     const area = pane.getBoundingClientRect(), box = card.getBoundingClientRect();
-    const top = box.height <= area.height ? box.top : Math.max(team.getBoundingClientRect().top, pool.getBoundingClientRect().top - area.height / 3);
+    const header = card.querySelector('.project-head').offsetHeight;
+    const visible = Math.max(0, area.height - header);
+    const top = box.height <= area.height ? box.top
+      : Math.max(team.getBoundingClientRect().top, pool.getBoundingClientRect().top - visible / 3) - header;
     const delta = Math.min(top - area.top - 6, Math.max(0, box.bottom - area.bottom + 6));
     if (delta) pane.scrollTop += delta;
   }
@@ -955,7 +964,8 @@
     const cert = projectCerts(d.person, p).length > 0;
     const fit = svc(p.s).roles.includes(d.person.role);
     const help = fit ? 'Passende Rolle' : 'Fachfremde Hilfe';
-    return `Team: ${n} → ${n + 1} · ${help}${cert ? ' · Zertifikatsbonus' : ''}`;
+    const ticket = (me().tickets || []).some((t) => t.wid === d.id);
+    return `Team: ${n} → ${n + 1} · ${help}${cert ? ' · Zertifikatsbonus' : ''}${ticket ? ' · Bearbeitet gerade ein Ticket' : ''}`;
   }
 
   let staffDrag = null;
