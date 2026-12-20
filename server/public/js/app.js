@@ -1913,6 +1913,7 @@
   }
   addEventListener('resize', () => { if (!$('inspector').hidden) fitInspector(); if (S) tabs(); });
   function openTab(k) {
+    ui.staffProject = null;
     ui.tab = k; ui.drawer = true; ui.fresh?.delete(k); if (ui.hint === k) ui.hint = null;
     ui.open = {}; ui.secs = {}; ui.mapHl = null; ui.feeDraft = {}; ui.msDraft = {}; delete $('pane').dataset.tab; // beim Öffnen ist alles zugeklappt
     if (k === 'rank') ui.history = null;
