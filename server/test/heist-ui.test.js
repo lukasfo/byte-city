@@ -13,6 +13,7 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
   try {
     const file = join(dir,'test.html');
     const js = readFileSync(new URL('../public/js/heist.js', import.meta.url),'utf8');
+    const css = readFileSync(new URL('../public/index.html',import.meta.url),'utf8').match(/:root\s*\{[^}]+\}/)[0];
     writeFileSync(file, `<!doctype html><meta charset="utf-8"><body><script>
     (async()=>{
       const check=(ok,what)=>{if(!ok)throw Error(what);};
@@ -21,6 +22,9 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
         frame.width=w;frame.height=h;
         document.body.append(frame);
         const win=frame.contentWindow, doc=win.document;
+        const style=doc.createElement('style');
+        style.textContent=${JSON.stringify(css)};
+        doc.head.append(style);
         const script=doc.createElement('script');
         script.textContent=${JSON.stringify(js)};
         doc.body.append(script);
@@ -32,6 +36,16 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
         const root=doc.querySelector('#bc-breakin').shadowRoot;
         const q=k=>root.querySelector('[data-key="'+k+'"]');
         const click=async k=>{check(q(k),'Fehlender Button '+k);q(k).click();await Promise.resolve();await Promise.resolve();};
+        const el=doc.documentElement;
+        for(const [scheme,accent,ink,panel] of [['light','#1262ab','#ffffff','#fff'],['dark','#ffdc80','#1d2a20','#1b2a22']]){
+          el.style.colorScheme=scheme;
+          el.style.setProperty('--you',accent);
+          el.style.setProperty('--on-you',ink);
+          const rgb=c=>{const b=doc.createElement('b');b.style.color=c;doc.body.append(b);const v=win.getComputedStyle(b).color;b.remove();return v};
+          const primary=win.getComputedStyle(q('next'));
+          check(primary.backgroundImage.includes(rgb(accent)) && primary.color===rgb(ink),'Spielerfarbe '+scheme);
+          check(win.getComputedStyle(root.querySelector('dialog')).backgroundColor===rgb(panel),'Fensterfarbe '+scheme);
+        }
         const frameRect=root.querySelector('dialog').getBoundingClientRect();
         const desktop=w>=760 && h>=510;
         check(Math.abs(frameRect.width-(desktop?Math.min(w*.94,920):w))<1,'Breite '+w);

@@ -6,42 +6,45 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
   const root=host.attachShadow({mode:'open'});
   root.innerHTML=`<style>
   *{box-sizing:border-box}
-  dialog{background:radial-gradient(ellipse at 50% 40%,#203b33e8,#101f1bf9 78%);color:#effbf4;border:none;width:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;font:600 15px Nunito,system-ui,sans-serif}
-  dialog::backdrop{background:#12221baa;backdrop-filter:blur(7px)}
+  /* Die Spieloberfläche legt Spielerfarbe und Farbschema am Dokument fest. */
+  dialog{--accent:light-dark(var(--youd),var(--you2));--tint:color-mix(in srgb,var(--you) 14%,var(--panel));
+    --success:color-mix(in srgb,var(--good) 65%,var(--ink));--positive:color-mix(in srgb,var(--good) 14%,var(--panel));
+    color-scheme:inherit;background:var(--panel);color:var(--ink);border:none;width:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;font:600 15px Nunito,system-ui,sans-serif}
+  dialog::backdrop{background:rgba(10,20,14,.45);backdrop-filter:blur(3px)}
   section{width:100%;min-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:max(18px,env(safe-area-inset-top)) 19px max(18px,env(safe-area-inset-bottom))}
   header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  header{margin-bottom:5px}small,label{color:#aac2b8;font-size:14px}
-  label{font-size:11px;font-weight:900;letter-spacing:1.9px;color:#dab0ff;text-transform:uppercase}
-  h1,h2,p{margin:0}h1{font-size:21px;overflow-wrap:anywhere}h2{font-size:25px;letter-spacing:-.6px}
-  p{color:#bed0c8;line-height:1.45;margin:6px auto 16px}
-  button{font:inherit;font-weight:800;min-height:48px;color:inherit;background:#2c443b;border:1px solid #ffffff15;border-radius:15px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+  header{margin-bottom:5px}small,label{color:var(--mute);font-size:14px}
+  label{font-size:11px;font-weight:900;letter-spacing:1.9px;color:var(--accent);text-transform:uppercase}
+  h1,h2,p{margin:0}h1,h2{font:600 1em/1.15 Fredoka,Nunito,sans-serif}h1{font-size:21px;overflow-wrap:anywhere}h2{font-size:25px;letter-spacing:-.6px}
+  p{color:var(--mute);line-height:1.45;margin:6px auto 16px}
+  button{font:700 14px Nunito,sans-serif;min-height:48px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;box-shadow:inset 0 -2px 0 var(--line);padding:10px 14px;cursor:pointer;touch-action:manipulation}
   button:active{transform:scale(.96)}button:disabled{opacity:.52;cursor:default}
-  .primary{background:linear-gradient(110deg,#9147cb,#b64fc4);color:white;box-shadow:0 6px 22px #b15aec20}
-  .box{background:#101f1d99;border:1px solid #ffffff17;padding:17px;border-radius:22px;text-align:left}
-  .track{height:9px;border-radius:8px;background:#ffffff1a;overflow:hidden;margin-top:8px}
+  .primary,.grid button.lit{background:linear-gradient(180deg,var(--you2),var(--you));color:var(--on-you,#fff);border:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14)}
+  .box{background:var(--soft);border:1px solid var(--line);padding:17px;border-radius:16px;text-align:left}
+  .track{height:9px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:8px}
   .track div{height:100%;background:currentColor;border-radius:8px}
   nav{display:flex;justify-content:center;align-items:center;margin:10px 0}
-  nav i{flex:1;height:2px;background:#51655d}
-  em{display:grid;place-items:center;width:clamp(32px,10vw,44px);aspect-ratio:1;border-radius:13px;font:700 19px system-ui;background:#2a4039;color:#92a9a0;border:1px solid #ffffff16}
-  .active{color:#f3d9ff;background:#54316a;border-color:#d395ff;box-shadow:0 0 18px #b567ef55}
-  .done{background:#195345;color:#81f1c3}
+  nav i{flex:1;height:2px;background:var(--line)}
+  em{display:grid;place-items:center;width:clamp(32px,10vw,44px);aspect-ratio:1;border-radius:13px;font:700 19px system-ui;background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+  .active{color:var(--accent);background:var(--tint);border-color:var(--you)}
+  .done{background:var(--positive);color:var(--success)}
   main{text-align:center;margin:auto 0;padding:8px 0}
   .grid{display:grid;gap:5px;margin:12px auto;width:min(100%,38dvh,332px);position:relative}
   .grid button{aspect-ratio:1;padding:0;min-height:0;border-radius:12px;font-size:22px;display:grid;place-items:center;position:relative}
-  .grid button.lit{background:#be73ed;box-shadow:0 0 25px #bf65ed55;color:white}
+  .grid button.lit{opacity:1;outline:2px solid var(--you)}
   .grid svg{width:100%;display:block}
-  .wire:before,.wire:after{content:"➜";position:absolute;color:#79f4bf;font-size:18px;left:-18px;top:calc(50% / var(--n));transform:translateY(-50%)}
-  .wire:after{left:100%;top:calc(100% - 50% / var(--n));color:#d698ff}
+  .wire:before,.wire:after{content:"➜";position:absolute;color:var(--accent);font-size:18px;left:-18px;top:calc(50% / var(--n));transform:translateY(-50%)}
+  .wire:after{left:100%;top:calc(100% - 50% / var(--n));color:var(--accent)}
   .keys,.slots{display:flex;justify-content:center;gap:5px;margin:9px 0}
   .slots b,.keys button{display:grid;place-items:center;font-size:21px;flex:1;max-width:52px;padding:0;border-radius:12px}
-  .slots b{background:#172a25;height:42px;border:1px solid #ffffff1a}
-  .slots .m2{color:#71f1be;background:#195344}.slots .m1{color:#ffdc81;background:#5d4b28}.slots .m0{color:#95aaa3}
-  .hero{margin:0 auto 18px;width:78px;border-radius:24px;color:#e3b2ff;background:#462f55;display:grid;place-items:center;aspect-ratio:1;box-shadow:0 0 48px #cc71ff20;font-size:40px;animation:pop .36s ease-out}
+  .slots b{background:var(--soft);height:42px;border:1px solid var(--line)}
+  .slots .m2{color:var(--success);background:var(--positive)}.slots .m1{color:light-dark(#815300,#ffdc81);background:color-mix(in srgb,#e0a020 16%,var(--panel))}.slots .m0{color:var(--mute)}
+  .hero{margin:0 auto 18px;width:78px;border-radius:24px;color:var(--accent);background:var(--tint);display:grid;place-items:center;aspect-ratio:1;font-size:40px;animation:pop .36s ease-out}
   @keyframes pop{from{transform:scale(.7);opacity:.2}}
-  footer button{flex:1} .quiet{background:transparent;color:#bbccc5}
+  footer button{flex:1}
   @media(max-height:700px){section{gap:8px;padding-block:10px}.grid{width:min(100%,36dvh)}nav{margin:2px 0}main{padding:0}p{margin:4px 0 8px}h2{font-size:21px}}
-  .picked{outline:2px solid #bd8cea}
-  .grid button:hover:enabled,.keys button:hover{border-color:#c3a0ef}
+  .picked{outline:2px solid var(--you)}
+  .grid button:hover:enabled,.keys button:hover{border-color:var(--you)}
   #history{scrollbar-width:thin}
   dialog{overscroll-behavior:contain}
   /* Der Rahmen und die Spalten bleiben beim Wechsel der Spielphase stehen. */
@@ -51,9 +54,9 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
     section>main{min-width:0}
   }
   @media(min-width:760px) and (min-height:510px){
-    dialog{margin:auto;width:min(94vw,920px);height:min(92dvh,670px);border:1px solid #ffffff20;border-radius:30px;box-shadow:0 20px 70px #0005}
+    dialog{margin:auto;width:min(94vw,920px);height:min(92dvh,670px);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
     section{width:100%;padding:32px;display:grid;grid-template-columns: minmax(240px,36%) 1fr;grid-template-rows:auto auto 1fr auto;column-gap:32px;row-gap:24px}
-    section main{grid-column:2;grid-row:1/5;border-left:1px solid #ffffff1a;padding:12px 0 12px 32px}
+    section main{grid-column:2;grid-row:1/5;border-left:1px solid var(--line);padding:12px 0 12px 32px}
     .running nav{align-self:start}section em{width:36px}footer button{padding:10px 6px}
     .grid{width:min(100%,47dvh,364px)}
   }
@@ -77,19 +80,19 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
     .running .grid{width:min(100%,48dvh);margin:8px auto}
   }
   dialog:focus{outline:none}
-  .compact header{padding-bottom:14px;border-bottom:1px solid #ffffff18}
+  .compact header{padding-bottom:14px;border-bottom:1px solid var(--line)}
   .compact h2{margin:6px 0 10px}
-  .compact .hero{margin:15px auto;background:#483457;width:64px;border-radius:21px}
+  .compact .hero{margin:15px auto;background:var(--tint);width:64px;border-radius:21px}
   @media(max-height:509px) and (min-width:540px){
     .compact main .hero{margin:4px auto;width:44px}
     .compact main .box{padding:10px}
   }
   .compact .hero svg{width:34px;height:34px}
-  .compact .success{background:#164f40;color:#7bf0c4}
-  .compact .box{font-size:14px;padding:14px 16px;color:#d9ebe1}
+  .compact .success{background:var(--positive);color:var(--success)}
+  .compact .box{font-size:14px;padding:14px 16px;color:var(--ink)}
   .compact .box .row+.row,.compact .track+.row{margin-top:11px}
   .compact .box b{text-align:right}
-  .compact .link{border:0;background:transparent;color:#d9adff;font-size:14px;min-height:40px;padding:5px}
+  .compact .link{border:0;box-shadow:none;background:transparent;color:var(--accent);font-size:14px;min-height:40px;padding:5px}
   .compact .slots{margin:20px auto}
   .compact .primary, .running .primary{flex:0 1 auto;min-height:46px}
   footer button.primary{flex:1 1 0!important;height:48px;line-height:1.15}
@@ -97,7 +100,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
   header em{flex:none}
   .running .row button.primary{flex:1}
   .running .grid button svg{max-height:100%}
-  button:focus-visible{outline:2px solid #d5abff;outline-offset:2px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   @media(max-width:370px){footer button{padding-inline:6px;font-size:14px}.compact h2{font-size:21px}}
   @media(prefers-reduced-motion:reduce){.hero{animation:none}}
   </style><dialog aria-label="Einbruch"><section></section></dialog>`;
@@ -170,10 +173,11 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
     clearInterval(timer);dlg.close();host.remove();close();
   }
   const elapsed=()=>performance.now()-at;
+  const traceColor=t=>t>=80?'var(--bad)':t>=50?'#e0a020':'var(--good)';
   function tick(){
     if(!s||s.outcome||error)return;
     const t=Math.min(100,s.trace+100*elapsed()/s.duration), a=s.age+elapsed();
-    q('#meter').style.color=t>=80?'#ff808c':t>=50?'#ffd27d':'#73eabd';
+    q('#meter').style.color=traceColor(t);
     q('#bar').style.width=t+'%';q('#pct').textContent=Math.floor(t)+' %';
     if(s.p.seq){
       const {seq,beat}=s.p, pos=Math.floor(a/beat);
@@ -191,7 +195,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
     const grid=(n,fn)=>`<div class="grid ${p.tiles?'wire':''}" style="--n:${n};grid-template-columns:repeat(${n},1fr)">${Array.from({length:n*n},(_,i)=>fn(i)).join('')}</div>`;
     if(p.tiles) return `<p>Drehe die Kacheln und verbinde die beiden Pfeile. ${p.fixed.length?'Blasse Kacheln sind fest.':''}</p>`+grid(p.n,i=>{
       const path=['M25 25V0','M25 25H50','M25 25V50','M25 25H0'].filter((_,d)=>p.tiles[i]&(1<<d)).join('');
-      return button('t'+i,`<svg viewBox="0 0 50 50" role="img" aria-label="Leitung ${i+1}"><path d="${path}" fill="none" stroke="#81e8c1" stroke-width="6" stroke-linecap="round"/><circle cx="25" cy="25" r="4" fill="#d4fff0"/></svg>`,'',p.fixed.includes(i));
+      return button('t'+i,`<svg viewBox="0 0 50 50" role="img" aria-label="Leitung ${i+1}"><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/><circle cx="25" cy="25" r="4" fill="var(--accent)"/></svg>`,'',p.fixed.includes(i));
     });
     if(p.seq) return '<p>Merke dir die Reihenfolge der Lichtsignale.</p><label id="cue"></label>'+grid(3,i=>button('s'+i,i+1));
     if(type==='load') return '<p>Tippe innerhalb von zehn Sekunden bis zu sechsmal auf den Server.</p><label id="cue"></label><br><br>'+button('tap','ϟ  Server','primary');
@@ -211,7 +215,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
         <p id="msg"></p>
         <div class="box">
           <div class="row"><b>${risk}</b><b>${Math.floor(s.trace||0)} %</b></div>
-          <div class="track"><div style="width:${s.trace||0}%;color:${s.trace>=50?'#ffc078':'#70ebba'}"></div></div>
+          <div class="track"><div style="width:${s.trace||0}%;color:${traceColor(s.trace)}"></div></div>
           <div class="row"><small>Stationen</small><b>${s.index||0} / ${s.total||0}</b></div>
           <div class="row"><small>Werkzeug</small><b id="spent"></b></div>
         </div></main><footer>${button('exit','Zurück zur Stadt','primary')}</footer>`);
