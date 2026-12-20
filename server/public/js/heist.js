@@ -1,106 +1,4 @@
-// Lokales Training. Kein Zugriff auf Konten, API oder Spielstand.
-(() => {
-'use strict';
-
-// Die Rätsel werden im Browser erzeugt und ausgewertet.
-const roll = n => Math.floor(Math.random()*n);
-const list = (n, fn) => Array.from({length:n}, (_,i)=>fn(i));
-const rotate = x => (x*2 & 15) | (x>>3);
-const dirs = [-1,0,1,0];
-function neighbour(i,d,n) {
-  const y=Math.floor(i/n)+dirs[d], x=i%n+dirs[(d+1)%4];
-  return x<0 || x>=n || y<0 || y>=n ? -1 : y*n+x;
-}
-function connected({tiles,n}) {
-  if (!(tiles[0]&8)) return false;
-  const seen=new Set([0]);
-  for (const i of seen) for(let d=0;d<4;d++){
-    const j=neighbour(i,d,n);
-    if ((tiles[i] & (1<<d)) && (tiles[j] & (1<<((d+2)%4)))) seen.add(j);
-  }
-  return seen.has(n*n-1) && !!(tiles.at(-1)&2);
-}
-function circuit(n,hard) {
-  const tiles=list(n*n,()=>[3,6,9,12,5,10][roll(6)]);
-  let i=0, incoming=8;
-  while(true){
-    const d=i%n===n-1 ? 2 : i>=n*(n-1) ? 1 : 1+roll(2);
-    if(i===n*n-1){tiles[i]=incoming|2;break;}
-    tiles[i]=incoming|(1<<d);
-    incoming=1<<((d+2)%4);
-    i=neighbour(i,d,n);
-  }
-  const fixed=hard?[1+roll(n*n-2)]:[];
-  tiles.forEach((v,j)=>{if(!fixed.includes(j)) for(let r=roll(4);r;r--) tiles[j]=rotate(tiles[j]);});
-  if(connected({tiles,n})) tiles[0]=rotate(tiles[0]);
-  return {tiles,fixed,n};
-}
-function createRun({level,kind,fw=0,iso=false,slow=false,extra=0,shield=false,jokers=1},now){
-  const count=Math.max(2,Math.min(5,level+2+(kind==='phish'?1:kind==='deface'?-1:0)));
-  const pool=['wire','code','fire'], route=[];
-  while(route.length<count){
-    if(!pool.length) pool.push('wire','code','fire');
-    route.push(pool.splice(roll(pool.length),1)[0]);
-  }
-  if(fw&&!route.includes('fire')) route[0]='fire';
-  if(iso) route.splice(Math.min(4,route.length),route.length===5?1:0,'factor');
-  if(kind==='ddos') route.push('load');
-  const locks=route.map(type=>{
-    if(type==='wire') return circuit([3,4,4,5][level],level>=2);
-    if(type==='fire') return {seq:list(4+level+Math.max(0,fw-1),()=>roll(9)),beat:650-level*60};
-    if(type==='load') return {hits:0};
-    const size=[3,4,4,5][level], colors=[4,5,6,6][level];
-    return {answer:list(size,()=>roll(colors)),colors,history:[],limit:8-level};
-  });
-  return {kind,route,locks,start:now,since:now,index:0,jokers,penalty:0,fee:shield?10:6,
-    duration:1000*([90,75,70,60][level]-extra+(slow?6:0)),rev:0};
-}
-function snapshot(s,now){
-  const {kind,route,index,jokers,rev,duration}=s;
-  const trace=Math.min(100,s.penalty+100*Math.max(0,now-s.start)/duration);
-  const {answer,...p}=s.locks[index]||{};
-  if(answer) p.size=answer.length;
-  return {kind,route,index,jokers,rev,duration,trace,p,age:now-s.since};
-}
-function move(s,{op,value},now){
-  const {trace,age}=snapshot(s,now);
-  const p=s.locks[s.index];
-  if(now-s.start>=180000) return 'quit';
-  if(trace>=100) return 'out';
-  if(op==='quit') return 'quit';
-  if(p.hits!==undefined && age>=10000) return p.hits?'won':'out';
-  if(op==='sync') return 'play';
-  let solved=false;
-  if(op==='joker' && s.jokers && p.hits===undefined){
-    s.jokers--; solved=true;
-  } else if(op==='tap' && p.hits!==undefined ){
-    if(age<100 || now-(p.last||0)<100) return 'play';
-    p.last=now; solved=++p.hits>=6;
-  } else if(op==='turn' && p.tiles && Number.isInteger(value) && value>=0 && value<p.tiles.length && !p.fixed.includes(value)){
-    p.tiles[value]=rotate(p.tiles[value]); solved=connected(p);
-  } else if(op==='check' && Array.isArray(value) && value.length===(p.answer||p.seq)?.length &&
-    value.every(x=>Number.isInteger(x)&&x>=0&&x<(p.colors||9))){
-    if(p.seq && age<p.beat*p.seq.length) return 'invalid';
-    const target=p.answer||p.seq;
-    const marks=target.map((x,i)=>value[i]===x?2:0);
-    const rest=target.filter((_,i)=>!marks[i]);
-    value.forEach((x,i)=>{
-      const j=rest.indexOf(x);
-      if(!marks[i]&&j>=0){marks[i]=1;rest.splice(j,1);}
-    });
-    solved=marks.every(x=>x===2);
-    if(!solved){
-      s.penalty+=s.fee;
-      if(p.seq) s.since=now;
-      else if(p.history.push({value,marks})>=p.limit) return 'out';
-      if(trace+s.fee>=100) return 'out';
-    }
-  } else return 'invalid';
-  s.rev++;
-  if(solved){s.index++;s.since=now;}
-  return s.index===s.route.length?'won':'play';
-}
-function openBreakin({name,kind,send,close}) {
+window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,close}) {
   if(document.querySelector('#bc-breakin')) return;
   const host=document.createElement('div');
   host.id='bc-breakin';
@@ -118,7 +16,7 @@ function openBreakin({name,kind,send,close}) {
   p{color:#bed0c8;line-height:1.45;margin:6px auto 16px}
   button{font:inherit;font-weight:800;min-height:48px;color:inherit;background:#2c443b;border:1px solid #ffffff15;border-radius:15px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
   button:active{transform:scale(.96)}button:disabled{opacity:.52;cursor:default}
-  .primary{background:linear-gradient(110deg,#9147cb,#b64fc4);color:white;box-shadow:0 6px 22px #b15aec20;flex:1}
+  .primary{background:linear-gradient(110deg,#9147cb,#b64fc4);color:white;box-shadow:0 6px 22px #b15aec20}
   .box{background:#101f1d99;border:1px solid #ffffff17;padding:17px;border-radius:22px;text-align:left}
   .track{height:9px;border-radius:8px;background:#ffffff1a;overflow:hidden;margin-top:8px}
   .track div{height:100%;background:currentColor;border-radius:8px}
@@ -171,20 +69,97 @@ function openBreakin({name,kind,send,close}) {
     section.running{padding:16px;column-gap:16px}.running main{padding:0 0 0 16px}.running p{margin-bottom:6px}
     .running .grid{width:min(100%,48dvh);margin:8px auto}
   }
-  </style><dialog><section></section></dialog>`;
+  dialog.compact{width:min(440px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 28px);margin:auto;border-radius:26px;border:1px solid #ffffff20;background:linear-gradient(145deg,#203830,#11201c);box-shadow:0 20px 70px #0006}
+  dialog:focus{outline:none}
+  .compact section{min-height:0;padding:clamp(16px,4vw,25px);gap:14px}
+  .compact main{margin:0;padding:0}
+  .compact header{padding-bottom:14px;border-bottom:1px solid #ffffff18}
+  .compact h2{margin:6px 0 10px}
+  .compact .hero{margin:15px auto;background:#483457;width:64px;border-radius:21px}
+  .compact .hero svg{width:34px;height:34px}
+  .compact .success{background:#164f40;color:#7bf0c4}
+  .compact .box{font-size:14px;padding:14px 16px;color:#d9ebe1}
+  .compact .box .row+.row,.compact .track+.row{margin-top:11px}
+  .compact .box b{text-align:right}
+  .compact .link{border:0;background:transparent;color:#d9adff;font-size:14px;min-height:40px;padding:5px}
+  .compact .slots{margin:20px auto}
+  .compact .primary, .running .primary{flex:0 1 auto;min-height:46px}
+  footer button.primary{flex:1 1 0!important;height:48px;line-height:1.15}
+  footer{flex:none}
+  header em{flex:none}
+  .running .row button.primary{flex:1}
+  .running .grid button svg{max-height:100%}
+  button:focus-visible{outline:2px solid #d5abff;outline-offset:2px}
+  @media(max-width:370px){footer button{padding-inline:6px;font-size:14px}.compact h2{font-size:21px}}
+  @media(prefers-reduced-motion:reduce){.hero{animation:none}}
+  </style><dialog aria-label="Einbruch"><section></section></dialog>`;
   const q=x=>root.querySelector(x), dlg=q('dialog'), body=q('section');
-  const icons={wire:'⌁',code:'✱',factor:'²',fire:'▦',load:'ϟ'};
+
   const titles={wire:'Leitungen verbinden',code:'Passwort knacken',factor:'Zweiter Faktor',fire:'Firewall-Muster',load:'Server überlasten'};
   const target={deface:'Webserver',ddos:'Rechenzentrum',phish:'Buchhaltung'}[kind];
   const symbols=['●','▲','■','◆','✚','★'];
   const button=(key,text,cls='',off=false)=>`<button data-key="${key}" class="${cls}" ${off?'disabled':''}>${text}</button>`;
   let s,at,busy=false,input=[],timer,error='',confirm=false;
-  const header=`<header><div><label>Training · ${target}</label><h1></h1></div><em class="active">⌁</em></header>`;
-  function show(html){body.classList.toggle("running",!!s && !s.outcome && !error);body.innerHTML=header+html;q('h1').textContent=name;}
+  const art={
+    code:'M4 10h16v11H4z M7 10V7a5 5 0 0 1 10 0v3 M12 14v3',
+    wire:'M3 4h6v6H3z M15 14h6v6h-6z M9 7h8v7',
+    fire:'M12 2l9 4v5c0 5-4 9-9 11-5-2-9-6-9-11V6z M8 11l3 3 5-5',
+    load:'M3 4h18v6H3z M3 14h18v6H3z M7 7h2 M7 17h2',
+    won:'M4 12l5 5L20 6',quit:'M10 5l-7 7 7 7 M3 12h18',out:'M5 5l14 14M19 5L5 19',
+    help:'M4 6q4-3 8 0 4-3 8 0v14q-4-3-8 0-4-3-8 0zM12 6v14',
+    deface:'M2 4h20v16H2zM2 9h20M6 6.5h1',
+    phish:'M2 5h20v14H2zM2 5l10 8L22 5',
+  };
+  const icon=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${art[k] || art.code}"/></svg>`;
+  const header=`<header><div><label>Einbruch · ${target}</label><h1></h1></div><em class="active">${icon(kind==='ddos'?'load':kind)}</em></header>`;
+  function show(html){
+    const live=!!s && !s.outcome && !error;
+    dlg.classList.toggle('compact',!live);
+    body.classList.toggle('running',live);
+    body.innerHTML=header+html;
+    q('h1').textContent=name;
+  }
+  const lessons=[
+    ['fire','Die Spur','Die Spur steigt mit der Zeit. Fehler lassen sie schneller steigen. Bei 100 % wirft dich die Security raus.','Joker lösen eine Sperre sofort. Du kannst dich jederzeit zurückziehen.'],
+    ['wire','Leitungen verbinden','Tippe auf eine Kachel, um sie um 90° zu drehen. Verbinde den Eingang oben links mit dem Ausgang unten rechts.','Blasse Kacheln sind fest. Du brauchst nur einen durchgehenden Weg.'],
+    ['code','Symbole entschlüsseln','Wähle die Symbole und drücke „Prüfen“. Grün sitzt richtig. Gelb ist im Code, gehört aber woanders hin.','Ein graues Symbol kommt an keiner weiteren Stelle vor. Wiederholungen sind möglich.'],
+    ['fire','Firewall überwinden','Warte, bis die Felder zu Ende blinken. Tippe danach dieselbe Reihenfolge nach.','Auch dasselbe Feld kann mehrmals hintereinander aufleuchten.'],
+  ];
+  if(kind==='ddos') lessons.push(['load','Server überlasten','Am Ende bleiben zehn Sekunden für bis zu sechs Treffer auf den Server.','Jeder Treffer kann einen weiteren Wartungskunden betreffen. Hier gibt es keinen Joker.']);
+  let lesson=0;
+  function tutorial(){
+    const [key,title,desc,hint]=lessons[lesson];
+    const sample=lesson===2?'<div class="slots"><b class="m2">●</b><b class="m1">▲</b><b class="m0">◆</b></div>':`<div class="hero">${icon(key)}</div>`;
+    show(`<main><label>Dein Security-Team · ${lesson+1} / ${lessons.length}</label>
+      <h2>${title}</h2>${sample}<p>${desc}</p><div class="box">${hint}</div></main>
+      <footer>${button(lesson?'prev':'exit','Zurück','quiet')}${button('next',lesson+1===lessons.length?'Zur Übersicht':'Weiter','primary')}</footer>
+      <button class="link" data-key="overview">Einführung überspringen</button>`);
+    dlg.scrollTop=0;
+  }
+  function overview(){
+    const effect={deface:'Setze den Hamster auf die Startseite. Der Ruf der Firma sinkt.',ddos:'Lege die Server lahm. Bis zu sechs Wartungskunden verlieren Vertrauen.',phish:'Erreiche die Buchhaltung. Je kleiner die Spur, desto höher deine Beute.'};
+    show(`<main><h2>${{deface:'Website verunstalten',ddos:'Server lahmlegen',phish:'Phishing'}[kind]}</h2><p>${effect[kind]}</p>
+      <div class="box"><div class="row"><small>Abwehr</small><b id="guard"></b></div><div class="row"><small>Werkzeug</small><b id="cost"></b></div><div class="row"><small>Pause danach</small><b>12 Spielstunden</b></div></div>
+      <p><small>Das Werkzeug ist auch bei Rückzug weg. Die Polizei kann später <span id="fine"></span> Strafe verlangen, Ruf abziehen und die Beute zurückholen.</small></p>
+      ${button('guide','Anleitung ansehen','link')}</main>
+      <footer>${button('exit','Abbrechen','quiet')}${button('start','Angreifen','primary')}</footer>`);
+    q('#guard').textContent=guard || 'Unbekannt';
+    q('#cost').textContent=cost;
+    q('#fine').textContent=fine;
+    dlg.scrollTop=0;
+  }
   dlg.addEventListener('keydown',e=>e.stopPropagation());
+  if(first)tutorial();else overview();
   dlg.showModal();
-  queueMicrotask(()=>request("start"));
-  function exit(){clearInterval(timer);dlg.close();host.remove();close();}
+  function leave(){
+    if(s?.id && !s.outcome) navigator.sendBeacon('/api/action',new Blob([JSON.stringify({type:'hackMove',id:s.id,rev:s.rev,op:'quit'})],{type:'application/json'}));
+  }
+  window.addEventListener('pagehide',leave);
+  function exit(){
+    window.removeEventListener('pagehide',leave);
+    if(error)leave();
+    clearInterval(timer);dlg.close();host.remove();close();
+  }
   const elapsed=()=>performance.now()-at;
   function tick(){
     if(!s||s.outcome||error)return;
@@ -220,12 +195,24 @@ function openBreakin({name,kind,send,close}) {
   function render(){
     if(s.outcome){
       clearInterval(timer);
-      show(`<main><div class="hero">${s.outcome==='won'?{deface:'🐹',ddos:'ϟ',phish:'✉'}[kind]:'↩'}</div><h2>${{quit:'Zurückgezogen',won:'Ziel erreicht',out:'Abgewehrt'}[s.outcome]}</h2><p id="msg"></p><label>Spur · ${Math.floor(s.trace||0)} %</label></main>${button('exit','Zur Auswahl','primary')}`);
+      const won=s.outcome==='won';
+      const risk=s.outcome==='quit'?'Rückzug':won?(s.trace<50?'Kühle Spur':'Heiße Spur'):'Entdeckt';
+      show(`<main><div class="hero ${won?'success':''}">${icon(s.outcome)}</div>
+        <h2>${{quit:'Zurückgezogen',won:'Ziel erreicht',out:'Abgewehrt'}[s.outcome]}</h2>
+        <p id="msg"></p>
+        <div class="box">
+          <div class="row"><b>${risk}</b><b>${Math.floor(s.trace||0)} %</b></div>
+          <div class="track"><div style="width:${s.trace||0}%;color:${s.trace>=50?'#ffc078':'#70ebba'}"></div></div>
+          <div class="row"><small>Stationen</small><b>${s.index||0} / ${s.total||0}</b></div>
+          <div class="row"><small>Werkzeug</small><b id="spent"></b></div>
+        </div></main><footer>${button('exit','Zurück zur Stadt','primary')}</footer>`);
+      q('#spent').textContent=cost;
       q('#msg').textContent=s.msg;return;
+
     }
-    const route=s.route.map((x,i)=>`<em class="${i<s.index?'done':i===s.index?'active':''}" title="${titles[x]}">${i<s.index?'✓':icons[x]}</em>`).join('<i></i>');
+    const route=s.route.map((x,i)=>`<em class="${i<s.index?'done':i===s.index?'active':''}" title="${titles[x]}">${i<s.index?'✓':icon(x)}</em>`).join('<i></i>');
     show(`<div id="meter"><div class="row">Spur <b id="pct"></b></div><div class="track"><div id="bar"></div></div></div>
-      <nav>${route}<i></i><em>⚑</em></nav><main><label>Station ${s.index+1} von ${s.route.length}</label><h2>${titles[s.route[s.index]]}</h2>${puzzle()}</main>
+      <nav>${route}<i></i><em>${icon('won')}</em></nav><main><label>Station ${s.index+1} von ${s.route.length}</label><h2>${titles[s.route[s.index]]}</h2>${puzzle()}</main>
       <footer>${button('quit',confirm?'Wirklich raus?':'Rückzug','quiet')}${confirm?button('stay','Weiter','primary'):button('joker','✦ Joker · '+s.jokers,'primary',!s.jokers||s.p.hits!==undefined)}</footer>`);
     if(q("#history")) q("#history").scrollTop=q("#history").scrollHeight;
     if(s.p.seq) root.querySelectorAll('.grid button').forEach((b,i)=>b.classList.toggle('picked',i===input.at(-1)));
@@ -234,6 +221,7 @@ function openBreakin({name,kind,send,close}) {
   async function request(op,value){
     if(busy)return;
     busy=true;confirm=false;error='';
+    if(op==='start') q('[data-key=start]').textContent='Verbinde …';
     try{
       s=await send(op==='start'?{type:'hack',hack:kind}:{type:'hackMove',id:s.id,rev:s.rev,op,value});
       at=performance.now();input=[];render();
@@ -250,6 +238,10 @@ function openBreakin({name,kind,send,close}) {
     e.stopPropagation();
     const k=e.target.closest('button')?.dataset.key;
     if(!k||busy)return;
+    if(k==='guide'){lesson=0;return tutorial();}
+    if(k==='overview')return overview();
+    if(k==='prev'){lesson--;return tutorial();}
+    if(k==='next'){lesson++;return lesson===lessons.length?overview():tutorial();}
     if(k==='tap' && (s.age+elapsed()<100 || elapsed()<105))return;
     if(k==='exit')return exit();
     if(k==='stay'||(k==='quit'&&!confirm))return cancel();
@@ -265,74 +257,3 @@ function openBreakin({name,kind,send,close}) {
   };
 };
 
-window.BCHackTraining = function training(name='Nordlicht IT',selected='ddos'){
-  if(document.querySelector('#bc-training,#bc-breakin'))return;
-  const host=document.createElement('div');
-  host.id='bc-training';
-  document.body.append(host);
-  const root=host.attachShadow({mode:'open'});
-  const modes={
-    deface:['Website','Webserver','2 Sperren','90 s',0,'M3 5h18v14H3zM3 10h18M6 7.5h2'],
-    ddos:['Server lahmlegen','Rechenzentrum','3 Sperren + Last','75 s',1,'M3 4h18v6H3zM3 14h18v6H3zM6 7h3M6 17h3'],
-    phish:['Phishing','Buchhaltung','5 Sperren','70 s',2,'M2 5h20v14H2zM2 6l10 8L22 6']
-  };
-  root.innerHTML=`<style>
-  *{box-sizing:border-box}dialog{border:1px solid #ffffff26;border-radius:26px;background:linear-gradient(145deg,#233e35,#11231e);color:#effbf4;padding:clamp(16px,4vw,32px);width:min(92vw,510px);max-width:100%;max-height:94dvh;overscroll-behavior:contain;box-shadow:0 20px 70px #0005;font:600 16px Nunito,system-ui}
-  dialog::backdrop{background:#0d221ba1;backdrop-filter:blur(6px)}
-  h2{margin:4px 0;font-size:26px;overflow-wrap:anywhere}label{color:#dba7ff;font-size:12px;letter-spacing:1.75px;font-weight:900}p,small{color:#b6cdc1;font-size:14px;line-height:1.45;margin:6px 0 18px}
-  button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:1px solid #ffffff1a;border-radius:16px;background:#ffffff08;min-height:46px}
-  .option{width:100%;display:flex;align-items:center;text-align:left;gap:12px;margin:9px 0;padding:13px}
-  svg{width:26px;flex-shrink:0;color:#8ce5c0}.option span{flex:1}.option small{display:block;margin:2px 0 0;font-size:13px}
-  .option:hover{background:#ffffff14}.option[aria-pressed=true]{border-color:#d295ff;background:#b078ff20}
-  i{width:20px;height:20px;border:1px solid #ffffff45;border-radius:100%}
-  [aria-pressed=true] i{background:#daa5ff;box-shadow:inset 0 0 0 4px #402f4e;border-color:#daa5ff}
-  footer{display:flex;gap:10px;margin-top:18px}footer button{padding:10px 15px}#start{flex:1;font-weight:800;background:linear-gradient(110deg,#9147cb,#b64fc4)}
-  @media(max-height:620px){dialog{padding:15px}.option{padding:8px;margin:5px 0}footer,p{margin:7px 0}h2{font-size:21px}}
-  </style><dialog aria-label="Einbruch üben"><label>BYTE CITY · TRAINING</label><h2></h2>
-  <p>Wähle dein Ziel und löse die Sperren, bevor die Spur voll ist. Zwei Joker helfen dir dabei.</p>
-  ${Object.entries(modes).map(([k,[title,target,count,time,,path]])=>`<button class="option" data-mode="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${path}"/></svg><span>${title}<small>${target} · ${count} · ${time}</small></span><i></i></button>`).join('')}
-  <small>Kostenlos und ohne Folgen für beide Firmen.</small>
-  <footer><button id="leave">Zurück</button><button id="start">Training starten</button></footer></dialog>`;
-  const q=x=>root.querySelector(x),dlg=q('dialog');
-  q('h2').textContent=name;
-  function select(kind){
-    selected=kind;
-    for(const btn of root.querySelectorAll('.option')){
-      btn.setAttribute('aria-pressed',String(btn.dataset.mode===selected));
-      btn.onclick=()=>select(btn.dataset.mode);
-    }
-  }
-  select(selected);
-  dlg.onkeydown=e=>e.stopPropagation();
-  dlg.onclick=e=>e.stopPropagation();
-  const exit=()=>{dlg.close();host.remove();};
-  dlg.oncancel=e=>{e.preventDefault();exit();};
-  q('#leave').onclick=exit;
-  q('#start').onclick=()=>{
-    exit();
-    let run;
-    const kind=selected, level=modes[kind][4];
-    openBreakin({name,kind,close:()=>training(name,kind),send:a=>{
-      const now=performance.now();
-      if(a.type==='hack'){
-        run=createRun({level,kind,jokers:2},now);
-        // Mit einer sichtbaren Aufgabe beginnen, bevor ein Blinkmuster startet.
-        const first=run.route.indexOf('wire');
-        if(first>0)for(const arr of [run.route,run.locks]) [arr[0],arr[first]]=[arr[first],arr[0]];
-      }else{
-        const outcome=move(run,a,now);
-        if(outcome==='invalid')return snapshot(run,now);
-        if(outcome!=='play'){
-          const trace=snapshot(run,now).trace;
-          const msg=outcome==='won'?{deface:'Der Hamster hat die Startseite übernommen!',ddos:'Server offline! '+run.locks.at(-1).hits+' von 6 Treffern.',phish:'Die Rechnung ist durch. Du hast '+Math.floor(100-trace)+' % der Spur übrig.'}[kind]:outcome==='out'?'Dein Einbruch wurde entdeckt. Versuch es noch einmal.':'Du hast das Training beendet.';
-          return {outcome,trace,msg};
-        }
-      }
-      return snapshot(run,now);
-    }});
-  };
-  dlg.showModal();
-  q('#start').focus({preventScroll:true});
-};
-
-})();

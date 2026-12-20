@@ -116,7 +116,7 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 
 ## Hackerangriffe
 - Ab Stufe 2 im Firmenprofil einer anderen Firma (Firma auf der Karte antippen). Braucht jemanden aus der Security. Werkzeug kostet auch bei Misserfolg.
-- Erfolg hängt von der eigenen Security und dem Schutz des Ziels ab (Security-Leute, Firewall-Zertifikate, Security-Zertifikat, ISO 27001). Manchmal fliegt es auf: hohe Strafe, viel Ruf weg, Beute zurück, die Stadt erfährt es. Wer oft angreift, fällt schneller auf.
+- Das Minispiel entscheidet den Erfolg. Security im Büro bringt Joker, Firewall-Zertifikate erzwingen ein Blinkmuster und ISO 27001 einen zweiten Code. Fehler erhöhen die Spur. Mit viel Spur oder häufigen Angriffen droht später eher die Polizei. Bei Rückzug bleiben Werkzeugkosten und Abklingzeit bestehen.
 - Schutz: Neue Firmen sind 48 Spielstunden sicher, nach einem Angriff ist eine Firma eine Weile gewarnt. Eine Firma kann keine viel kleinere Firma angreifen (gemessen am Firmenwert), nach oben angreifen geht.
 
 ## Gewerbesteuer und Wirtschaftsförderung

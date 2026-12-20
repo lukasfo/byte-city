@@ -251,6 +251,10 @@ const routes = {
     const b = await readBody(req);
     const C = firmOf(u);
     const msg = act(store.world(), C.id, b);
+    if (b.type === 'hack' || b.type === 'hackMove') {
+      store.markDirty();
+      return { ok: true, run: msg };
+    }
     // Symbol statt Bild gewählt: Das gespeicherte Bild gilt dann nicht mehr (auch nicht in der nächsten Welt)
     // (nur wenn eigene Logos an sind: sonst fehlt das Bild ja nur, weil die Verwaltung sie abgeschaltet hat)
     if (b.type === 'profile' && b.logo && store.logosEnabled() && !C.logo?.img && store.userLogo(u.id)) {

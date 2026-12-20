@@ -188,7 +188,7 @@ export function view(W, companyId, names = {}) {
       salesLoad: salesLoad(W, C),
       autoHire: C.pol.autoHire ? (({ why, need }) => ({ pay: payroll(C), why, need }))(autoHirePick(C, W)) : null,
       soft: softView(W, C),
-      hack: { fine: hackFine(C), ready: (C.hackAt ?? -1e9) + HACK.cool },
+      hack: { intro: !!C.hackIntro, fine: hackFine(C), ready: (C.hackAt ?? -1e9) + HACK.cool },
       fcerts: Object.fromEntries(Object.entries(FIRM_CERTS).map(([k, A]) => [k, { has: !!C[A.has], active: fcOn(C, k), why: fcWhy(C, k), hold: !!C.fcHold?.[k], due: C[A.has] ? C.fcDue?.[k] ?? null : null, audit: C[A.run] ? { end: C[A.run].end, redo: !!C[A.run].redo, surv: !!C[A.run].surv, re: !!C[A.run].re } : null }])),
     };
     if (W.t - C.seen.t >= 0.5) {

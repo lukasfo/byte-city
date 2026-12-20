@@ -1,0 +1,60 @@
+// Browserprüfung ohne Login, Netzwerk oder echten Spielstand.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const chrome = process.env.CHROME_BIN || '/usr/bin/google-chrome';
+test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und kompakter Abschluss', {skip: !existsSync(chrome)}, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'byte-city-ui-'));
+  try {
+    const file = join(dir,'test.html');
+    const js = readFileSync(new URL('../public/js/heist.js', import.meta.url),'utf8');
+    writeFileSync(file, `<!doctype html><meta charset="utf-8"><body><script>
+    (async()=>{
+      const check=(ok,what)=>{if(!ok)throw Error(what);};
+      for(const [w,h] of [[390,844],[1440,900],[844,390],[320,568]]){
+        const frame=document.createElement('iframe');
+        frame.width=w;frame.height=h;
+        document.body.append(frame);
+        const win=frame.contentWindow, doc=win.document;
+        const script=doc.createElement('script');
+        script.textContent=${JSON.stringify(js)};
+        doc.body.append(script);
+        let calls=0;
+        const opts={name:'Byte City',first:true,kind:'deface',guard:'Gut geschützt',cost:'800 €',fine:'12.000 €',close:()=>{},
+          send:async()=>++calls===1?{index:0,route:['wire','code'],p:{tiles:Array(16).fill(3),fixed:[],n:4},trace:0,duration:90000,age:0,jokers:1}
+            :{outcome:'won',trace:77,total:2,index:2,msg:'Ziel erreicht'}};
+        win.BCHeist(opts);
+        const root=doc.querySelector('#bc-breakin').shadowRoot;
+        const q=k=>root.querySelector('[data-key="'+k+'"]');
+        const click=async k=>{check(q(k),'Fehlender Button '+k);q(k).click();await Promise.resolve();await Promise.resolve();};
+        const fits=stage=>{
+          const d=root.querySelector('dialog');
+          check(d.scrollWidth<=d.clientWidth+1,stage+' Überbreite '+w);
+          check(d.getBoundingClientRect().width<=w+1,stage+' Dialog '+w);
+        };
+        for(let i=0;i<4;i++){fits('Anleitung');await click('next');}
+        check(calls===0 && q('start'),'Keine Abbuchung im Tutorial');
+        await click('start');fits('Spielfeld');
+        check(q('t0').offsetWidth>=36,'Kachel zu klein '+w);
+        await click('joker');fits('Ergebnis');
+        check(q('exit').offsetHeight>=44 && q('exit').offsetHeight<=56,'Buttonhöhe '+w);
+        check(root.querySelector('dialog').offsetWidth<=442,'Ergebnisbreite');
+        await click('exit');
+        win.BCHeist({...opts,first:false});
+        check(doc.querySelector('#bc-breakin').shadowRoot.querySelector('[data-key=start]'),'Tutorial wiederholt');
+        frame.remove();
+      }
+      document.body.textContent='OK';
+    })().catch(e=>{document.body.textContent='Fehler '+e.message});
+    </script>`);
+    const args = ['--headless','--disable-background-networking','--disable-gpu','--user-data-dir='+dir,'--dump-dom',pathToFileURL(file).href];
+    if(process.env.GITHUB_ACTIONS)args.unshift('--no-sandbox');
+    const html = execFileSync(chrome,args,{encoding:'utf8',timeout:20000,stdio:['ignore','pipe','pipe']});
+    assert.match(html,/<body>OK<\/body>/);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
