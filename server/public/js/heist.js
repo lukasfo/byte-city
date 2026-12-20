@@ -183,7 +183,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
     if(error)leave();
     clearInterval(timer);dlg.close();host.remove();close();
   }
-  let countdown=0;
+  let revealAt=0;
   const elapsed=()=>performance.now()-at;
   const traceColor=t=>t>=80?'var(--bad)':t>=50?'#e0a020':'var(--good)';
   function tick(){
@@ -192,12 +192,9 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
     q('#meter').style.color=traceColor(t);
     q('#bar').style.width=t+'%';q('#pct').textContent=Math.floor(t)+' %';
     if(!busy && elapsed()>=s.remaining){request('sync');return;}
-    if(s.p.waiting && countdown){
-      const seconds=Math.ceil((countdown-performance.now())/1000);
-      if(seconds>0) q('#cue').textContent='Start in '+seconds;
-      else if(!busy && !document.hidden){
-        countdown=0;
-        q('#cue').textContent='Aufgepasst …';
+    if(s.p.waiting && revealAt){
+      if(performance.now() >= revealAt && !busy && !document.hidden){
+        revealAt=0;
         request('reveal');
       }
     }
@@ -219,7 +216,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
       const path=['M25 25V0','M25 25H50','M25 25V50','M25 25H0'].filter((_,d)=>p.tiles[i]&(1<<d)).join('');
       return button('t'+i,`<svg viewBox="0 0 50 50" role="img" aria-label="Leitung ${i+1}"><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/><circle cx="25" cy="25" r="4" fill="var(--accent)"/></svg>`,'',p.fixed.includes(i));
     });
-    if(p.waiting) return '<p>Die Spur pausiert bis zum Start.</p><div id="cue">'+button('reveal','Muster starten','primary')+'</div>'+grid(3,i=>button('s'+i,i+1,'',true));
+    if(p.waiting) return '<p>Die Spur pausiert bis zum Start.</p><div id="cue">'+(revealAt?'':button('reveal','Muster starten','primary'))+'</div>'+grid(3,i=>button('s'+i,i+1,'',true));
     if(p.seq) return '<p>Merke dir die Reihenfolge der Lichtsignale.</p><label id="cue"></label>'+grid(3,i=>button('s'+i,i+1));
     if(type==='load') return '<p>Tippe innerhalb von zehn Sekunden bis zu sechsmal auf den Server.</p><label id="cue"></label><br><br>'+button('tap','ϟ  Server','primary');
     const slots=(v,m=[])=>'<div class="slots">'+Array.from({length:p.size},(_,i)=>`<b class="m${m[i]}">${symbols[v[i]]||'·'}</b>`).join('')+'</div>';
@@ -256,7 +253,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
   }
   async function request(op,value){
     if(busy)return;
-    countdown=0;
+    revealAt=0;
     busy=true;confirm=false;error='';
     if(op==='start') q('[data-key=start]').textContent='Verbinde …';
     try{
@@ -276,7 +273,8 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
     const k=e.target.closest('button')?.dataset.key;
     if(!k||busy)return;
     if(k==='reveal'){
-      countdown=performance.now()+3000;
+      revealAt=performance.now()+1000;
+      q('#cue').replaceChildren();
       tick();return;
     }
     if(k==='guide'){lesson=0;return tutorial();}

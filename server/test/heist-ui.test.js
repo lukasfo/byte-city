@@ -75,7 +75,8 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
         check(!lit() && q('reveal') && q('s4').disabled,'Kein automatischer Start');
         const bounds=q('s4').getBoundingClientRect();
         await click('reveal');
-        clock+=2999;tick();
+        clock+=999;tick();
+        check(root.querySelector('#cue').textContent==='', 'Kein sichtbarer Countdown');
         check(calls===2 && !lit(),'Countdown');
         clock++;tick();
         // Auf die asynchrone Antwort aus dem anderen Fenster warten, ohne die Spieluhr vorzuspulen.
