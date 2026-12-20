@@ -331,6 +331,12 @@ export const careFactor = (e) => (e?.trait === 'katastrophe' ? CAREFUL.factor[Ma
 export const owlPace = (hour) => (hour >= 20 || hour < 4 ? 1.3 : hour >= 6 && hour < 11 ? 0.8 : 1);
 // Plaudertasche: gilt schon früher als wechselwillig
 export const POACH_MOT = 45, CHATTY_MOT = 60;
+// Plaudertasche: Bindungsvereinbarung kostet days Tagesgehälter (einmal) und macht sie so schwer abwerbbar wie alle anderen.
+// Als Vertriebler ist sie dafür gut vernetzt: kürzere Pause zwischen zwei Kundenbesuchen (salesPause).
+export const CHATTY = { days: 10, poach: 0.15, salesPause: 0.65 };
+export const bondCost = (e) => Math.round((e.sal * CHATTY.days) / 10) * 10;
+// Wirkt die Plaudertasche noch (ohne Bindungsvereinbarung)?
+export const chatty = (e) => e?.trait === 'plaudertasche' && !e.bond;
 
 // Räume im Firmengebäude: einmal kaufen, wirken dauerhaft
 export const ROOMS = {
