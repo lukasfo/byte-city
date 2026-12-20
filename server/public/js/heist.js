@@ -39,6 +39,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
   .wire:after{left:100%;top:calc(100% - 50% / var(--n));color:var(--accent)}
   .keys,.slots{display:flex;justify-content:center;gap:5px;margin:9px 0}
   .slots b,.keys button{display:grid;place-items:center;font-size:21px;flex:1;max-width:52px;padding:0;border-radius:12px}
+  .code-symbol{display:block;width:24px;height:24px;fill:currentColor;pointer-events:none}
   .slots b{background:var(--soft);height:42px;border:1px solid var(--line)}
   .slots .m2{color:var(--success);background:var(--positive)}.slots .m1{color:light-dark(#815300,#ffdc81);background:color-mix(in srgb,#e0a020 16%,var(--panel))}.slots .m0{color:var(--mute)}
   .hero{margin:0 auto 18px;width:78px;border-radius:24px;color:var(--accent);background:var(--tint);display:grid;place-items:center;aspect-ratio:1;font-size:40px;animation:pop .36s ease-out}
@@ -110,7 +111,15 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
 
   const titles={wire:'Leitungen verbinden',code:'Passwort knacken',factor:'Zweiter Faktor',fire:'Firewall-Muster',load:'Server überlasten'};
   const target={deface:'Webserver',ddos:'Rechenzentrum',phish:'Buchhaltung'}[kind];
-  const symbols=['●','▲','■','◆','✚','★'];
+  // Dieselbe Geometrie in Anleitung, Auswahl, Eingabe und Verlauf, unabhängig von der Systemschrift.
+  const symbols=[
+    ['Kreis','<circle cx="12" cy="12" r="9"/>'],
+    ['Dreieck','<path d="M12 2 23 21H1Z"/>'],
+    ['Quadrat','<rect x="3.5" y="3.5" width="17" height="17" rx="2"/>'],
+    ['Raute','<path d="M12 1 23 12 12 23 1 12Z"/>'],
+    ['Plus','<path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z"/>'],
+    ['Stern','<path d="M12 1 15.4 8 23 9.1 17.5 14.5 18.8 22 12 18.4 5.2 22 6.5 14.5 1 9.1 8.6 8Z"/>'],
+  ].map(([name,shape])=>`<svg class="code-symbol" viewBox="0 0 24 24" role="img" aria-label="${name}">${shape}</svg>`);
   const button=(key,text,cls='',off=false)=>`<button data-key="${key}" class="${cls}" ${off?'disabled':''}>${text}</button>`;
   let s,at,busy=false,input=[],timer,error='',confirm=false;
   const art={
@@ -143,7 +152,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
   let lesson=0;
   function tutorial(){
     const [key,title,desc,hint]=lessons[lesson];
-    const sample=lesson===2?'<div class="slots"><b class="m2">●</b><b class="m1">▲</b><b class="m0">◆</b></div>':`<div class="hero">${icon(key)}</div>`;
+    const sample=lesson===2?`<div class="slots"><b class="m2">${symbols[0]}</b><b class="m1">${symbols[1]}</b><b class="m0">${symbols[3]}</b></div>`:`<div class="hero">${icon(key)}</div>`;
     show(`<main><label>Dein Security-Team · ${lesson+1} / ${lessons.length}</label>
       <h2>${title}</h2>${sample}<p>${desc}</p><div class="box">${hint}</div></main>
       <footer>${button(lesson?'prev':'exit','Zurück','quiet')}${button('next',lesson+1===lessons.length?'Zur Übersicht':'Weiter','primary')}</footer>
