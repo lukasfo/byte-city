@@ -174,7 +174,7 @@ export function view(W, companyId, names = {}) {
           review: e.trait === 'frickler' && e.traitKnown && !e.review ? { cost: REVIEW.cost } : null,
           probation: e.hiredAt != null && W.t - e.hiredAt < 48 ? e.hiredAt + 48 : null,
           sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, trainCare: !!e.trainCare, trainReview: !!e.trainReview, away: e.busyUntil > W.t,
-          plan: e.plan ? { cert: e.plan.cert || null, cost: e.plan.cost } : null,
+          plan: e.plan ? { cert: e.plan.cert || null, kind: e.plan.kind || null, cost: e.plan.cost } : null,
           ticketHold: onTicketHold(e, C, W),
           tour: e.tour && e.busyUntil > W.t ? { c: e.tour.c, name: customer(W, e.tour.c)?.name || '' } : null,
           onsite: (() => { const J = onsiteJob(W, e); return J ? { c: J.c, name: customer(W, J.c)?.name || '' } : null; })(),

@@ -1,12 +1,12 @@
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { CAREFUL, REVIEW, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice
+  TICKET_HOLD, pop, trip, poachMot, customer, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining
 } from './core.js';
 import { freeLot } from './customers.js';
 import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
@@ -116,28 +116,16 @@ export function act(W, companyId, a) {
       t.who = e.id; t.boost = true;
       return `${e.name} kümmert sich sofort um „${t.txt}“ bei ${customer(W, t.c).name}.`;
     }
-    case 'careful': {
-      // Sorgfaltstraining: nur für Mitarbeiter, die sich als Katastrophe gezeigt haben
-      const e = emp(a.employeeId);
-      if (e.trait !== 'katastrophe' || !e.traitKnown) throw new GameError(`${e.name} braucht kein Sorgfaltstraining.`);
-      const n = e.care || 0;
-      if (n >= CAREFUL.cost.length) throw new GameError(`${e.name} hatte schon zwei Sorgfaltstrainings. Mehr bringt nichts.`);
-      if (!avail(e, W)) throw new GameError(`${e.name} ist gerade nicht frei.`);
-      if (C.cash < CAREFUL.cost[n]) throw new GameError(`Das Sorgfaltstraining kostet ${eur(CAREFUL.cost[n])}. Dafür reicht dein Kontostand nicht.`);
-      book(C, 'schul', -CAREFUL.cost[n]); e.trainUntil = W.t + CAREFUL.hours[n]; e.trainCare = true; delete e.trainCert;
-      clog(C, W, `${e.name} ist für ${CAREFUL.hours[n]} Stunden im Sorgfaltstraining (${eur(CAREFUL.cost[n])}). Thema: erst denken, dann klicken.`);
-      return `${e.name} ist im Sorgfaltstraining`;
-    }
+    case 'careful':
     case 'review': {
-      // Code-Review-Training: nur für Entwickler, die sich als Frickler gezeigt haben, einmal
-      const e = emp(a.employeeId);
-      if (e.trait !== 'frickler' || !e.traitKnown) throw new GameError(`${e.name} braucht kein Code-Review-Training.`);
-      if (e.review) throw new GameError(`${e.name} hatte das Code-Review-Training schon.`);
-      if (!avail(e, W)) throw new GameError(`${e.name} ist gerade nicht frei.`);
-      if (C.cash < REVIEW.cost) throw new GameError(`Das Code-Review-Training kostet ${eur(REVIEW.cost)}. Dafür reicht dein Kontostand nicht.`);
-      book(C, 'schul', -REVIEW.cost); e.trainUntil = W.t + REVIEW.hours; e.trainReview = true; delete e.trainCert;
-      clog(C, W, `${e.name} ist für ${REVIEW.hours} Stunden im Code-Review-Training (${eur(REVIEW.cost)}). Thema: Der Code ist erst fertig, wenn ihn jemand anderes verstanden hat.`);
-      return `${e.name} ist im Code-Review-Training`;
+      // Sorgfaltstraining (Katastrophe) und Code-Review-Training (Frickler), Regeln in core.js
+      const e = emp(a.employeeId), T = traitTraining(e, a.type);
+      if (T.err) throw new GameError(T.err);
+      if (!avail(e, W)) throw new GameError(`${e.name} ist gerade nicht frei. Du kannst das ${T.name} vormerken.`);
+      if (C.cash < T.cost) throw new GameError(`Das ${T.name} kostet ${eur(T.cost)}. Dafür reicht dein Kontostand nicht.`);
+      book(C, 'schul', -T.cost); startTraitTraining(W, e, T);
+      clog(C, W, `${e.name} ist für ${T.hours} Stunden im ${T.name} (${eur(T.cost)}). ${T.topic}`);
+      return `${e.name} ist im ${T.name}`;
     }
     case 'certify': {
       const e = emp(a.employeeId), k = own(CERTS, a.cert);
@@ -156,7 +144,11 @@ export function act(W, companyId, a) {
       const e = emp(a.employeeId);
       if (e.plan) throw new GameError(`Für ${e.name} ist schon etwas vorgemerkt.`);
       let cost, what;
-      if (a.cert != null) {
+      if (a.kind === 'careful' || a.kind === 'review') {
+        const T = traitTraining(e, a.kind);
+        if (T.err) throw new GameError(T.err);
+        cost = T.cost; what = T.name;
+      } else if (a.cert != null) {
         const k = own(CERTS, a.cert);
         if (!k) throw new GameError('Dieses Zertifikat gibt es nicht.');
         if (!k.roles.includes(e.role)) throw new GameError(`${k.name} ist nichts für ${ROLES[e.role]}.`);
@@ -169,7 +161,7 @@ export function act(W, companyId, a) {
         cost = (C.rooms.schulung ? 150 : 250) * shownLevel(e); what = 'Schulung';
       }
       if (!Number.isFinite(cost) || C.cash < cost) throw new GameError(`Das kostet ${eur(cost)}. Dafür reicht dein Kontostand nicht.`);
-      book(C, 'schul', -cost); e.plan = a.cert != null ? { cert: String(a.cert), cost } : { cost };
+      book(C, 'schul', -cost); e.plan = a.kind === 'careful' || a.kind === 'review' ? { kind: a.kind, cost } : a.cert != null ? { cert: String(a.cert), cost } : { cost };
       clog(C, W, `${what} für ${e.name} vorgemerkt und bezahlt (${eur(cost)}). Geht los, sobald ${e.name} Luft hat. Bis dahin plant die Automatik ${e.name} nicht mehr ein.`);
       return `${what} für ${e.name} vorgemerkt`;
     }
