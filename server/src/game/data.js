@@ -323,6 +323,9 @@ export const TRAITS = {
 // Sorgfaltstraining für bekannte Katastrophen: höchstens zweimal, danach passiert seltener etwas (Faktor je Anzahl),
 // aber nie gar nichts. Kosten und Dauer je Durchgang.
 export const CAREFUL = { cost: [1800, 2600], hours: [16, 24], factor: [1, 0.4, 0.15] };
+// Code-Review-Training für bekannte Frickler (einmal): danach etwas langsamer, dafür deutlich weniger Fehler.
+// pace = Tempo statt 1,3, bugs = Fehlerfaktor statt 1,5, ticket = Zusatzchance auf Fehler-Ticket nach Abgabe statt 0,25
+export const REVIEW = { cost: 1500, hours: 16, pace: 1.12, bugs: 1.1, ticket: 0.08 };
 export const careFactor = (e) => (e?.trait === 'katastrophe' ? CAREFUL.factor[Math.min(e.care || 0, CAREFUL.factor.length - 1)] : 1);
 // Nachteule: Tempo je Uhrzeit (Spielstunde 0 bis 23)
 export const owlPace = (hour) => (hour >= 20 || hour < 4 ? 1.3 : hour >= 6 && hour < 11 ? 0.8 : 1);

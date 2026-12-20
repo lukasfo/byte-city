@@ -6,7 +6,7 @@ import * as YR from '../year.js';
 import {
   AREAS, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, TRAITS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, SALES_OFFICE,
   FIRM_COLORS, MONTHS, STADIUM, VENUES, KRITIS, FIRM_CERTS, AIRPORT, SOFT, PRODUCTS, TEMPO, PROD, HACKS, HACK, PACKAGES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARKS, LANDMARK, LVL6, LVL7, SURVEIL, NICHES,
-  CAREFUL,
+  CAREFUL, REVIEW,
 } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtRects } from '../city.js';
@@ -169,10 +169,11 @@ export function view(W, companyId, names = {}) {
         return {
           id: e.id, name: e.name, role: e.role, sal: e.sal, motText: motText(e.mot), motLow: e.mot < 40, pid: e.pid, auto: e.pid > 0 && !!e.auto, founder: !!e.founder,
           skill: k.exact ? e.skill : null, skillText: k.text, level: shownLevel(e),
-          trait: T ? { name: T.name, text: e.trait === 'katastrophe' && e.care ? `${T.text}, ${e.care >= 2 ? 'nach zwei Sorgfaltstrainings nur noch selten' : 'seit dem Sorgfaltstraining deutlich seltener'}` : T.text, good: T.good } : null,
+          trait: T ? { name: T.name, text: e.trait === 'frickler' && e.review ? 'programmiert schnell, seit dem Code-Review-Training mit deutlich weniger Baustellen' : e.trait === 'katastrophe' && e.care ? `${T.text}, ${e.care >= 2 ? 'nach zwei Sorgfaltstrainings nur noch selten' : 'seit dem Sorgfaltstraining deutlich seltener'}` : T.text, good: T.good } : null,
           care: e.trait === 'katastrophe' && e.traitKnown ? { n: e.care || 0, cost: CAREFUL.cost[e.care || 0] ?? null } : null,
+          review: e.trait === 'frickler' && e.traitKnown && !e.review ? { cost: REVIEW.cost } : null,
           probation: e.hiredAt != null && W.t - e.hiredAt < 48 ? e.hiredAt + 48 : null,
-          sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, trainCare: !!e.trainCare, away: e.busyUntil > W.t,
+          sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, trainCare: !!e.trainCare, trainReview: !!e.trainReview, away: e.busyUntil > W.t,
           plan: e.plan ? { cert: e.plan.cert || null, cost: e.plan.cost } : null,
           ticketHold: onTicketHold(e, C, W),
           tour: e.tour && e.busyUntil > W.t ? { c: e.tour.c, name: customer(W, e.tour.c)?.name || '' } : null,

@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
-import { SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
+import { REVIEW, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -157,8 +157,9 @@ export function finishProject(C, W, P) {
   pop(W, C.x, C.y, 'money', `+${eur(rest)}`, C, true);
   // Software: Manchmal zeigt sich nach der Abgabe noch ein Fehler, der Kunde meldet ihn als Ticket
   if (sv.soft) {
-    const fr = team.some((e) => e.trait === 'frickler'), au = team.some((e) => e.trait === 'aufraeumer');
-    if (rnd() < 0.3 + (fr ? 0.25 : 0) - (au ? 0.15 : 0) - qual * 0.15) newTicket(W, C, cu, pick(SOFT_BUGS));
+    // Frickler im Team: mehr Fehler nach der Abgabe, nach dem Code-Review-Training deutlich weniger
+    const fr = Math.max(0, ...team.filter((e) => e.trait === 'frickler').map((e) => (e.review ? REVIEW.ticket : 0.25))), au = team.some((e) => e.trait === 'aufraeumer');
+    if (rnd() < 0.3 + fr - (au ? 0.15 : 0) - qual * 0.15) newTicket(W, C, cu, pick(SOFT_BUGS));
   }
   // Übersehenes Zusatzproblem: meldet sich manchmal nach der Abgabe als Ticket
   if (P.flaw && rnd() < 0.5) { newTicket(W, C, cu, P.flaw); const ct = W.contracts[P.c]; if (ct?.co === C.id) ct.sat = Math.max(0, ct.sat - 6); }
@@ -282,7 +283,7 @@ export function leave(C, W, e, why) {
   if (e.plan) book(C, 'schul', e.plan.cost); // vorgemerkte Schulung wird erstattet
   certLoss(C, W, e);
   const a = { ...e, pid: 0, mot: 70, until: W.t + 36, traitKnown: false, worked: 0, note: cvNote(W, e.trait, e.role) };
-  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.trainCare; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
+  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.trainCare; delete a.trainReview; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
   W.apps.push(a); // landet auf dem Arbeitsmarkt, andere Firmen können zugreifen
   rememberAlumnus(C, W, e);
   pop(W, C.x, C.y, 'quit', e.name, C);
@@ -295,7 +296,7 @@ const ALUMNI_MAX = 40;
 function rememberAlumnus(C, W, e) {
   if (C.bot || rnd() > 0.5) return;
   const p = { ...e };
-  for (const k of ['pid', 'sickUntil', 'trainUntil', 'trainCert', 'trainCare', 'busyUntil', 'lowSince', 'hiredAt', 'plan', 'auto', 'ticketHold', 'askedAt', 'until', 'note', 'boom', 'worked', 'traitKnown']) delete p[k];
+  for (const k of ['pid', 'sickUntil', 'trainUntil', 'trainCert', 'trainCare', 'trainReview', 'busyUntil', 'lowSince', 'hiredAt', 'plan', 'auto', 'ticketHold', 'askedAt', 'until', 'note', 'boom', 'worked', 'traitKnown']) delete p[k];
   (W.alumni ||= []).push({ p, co: C.id, coName: C.name, knew: { skill: e.worked == null || e.worked >= 24, trait: !!e.traitKnown }, at: W.t + ri(96, 240) });
   if (W.alumni.length > ALUMNI_MAX) W.alumni.splice(0, W.alumni.length - ALUMNI_MAX);
 }
