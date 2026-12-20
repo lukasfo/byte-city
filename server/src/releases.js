@@ -26,6 +26,7 @@ export const RELEASES = [
     fixes: [
       'Wer gerade ein Ticket bearbeitet, wird im Projekt nicht mehr als frei gezählt.',
       'Bei langen Listen bleibt der Projektname beim Scrollen sichtbar.',
+      'Wenn du die Projekte erneut öffnest, sind alle Mitarbeiterlisten wieder eingeklappt.',
     ],
   },
   {
