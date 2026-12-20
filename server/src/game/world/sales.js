@@ -2,7 +2,7 @@
 // Sie kümmern sich vor allem um die eigenen Wartungskunden, schauen aber auch bei unzufriedenen Kunden der
 // Konkurrenz vorbei. Ohne Vertrieb bietet die Automatik auch nicht auf Anfragen (siehe sim.js).
 // Teil der Spiellogik, zusammengeführt in world.js.
-import { MANAGED } from '../data.js';
+import { MANAGED, CHATTY } from '../data.js';
 import { rnd, ri, clamp, clog, pop, fx, baseFor, customer, contractsOf, marketFee, eur, PROTECT_HOURS } from './core.js';
 import { priceFeel } from './market.js';
 import { msBlock, msInterest, msBy } from './market.js';
@@ -142,7 +142,8 @@ export function stepSales(W) {
 function arrive(C, W, e) {
   const cu = customer(W, e.tour.c);
   delete e.tour;
-  e.salesNext = W.t + ri(4, 8) + (C.bot ? 0 : officePause(W, C)); // zurückfahren, Papierkram, nächster Termin
+  // zurückfahren, Papierkram, nächster Termin; Plaudertaschen sind gut vernetzt und schneller beim nächsten Kunden
+  e.salesNext = W.t + (ri(4, 8) + (C.bot ? 0 : officePause(W, C))) * (e.trait === 'plaudertasche' ? CHATTY.salesPause : 1);
   if (!cu) return;
   if (!C.bot) stamp(C, 'salesHist', W);
   const ct = W.contracts[cu.id], fi = ct && feeIssue(C, W, cu, ct);

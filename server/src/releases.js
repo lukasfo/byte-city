@@ -16,6 +16,18 @@
 
 export const RELEASES = [
   {
+    version: '1.7.1',
+    date: '2026-12-20',
+    title: 'Kleine Verbesserungen',
+    features: [
+      { title: 'Bindungsvereinbarung für Plaudertaschen', text: 'Plaudertaschen lassen sich leichter abwerben. Mit einer Bindungsvereinbarung sind sie so treu wie alle anderen. Dafür haben sie jetzt auch eine gute Seite: Als Vertriebler sind sie gut vernetzt und besuchen mehr Kunden.' },
+      { title: 'Trainings vormerken', text: 'Sorgfaltstraining und Code-Review-Training kannst du jetzt auch vormerken, wenn die Person gerade beschäftigt ist. Das Training startet dann von selbst, sobald sie Luft hat.' },
+    ],
+    fixes: [
+      'Neue Leute kannst du erst nach der Einarbeitung schulen, wenn ihre echte Stufe bekannt ist. Vorher hätte der Schulungsknopf verraten können, dass jemand schon ganz oben ist.',
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-20',
     title: 'Projektteams planen',

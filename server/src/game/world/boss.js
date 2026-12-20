@@ -49,7 +49,7 @@ function makeDecision(C, W) {
     Object.assign(D, { e: e.id, amount, text: `${e.name} möchte ${eur(amount)} mehr Gehalt pro Tag. ${pick(FLAVOR.raise)}`,
       options: [['yes', `Gehalt erhöhen (+${eur(amount)} pro Tag)`], ['no', 'Ablehnen']], def: 'no' });
   } else if (kind === 'headhunter') {
-    const pool = calm.filter((x) => shownLevel(x) >= 4), chatty = pool.filter((x) => x.trait === 'plaudertasche');
+    const pool = calm.filter((x) => shownLevel(x) >= 4), chatty = pool.filter((x) => x.trait === 'plaudertasche' && !x.bond); // Bindungsvereinbarung: kein bevorzugtes Ziel mehr
     const e = chatty.length && rnd() < 0.6 ? pick(chatty) : pick(pool), amount = Math.max(40, Math.round((e.sal * 0.2) / 10) * 10);
     e.askedAt = W.t;
     const rival = pick(Object.values(W.companies).filter((x) => x !== C)) || { name: 'eine Firma aus der Nachbarstadt' };
