@@ -604,9 +604,15 @@ export const CERTS = {
 export const FIRM_CERTS = {
   iso9001: { name: 'ISO 9001', icon: '✅', price: 5000, hours: 16, lvl: 2, has: 'iso9', run: 'audit9',
     text: 'Firmenzertifikat für Qualitätsmanagement. Läuft mal etwas schief, sind deine Kunden etwas nachsichtiger.' },
-  iso27001: { name: 'ISO 27001', icon: '🏅', price: 12000, hours: 24, lvl: 3, staff: 'security', has: 'iso', run: 'audit',
+  iso27001: { name: 'ISO 27001', icon: '🏅', price: 12000, hours: 24, lvl: 3, staff: 'security', has: 'iso', run: 'audit', sec: true,
     text: 'Firmenzertifikat für Informationssicherheit. Ohne das sprechen Kraftwerke, Kliniken und Co. gar nicht erst mit dir.' },
 };
+// Überwachungsaudit: Wer ein Firmenzertifikat hat, wird regelmäßig wieder geprüft (every Spielstunden, kostet share vom
+// Preis, dauert hours). Durchgefallen ist man bei zu vielen verspäteten Tickets (late, ab minTk erledigten Tickets),
+// zu vielen Schäden bei Kunden (incidents) oder, bei Sicherheits-Zertifikaten (sec), einem aufgeflogenen Hackerangriff.
+// Dann ruht das Zertifikat, bis eine Nachprüfung (redo vom Preis, halbe Dauer) bestanden ist.
+// first = erstes Überwachungsaudit für Firmen, die ihr Zertifikat schon vor dieser Regel hatten.
+export const SURVEIL = { every: 1008, share: 0.3, hours: 8, late: 0.25, minTk: 8, incidents: 3, redo: 0.5, first: 336 };
 // KRITIS: Betreiber kritischer Infrastruktur (Energie, Wasser, Gesundheit, Finanzen, Verkehr). Sie vergeben Aufträge
 // nur an Firmen mit Firmenzertifikat (ISO 27001) und zahlen dafür spürbar mehr. Erkannt wird der Kunde am Namen.
 // Das Zertifikat bekommt die Firma über ein Audit; es ruht, solange niemand im Team das Security-Zertifikat hat.

@@ -440,7 +440,10 @@ function stepWorld(W, h) {
     const k = Object.keys(CERTS).find((x) => !hasCert(C, x) && CERTS[x].gate?.some((s) => SERVICES[s].lvl <= C.lvl) && C.cash > CERTS[x].cost * 3);
     const e = k && C.staff.find((x) => CERTS[k].roles.includes(x.role) && avail(x, W) && (!CERTS[k].need || x.certs?.includes(CERTS[k].need)) && !x.certs?.includes(k));
     if (e) { book(C, 'schul', -CERTS[k].cost); e.trainUntil = W.t + CERTS[k].hours; e.trainCert = k; }
-    for (const A of Object.values(FIRM_CERTS)) if (!C[A.has] && !C[A.run] && C.lvl >= A.lvl && (!A.staff || hasCert(C, A.staff)) && C.cash > A.price * 3) { book(C, 'schul', -A.price); C[A.run] = { end: W.t + A.hours }; break; }
+    for (const [fk, A] of Object.entries(FIRM_CERTS)) {
+      const re = !!(C[A.has] && C.fcHold?.[fk]);
+      if ((!C[A.has] || re) && !C[A.run] && C.lvl >= A.lvl && (!A.staff || hasCert(C, A.staff)) && C.cash > A.price * 3) { book(C, 'schul', -A.price); C[A.run] = { end: W.t + A.hours, ...(re ? { re: true } : {}) }; break; }
+    }
   }
   // Computer-Firmen verkaufen gelegentlich Dienste an ihre Kunden
   for (const C of Object.values(W.companies)) {

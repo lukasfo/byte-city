@@ -1,7 +1,7 @@
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -212,14 +212,16 @@ export function act(W, companyId, a) {
     case 'audit': {
       const A = own(FIRM_CERTS, a.cert ?? 'iso27001');
       if (!A) throw new GameError('Unbekanntes Zertifikat');
-      if (C[A.has]) throw new GameError(`Deine Firma ist schon ${A.name} zertifiziert.`);
+      const re = !!(C[A.has] && C.fcHold?.[a.cert ?? 'iso27001']); // Nachprüfung nach durchgefallenem Überwachungsaudit
+      if (C[A.has] && !re) throw new GameError(`Deine Firma ist schon ${A.name} zertifiziert.`);
       if (C[A.run]) throw new GameError('Das Audit läuft schon.');
       if (C.lvl < A.lvl) throw new GameError(`Das Audit für ${A.name} gibt es ab Stufe ${A.lvl}.`);
       if (A.staff && !hasCert(C, A.staff)) throw new GameError(`Für das Audit braucht jemand im Team das ${CERTS[A.staff].name}.`);
-      if (C.cash < A.price) throw new GameError(`Das Audit kostet ${eur(A.price)}.`);
-      book(C, 'schul', -A.price); C[A.run] = { end: W.t + A.hours };
-      clog(C, W, `Die Auditoren für ${A.name} sind im Haus (${eur(A.price)}, etwa ${A.hours} Spielstunden). Sie schauen in jeden Schrank.`, 'ok');
-      return `Audit für ${A.name} gestartet`;
+      const price = re ? Math.round(A.price * SURVEIL.redo) : A.price, hours = re ? Math.round(A.hours / 2) : A.hours;
+      if (C.cash < price) throw new GameError(`${re ? 'Die Nachprüfung' : 'Das Audit'} kostet ${eur(price)}.`);
+      book(C, 'schul', -price); C[A.run] = { end: W.t + hours, paid: price, ...(re ? { re: true } : {}) };
+      clog(C, W, re ? `Die Nachprüfung für ${A.name} läuft (${eur(price)}, etwa ${hours} Spielstunden). Die Auditoren schauen, ob die Mängel behoben sind.` : `Die Auditoren für ${A.name} sind im Haus (${eur(price)}, etwa ${hours} Spielstunden). Sie schauen in jeden Schrank.`, 'ok');
+      return re ? `Nachprüfung für ${A.name} gestartet` : `Audit für ${A.name} gestartet`;
     }
     case 'upgrade': {
       const nb = BUILDINGS[stageOf(C) + 1];

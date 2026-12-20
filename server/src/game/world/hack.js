@@ -122,6 +122,7 @@ export function stepHackCases(W) {
     book(C, 'strafe', -fine);
     if (back) { book(C, 'hack', -back); book(F, 'schad', back); }
     C.rep = Math.max(0, C.rep - HACK.rep);
+    C.bustN = (C.bustN || 0) + 1; // für das Überwachungsaudit
     const what = HACKS[x.k].name, fname = F?.name || 'eine andere Firma';
     clog(C, W, `🚓 Die Polizei steht vor der Tür: Der Angriff auf ${fname} (${what}) ist aufgeflogen. Strafe ${eur(fine)}${back ? `, die Beute (${eur(back)}) geht zurück` : ''}. Dein Ruf hat schwer gelitten.`, 'ko');
     if (F) clog(F, W, `🚓 Die Polizei hat ermittelt: Hinter dem Angriff (${what}) steckt ${C.name}.${back ? ` Du bekommst ${eur(back)} zurück.` : ''}`, 'ok');

@@ -22,6 +22,7 @@ export const RELEASES = [
     features: [
       { title: 'Neue Statusleiste', text: 'Oben siehst du deinen Kontostand und das Tagesergebnis zusammen. Der Ring zeigt, wie viele Wochenziele du geschafft hast. Tippe auf die Firma oder den Kontostand, um direkt zum passenden Bereich zu gelangen.' },
       { title: 'Team per Drag & Drop einteilen', text: 'Öffne ein Projekt und zieh freie Mitarbeiter ins Team. Der Pool zeigt dir zuerst Leute mit passendem Zertifikat. Beim Ziehen siehst du, wie sich die Teamgröße ändert. Du kannst Leute direkt zwischen Projekten verschieben oder zurück in den Pool ziehen.' },
+      { title: 'Überwachungsaudit', text: 'Firmenzertifikate werden jetzt regelmäßig wieder geprüft. Die Auditoren schauen vor allem, ob du Tickets pünktlich erledigst und ob bei Kunden etwas schiefgeht. Fällst du durch, ruht das Zertifikat, bis du eine Nachprüfung bestehst. Wann das nächste Audit ansteht, siehst du beim Zertifikat.' },
     ],
     fixes: [
       'Wer gerade ein Ticket bearbeitet, wird im Projekt nicht mehr als frei gezählt.',

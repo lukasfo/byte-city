@@ -308,17 +308,27 @@ export const kritisOf = (cu) => {
   return Object.keys(KRITIS.sectors).find((k) => KRITIS.sectors[k].re.test(n)) || (cu.kind === 'airport' ? 'verkehr' : null);
 };
 // Firmenzertifikat ISO 27001: gilt nur, solange jemand im Team das Security-Zertifikat hat
-export const hasIso = (C) => !!C.iso && hasCert(C, KRITIS.cert.staff);
+// Gilt ein Firmenzertifikat gerade? Es ruht, wenn das Überwachungsaudit durchgefallen ist (fcHold) oder
+// niemand im Team mehr das nötige Mitarbeiterzertifikat hat.
+export const fcOn = (C, k) => { const A = FIRM_CERTS[k]; return !!C?.[A.has] && !C.fcHold?.[k] && (!A.staff || hasCert(C, A.staff)); };
+// Warum ein vorhandenes Firmenzertifikat ruht (leer, wenn es gilt oder gar nicht vorhanden ist)
+export const fcWhy = (C, k) => {
+  const A = FIRM_CERTS[k];
+  if (!C?.[A.has] || fcOn(C, k)) return '';
+  if (C.fcHold?.[k]) return `Dein ${A.name} ruht, weil das Überwachungsaudit Mängel gefunden hat. Eine Nachprüfung im Bereich Firma holt es zurück.`;
+  return `Dein ${A.name} ruht, weil niemand im Team mehr das ${CERTS[A.staff].name} hat.`;
+};
+export const hasIso = (C) => fcOn(C, 'iso27001');
 export const AUDIT_FINDINGS = ['Das Passwort stand auf einem Post-it am Serverschrank.', 'Der Notfallplan lag im Ordner „Später“.', 'Im Serverraum stand ein Wäscheständer.',
   'Die Prozessbeschreibung bestand aus einem Satz: „Machen wir halt.“', 'Die letzte Schulung war laut Liste im Jahr der Faxgeräte.'];
 // ISO 9001: Kunden sind bei Patzern etwas nachsichtiger (weniger Stimmungsverlust)
-export const q9 = (C) => (C?.iso9 ? 0.75 : 1);
+export const q9 = (C) => (C?.iso9 && fcOn(C, 'iso9001') ? 0.75 : 1);
 export const kritisLock = (C, cu) => {
   const k = kritisOf(cu);
   if (!k || hasIso(C)) return '';
   const S = KRITIS.sectors[k], A = KRITIS.cert;
   return C.iso
-    ? `${cu.name} gehört zur kritischen Infrastruktur (${S.name}). Dein ${A.name} ruht, weil niemand im Team mehr das ${CERTS[A.staff].name} hat.`
+    ? `${cu.name} gehört zur kritischen Infrastruktur (${S.name}). ${fcWhy(C, 'iso27001')}`
     : `${cu.name} gehört zur kritischen Infrastruktur (${S.name}) und arbeitet nur mit Firmen, die ${A.name} zertifiziert sind. Das Firmenzertifikat bekommst du über ein Audit (Bereich Firma).`;
 };
 const certFor = (s) => Object.keys(CERTS).find((k) => CERTS[k].gate?.includes(s));
@@ -435,6 +445,7 @@ export function lockReason(C, W, T) {
     if (C.lvl < CITYHALL.lvl) return `Das Rathaus arbeitet nur mit großen Systemhäusern (ab Stufe ${CITYHALL.lvl}).`;
     const A = FIRM_CERTS[CITYHALL.cert];
     if (!C[A.has]) return `Für öffentliche Ausschreibungen braucht deine Firma das Firmenzertifikat ${A.name}. Das bekommst du über ein Audit (Bereich Firma).`;
+    if (!fcOn(C, CITYHALL.cert)) return fcWhy(C, CITYHALL.cert);
     if (sv.lm) {
       const fit = C.staff.filter((e) => sv.roles.includes(e.role)).length;
       if (fit < LANDMARK.fit) return `Für so ein Vorhaben brauchst du mindestens ${LANDMARK.fit} Leute als ${sv.roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;

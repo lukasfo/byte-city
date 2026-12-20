@@ -12,6 +12,7 @@ import { tkRecent, msHas, msBy, msDisrupt } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
 import { pushOf, stepDecisions, creditRoom, stepBank, projectEvent } from './boss.js';
 import { specWork, botSpec } from './spec.js';
+import { fcGranted, stepSurveil, finishSurveil } from './audit.js';
 
 // ---------- Simulation ----------
 
@@ -140,23 +141,27 @@ export function stepCompany(C, W, h) {
     adm(W, 'stufe', `${C.name}: Rechenzentrum fertig`, C.id);
   }
   // Audits für Firmenzertifikate: manchmal gibt es eine Nachprüfung
-  for (const A of Object.values(FIRM_CERTS)) {
+  for (const [k, A] of Object.entries(FIRM_CERTS)) {
     const au = C[A.run];
     if (!au || W.t < au.end) continue;
+    if (au.surv) { finishSurveil(C, W, k); continue; }
     if (A.staff && !hasCert(C, A.staff)) {
-      book(C, 'schul', Math.round(A.price / 2)); C[A.run] = null;
+      book(C, 'schul', Math.round((au.paid ?? A.price) / 2)); C[A.run] = null;
       if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das ${CERTS[A.staff].name}. Die Hälfte der Kosten kommt zurück.`, 'ko');
     } else if (!au.redo && rnd() < 0.25) {
       au.redo = true; au.end = W.t + 12;
       if (!C.bot) clog(C, W, `Die Auditoren für ${A.name} haben ein paar Mängel gefunden.${spice(AUDIT_FINDINGS, 0.7)} Nachprüfung in 12 Spielstunden, ohne Zusatzkosten.`, 'ask');
     } else {
-      C[A.run] = null; C[A.has] = true;
+      const back = au.re; // Nachprüfung nach einem durchgefallenen Überwachungsaudit
+      C[A.run] = null; C[A.has] = true; fcGranted(C, W, k);
+      if (back) { if (!C.bot) clog(C, W, `${A.icon} Nachprüfung bestanden: Dein ${A.name} gilt wieder.`, 'ok'); pop(W, C.x, C.y, 'build', A.name, C); continue; }
       chron(C, W, A.icon, `${A.name} zertifiziert`);
       if (!C.bot) clog(C, W, `Bestanden: ${C.name} ist jetzt ${A.name} zertifiziert. ${A === KRITIS.cert ? 'Kraftwerke, Kliniken, Banken und andere Kunden aus der kritischen Infrastruktur nehmen jetzt deine Angebote an und zahlen gut.' : 'Kunden verzeihen dir jetzt eher mal einen Patzer.'}`, 'ok');
       worldLog(W, `${A.icon} ${C.name} ist jetzt ${A.name} zertifiziert.`, 'iso');
       pop(W, C.x, C.y, 'build', A.name, C);
     }
   }
+  stepSurveil(C, W);
   for (const br of C.branches || []) {
     if (br.until && W.t >= br.until) { br.until = 0; chron(C, W, '📍', `Niederlassung im Stadtteil ${DISTRICTS[br.d].name} eröffnet`); clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); news(W, 'branch', { f: C.name, d: DISTRICTS[br.d].name }); }
   }
