@@ -1,7 +1,7 @@
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
-import { CAREFUL, careFactor, ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
+import { CAREFUL, REVIEW, careFactor, ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
 import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
@@ -34,7 +34,7 @@ export function avgNet(C, W) {
 // Arbeitstempo einer Person (ohne Fach und Zertifikate): Können, Laune und verdeckte Eigenschaft
 export function workPace(e, W) {
   const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? 0.7 : e.trait === 'perfektionist' ? 0.85 : e.trait === 'nachteule' ? owlPace(Math.floor(W.t) % 24)
-    : e.trait === 'frickler' ? 1.3 : e.trait === 'aufraeumer' ? 0.85 : 1;
+    : e.trait === 'frickler' ? (e.review ? REVIEW.pace : 1.3) : e.trait === 'aufraeumer' ? 0.85 : 1;
   return (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed;
 }
 // Was eine Arbeitsstunde mit einer Person macht: Laune sinkt, Erfahrung wächst, Können und Eigenschaft zeigen sich
@@ -95,6 +95,10 @@ export function stepCompany(C, W, h) {
   for (const e of [...C.staff]) {
     if (!e.pid) e.mot = Math.min(100, e.mot + (C.rooms.kueche ? 1.2 : 0.6) * h);
     if (wev?.mot) e.mot = clamp(e.mot + wev.mot * h, 0, 100);
+    if (e.trainUntil && e.trainUntil <= W.t && e.trainReview) {
+      e.trainUntil = 0; delete e.trainReview; e.review = true;
+      if (!C.bot) clog(C, W, `${e.name} ist vom Code-Review-Training zurück. Jetzt wird vor dem Abschicken noch einmal drübergeschaut: etwas langsamer als vorher, aber mit deutlich weniger Baustellen im Code.`, 'ok');
+    }
     if (e.trainUntil && e.trainUntil <= W.t && e.trainCare) {
       e.trainUntil = 0; delete e.trainCare; e.care = Math.min(CAREFUL.factor.length - 1, (e.care || 0) + 1);
       if (!C.bot) clog(C, W, e.care >= CAREFUL.factor.length - 1 ? `${e.name} kommt vom zweiten Sorgfaltstraining zurück und prüft jetzt alles doppelt. Bei Kunden geht nur noch selten etwas schief, ganz ausschließen kannst du es nie.` : `${e.name} hat das Sorgfaltstraining hinter sich und arbeitet beim Kunden spürbar vorsichtiger. Ein zweites Training würde noch mehr bringen.`, 'ok');

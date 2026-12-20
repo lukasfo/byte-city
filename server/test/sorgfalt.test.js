@@ -47,3 +47,22 @@ test('Zwei Trainings senken das Risiko in Stufen, ein drittes geht nicht', () =>
 test('Wirkt nur bei Katastrophen', () => {
   assert.equal(careFactor({ trait: 'macher', care: 2 }), 1);
 });
+
+test('Code-Review-Training: nur für bekannte Frickler, einmal, weniger Fehler und etwas langsamer', async () => {
+  const { workPace } = await import('../src/game/world/company.js');
+  const { W, C, e } = setup();
+  e.trait = 'frickler'; e.role = 'dev';
+  assert.throws(() => act(W, C.id, { type: 'careful', employeeId: e.id }), /braucht kein/);
+  const before = workPace(e, W);
+  assert.ok(view(W, C.id).me.staff.find((x) => x.id === e.id).review);
+  act(W, C.id, { type: 'review', employeeId: e.id });
+  assert.ok(e.trainReview);
+  finish(W, C, e);
+  assert.equal(e.review, true); assert.equal(e.skill, 4);
+  assert.ok(workPace(e, W) < before, 'etwas langsamer');
+  assert.ok(workPace(e, W) > before / 1.3, 'aber schneller als ohne Frickler');
+  assert.equal(view(W, C.id).me.staff.find((x) => x.id === e.id).review, null);
+  assert.throws(() => act(W, C.id, { type: 'review', employeeId: e.id }), /schon/);
+  const o = setup(false); o.e.trait = 'frickler';
+  assert.throws(() => act(o.W, o.C.id, { type: 'review', employeeId: o.e.id }), /braucht kein/);
+});

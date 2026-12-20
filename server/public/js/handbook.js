@@ -35,6 +35,7 @@ window.BCHandbook = [
     'Bewerber zeigen nur ihren Lebenslauf. Was jemand wirklich kann, zeigt sich erst nach ein paar Tagen Arbeit. Manche sind besser als gedacht, manche flunkern. Auch wie gut jemand im Vertrieb verkauft, merkst du nur an den Ergebnissen.',
     'Manche haben verborgene Eigenschaften, gute wie schlechte. Die zeigen sich irgendwann von selbst. In den ersten 48 Spielstunden ist Probezeit: Kündigen kostet dann keine Abfindung.',
     'Hat sich jemand als Katastrophe gezeigt, kannst du ihn statt zu kündigen ins Sorgfaltstraining schicken (bei der Person im Team). Danach geht beim Kunden deutlich seltener etwas schief, nach einem zweiten Training nur noch selten. Ganz ausschließen kannst du es nie. Eine normale Schulung hilft dagegen nicht.',
+    'Für Frickler gibt es das Code-Review-Training (einmal, bei der Person im Team): Danach hinterlassen sie deutlich weniger Baustellen im Code und arbeiten etwas langsamer, aber immer noch flotter als die meisten.',
     'Wer lange unzufrieden ist, kündigt oder lässt sich von der Konkurrenz abwerben. Einmal pro Spielwoche hebt ein Teamevent die Laune aller. Wer gegangen ist, bewirbt sich manchmal später wieder.',
     'Ab Stufe 2 hörst du im „Flurfunk“, wer bei der Konkurrenz unzufrieden ist. Mit einem guten Gehaltsangebot wechselt so jemand vielleicht zu dir.',
   ]],
