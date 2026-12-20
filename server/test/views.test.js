@@ -14,18 +14,3 @@ test('Spieler-Ansicht, Finanzen, Rangliste und Infoscreen laufen ohne Fehler', (
   assert.ok(tvView(W, {}));
   assert.ok(catalog && CARE_KINDS);
 });
-
-test('Das Projektteam zeigt automatische Zuweisungen nur bei laufender Projektarbeit', () => {
-  const { W, C } = freshWorld({ bots: 0 });
-  const e = C.staff[0];
-  const auto = () => view(W, C.id, {}).me.staff.find((s) => s.id === e.id).auto;
-  e.auto = true;
-  e.pid = 0;
-  assert.equal(auto(), false);
-  e.pid = -1;
-  assert.equal(auto(), false);
-  e.pid = 42;
-  assert.equal(auto(), true);
-  e.auto = false;
-  assert.equal(auto(), false);
-});

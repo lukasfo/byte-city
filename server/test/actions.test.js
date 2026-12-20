@@ -94,26 +94,3 @@ test('Kredit: nur endliche Beträge', () => {
   assert.throws(() => act(W, C.id, { type: 'loan', amount: 'viel' }), GameError);
   assert.ok(Number.isFinite(C.cash));
 });
-
-test('Projektteam: gemeinsam arbeiten, direkt wechseln und einzeln abziehen', () => {
-  const { W, C } = freshWorld({ bots: 0 });
-  const a = C.staff[0], b = { ...a, id: 9002 };
-  C.staff.push(b);
-  C.projects.push({ id: 801 }, { id: 802 });
-  const put = (e, fromProjectId, projectId) => act(W, C.id, {
-    type: projectId === 0 ? 'unassign' : 'assign', employeeId: e.id, fromProjectId, projectId,
-  });
-  put(a, 0, 801);
-  put(b, 0, 801);
-  assert.deepEqual([a.pid, b.pid], [801, 801]);
-  put(b, 801, 802);
-  assert.equal(b.auto, false);
-  assert.throws(() => put(b, 801, 0), GameError);
-  assert.throws(() => put(b, 0, 801), GameError);
-  assert.throws(() => put(b, 802, Infinity), GameError);
-  assert.throws(() => put(b, NaN, 0), GameError);
-  assert.throws(() => put(b, 802, 999), GameError);
-  assert.deepEqual([a.pid, b.pid], [801, 802]);
-  put(b, 802, 0);
-  assert.deepEqual([a.pid, b.pid], [801, 0]);
-});

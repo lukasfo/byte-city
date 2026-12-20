@@ -1,12 +1,12 @@
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice
+  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice
 } from './core.js';
 import { freeLot } from './customers.js';
 import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
@@ -37,27 +37,19 @@ export function act(W, companyId, a) {
       if (T) delete T.bids[C.id];
       return 'Angebot zurückgezogen';
     }
-    case 'unassign':
     case 'assign': {
-      if (!Number.isFinite(a.employeeId)) throw new GameError('Ungültiger Mitarbeiter');
-      const e = emp(a.employeeId);
-      // Ältere Clients schicken die bisherige Zuordnung noch nicht mit.
-      if (a.fromProjectId !== undefined && (!Number.isFinite(a.fromProjectId) || a.fromProjectId !== (e.pid || 0))) {
-        throw new GameError('Die Einteilung hat sich inzwischen geändert.');
-      }
-      if (a.type === 'unassign') {
-        e.pid = 0; e.auto = false;
-        if (C.pol.ticketHelp !== false && (W.tickets || []).some((t) => t.co === C.id && !t.done)) e.ticketHold = W.t + TICKET_HOLD;
-        return null;
-      }
-      if (!Number.isFinite(a.projectId)) throw new GameError('Ungültiges Projekt');
-      const P = C.projects.find((x) => x.id === a.projectId);
+      const e = emp(a.employeeId), P = C.projects.find((x) => x.id === Number(a.projectId));
       if (!P) throw new GameError('Projekt nicht gefunden');
       if (e.sickUntil > W.t) throw new GameError(`${e.name} ist krank.`);
       if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in einer Schulung.`);
       if (e.busyUntil > W.t) throw new GameError(`${e.name} ist gerade nicht im Büro.`);
       if (e.role === 'sales') throw new GameError(`${e.name} ist im Vertrieb und arbeitet nicht an Projekten.`);
       e.pid = P.id; e.auto = false; delete e.ticketHold;
+      return null;
+    }
+    case 'unassign': {
+      const e = emp(a.employeeId); e.pid = 0; e.auto = false;
+      if (C.pol.ticketHelp !== false && (W.tickets || []).some((t) => t.co === C.id && !t.done)) e.ticketHold = W.t + TICKET_HOLD;
       return null;
     }
     case 'hire': {
@@ -212,17 +204,14 @@ export function act(W, companyId, a) {
     case 'audit': {
       const A = own(FIRM_CERTS, a.cert ?? 'iso27001');
       if (!A) throw new GameError('Unbekanntes Zertifikat');
-      const re = !!(C[A.has] && C.fcHold?.[a.cert ?? 'iso27001']); // Nachprüfung nach durchgefallenem Überwachungsaudit
-      if (C[A.has] && !re) throw new GameError(`Deine Firma ist schon ${A.name} zertifiziert.`);
+      if (C[A.has]) throw new GameError(`Deine Firma ist schon ${A.name} zertifiziert.`);
       if (C[A.run]) throw new GameError('Das Audit läuft schon.');
       if (C.lvl < A.lvl) throw new GameError(`Das Audit für ${A.name} gibt es ab Stufe ${A.lvl}.`);
-      if (!fcStaffOk(C, A)) throw new GameError(`Für das Audit braucht jemand im Team das ${fcStaffName(A)}.`);
-      if (A.needFc && !fcOn(C, A.needFc)) throw new GameError(`Für das Audit muss deine Firma ${FIRM_CERTS[A.needFc].name} zertifiziert sein.`);
-      const price = re ? Math.round(A.price * SURVEIL.redo) : A.price, hours = re ? Math.round(A.hours / 2) : A.hours;
-      if (C.cash < price) throw new GameError(`${re ? 'Die Nachprüfung' : 'Das Audit'} kostet ${eur(price)}.`);
-      book(C, 'schul', -price); C[A.run] = { end: W.t + hours, paid: price, ...(re ? { re: true } : {}) };
-      clog(C, W, re ? `Die Nachprüfung für ${A.name} läuft (${eur(price)}, etwa ${hours} Spielstunden). Die Auditoren schauen, ob die Mängel behoben sind.` : `Die Auditoren für ${A.name} sind im Haus (${eur(price)}, etwa ${hours} Spielstunden). Sie schauen in jeden Schrank.`, 'ok');
-      return re ? `Nachprüfung für ${A.name} gestartet` : `Audit für ${A.name} gestartet`;
+      if (A.staff && !hasCert(C, A.staff)) throw new GameError(`Für das Audit braucht jemand im Team das ${CERTS[A.staff].name}.`);
+      if (C.cash < A.price) throw new GameError(`Das Audit kostet ${eur(A.price)}.`);
+      book(C, 'schul', -A.price); C[A.run] = { end: W.t + A.hours };
+      clog(C, W, `Die Auditoren für ${A.name} sind im Haus (${eur(A.price)}, etwa ${A.hours} Spielstunden). Sie schauen in jeden Schrank.`, 'ok');
+      return `Audit für ${A.name} gestartet`;
     }
     case 'upgrade': {
       const nb = BUILDINGS[stageOf(C) + 1];
@@ -280,7 +269,7 @@ export function act(W, companyId, a) {
       if (C.test && realPlayer(W.companies[ct.co])) throw new GameError(TEST_BLOCK);
       if (ct.sat >= 50) throw new GameError('Der Kunde ist zufrieden und lässt sich nicht abwerben.');
       if (DISTRICTS[cu.d].lvl > C.lvl) throw new GameError(`Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`);
-      const kl = certLock(C, cu);
+      const kl = kritisLock(C, cu);
       if (kl) throw new GameError(kl);
       const H = W.companies[ct.co];
       if (W.t - H.created < PROTECT_HOURS) throw new GameError(`${H.name} ist neu in der Stadt und noch geschützt.`);

@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import {
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
+  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -308,53 +308,17 @@ export const kritisOf = (cu) => {
   return Object.keys(KRITIS.sectors).find((k) => KRITIS.sectors[k].re.test(n)) || (cu.kind === 'airport' ? 'verkehr' : null);
 };
 // Firmenzertifikat ISO 27001: gilt nur, solange jemand im Team das Security-Zertifikat hat
-// Gilt ein Firmenzertifikat gerade? Es ruht, wenn das Überwachungsaudit durchgefallen ist (fcHold) oder
-// niemand im Team mehr das nötige Mitarbeiterzertifikat hat.
-// Mitarbeiterzertifikat für ein Firmenzertifikat: eines aus der Liste reicht
-const staffList = (A) => [].concat(A.staff || []);
-export const fcStaffOk = (C, A) => !A.staff || staffList(A).some((k) => hasCert(C, k));
-export const fcStaffName = (A) => staffList(A).map((k) => CERTS[k].name).join(' oder das ');
-export const fcOn = (C, k) => { const A = FIRM_CERTS[k]; return !!C?.[A.has] && !C.fcHold?.[k] && fcStaffOk(C, A) && (!A.needFc || fcOn(C, A.needFc)); };
-// Warum ein vorhandenes Firmenzertifikat ruht (leer, wenn es gilt oder gar nicht vorhanden ist)
-export const fcWhy = (C, k) => {
-  const A = FIRM_CERTS[k];
-  if (!C?.[A.has] || fcOn(C, k)) return '';
-  if (C.fcHold?.[k]) return `Dein ${A.name} ruht, weil das Überwachungsaudit Mängel gefunden hat. Eine Nachprüfung im Bereich Firma holt es zurück.`;
-  if (!fcStaffOk(C, A)) return `Dein ${A.name} ruht, weil niemand im Team mehr das ${fcStaffName(A)} hat.`;
-  return `Dein ${A.name} ruht, solange dein ${FIRM_CERTS[A.needFc].name} nicht gilt.`;
-};
-// Branche des Kunden, die ein Firmenzertifikat verlangt oder bevorzugt (siehe NICHES)
-export const nicheOf = (cu) => {
-  if (!cu) return null;
-  if (cu.corp != null) return CORPS[cu.corp]?.niche || null;
-  const n = String(cu.name || '').toLowerCase();
-  return Object.keys(NICHES).find((k) => NICHES[k].kinds.includes(cu.kind) && NICHES[k].re.test(n)) || null;
-};
-// Sperre: Branchenkunde verlangt ein Firmenzertifikat, das die Firma nicht (gültig) hat. Konzerne verlangen es nie.
-export const nicheLock = (C, cu) => {
-  const k = nicheOf(cu), N = k && NICHES[k];
-  if (!N?.must || cu.corp != null || fcOn(C, N.cert)) return '';
-  const A = FIRM_CERTS[N.cert];
-  return C[A.has] ? `${cu.name} gehört zur Branche ${N.name}. ${fcWhy(C, N.cert)}`
-    : `${cu.name} gehört zur Branche ${N.name} und arbeitet nur mit Firmen, die ${A.name} zertifiziert sind. Das Firmenzertifikat bekommst du über ein Audit (Bereich Firma).`;
-};
-// Kleiner Vorteil bei Angeboten für Branchenkunden, wenn das passende Firmenzertifikat gilt
-export const nichePref = (C, cu) => { const k = nicheOf(cu); return k && fcOn(C, NICHES[k].cert) ? NICHES[k].pref : 0; };
-// Branchenkunde bleibt einer zertifizierten Firma eher treu (Vorteil bei der Verlängerung)
-export const nicheKeep = (C, cu) => { const k = nicheOf(cu); return k && fcOn(C, NICHES[k].cert) ? NICHES[k].keep || 0 : 0; };
-// Alle Sperren durch fehlende Firmenzertifikate (kritische Infrastruktur, Branchen)
-export const certLock = (C, cu) => kritisLock(C, cu) || nicheLock(C, cu);
-export const hasIso = (C) => fcOn(C, 'iso27001');
+export const hasIso = (C) => !!C.iso && hasCert(C, KRITIS.cert.staff);
 export const AUDIT_FINDINGS = ['Das Passwort stand auf einem Post-it am Serverschrank.', 'Der Notfallplan lag im Ordner „Später“.', 'Im Serverraum stand ein Wäscheständer.',
   'Die Prozessbeschreibung bestand aus einem Satz: „Machen wir halt.“', 'Die letzte Schulung war laut Liste im Jahr der Faxgeräte.'];
 // ISO 9001: Kunden sind bei Patzern etwas nachsichtiger (weniger Stimmungsverlust)
-export const q9 = (C) => (C?.iso9 && fcOn(C, 'iso9001') ? 0.75 : 1);
+export const q9 = (C) => (C?.iso9 ? 0.75 : 1);
 export const kritisLock = (C, cu) => {
   const k = kritisOf(cu);
   if (!k || hasIso(C)) return '';
   const S = KRITIS.sectors[k], A = KRITIS.cert;
   return C.iso
-    ? `${cu.name} gehört zur kritischen Infrastruktur (${S.name}). ${fcWhy(C, 'iso27001')}`
+    ? `${cu.name} gehört zur kritischen Infrastruktur (${S.name}). Dein ${A.name} ruht, weil niemand im Team mehr das ${CERTS[A.staff].name} hat.`
     : `${cu.name} gehört zur kritischen Infrastruktur (${S.name}) und arbeitet nur mit Firmen, die ${A.name} zertifiziert sind. Das Firmenzertifikat bekommst du über ein Audit (Bereich Firma).`;
 };
 const certFor = (s) => Object.keys(CERTS).find((k) => CERTS[k].gate?.includes(s));
@@ -471,7 +435,6 @@ export function lockReason(C, W, T) {
     if (C.lvl < CITYHALL.lvl) return `Das Rathaus arbeitet nur mit großen Systemhäusern (ab Stufe ${CITYHALL.lvl}).`;
     const A = FIRM_CERTS[CITYHALL.cert];
     if (!C[A.has]) return `Für öffentliche Ausschreibungen braucht deine Firma das Firmenzertifikat ${A.name}. Das bekommst du über ein Audit (Bereich Firma).`;
-    if (!fcOn(C, CITYHALL.cert)) return fcWhy(C, CITYHALL.cert);
     if (sv.lm) {
       const fit = C.staff.filter((e) => sv.roles.includes(e.role)).length;
       if (fit < LANDMARK.fit) return `Für so ein Vorhaben brauchst du mindestens ${LANDMARK.fit} Leute als ${sv.roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
@@ -492,8 +455,7 @@ export function lockReason(C, W, T) {
   if (sv.lvl > C.lvl) return `${sv.name} schaltest du mit Stufe ${sv.lvl} frei.`;
   if (sv.room && !C.rooms[sv.room]) return `Dafür brauchst du einen ${ROOMS[sv.room].name}.`;
   if (sv.soft && !softLvl(C)) return 'Software-Aufträge gehen nur an Firmen mit einer Softwarebude (Bereich Firma).';
-  // Branchen-Pflicht gilt für neue Kunden: Wer den Wartungsvertrag schon hat, darf ihn verlängern
-  const kl = kritisLock(C, cu) || (T.incumbent === C.id ? '' : nicheLock(C, cu));
+  const kl = kritisLock(C, cu);
   if (kl) return kl;
   if (dd.lvl === 1 && sv.lvl === 1 && C.lvl >= 3) return `Kleine Aufträge im Stadtteil ${dd.name} bleiben ab Stufe 3 den kleineren Firmen vorbehalten.`;
   if (dd.lvl === 2 && sv.lvl <= 2 && C.lvl >= SMALL_LOCK_LVL && !T.big && cu.corp == null && cu.kind !== 'cityhall' && !VENUES[cu.kind]) return `Kleinere Aufträge im Stadtteil ${dd.name} bleiben ab Stufe ${SMALL_LOCK_LVL} den kleineren Firmen vorbehalten.`;
@@ -532,7 +494,7 @@ export const certMissed = (C, W) => Object.fromEntries(Object.entries(C.certMiss
 export function marketFee(cu) {
   const svs = cu.services.map((s) => SERVICES[s]).filter((x) => !x.contract && !x.kurs); // Schulungen sind einmalig, kein Maßstab für die Wartung
   const mid = svs.reduce((a, x) => a + (x.bud[0] + x.bud[1]) / 2, 0) / Math.max(1, svs.length);
-  return Math.max(10, Math.round((mid * (cu.corp != null ? CORP_FEE : 0.04) * (1 + (sz(cu) - 1) * 0.25) * (kritisOf(cu) ? KRITIS.fee : 1) * (cu.corp == null && nicheOf(cu) ? NICHES[nicheOf(cu)].fee : 1)) / 5) * 5);
+  return Math.max(10, Math.round((mid * (cu.corp != null ? CORP_FEE : 0.04) * (1 + (sz(cu) - 1) * 0.25) * (kritisOf(cu) ? KRITIS.fee : 1)) / 5) * 5);
 }
 
 // ---------- Eingriffe aus der Verwaltung ----------
