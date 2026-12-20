@@ -16,7 +16,7 @@
 
 export const RELEASES = [
   {
-    version: '1.6.13',
+    version: '1.7.0',
     date: '2026-12-20',
     title: 'Projektteams planen',
     features: [
