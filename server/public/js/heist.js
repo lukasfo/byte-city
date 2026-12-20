@@ -8,7 +8,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
   *{box-sizing:border-box}
   dialog{background:radial-gradient(ellipse at 50% 40%,#203b33e8,#101f1bf9 78%);color:#effbf4;border:none;width:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;font:600 15px Nunito,system-ui,sans-serif}
   dialog::backdrop{background:#12221baa;backdrop-filter:blur(7px)}
-  section{width:min(100%,450px);min-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:max(18px,env(safe-area-inset-top)) 19px max(18px,env(safe-area-inset-bottom))}
+  section{width:100%;min-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:max(18px,env(safe-area-inset-top)) 19px max(18px,env(safe-area-inset-bottom))}
   header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
   header{margin-bottom:5px}small,label{color:#aac2b8;font-size:14px}
   label{font-size:11px;font-weight:900;letter-spacing:1.9px;color:#dab0ff;text-transform:uppercase}
@@ -44,38 +44,46 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
   .grid button:hover:enabled,.keys button:hover{border-color:#c3a0ef}
   #history{scrollbar-width:thin}
   dialog{overscroll-behavior:contain}
+  /* Der Rahmen und die Spalten bleiben beim Wechsel der Spielphase stehen. */
+  @media(min-width:760px) and (min-height:510px), (min-width:540px) and (max-height:509px){
+    section>footer,section>button{grid-column:1;grid-row:4}
+    section>.link{grid-row:3;align-self:end}
+    section>main{min-width:0}
+  }
   @media(min-width:760px) and (min-height:510px){
     dialog{margin:auto;width:min(94vw,920px);height:min(92dvh,670px);border:1px solid #ffffff20;border-radius:30px;box-shadow:0 20px 70px #0005}
-    section.running{width:100%;padding:32px;display:grid;grid-template-columns: minmax(240px,36%) 1fr;grid-template-rows:auto auto 1fr auto;column-gap:32px;row-gap:24px}
-    .running main{grid-column:2;grid-row:1/5;border-left:1px solid #ffffff1a;padding:12px 0 12px 32px}
-    .running nav{align-self:start}.running em{width:36px}.running footer button{padding:10px 6px}
+    section{width:100%;padding:32px;display:grid;grid-template-columns: minmax(240px,36%) 1fr;grid-template-rows:auto auto 1fr auto;column-gap:32px;row-gap:24px}
+    section main{grid-column:2;grid-row:1/5;border-left:1px solid #ffffff1a;padding:12px 0 12px 32px}
+    .running nav{align-self:start}section em{width:36px}footer button{padding:10px 6px}
     .grid{width:min(100%,47dvh,364px)}
   }
   @media(max-height:509px) and (min-width:540px){
-    section.running{display:grid;width:100%;grid-template-columns:38% 1fr;grid-template-rows:auto auto 1fr auto;gap:8px 18px}
-    .running main{grid-area:1/2/5/3;margin:auto;width:100%}.grid{width:min(100%,59dvh)}.running em{width:28px;font-size:15px}
-    .running h2{font-size:18px}.running p{font-size:13px}.running footer button{font-size:13px;padding:5px}
+    .compact main p{margin:4px 0 8px;font-size:13px}
+    section{display:grid;width:100%;grid-template-columns:38% 1fr;grid-template-rows:auto auto 1fr auto;gap:8px 18px}
+    section main{grid-area:1/2/5/3;margin:auto;width:100%}.grid{width:min(100%,59dvh)}.running em{width:28px;font-size:15px}
+    .running h2{font-size:18px}.running p{font-size:13px}footer button{font-size:13px;padding:5px}
   }
   @media(max-width:390px){.running h2{font-size:22px}.running p{font-size:14px}.slots b{height:34px}}
   @media(max-width:539px) and (max-height:720px){
-    section.running{gap:5px;padding:8px 16px}.running header{margin:0}.running h1{font-size:17px}
-    .running main{padding:0}.running nav{margin:3px 0}.running em{width:30px}
+    section{gap:5px;padding:8px 16px}.running header{margin:0}.running h1{font-size:17px}
+    section main{padding:0}.running nav{margin:3px 0}.running em{width:30px}
     .running .grid{margin:8px auto;width:min(calc(100% - 14px),37dvh)}
     .running .grid button{border-radius:8px}.running .slots{margin:5px 0}
     .running p{font-size:13px;margin:4px 0 7px}.running #history{max-height:13dvh!important}
     .running h2{font-size:19px}
   }
   @media(min-width:760px) and (min-height:510px) and (max-height:680px){
-    section.running{padding:16px;column-gap:16px}.running main{padding:0 0 0 16px}.running p{margin-bottom:6px}
+    section{padding:16px;column-gap:16px}section main{padding:0 0 0 16px}.running p{margin-bottom:6px}
     .running .grid{width:min(100%,48dvh);margin:8px auto}
   }
-  dialog.compact{width:min(440px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 28px);margin:auto;border-radius:26px;border:1px solid #ffffff20;background:linear-gradient(145deg,#203830,#11201c);box-shadow:0 20px 70px #0006}
   dialog:focus{outline:none}
-  .compact section{min-height:0;padding:clamp(16px,4vw,25px);gap:14px}
-  .compact main{margin:0;padding:0}
   .compact header{padding-bottom:14px;border-bottom:1px solid #ffffff18}
   .compact h2{margin:6px 0 10px}
   .compact .hero{margin:15px auto;background:#483457;width:64px;border-radius:21px}
+  @media(max-height:509px) and (min-width:540px){
+    .compact main .hero{margin:4px auto;width:44px}
+    .compact main .box{padding:10px}
+  }
   .compact .hero svg{width:34px;height:34px}
   .compact .success{background:#164f40;color:#7bf0c4}
   .compact .box{font-size:14px;padding:14px 16px;color:#d9ebe1}
@@ -114,6 +122,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
   const header=`<header><div><label>Einbruch · ${target}</label><h1></h1></div><em class="active">${icon(kind==='ddos'?'load':kind)}</em></header>`;
   function show(html){
     const live=!!s && !s.outcome && !error;
+    if(body.classList.contains('running')!==live) dlg.scrollTop=0;
     dlg.classList.toggle('compact',!live);
     body.classList.toggle('running',live);
     body.innerHTML=header+html;
