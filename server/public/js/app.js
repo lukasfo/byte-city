@@ -1142,8 +1142,16 @@
   }
   function pTeam() {
     const m = me(), full = m.staff.length >= m.maxStaff, t = now();
+    // Sorgfaltstraining für bekannte Katastrophen (höchstens zweimal)
+    const careRow = (e) => {
+      if (!e.care || e.care.cost == null || e.training) return '';
+      const busy = staffBusy(e);
+      return `<div class="card small" style="margin:8px 0 0"><div>🧯 ${e.care.n ? 'Ein zweites Sorgfaltstraining senkt das Risiko noch einmal deutlich.' : `Mit einem Sorgfaltstraining passiert ${esc(e.name)} bei Kunden deutlich seltener etwas. Ganz weg geht es nie.`}</div>
+        <button class="btn sec small" style="margin-top:6px" data-act="careful" data-e="${e.id}" ${busy || m.cash < e.care.cost ? 'disabled' : ''}>Sorgfaltstraining (${eur(e.care.cost)})</button>${busy ? `<div class="mute">Geht, sobald ${esc(e.name)} frei ist.</div>` : ''}</div>`;
+    };
     const status = (e) => {
       if (e.sick) return `<span class="ko">🤒 krank, noch ${dur(e.sickUntil - t)}</span>`;
+      if (e.training && e.trainCare) return `🧯 im Sorgfaltstraining, noch ${dur(e.trainUntil - t)}`;
       if (e.training) return e.trainCert ? `🎓 lernt für ${esc(K.CERTS[e.trainCert].name)}, noch ${dur(e.trainUntil - t)}` : `📚 in der Schulung, noch ${dur(e.trainUntil - t)}`;
       const P = m.projects.find((p) => p.id === e.pid);
       if (P) return `🛠️ bei ${esc(cust(P.c).name)}`;
@@ -1172,7 +1180,7 @@
         <div class="row" style="margin-top:8px">
           ${e.plan || e.skill === 10 ? '<span></span>' : staffBusy(e) ? `<button class="btn sec small" data-act="plantrain" data-e="${e.id}" title="Startet, sobald ${esc(e.name)} Luft hat">📌 Schulung vormerken (${eur(e.trainCost)})</button>` : `<button class="btn sec small" data-act="train" data-e="${e.id}">📚 Schulung (${eur(e.trainCost)})</button>`}
           ${e.founder ? '' : `<button class="btn sec small" data-act="fire" data-e="${e.id}">${ui.confirm === `fire${e.id}` ? (e.probation ? 'Wirklich? (Probezeit, keine Abfindung)' : `Wirklich? Abfindung ${eur(e.sal * 3)}`) : 'Entlassen'}</button>`}
-        </div>${e.plan ? `<div class="card small" style="margin:8px 0 0"><div class="row"><span>📌 Vorgemerkt: <b>${planText(e)}</b></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div>
+        </div>${careRow(e)}${e.plan ? `<div class="card small" style="margin:8px 0 0"><div class="row"><span>📌 Vorgemerkt: <b>${planText(e)}</b></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div>
         <div class="mute">Startet, sobald ${esc(e.name)} Luft hat. Bis dahin plant die Automatik ${esc(e.name)} für nichts Neues ein. Schon bezahlt, beim Abbrechen gibt es das Geld zurück.</div></div>` : ''}${certRow(e, m)}</div>` : ''}</div>`;
     }).join('');
     let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
@@ -2133,6 +2141,7 @@
       case 'cmp': { const id = Number(b.dataset.a), l = ui.cmp || []; ui.cmp = l.includes(id) ? l.filter((x) => x !== id) : [...l, id].slice(-3); break; }
       case 'cmpclear': ui.cmp = []; break;
       case 'train': await act({ type: 'train', employeeId: id }); return;
+      case 'careful': await act({ type: 'careful', employeeId: id }); return;
       case 'plantrain': await act({ type: 'plan', employeeId: id }); return;
       case 'certgo': { const k = b.dataset.k, e = me().staff.find((x) => x.id === Number(document.querySelector(`[data-certwho="${k}"]`)?.value)); if (e) await act({ type: staffBusy(e) ? 'plan' : 'certify', employeeId: e.id, cert: k }); return; }
       case 'unplan': await act({ type: 'unplan', employeeId: id }); return;

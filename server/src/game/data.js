@@ -320,6 +320,10 @@ export const TRAITS = {
   frickler: { name: 'Frickler', text: 'programmiert rasend schnell, hinterlässt aber Baustellen im Code', good: false, reveal: 20, chance: 0.1, roles: ['dev'] },
   aufraeumer: { name: 'Aufräumer', text: 'räumt im Code auf, wo er oder sie hinkommt. Etwas langsamer, aber danach läuft es', good: true, reveal: 20, chance: 0.1, roles: ['dev'] },
 };
+// Sorgfaltstraining für bekannte Katastrophen: höchstens zweimal, danach passiert seltener etwas (Faktor je Anzahl),
+// aber nie gar nichts. Kosten und Dauer je Durchgang.
+export const CAREFUL = { cost: [1800, 2600], hours: [16, 24], factor: [1, 0.4, 0.15] };
+export const careFactor = (e) => (e?.trait === 'katastrophe' ? CAREFUL.factor[Math.min(e.care || 0, CAREFUL.factor.length - 1)] : 1);
 // Nachteule: Tempo je Uhrzeit (Spielstunde 0 bis 23)
 export const owlPace = (hour) => (hour >= 20 || hour < 4 ? 1.3 : hour >= 6 && hour < 11 ? 0.8 : 1);
 // Plaudertasche: gilt schon früher als wechselwillig

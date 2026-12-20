@@ -1,7 +1,7 @@
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
-import { ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
+import { CAREFUL, careFactor, ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
 import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
@@ -82,7 +82,7 @@ export function stepCompany(C, W, h) {
       if (e.pid !== P.id || e.sickUntil > W.t) continue;
       rate += (sv.roles.includes(e.role) ? 1 : 0.5) * workPace(e, W) * (1 + 0.1 * certPower(e, P.s));
       staffWork(C, W, e, h, mentorIn(C, W, P, e));
-      if (e.trait === 'katastrophe' && rnd() < 0.025 * h) incident(C, W, e, P);
+      if (e.trait === 'katastrophe' && rnd() < 0.025 * h * careFactor(e)) incident(C, W, e, P);
     }
     P.done += rate * specWork(C, P.s) * h; // Spezialisierung: im Schwerpunkt etwas schneller
     // Einmal pro größerem Projekt: vielleicht eine Entscheidung (Zusatzwunsch, Hardware, Zusatzproblem, Auslagern)
@@ -95,6 +95,10 @@ export function stepCompany(C, W, h) {
   for (const e of [...C.staff]) {
     if (!e.pid) e.mot = Math.min(100, e.mot + (C.rooms.kueche ? 1.2 : 0.6) * h);
     if (wev?.mot) e.mot = clamp(e.mot + wev.mot * h, 0, 100);
+    if (e.trainUntil && e.trainUntil <= W.t && e.trainCare) {
+      e.trainUntil = 0; delete e.trainCare; e.care = Math.min(CAREFUL.factor.length - 1, (e.care || 0) + 1);
+      if (!C.bot) clog(C, W, e.care >= CAREFUL.factor.length - 1 ? `${e.name} kommt vom zweiten Sorgfaltstraining zurück und prüft jetzt alles doppelt. Bei Kunden geht nur noch selten etwas schief, ganz ausschließen kannst du es nie.` : `${e.name} hat das Sorgfaltstraining hinter sich und arbeitet beim Kunden spürbar vorsichtiger. Ein zweites Training würde noch mehr bringen.`, 'ok');
+    }
     if (e.trainUntil && e.trainUntil <= W.t && e.trainCert) { const k = e.trainCert; e.trainUntil = 0; delete e.trainCert; (e.certs ||= []).includes(k) || e.certs.push(k); e.mot = Math.min(100, e.mot + 15); if (!C.bot) clog(C, W, `${e.name} hat bestanden: ${CERTS[k].name} und ist sichtlich stolz.${CERTS[k].gate ? ` Damit kannst du jetzt ${CERTS[k].gate.map((x) => SERVICES[x].name).join(' und ')} anbieten.` : ''} Bei diesen Themen geht es jetzt schneller, und Kunden schätzen das.`, 'ok'); }
     if (e.trainUntil && e.trainUntil <= W.t) { e.trainUntil = 0; if (e.skill < 10) { e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; } clog(C, W, `${e.name} hat die Schulung abgeschlossen und ist eine Stufe besser geworden.${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
     if (e.plan && avail(e, W) && !holdsTicket(e, W)) startPlan(C, W, e);

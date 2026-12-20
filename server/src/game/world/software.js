@@ -9,7 +9,7 @@
 // Zweites Produkt (Software-Zentrale, ab Firmenstufe 6): C.prod2, Entwickler daran pid = -2, Nutzer in W.subs mit s: 2.
 //   Die ganze Produktlogik läuft über twin(C): ein Stellvertreter der Firma, bei dem prod auf prod2 zeigt.
 import * as AW from '../awards.js';
-import { SOFT, SOFT_DISTRICT, PRODUCTS, PROD, TEMPO, PROD_NAMES, DISTRICTS, PROD_PEAK, MONTHS, SPEEDS, ROOMS, FEATURES } from '../data.js';
+import { careFactor, SOFT, SOFT_DISTRICT, PRODUCTS, PROD, TEMPO, PROD_NAMES, DISTRICTS, PROD_PEAK, MONTHS, SPEEDS, ROOMS, FEATURES } from '../data.js';
 import { PROD_TEXT } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -210,7 +210,7 @@ function stepProduct(C, W, h) {
     cap += workPace(e, W) * h;
     staffWork(C, W, e, h, false, 0.5); // Arbeit im eigenen Haus schlaucht weniger als beim Kunden
     if (P.job) { P.job.qs += h * bugFactor(e) * tb; P.job.qh += h; }
-    if (e.trait === 'katastrophe' && P.launched && rnd() < 0.015 * h) {
+    if (e.trait === 'katastrophe' && P.launched && rnd() < 0.015 * h * careFactor(e)) {
       P.bugs += 6;
       clog(C, W, `${e.name} hat „nur kurz etwas umgestellt“. Bei ${P.name} knirscht es jetzt an Stellen, die vorher liefen.`, 'ko');
     }
