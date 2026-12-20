@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.6.13',
+    date: '2026-12-20',
+    title: 'Firmenzertifikate',
+    features: [
+      { title: 'Überwachungsaudit', text: 'Firmenzertifikate werden jetzt regelmäßig wieder geprüft. Die Auditoren schauen vor allem, ob du Tickets pünktlich erledigst und ob bei Kunden etwas schiefgeht. Fällst du durch, ruht das Zertifikat, bis du eine Nachprüfung bestehst. Wann das nächste Audit ansteht, siehst du beim Zertifikat.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.6.12',
     date: '2026-12-19',
     title: 'Stufe 7: Digitalkonzern',
