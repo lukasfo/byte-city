@@ -22,7 +22,10 @@ export const RELEASES = [
     features: [
       { title: 'Team per Drag & Drop einteilen', text: 'Öffne ein Projekt und zieh freie Mitarbeiter ins Team. Der Pool zeigt dir zuerst Leute mit passendem Zertifikat. Beim Ziehen siehst du, wie sich die Teamgröße ändert. Du kannst Leute direkt zwischen Projekten verschieben oder zurück in den Pool ziehen.' },
     ],
-    fixes: [],
+    fixes: [
+      'Wer gerade ein Ticket bearbeitet, wird im Projekt nicht mehr als frei gezählt.',
+      'Bei langen Listen bleibt der Projektname beim Scrollen sichtbar.',
+    ],
   },
   {
     version: '1.6.12',
