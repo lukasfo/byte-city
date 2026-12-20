@@ -14,7 +14,7 @@ import { book } from '../finance.js';
 import { stepOnsite } from './onsite.js';
 import {
   rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, chron, clog,
-  worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, q9, contractsOf, value, monthOf,
+  worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, fcOn, q9, contractsOf, value, monthOf,
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm, CORP_FEE, CORP_FEE_OLD, CORP_SAT, CORP_QUIT
 } from './core.js';
 import {
@@ -442,7 +442,7 @@ function stepWorld(W, h) {
     if (e) { book(C, 'schul', -CERTS[k].cost); e.trainUntil = W.t + CERTS[k].hours; e.trainCert = k; }
     for (const [fk, A] of Object.entries(FIRM_CERTS)) {
       const re = !!(C[A.has] && C.fcHold?.[fk]);
-      if ((!C[A.has] || re) && !C[A.run] && C.lvl >= A.lvl && (!A.staff || hasCert(C, A.staff)) && C.cash > A.price * 3) { book(C, 'schul', -A.price); C[A.run] = { end: W.t + A.hours, ...(re ? { re: true } : {}) }; break; }
+      if ((!C[A.has] || re) && !C[A.run] && C.lvl >= A.lvl && (!A.staff || hasCert(C, A.staff)) && (!A.needFc || fcOn(C, A.needFc)) && C.cash > A.price * 3) { book(C, 'schul', -A.price); C[A.run] = { end: W.t + A.hours, ...(re ? { re: true } : {}) }; break; }
     }
   }
   // Computer-Firmen verkaufen gelegentlich Dienste an ihre Kunden

@@ -1,12 +1,12 @@
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
+import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
 import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, clamp, own, eur, DIRECT_SAT, CARE_GRACE, CARE_DROP, CARE_MIN, special, WORK_FACTOR, nextId, chron, clog,
-  worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, kritisLock, certPower, certMs, kursGroups, stageOf,
+  worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, certLock, nicheOf, nichePref, certPower, certMs, kursGroups, stageOf,
   eventFor, lockReason, certUnlock, noteCertMiss, marketFee, adm, softLvl, realPlayer, TEST_BLOCK, rzReady, landmarksOf, salesOffice
 } from './core.js';
 import { planStaff } from './staff.js';
@@ -47,7 +47,7 @@ export function msBlock(C, W, cu, s) {
   if (M.lvl > C.lvl) return `${M.name} schaltest du mit Stufe ${M.lvl} frei.`;
   if (M.rz && !rzReady(C)) return `Dafür brauchst du ein eigenes ${RZ.name} (Bereich Firma).`;
   if (DISTRICTS[cu.d].lvl > C.lvl) return `Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`;
-  const kl = kritisLock(C, cu);
+  const kl = certLock(C, cu);
   if (kl) return kl;
   if (!C.staff.some((e) => M.roles.includes(e.role))) return `Dafür brauchst du jemanden als ${M.roles.map((r) => ROLES[r]).join(' oder ')}.`;
   const ct = W.contracts[cu.id];
@@ -175,7 +175,8 @@ export function newTender(W, cu, s, opener, starter) {
   const ev = eventFor(W, s, cu.d);
   const groups = sv.kurs ? kursGroups(cu) : 0;
   const kr = kritisOf(cu);
-  const mult = (ev?.budget || 1) * (groups || 1 + (sz(cu) - 1) * 0.25) * (kr ? KRITIS.budget : 1);
+  const ni = cu.corp == null ? nicheOf(cu) : null;
+  const mult = (ev?.budget || 1) * (groups || 1 + (sz(cu) - 1) * 0.25) * (kr ? KRITIS.budget : 1) * (ni ? NICHES[ni].budget : 1);
   const T = { id: nextId(W), c: cu.id, s, ...(groups ? { groups } : {}), bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : DISTRICTS[cu.d].lvl === 1 && sv.lvl === 1 ? ri(8, 16) : ri(4, 10)), bids: {} };
   if (kr) T.kritis = kr;
   if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`, 'corp'); }
@@ -309,7 +310,8 @@ function score(W, C, T) {
   const load = C.projects.length * 0.07 + C.projects.filter((P) => customer(W, P.c)?.d === cu.d).length * 0.03;
   // Kunden entscheiden nicht ganz rational: etwas Zufall gibt auch Außenseitern eine Chance
   // Spezialisierung: im eigenen Schwerpunkt etwas überzeugender
-  let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + specBid(C, T.s) + rnd() * 0.08;
+  // Branchenkunden (z. B. Autoindustrie) ziehen Firmen mit dem passenden Firmenzertifikat etwas vor
+  let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + specBid(C, T.s) + nichePref(C, cu) + rnd() * 0.08;
   // Neue Gesichter und kleinere Firmen: Kunden geben ihnen gern eine Chance (der größere Bonus zählt, nicht beide)
   total += Math.max(newbieBonus(C), C.bot ? 0 : catchUpOf(C));
   if (T.wasDirect === C.id) total += 0.04; // kennt den Kunden schon

@@ -6,7 +6,7 @@ import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, kritisLock, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice
+  TICKET_HOLD, pop, trip, poachMot, customer, hasCert, certLock, fcOn, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice
 } from './core.js';
 import { freeLot } from './customers.js';
 import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
@@ -209,6 +209,7 @@ export function act(W, companyId, a) {
       if (C[A.run]) throw new GameError('Das Audit läuft schon.');
       if (C.lvl < A.lvl) throw new GameError(`Das Audit für ${A.name} gibt es ab Stufe ${A.lvl}.`);
       if (A.staff && !hasCert(C, A.staff)) throw new GameError(`Für das Audit braucht jemand im Team das ${CERTS[A.staff].name}.`);
+      if (A.needFc && !fcOn(C, A.needFc)) throw new GameError(`Für das Audit muss deine Firma ${FIRM_CERTS[A.needFc].name} zertifiziert sein.`);
       const price = re ? Math.round(A.price * SURVEIL.redo) : A.price, hours = re ? Math.round(A.hours / 2) : A.hours;
       if (C.cash < price) throw new GameError(`${re ? 'Die Nachprüfung' : 'Das Audit'} kostet ${eur(price)}.`);
       book(C, 'schul', -price); C[A.run] = { end: W.t + hours, paid: price, ...(re ? { re: true } : {}) };
@@ -271,7 +272,7 @@ export function act(W, companyId, a) {
       if (C.test && realPlayer(W.companies[ct.co])) throw new GameError(TEST_BLOCK);
       if (ct.sat >= 50) throw new GameError('Der Kunde ist zufrieden und lässt sich nicht abwerben.');
       if (DISTRICTS[cu.d].lvl > C.lvl) throw new GameError(`Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`);
-      const kl = kritisLock(C, cu);
+      const kl = certLock(C, cu);
       if (kl) throw new GameError(kl);
       const H = W.companies[ct.co];
       if (W.t - H.created < PROTECT_HOURS) throw new GameError(`${H.name} ist neu in der Stadt und noch geschützt.`);

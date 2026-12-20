@@ -20,6 +20,7 @@ export const RELEASES = [
     date: '2026-12-20',
     title: 'Firmenzertifikate',
     features: [
+      { title: 'TISAX für die Autoindustrie', text: 'Neues Firmenzertifikat ab Stufe 4: Automobilzulieferer im Industriegebiet arbeiten nur noch mit TISAX-Firmen und zahlen dafür gut, die Volksflitzer Werke ziehen sie etwas vor. Voraussetzung ist ISO 27001. Betreust du einen Zulieferer schon, darfst du den Vertrag weiter verlängern.' },
       { title: 'Überwachungsaudit', text: 'Firmenzertifikate werden jetzt regelmäßig wieder geprüft. Die Auditoren schauen vor allem, ob du Tickets pünktlich erledigst und ob bei Kunden etwas schiefgeht. Fällst du durch, ruht das Zertifikat, bis du eine Nachprüfung bestehst. Wann das nächste Audit ansteht, siehst du beim Zertifikat.' },
     ],
     fixes: [],
