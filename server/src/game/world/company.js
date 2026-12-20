@@ -1,17 +1,18 @@
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
-import { ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
+import { CAREFUL, REVIEW, careFactor, ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
 import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
   rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
-  freeStaff, customer, sz, ctLoad, msLoad, hasCert, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady, salesOffice
+  freeStaff, customer, sz, ctLoad, msLoad, fcStaffOk, fcStaffName, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady, salesOffice
 } from './core.js';
 import { tkRecent, msHas, msBy, msDisrupt } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
 import { pushOf, stepDecisions, creditRoom, stepBank, projectEvent } from './boss.js';
 import { specWork, botSpec } from './spec.js';
+import { fcGranted, stepSurveil, finishSurveil } from './audit.js';
 
 // ---------- Simulation ----------
 
@@ -33,7 +34,7 @@ export function avgNet(C, W) {
 // Arbeitstempo einer Person (ohne Fach und Zertifikate): Können, Laune und verdeckte Eigenschaft
 export function workPace(e, W) {
   const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? 0.7 : e.trait === 'perfektionist' ? 0.85 : e.trait === 'nachteule' ? owlPace(Math.floor(W.t) % 24)
-    : e.trait === 'frickler' ? 1.3 : e.trait === 'aufraeumer' ? 0.85 : 1;
+    : e.trait === 'frickler' ? (e.review ? REVIEW.pace : 1.3) : e.trait === 'aufraeumer' ? 0.85 : 1;
   return (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed;
 }
 // Was eine Arbeitsstunde mit einer Person macht: Laune sinkt, Erfahrung wächst, Können und Eigenschaft zeigen sich
@@ -81,7 +82,7 @@ export function stepCompany(C, W, h) {
       if (e.pid !== P.id || e.sickUntil > W.t) continue;
       rate += (sv.roles.includes(e.role) ? 1 : 0.5) * workPace(e, W) * (1 + 0.1 * certPower(e, P.s));
       staffWork(C, W, e, h, mentorIn(C, W, P, e));
-      if (e.trait === 'katastrophe' && rnd() < 0.025 * h) incident(C, W, e, P);
+      if (e.trait === 'katastrophe' && rnd() < 0.025 * h * careFactor(e)) incident(C, W, e, P);
     }
     P.done += rate * specWork(C, P.s) * h; // Spezialisierung: im Schwerpunkt etwas schneller
     // Einmal pro größerem Projekt: vielleicht eine Entscheidung (Zusatzwunsch, Hardware, Zusatzproblem, Auslagern)
@@ -94,6 +95,14 @@ export function stepCompany(C, W, h) {
   for (const e of [...C.staff]) {
     if (!e.pid) e.mot = Math.min(100, e.mot + (C.rooms.kueche ? 1.2 : 0.6) * h);
     if (wev?.mot) e.mot = clamp(e.mot + wev.mot * h, 0, 100);
+    if (e.trainUntil && e.trainUntil <= W.t && e.trainReview) {
+      e.trainUntil = 0; delete e.trainReview; e.review = true;
+      if (!C.bot) clog(C, W, `${e.name} ist vom Code-Review-Training zurück. Jetzt wird vor dem Abschicken noch einmal drübergeschaut: etwas langsamer als vorher, aber mit deutlich weniger Baustellen im Code.`, 'ok');
+    }
+    if (e.trainUntil && e.trainUntil <= W.t && e.trainCare) {
+      e.trainUntil = 0; delete e.trainCare; e.care = Math.min(CAREFUL.factor.length - 1, (e.care || 0) + 1);
+      if (!C.bot) clog(C, W, e.care >= CAREFUL.factor.length - 1 ? `${e.name} kommt vom zweiten Sorgfaltstraining zurück und prüft jetzt alles doppelt. Bei Kunden geht nur noch selten etwas schief, ganz ausschließen kannst du es nie.` : `${e.name} hat das Sorgfaltstraining hinter sich und arbeitet beim Kunden spürbar vorsichtiger. Ein zweites Training würde noch mehr bringen.`, 'ok');
+    }
     if (e.trainUntil && e.trainUntil <= W.t && e.trainCert) { const k = e.trainCert; e.trainUntil = 0; delete e.trainCert; (e.certs ||= []).includes(k) || e.certs.push(k); e.mot = Math.min(100, e.mot + 15); if (!C.bot) clog(C, W, `${e.name} hat bestanden: ${CERTS[k].name} und ist sichtlich stolz.${CERTS[k].gate ? ` Damit kannst du jetzt ${CERTS[k].gate.map((x) => SERVICES[x].name).join(' und ')} anbieten.` : ''} Bei diesen Themen geht es jetzt schneller, und Kunden schätzen das.`, 'ok'); }
     if (e.trainUntil && e.trainUntil <= W.t) { e.trainUntil = 0; if (e.skill < 10) { e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; } clog(C, W, `${e.name} hat die Schulung abgeschlossen und ist eine Stufe besser geworden.${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
     if (e.plan && avail(e, W) && !holdsTicket(e, W)) startPlan(C, W, e);
@@ -140,23 +149,27 @@ export function stepCompany(C, W, h) {
     adm(W, 'stufe', `${C.name}: Rechenzentrum fertig`, C.id);
   }
   // Audits für Firmenzertifikate: manchmal gibt es eine Nachprüfung
-  for (const A of Object.values(FIRM_CERTS)) {
+  for (const [k, A] of Object.entries(FIRM_CERTS)) {
     const au = C[A.run];
     if (!au || W.t < au.end) continue;
-    if (A.staff && !hasCert(C, A.staff)) {
-      book(C, 'schul', Math.round(A.price / 2)); C[A.run] = null;
-      if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das ${CERTS[A.staff].name}. Die Hälfte der Kosten kommt zurück.`, 'ko');
+    if (au.surv) { finishSurveil(C, W, k); continue; }
+    if (!fcStaffOk(C, A)) {
+      book(C, 'schul', Math.round((au.paid ?? A.price) / 2)); C[A.run] = null;
+      if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das ${fcStaffName(A)}. Die Hälfte der Kosten kommt zurück.`, 'ko');
     } else if (!au.redo && rnd() < 0.25) {
       au.redo = true; au.end = W.t + 12;
       if (!C.bot) clog(C, W, `Die Auditoren für ${A.name} haben ein paar Mängel gefunden.${spice(AUDIT_FINDINGS, 0.7)} Nachprüfung in 12 Spielstunden, ohne Zusatzkosten.`, 'ask');
     } else {
-      C[A.run] = null; C[A.has] = true;
+      const back = au.re; // Nachprüfung nach einem durchgefallenen Überwachungsaudit
+      C[A.run] = null; C[A.has] = true; fcGranted(C, W, k);
+      if (back) { if (!C.bot) clog(C, W, `${A.icon} Nachprüfung bestanden: Dein ${A.name} gilt wieder.`, 'ok'); pop(W, C.x, C.y, 'build', A.name, C); continue; }
       chron(C, W, A.icon, `${A.name} zertifiziert`);
       if (!C.bot) clog(C, W, `Bestanden: ${C.name} ist jetzt ${A.name} zertifiziert. ${A === KRITIS.cert ? 'Kraftwerke, Kliniken, Banken und andere Kunden aus der kritischen Infrastruktur nehmen jetzt deine Angebote an und zahlen gut.' : 'Kunden verzeihen dir jetzt eher mal einen Patzer.'}`, 'ok');
       worldLog(W, `${A.icon} ${C.name} ist jetzt ${A.name} zertifiziert.`, 'iso');
       pop(W, C.x, C.y, 'build', A.name, C);
     }
   }
+  stepSurveil(C, W);
   for (const br of C.branches || []) {
     if (br.until && W.t >= br.until) { br.until = 0; chron(C, W, '📍', `Niederlassung im Stadtteil ${DISTRICTS[br.d].name} eröffnet`); clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); news(W, 'branch', { f: C.name, d: DISTRICTS[br.d].name }); }
   }

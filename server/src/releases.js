@@ -16,6 +16,30 @@
 
 export const RELEASES = [
   {
+    version: '1.7.0',
+    date: '2026-12-20',
+    title: 'Projektteams planen',
+    features: [
+      { title: 'Einbruch', text: 'Beim Angriff knackst du selbst die Sperren. Dein Security-Team erklärt dir den ersten Einbruch und hilft mit Jokern. Achte auf die Spur und zieh dich rechtzeitig zurück.' },
+      { title: 'Neue Statusleiste', text: 'Oben siehst du deinen Kontostand und das Tagesergebnis zusammen. Der Ring zeigt, wie viele Wochenziele du geschafft hast. Tippe auf die Firma oder den Kontostand, um direkt zum passenden Bereich zu gelangen.' },
+      { title: 'Team per Drag & Drop einteilen', text: 'Öffne ein Projekt und zieh freie Mitarbeiter ins Team. Der Pool zeigt dir zuerst Leute mit passendem Zertifikat. Beim Ziehen siehst du, wie sich die Teamgröße ändert. Du kannst Leute direkt zwischen Projekten verschieben oder zurück in den Pool ziehen.' },
+      { title: 'Sorgfaltstraining', text: 'Hat sich jemand im Team als Katastrophe gezeigt, musst du nicht mehr gleich kündigen: Ein Sorgfaltstraining sorgt dafür, dass bei Kunden deutlich seltener etwas schiefgeht. Ein zweites Training hilft noch einmal.' },
+      { title: 'Code-Review-Training', text: 'Frickler im Team können jetzt ein Code-Review-Training machen. Danach hinterlassen sie deutlich weniger Baustellen im Code und sind nur noch etwas schneller als andere statt rasend schnell.' },
+      { title: 'Datenschutz-geprüft', text: 'Neues Firmenzertifikat ab Stufe 2: Arztpraxen, Kanzleien, Notariate und Steuerberater wählen zertifizierte Firmen lieber und bleiben ihnen eher treu. Dafür braucht jemand im Team das DATEV-Experte- oder das Praxis-IT-Zertifikat.' },
+      { title: 'TISAX für die Autoindustrie', text: 'Neues Firmenzertifikat ab Stufe 4: Automobilzulieferer im Industriegebiet arbeiten nur noch mit TISAX-Firmen und zahlen dafür gut, die Volksflitzer Werke ziehen sie etwas vor. Voraussetzung ist ISO 27001. Betreust du einen Zulieferer schon, darfst du den Vertrag weiter verlängern.' },
+      { title: 'Überwachungsaudit', text: 'Firmenzertifikate werden jetzt regelmäßig wieder geprüft. Die Auditoren schauen vor allem, ob du Tickets pünktlich erledigst und ob bei Kunden etwas schiefgeht. Fällst du durch, ruht das Zertifikat, bis du eine Nachprüfung bestehst. Wann das nächste Audit ansteht, siehst du beim Zertifikat.' },
+    ],
+    fixes: [
+      'Beim Einbruch sind die Passwortsymbole in der Auswahl, in der Eingabe und in früheren Versuchen gleich groß.',
+      'Beim Einbruch bleibt das Fenster von der Einführung bis zum Ergebnis gleich groß. Auf dem Handy nutzt es den ganzen Bildschirm. Das Fenster übernimmt deine Firmenfarbe und den hellen oder dunklen Modus.',
+      'Das Firewall-Muster startet erst, wenn du bereit bist. Eine Sekunde nach dem Antippen leuchtet das erste Feld auf.',
+      'Auf dem Handy sind Kontostand und Uhrzeit gleichmäßiger verteilt. Stadtmeldungen zeigen zuerst den Titel und die Restzeit. Antippen öffnet die Details.',
+      'Wer gerade ein Ticket bearbeitet, wird im Projekt nicht mehr als frei gezählt.',
+      'Bei langen Listen bleibt der Projektname beim Scrollen sichtbar.',
+      'Wenn du die Projekte erneut öffnest, sind alle Mitarbeiterlisten wieder eingeklappt.',
+    ],
+  },
+  {
     version: '1.6.12',
     date: '2026-12-19',
     title: 'Stufe 7: Digitalkonzern',

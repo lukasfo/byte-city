@@ -11,6 +11,7 @@ window.BCHandbook = [
     'Gleich nach der Gründung fragen die ersten Kunden direkt bei dir an. Bei einem fairen Preis sagt der erste sofort zu. Stell früh ein bis zwei passende Leute ein, damit die Arbeit nicht liegen bleibt.',
     'Solange deine Firma auf Stufe 1 ist, kommen regelmäßig kleine Aufträge aus der Nachbarschaft direkt zu dir. Mit einem fairen Preis sind sie so gut wie sicher. Deine Projekte haben großzügigere Termine, und wird doch mal etwas zu spät fertig, leidet dein Ruf weniger.',
     'Im Dorf und im Weiler bleiben kleine Anfragen länger offen. Bietet eine Firma auf Stufe 1 mit, halten sich die Computer-Firmen meist heraus, und große Firmen ab Stufe 3 nehmen dort keine kleinen Aufträge mehr an. In Kleinstadt, Vorstadt und Altstadt gilt das Gleiche für kleinere Aufträge ab Stufe 5.',
+    'Oben öffnest du mit dem Firmenlogo links deine Firma und mit dem Kontostand die Finanzen. Der Ring zeigt die Wochenziele. Auf größeren Bildschirmen kommst du über Team und Verträge direkt zu deinen Leuten und Kunden.',
     'Was dir zur nächsten Stufe fehlt, steht im Bereich Firma ganz oben. Auf Stufe 1 bringt jeder fertige Auftrag besonders viel Ruf, wer fleißig ist, steigt nach wenigen Tagen auf. In den ersten Tagen kann dir außerdem niemand Kunden abwerben.',
   ]],
   ['📋', 'Anfragen und Angebote', [
@@ -23,6 +24,7 @@ window.BCHandbook = [
   ]],
   ['🛠️', 'Projekte', [
     'Gewonnene Aufträge landen unter „Projekte“. Bei Start gibt es eine Anzahlung, den Rest bei Abgabe. Wer zu spät fertig wird, bekommt weniger Geld und verliert Ruf.',
+    'Tippe unter „Projekte“ auf einen Auftrag, um den Mitarbeiter-Pool zu öffnen. Ziehe eine oder mehrere Personen nacheinander am Griff ins Projekt. Im Pool stehen passende Zertifikate oben, danach passende Rollen und fachfremde Hilfe. Das Robotersymbol kennzeichnet automatisch eingeteilte Mitarbeiter. Wer ein Ticket bearbeitet, steht separat am Ende des Pools und kann trotzdem einem Projekt zugewiesen werden. Beim Ziehen siehst du die neue Teamgröße und ob die Rolle oder ein Zertifikat passt. Du kannst jemanden auch direkt zu einem anderen Projekt oder zurück in den Pool ziehen. Mit Plus und Kreuz geht es auch ohne Ziehen.',
     'Leute mit passender Rolle arbeiten schneller: Techniker für Hardware, Systemadmins für Server und Netzwerk, Security für Schutz, Berater für Microsoft 365, DATEV und Digitalisierung, Entwickler für Software. Der Servicedesk kümmert sich um Tickets, der Vertrieb arbeitet gar nicht an Projekten.',
     'Während eines Projekts kommt manchmal eine Chefsache dazu: Der Kunde will mehr, der Lieferant hat bessere Hardware, jemand entdeckt ein weiteres Problem oder dein Projektleiter will einen Teil auslagern. Entscheidest du nicht, bleibt alles, wie es ist.',
     'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',
@@ -32,6 +34,8 @@ window.BCHandbook = [
     'Unter jedem Bewerber steht, wie deine Firma danach pro Tag dasteht: bleibt sie im Plus, oder wie lange reicht dein Geld ohne neue Aufträge? Gerechnet wird mit deinem bisherigen Tagesschnitt, die Aufträge, die die neue Person bringt, sind also noch nicht drin. Mit „Vergleichen“ legst du bis zu drei Bewerber nebeneinander.',
     'Bewerber zeigen nur ihren Lebenslauf. Was jemand wirklich kann, zeigt sich erst nach ein paar Tagen Arbeit. Manche sind besser als gedacht, manche flunkern. Auch wie gut jemand im Vertrieb verkauft, merkst du nur an den Ergebnissen.',
     'Manche haben verborgene Eigenschaften, gute wie schlechte. Die zeigen sich irgendwann von selbst. In den ersten 48 Spielstunden ist Probezeit: Kündigen kostet dann keine Abfindung.',
+    'Hat sich jemand als Katastrophe gezeigt, kannst du ihn statt zu kündigen ins Sorgfaltstraining schicken (bei der Person im Team). Danach geht beim Kunden deutlich seltener etwas schief, nach einem zweiten Training nur noch selten. Ganz ausschließen kannst du es nie. Eine normale Schulung hilft dagegen nicht.',
+    'Für Frickler gibt es das Code-Review-Training (einmal, bei der Person im Team): Danach hinterlassen sie deutlich weniger Baustellen im Code und arbeiten etwas langsamer, aber immer noch flotter als die meisten.',
     'Wer lange unzufrieden ist, kündigt oder lässt sich von der Konkurrenz abwerben. Einmal pro Spielwoche hebt ein Teamevent die Laune aller. Wer gegangen ist, bewirbt sich manchmal später wieder.',
     'Ab Stufe 2 hörst du im „Flurfunk“, wer bei der Konkurrenz unzufrieden ist. Mit einem guten Gehaltsangebot wechselt so jemand vielleicht zu dir.',
   ]],
@@ -51,6 +55,9 @@ window.BCHandbook = [
     'Im Bereich Team zeigt „Zertifikate im Überblick“, wer welches Zertifikat hat, wer gerade lernt und wer es als Nächstes machen könnte. Die Schulung startest du direkt dort oder bei der Person mit „Zertifikat machen“. Ist sie gerade beschäftigt, wird sie vorgemerkt. Während der Schulung fällt sie ein paar Stunden aus, ein Schulungsraum verkürzt das. Geht die Person, ist ihr Zertifikat weg.',
     'Ist dir eine Anfrage nur entgangen, weil ein Zertifikat fehlte, steht das in der Übersicht beim Zertifikat, und es rutscht nach oben. Welche Rolle welches Zertifikat machen kann, steht unten.',
     'Firmenzertifikate wie ISO 9001 und ISO 27001 bekommt die ganze Firma über ein Audit im Bereich Firma.',
+    'Datenschutz-geprüft ist das Firmenzertifikat für Arztpraxen, Kanzleien, Notariate und Steuerberater (ab Stufe 2). Sie nehmen auch Angebote ohne Zertifikat an, wählen zertifizierte Firmen aber lieber und bleiben ihnen bei der Verlängerung eher treu. Für das Audit braucht jemand im Team das DATEV-Experte- oder das Praxis-IT-Zertifikat.',
+    'TISAX ist das Firmenzertifikat für die Autoindustrie (ab Stufe 4). Automobilzulieferer und Firmen für Antriebstechnik im Industriegebiet nehmen nur Angebote von TISAX-Firmen an und zahlen dafür gut. Die Volksflitzer Werke verlangen es nicht, ziehen zertifizierte Firmen aber etwas vor. Voraussetzung ist ein gültiges ISO 27001. Ruht das, ruht auch TISAX. Wer einen Zulieferer schon betreut, darf den Vertrag auch ohne TISAX verlängern.',
+    'Überwachungsaudit: Wer ein Firmenzertifikat hat, wird regelmäßig wieder geprüft. Das kostet einen Teil des Audit-Preises und läuft von allein. Die Auditoren schauen vor allem, ob ihr Tickets pünktlich erledigt und ob bei Kunden etwas schiefging. Bei Sicherheits-Zertifikaten fällt auch durch, wer beim Hacken erwischt wurde. Fällt deine Firma durch, ruht das Zertifikat, bis du im Bereich Firma eine günstigere Nachprüfung bestehst. Wann das nächste Audit ansteht, steht beim Zertifikat.',
     'Kraftwerke, Kliniken, Banken und andere Betriebe der kritischen Infrastruktur (KRITIS) arbeiten nur mit Firmen, die nach ISO 27001 zertifiziert sind. Dafür zahlen sie mehr. Der Weg dahin: Jemand aus Security oder Systemadministration macht erst die Security-Grundlagen, dann das Security-Zertifikat. Ab Stufe 3 beauftragst du dann im Bereich Firma das Audit.',
   ], 'certs'],
   ['🏢', 'Firma ausbauen', [
@@ -97,7 +104,8 @@ window.BCHandbook = [
   ]],
   ['🕶️', 'Hackerangriffe', [
     'Ab Stufe 2 kannst du andere Firmen angreifen: Website verunstalten, Server lahmlegen oder per Phishing Geld abzweigen. Das geht im Firmenprofil (Firma auf der Karte antippen) und braucht jemanden aus der Security im Team.',
-    'Ob es klappt, hängt von deiner Security und vom Schutz der anderen Firma ab: deren Security-Leute, Firewall-Zertifikate, das Security-Zertifikat und ISO 27001. Das Werkzeug kostet auch dann, wenn es schiefgeht.',
+    'Beim ersten Einbruch erklärt dir dein Team die Sperren vor dem Start. Drehe Leitungen, errate den Symbolcode und wiederhole das Firewall-Muster. Joker überspringen eine Sperre. Ist die Spur voll, endet der Angriff.',
+    'Das Werkzeug wird beim Start bezahlt. Auch bei einem Rückzug bleiben die Kosten und die Pause von 12 Spielstunden bestehen. Beim DDoS zählen die Treffer am Ende, beim Phishing bringt eine niedrige Spur mehr Geld.',
     'Manchmal fliegt es auf, oft erst Stunden später. Dann kommt die Polizei: hohe Strafe, viel Ruf weg, die Beute geht zurück und die ganze Stadt erfährt es. Wer oft angreift, fällt schneller auf.',
     'Schutzregeln: Viel kleinere Firmen kannst du nicht angreifen, größere schon. Neue Firmen sind 48 Spielstunden sicher, nach einem Angriff ist eine Firma eine Weile in Alarmbereitschaft, und wer gerade nicht reinschaut, wird bis zum nächsten Besuch höchstens einmal getroffen.',
   ]],

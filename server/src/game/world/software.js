@@ -9,7 +9,7 @@
 // Zweites Produkt (Software-Zentrale, ab Firmenstufe 6): C.prod2, Entwickler daran pid = -2, Nutzer in W.subs mit s: 2.
 //   Die ganze Produktlogik läuft über twin(C): ein Stellvertreter der Firma, bei dem prod auf prod2 zeigt.
 import * as AW from '../awards.js';
-import { SOFT, SOFT_DISTRICT, PRODUCTS, PROD, TEMPO, PROD_NAMES, DISTRICTS, PROD_PEAK, MONTHS, SPEEDS, ROOMS, FEATURES } from '../data.js';
+import { careFactor, REVIEW, SOFT, SOFT_DISTRICT, PRODUCTS, PROD, TEMPO, PROD_NAMES, DISTRICTS, PROD_PEAK, MONTHS, SPEEDS, ROOMS, FEATURES } from '../data.js';
 import { PROD_TEXT } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -122,7 +122,7 @@ function newProduct(k, name, W) {
   return { k, name, ver: [0, 0], feat: 1, feats: [], wishes: {}, revs: [], bugs: 0, tempo: 'normal', pct: 100, reps: [], since: W.t, job: { kind: 'v1', work: PROD.v1, done: 0, qs: 0, qh: 0 } };
 }
 // Wie fehleranfällig jemand programmiert (1 = normal): Können, Eigenschaft, Zertifikat
-const bugFactor = (e) => clamp(1.4 - e.skill * 0.1, 0.5, 1.3) * (e.trait === 'frickler' ? 1.5 : e.trait === 'aufraeumer' ? 0.6 : 1) * (e.certs?.includes('secdev') ? 0.85 : 1);
+const bugFactor = (e) => clamp(1.4 - e.skill * 0.1, 0.5, 1.3) * (e.trait === 'frickler' ? (e.review ? REVIEW.bugs : 1.5) : e.trait === 'aufraeumer' ? 0.6 : 1) * (e.certs?.includes('secdev') ? 0.85 : 1);
 
 export function finishJob(C, W) {
   const P = C.prod, j = P.job, qf = j.qh ? j.qs / j.qh : 1;
@@ -210,7 +210,7 @@ function stepProduct(C, W, h) {
     cap += workPace(e, W) * h;
     staffWork(C, W, e, h, false, 0.5); // Arbeit im eigenen Haus schlaucht weniger als beim Kunden
     if (P.job) { P.job.qs += h * bugFactor(e) * tb; P.job.qh += h; }
-    if (e.trait === 'katastrophe' && P.launched && rnd() < 0.015 * h) {
+    if (e.trait === 'katastrophe' && P.launched && rnd() < 0.015 * h * careFactor(e)) {
       P.bugs += 6;
       clog(C, W, `${e.name} hat „nur kurz etwas umgestellt“. Bei ${P.name} knirscht es jetzt an Stellen, die vorher liefen.`, 'ko');
     }

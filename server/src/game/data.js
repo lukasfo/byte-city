@@ -320,6 +320,13 @@ export const TRAITS = {
   frickler: { name: 'Frickler', text: 'programmiert rasend schnell, hinterlässt aber Baustellen im Code', good: false, reveal: 20, chance: 0.1, roles: ['dev'] },
   aufraeumer: { name: 'Aufräumer', text: 'räumt im Code auf, wo er oder sie hinkommt. Etwas langsamer, aber danach läuft es', good: true, reveal: 20, chance: 0.1, roles: ['dev'] },
 };
+// Sorgfaltstraining für bekannte Katastrophen: höchstens zweimal, danach passiert seltener etwas (Faktor je Anzahl),
+// aber nie gar nichts. Kosten und Dauer je Durchgang.
+export const CAREFUL = { cost: [1800, 2600], hours: [16, 24], factor: [1, 0.4, 0.15] };
+// Code-Review-Training für bekannte Frickler (einmal): danach etwas langsamer, dafür deutlich weniger Fehler.
+// pace = Tempo statt 1,3, bugs = Fehlerfaktor statt 1,5, ticket = Zusatzchance auf Fehler-Ticket nach Abgabe statt 0,25
+export const REVIEW = { cost: 1500, hours: 16, pace: 1.12, bugs: 1.1, ticket: 0.08 };
+export const careFactor = (e) => (e?.trait === 'katastrophe' ? CAREFUL.factor[Math.min(e.care || 0, CAREFUL.factor.length - 1)] : 1);
 // Nachteule: Tempo je Uhrzeit (Spielstunde 0 bis 23)
 export const owlPace = (hour) => (hour >= 20 || hour < 4 ? 1.3 : hour >= 6 && hour < 11 ? 0.8 : 1);
 // Plaudertasche: gilt schon früher als wechselwillig
@@ -604,9 +611,31 @@ export const CERTS = {
 export const FIRM_CERTS = {
   iso9001: { name: 'ISO 9001', icon: '✅', price: 5000, hours: 16, lvl: 2, has: 'iso9', run: 'audit9',
     text: 'Firmenzertifikat für Qualitätsmanagement. Läuft mal etwas schief, sind deine Kunden etwas nachsichtiger.' },
-  iso27001: { name: 'ISO 27001', icon: '🏅', price: 12000, hours: 24, lvl: 3, staff: 'security', has: 'iso', run: 'audit',
+  iso27001: { name: 'ISO 27001', icon: '🏅', price: 12000, hours: 24, lvl: 3, staff: 'security', has: 'iso', run: 'audit', sec: true,
     text: 'Firmenzertifikat für Informationssicherheit. Ohne das sprechen Kraftwerke, Kliniken und Co. gar nicht erst mit dir.' },
+  // needFc = Firmenzertifikat, das gelten muss (sonst kein Audit, und das Zertifikat ruht)
+  tisax: { name: 'TISAX', icon: '🚗', price: 15000, hours: 24, lvl: 4, staff: 'security', needFc: 'iso27001', has: 'tisax', run: 'auditT', sec: true,
+    text: 'Firmenzertifikat für die Autoindustrie. Zulieferer im Industriegebiet arbeiten nur mit TISAX-Firmen und zahlen gut, die Volksflitzer Werke ziehen sie vor.' },
+  // staff als Liste: eines der Mitarbeiterzertifikate reicht
+  dsgvo: { name: 'Datenschutz-geprüft', icon: '🔐', price: 6000, hours: 16, lvl: 2, staff: ['datev2', 'praxis'], has: 'dsgvo', run: 'auditD',
+    text: 'Firmenzertifikat für Datenschutz. Arztpraxen, Kanzleien, Notariate und Steuerberater wählen dich lieber und bleiben dir eher treu.' },
 };
+// Branchen, die bestimmte Firmenzertifikate verlangen oder bevorzugen. Erkannt wird der Kunde am Namen (re) und an der
+// Gebäudeart (kinds); Konzerne mit corp: true bevorzugen zertifizierte Firmen nur (pref), statt sie zu verlangen.
+// must = ohne das Zertifikat keine Angebote, budget/fee = Aufschlag auf Budget und marktüblichen Wartungspreis,
+// pref = kleiner Vorteil bei der Angebotswertung.
+export const NICHES = {
+  auto: { name: 'Autoindustrie', icon: '🚗', cert: 'tisax', re: /automobilzulieferer|antriebstechnik/, kinds: ['factory'], must: true, budget: 1.3, fee: 1.2, pref: 0.05 },
+  // keep = zusätzlicher Vorteil, wenn die zertifizierte Firma den Kunden schon betreut (bleibt eher treu)
+  datenschutz: { name: 'Praxen und Kanzleien', icon: '🔐', cert: 'dsgvo', re: /arztpraxis|zahnarzt|augenzentrum|physiotherapie|tierarzt|kanzlei|notariat|steuerber|rechtsanw/,
+    kinds: ['house', 'townhouse'], must: false, budget: 1, fee: 1, pref: 0.06, keep: 0.06 },
+};
+// Überwachungsaudit: Wer ein Firmenzertifikat hat, wird regelmäßig wieder geprüft (every Spielstunden, kostet share vom
+// Preis, dauert hours). Durchgefallen ist man bei zu vielen verspäteten Tickets (late, ab minTk erledigten Tickets),
+// zu vielen Schäden bei Kunden (incidents) oder, bei Sicherheits-Zertifikaten (sec), einem aufgeflogenen Hackerangriff.
+// Dann ruht das Zertifikat, bis eine Nachprüfung (redo vom Preis, halbe Dauer) bestanden ist.
+// first = erstes Überwachungsaudit für Firmen, die ihr Zertifikat schon vor dieser Regel hatten.
+export const SURVEIL = { every: 1008, share: 0.3, hours: 8, late: 0.25, minTk: 8, incidents: 3, redo: 0.5, first: 336 };
 // KRITIS: Betreiber kritischer Infrastruktur (Energie, Wasser, Gesundheit, Finanzen, Verkehr). Sie vergeben Aufträge
 // nur an Firmen mit Firmenzertifikat (ISO 27001) und zahlen dafür spürbar mehr. Erkannt wird der Kunde am Namen.
 // Das Zertifikat bekommt die Firma über ein Audit; es ruht, solange niemand im Team das Security-Zertifikat hat.
@@ -695,7 +724,7 @@ export const CORPS = [
   { name: 'Gugelhupf Suchdienste', icon: '🔎', d: ['technologiepark', 'innenstadt', 'industrie'], look: 'campus', cert: 'cloud', services: ['cloudmig', 'iaas', 'soc', 'secaudit', 'notfallrz'], hint: 'weiß alles, findet nur das eigene WLAN-Passwort nicht' },
   { name: 'Birnbaum Elektronik', icon: '🍐', d: ['innenstadt', 'technologiepark', 'industrie'], look: 'campus', cert: 'security', services: ['secaudit', 'workplace', 'soc', 'rollout', 'zerotrust'], hint: 'alles in Weiß, alles abgerundet, alles sehr teuer' },
   { name: 'Dschungelpaket Versand', icon: '📦', d: ['seeufer', 'gewerbe', 'industrie'], look: 'tower', cert: 'cloud', services: ['cloudmig', 'rz', 'netz', 'rollout', 'notfallrz'], hint: 'liefert morgen, erwartet die IT gestern' },
-  { name: 'Volksflitzer Werke', icon: '🚗', d: ['industrie', 'seeufer'], look: 'plant', cert: 'security', services: ['rz', 'soc', 'secaudit', 'rollout', 'zerotrust'], hint: 'baut Autos, die angeblich sehr sauber sind' },
+  { name: 'Volksflitzer Werke', icon: '🚗', d: ['industrie', 'seeufer'], look: 'plant', cert: 'security', niche: 'auto', services: ['rz', 'soc', 'secaudit', 'rollout', 'zerotrust'], hint: 'baut Autos, die angeblich sehr sauber sind' },
   { name: 'Bohnenstern Kaffeehäuser', icon: '☕', d: ['innenstadt', 'stadt'], look: 'tower', cert: 'microsoft', services: ['rollout', 'workplace', 'm365', 'netz', 'ki'], hint: 'schreibt deinen Namen falsch auf jeden Becher' },
 ];
 

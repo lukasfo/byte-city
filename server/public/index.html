@@ -51,22 +51,41 @@ body.drawer-open #mapwrap .bcmap-zoom{right:calc(min(440px,100vw - 120px) + 34px
 
 /* Kopfleiste */
 #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;z-index:5;pointer-events:none}
-#hud>*{pointer-events:auto}
-.brand{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:18px}
+#hud>*{pointer-events:auto;flex:none}
+#hud button{cursor:pointer;color:inherit}
+#hud button:disabled{cursor:default}
+#hud button[hidden]{display:none}
+#hud button:focus-visible{outline:3px solid #4dabf7;outline-offset:1px}
+#hud .brand{display:flex;position:relative;align-items:center;gap:10px;padding:7px 14px 7px 8px;border-radius:18px;text-align:left;flex:0 1 auto;min-width:118px;max-width:clamp(210px,23vw,340px)}
 .brand .logo{width:42px;height:42px;display:block;flex:none}
-.brand b{font:600 17px Fredoka,sans-serif;display:block;line-height:1.1}
-.brand small{font-size:12px;color:var(--mute);font-weight:700}
+.brand b,.brand small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand b{font:600 17px/1.2 Fredoka,sans-serif}
+.brand small{font:700 12px/1.4 Nunito,sans-serif;color:var(--mute)}
 /* Demo-Modus (TEST_TOOLS): dauerhaftes Schild, damit niemand die Testumgebung mit dem echten Spiel verwechselt */
-.brand{position:relative}
 .demotag{display:inline-block;padding:2px 8px;border-radius:8px;background:#e8590c;color:#fff;font:700 11px/1.4 Fredoka,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-.brand .demotag{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%) rotate(-3deg);pointer-events:none}
+.brand .demotag{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);pointer-events:none}
 .brand .demotag[hidden],.demonote[hidden]{display:none}
 .demonote{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--mute)}
-.res{display:flex;gap:6px;margin-left:auto;padding:6px;border-radius:18px}
-.pill{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:14px;background:var(--soft);white-space:nowrap}
-.pill .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:16px;background:var(--panel)}.pill .ic .ico{width:19px;height:19px}.pill small .ico{width:13px;height:13px;vertical-align:-2px}
-.pill b{font-size:15px;display:block;line-height:1.1}
-.pill small{display:block;font-size:11px;color:var(--mute);font-weight:700;line-height:1.1}
+/* Die Kennzahlen teilen sich einen Glasbereich. Konto und Werkzeuge bleiben erreichbar. */
+#hud .res{display:flex;align-items:center;gap:2px;margin-left:auto;padding:5px;border-radius:18px;min-width:0;overflow-x:auto;scrollbar-width:thin;max-width:calc(100% - 320px)}
+.pill{display:flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:4px 11px;border:0;border-radius:13px;background:transparent;white-space:nowrap;text-align:left;font:inherit;font-variant-numeric:tabular-nums}
+.pill .ic{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,var(--panel))}
+.pill .ic .ico{width:18px;height:18px}
+.pill b{display:block;font-size:15px;line-height:1.2}
+.pill small{display:block;font-size:11px;color:var(--mute);font-weight:700;line-height:1.3}
+.pill small .ico{width:13px;height:13px;vertical-align:-2px}
+.pill.ruf{--tone:light-dark(#a55d00,#ffca68)}
+.pill.team{--tone:light-dark(#3263be,#96bcff)}
+.pill.vertraege{--tone:light-dark(#7442b5,#c6a4ff)}
+.pill.uhr{--tone:var(--mute)}
+#cashpill{--tone:light-dark(#19713c,#89dfa8);background:var(--soft);padding-left:6px}
+#cashpill.loss{--tone:light-dark(#b32942,#ff99aa)}
+#cashpill small{color:var(--tone)}
+#cashpill b{font-size:17px}
+#hud button.pill:enabled:hover,#hud button.pill:focus-visible{background:color-mix(in srgb,var(--you) 14%,var(--panel))}
+#hud button.pill:focus-visible{outline-offset:-2px}
+#hud button.avatar{color:var(--on-you,#fff);padding:0}
+.hud-short{display:none}
 .pill.flash-up{animation:up .9s}.pill.flash-down{animation:down .9s}
 @keyframes up{30%{background:color-mix(in srgb,var(--good) 30%,var(--soft))}}
 @keyframes down{30%{background:color-mix(in srgb,var(--bad) 30%,var(--soft))}}
@@ -118,7 +137,7 @@ body.drawer-open #drawer{transform:none;visibility:visible}
 .card.hl{border-color:var(--you);box-shadow:0 0 0 3px color-mix(in srgb,var(--you) 22%,transparent)}
 .row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:9px;background:var(--soft);color:var(--mute);white-space:nowrap}
-.tag.ok{color:var(--good)}.tag.hot{background:color-mix(in srgb,var(--you) 16%,var(--panel));color:light-dark(var(--youd),var(--you2))}
+.tag.ok{color:var(--good)}.tag.ko{color:var(--bad)}.tag.hot{background:color-mix(in srgb,var(--you) 16%,var(--panel));color:light-dark(var(--youd),var(--you2))}
 .stars{color:#e8a317;white-space:nowrap}.stars .mute{color:light-dark(#c9c3b6,#5a5650)}
 .btn{font:700 14px Nunito,sans-serif;border:0;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;background:linear-gradient(180deg,var(--you2),var(--you));color:var(--on-you,#fff);box-shadow:inset 0 -3px 0 rgba(0,0,0,.14);transition:transform .08s,filter .15s}
 .btn:hover{filter:brightness(1.05)}.btn:active{transform:translateY(1px) scale(.98)}
@@ -152,6 +171,34 @@ body.drawer-open #drawer{transform:none;visibility:visible}
 .tk .tkbar i{transition:width 1s linear}
 @media (min-width:761px){.mobonly{display:none!important}}
 .msbox{margin-top:10px;padding-top:8px;border-top:1px dashed var(--soft)}
+.project-head{width:100%;padding:0;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.project-head[aria-expanded=true]{position:sticky;top:0;z-index:2;background:var(--panel);padding:5px 0;box-shadow:0 1px var(--line);flex-wrap:nowrap}
+.project-head[aria-expanded=true]>span{min-width:0;overflow-wrap:anywhere}
+.project-head[aria-expanded=true]>b{white-space:nowrap}
+.project-head .sicon{flex:none}
+.project-team,.project-pool{border-radius:12px;padding:8px;background:var(--soft)}
+.project-team,.project-pool .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr))}
+.project-team{margin-top:0;min-height:44px}
+.project-team>.ko{grid-column:1/-1;align-self:center}
+.project-pool{margin-top:8px;border:1px dashed var(--line);background:var(--panel)}
+.project-group{font-weight:700;margin-top:10px}
+.chip.project-person{display:flex;align-items:center;text-align:left;overflow-wrap:anywhere;user-select:none;cursor:grab;padding:3px 7px 3px 0;border-radius:12px;min-width:0}
+.project-team .chip{background:var(--panel)}
+.project-person:focus-visible{outline:2px solid var(--you)}
+.project-grip{display:flex;align-items:center;gap:2px;padding:0 6px 0 3px;min-height:42px;color:var(--mute);font-size:15px;touch-action:none}
+.project-auto{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:17px;height:17px;background:var(--panel);border-radius:50%;font-size:12px}
+.project-initials{position:relative;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;font:600 12px Fredoka,sans-serif;background:color-mix(in srgb,var(--tone) 23%,var(--panel));color:var(--ink)}
+.tone0{--tone:var(--you)}.tone1{--tone:var(--good)}.tone2{--tone:var(--blue)}.tone3{--tone:#b477ea}
+.project-info{min-width:0;flex:1}
+.project-info>span{display:block;font-size:12px}
+.project-info .mute{font-weight:600}
+.project-info .ok{display:inline-block;background:color-mix(in srgb,var(--good) 14%,var(--panel));color:light-dark(#19692d,#98e4a4);border-radius:8px;padding:0 4px}
+.project-sign{margin-left:3px;font-size:15px;color:var(--mute)}
+.staff-moving{opacity:.5}
+.staff-ghost{position:fixed;z-index:1000;pointer-events:none;max-width:min(80vw,300px);overflow-wrap:anywhere;box-shadow:var(--shadow);background:var(--ink);color:var(--panel);border-radius:14px;white-space:pre-line}
+.staff-match>.project-team{box-shadow:inset 0 0 0 2px var(--good)}
+.staff-over{outline:2px solid var(--you);outline-offset:1px}
+.staff-over>.project-team,.project-pool.staff-over{background:color-mix(in srgb,var(--you) 15%,var(--panel))}
 .chip.ms{cursor:default;display:inline-flex;align-items:center;gap:4px;font-weight:600}
 .chip.ms.on{background:color-mix(in srgb,var(--good) 18%,var(--soft))}
 .chip.ms .msx{border:0;background:none;color:var(--mute);cursor:pointer;font:inherit;padding:0 2px}
@@ -208,7 +255,6 @@ details.sec .card{margin-bottom:8px}
 .finrow{display:grid;grid-template-columns:22px 1fr auto;gap:2px 6px;align-items:center;font-size:14px;padding:3px 0}.finrow b{white-space:nowrap}
 .finbar{grid-column:2/4;height:5px;border-radius:3px;background:var(--soft);overflow:hidden}.finbar i{display:block;height:100%;border-radius:3px}
 .finbar.in i{background:var(--good)}.finbar.out i{background:var(--bad)}
-#cashpill{cursor:pointer}
 
 /* Auftragskarten: kompakt, Details auf Klick */
 .tender{padding:0;overflow:hidden}
@@ -243,7 +289,9 @@ details.sec .card{margin-bottom:8px}
 /* Mini-Tutorial */
 #tutorial{position:fixed;top:82px;left:calc(var(--dock) + 24px);width:310px;border-radius:20px;padding:12px 14px;z-index:6;animation:fade .3s}
 #tutorial[hidden]{display:none}
-.goalpill{position:relative;display:flex;gap:6px;align-items:center;border:0;color:inherit;font:inherit;padding:10px 14px;cursor:pointer;border-radius:999px;align-self:center}
+.goalpill{display:grid;place-items:center;position:relative;border:0;color:inherit;font:inherit;padding:6px;cursor:pointer;border-radius:50%}
+.goalpill b{position:relative;display:grid;place-items:center;width:40px;height:40px;font-size:13px;border-radius:50%;background:var(--panel)}
+.goalpill b::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--you) var(--goals),var(--line) 0);mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
 .goalpill[hidden]{display:none}
 .goalpill[aria-expanded="true"]{box-shadow:inset 0 0 0 2px var(--you)}
 .goalpill.fresh::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--good);box-shadow:0 0 0 2px #fff;animation:pop .3s}
@@ -336,14 +384,40 @@ details.sec .card{margin-bottom:8px}
 details.errlog{border-bottom:1px solid var(--line);padding:8px 0}details.errlog summary{cursor:pointer;list-style:none}details.errlog summary::-webkit-details-marker{display:none}details.errlog b{word-break:break-word}.tag.bad{color:var(--bad)}details.errlog pre{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--soft);font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto}
 table.users{width:100%;border-collapse:collapse;font-size:14px}table.users td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 
+/* Kompakte Anzeige für kleinere Fenster und geteilte Bildschirme */
+@media(max-width:1150px){
+  #hud{gap:7px}
+  #hud .brand{padding:6px 10px 6px 6px;gap:6px}
+  .brand .logo{width:36px;height:36px}
+  .pill{padding:4px 8px;gap:5px}
+  .pill.opt .ic,.pill.uhr .ic{display:none}
+  .pill.opt{text-align:center}
+  #hud .avatar{width:46px;height:46px;border-radius:15px}
+}
+@media(max-width:930px){
+  #hud{gap:6px}
+  #hud .brand{max-width:190px}
+  #hud .res{max-width:calc(100% - 296px)}
+  .pill{padding:4px 6px}
+  .pill .ic,.hud-full{display:none}
+  .hud-short{display:inline}
+  .pill b{font-size:14px}
+  #cashpill b{font-size:15px}
+  .goalpill{padding:5px}
+}
+@media(max-width:820px){
+  #hud .brand{min-width:0;flex:none;padding:6px}
+  .brand .brand-copy{display:none}
+  #hud .res{max-width:calc(100% - 220px)}
+}
 /* Handy: Leiste unten, Panel als Blatt von unten */
 @media(max-width:760px){
   :root{--dock:0px}
-  #hud{top:8px;left:8px;right:8px;gap:6px}
-  .brand{padding:6px}.brand>div{display:none}
-  .res{padding:4px;gap:4px;overflow-x:auto;scrollbar-width:none}
-  .pill{padding:6px 10px;gap:6px}.pill .ic{display:none}.pill small{display:none}.pill.opt{display:none}
-  .avatar{width:44px;height:44px;border-radius:14px;font-size:16px}
+  #hud{top:8px;left:8px;right:8px;gap:5px}
+  #hud .res{padding:3px;scrollbar-width:none;flex:0 1 auto;max-width:none}
+  .pill{min-height:40px;padding:3px 6px}
+  #hud .avatar{width:44px;height:44px;border-radius:14px;font-size:16px}
+  .brand .demotag{bottom:-5px;padding:1px 5px;font-size:10px}
   #banners{top:64px}
   #dock{left:8px;right:8px;top:auto;bottom:8px;transform:none;flex-direction:row;justify-content:space-around;padding:4px;border-radius:20px;max-height:none;overflow-x:auto}
   .dk{width:auto;min-width:56px;flex:1 0 auto}
@@ -364,17 +438,50 @@ table.users{width:100%;border-collapse:collapse;font-size:14px}table.users td{pa
   #moremenu{position:fixed;right:8px;bottom:84px;z-index:7;display:flex;flex-direction:column;padding:6px;border-radius:20px;animation:fade .2s}
   #moremenu[hidden]{display:none}
   #moremenu .dk{flex-direction:row;width:auto;gap:10px;padding:4px 14px 4px 4px;font-size:14px;color:var(--ink)}
-  .goalpill{padding:8px;gap:4px;flex:none}
   #toasts{bottom:90px}
   .meta{padding-left:14px}
 }
-/* Sehr schmale Handys: Kopfzeile noch etwas enger, damit Geld und Uhrzeit ganz sichtbar bleiben */
+/* Auf dem Handy teilen sich alle Bedienelemente eine Glasfläche. */
+@media(max-width:620px){
+  #hud{top:7px;left:8px;right:8px;gap:3px;padding:4px;border-radius:18px;background:var(--glass);box-shadow:var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  #hud>.glass{background:none;box-shadow:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #hud .brand,#hud .goalpill,#hud .avatar{width:42px;height:44px;padding:0;border-radius:13px}
+  #hud .brand{justify-content:center}
+  .brand .logo{width:34px;height:34px}
+  .brand:has(.demotag:not([hidden])) .logo{transform:translateY(-5px);width:29px;height:29px}
+  .brand .demotag{bottom:0;padding:0 4px;font-size:9px}
+  #hud .goalpill[aria-expanded=true]{background:var(--soft)}
+  .goalpill b{width:36px;height:36px}
+  #hud .res{flex:1;padding:0;gap:0;border-radius:10px}
+  .pill.opt,.hud-year{display:none}
+  #cashpill,.pill.uhr{justify-content:center;min-height:44px;font-size:14px;padding:2px 4px;text-align:center}
+  #cashpill{flex:1.55 0 auto;border-radius:11px}
+  .pill.uhr{flex:1 0 auto}
+  .pill b,#cashpill b{font-size:15px}
+  .pill small{margin-top:1px}
+  #hud button.testbtn{background:var(--soft);color:var(--ink);box-shadow:none}
+  #banners{width:calc(100vw - 16px);top:66px}
+  .banner[data-act=evtoggle]{font-size:13px;padding:8px 12px;gap:7px;min-height:38px}
+  .banner[data-act=evtoggle]::after{content:'';flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 3px 4px}
+  .banner[data-act=evtoggle].open::after{transform:rotate(225deg);margin:4px 3px 0}
+  .banner:not(.open) .event-text{display:none}
+  .banner[data-act=evtoggle]:not(.open) .t{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .banner[data-act=evtoggle]:not(.open) b{overflow:hidden;text-overflow:ellipsis}
+  .banner:not(.open) .event-time{flex:none;color:var(--mute);font-weight:700}
+}
 @media(max-width:400px){
-  #hud{gap:5px}
-  .brand{padding:4px}.brand .logo{width:38px;height:38px}
-  .res{gap:2px}.pill{padding:6px 7px}.pill b{font-size:14px}
-  .goalpill{padding:8px 7px;gap:3px}
-  .avatar{width:40px;height:40px}
+  #hud{left:5px;right:5px;gap:2px}
+  #hud .brand,#hud .goalpill,#hud .avatar{width:38px}
+  .pill b,#cashpill b{font-size:14px}
+  .pill small{font-size:10px}
+  #cashpill,.pill.uhr{padding-inline:3px}
+}
+@media(max-width:360px){
+  #hud{left:3px;right:3px;gap:1px;padding-inline:2px}
+  #hud .brand,#hud .goalpill,#hud .avatar{width:35px}
+  .goalpill b{width:32px;height:32px;font-size:12px}
+  .pill small .ico{display:none}
+  .pill b,#cashpill b{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 table.keys{border-collapse:collapse;width:100%}table.keys td{padding:5px 8px;border-bottom:1px solid var(--line)}table.keys td:first-child{width:1%;white-space:nowrap}kbd{display:inline-block;min-width:26px;text-align:center;padding:2px 8px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font:700 13px Nunito,system-ui,sans-serif;box-shadow:0 2px 0 var(--line)}
@@ -417,6 +524,12 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
   #aichat,body.drawer-open #aichat{left:8px;right:8px;width:auto;bottom:84px;height:min(70dvh,560px,calc(100dvh - 160px));z-index:7}
   body.ai-open #tutorial,body.ai-open #banners{display:none}
 }
+
+.raid-choice{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;width:100%;text-align:left;gap:8px;margin:9px 0;padding:12px 10px;border:1px solid var(--line);border-radius:15px;background:var(--soft);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.raid-choice small{display:block;color:var(--mute);font-size:12px;font-weight:600;line-height:1.35;margin-top:3px}
+.raid-choice b{white-space:nowrap;font-size:13px}
+.raid-choice:enabled:hover,.raid-choice:focus-visible{border-color:var(--you)}
+.raid-choice:disabled{opacity:.55;cursor:default}
 </style>
 </head>
 <body>
@@ -444,7 +557,7 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
   <div id="offline" class="offline" hidden>Keine Verbindung zum Server. Neuer Versuch läuft …</div>
   <div id="mapwrap"><canvas id="map" aria-label="Isometrische Stadtkarte mit Kunden und Firmen"></canvas></div>
   <header id="hud">
-    <div class="brand glass"><img class="logo" src="img/logo.svg" alt=""><div><b id="firmname-hud">Byte City</b><small id="worldname"></small></div><span class="demotag" id="demotag" title="Testumgebung: Spielstände hier zählen nicht für das echte Spiel" hidden>Demo</span></div>
+    <button class="brand glass" data-act="tab" data-k="firm" id="hudfirm"><img class="logo" src="img/logo.svg" alt=""><span class="brand-copy"><b id="firmname-hud">Byte City</b><small id="worldname"></small></span><span class="demotag" id="demotag" title="Testumgebung: Spielstände hier zählen nicht für das echte Spiel" hidden>Demo</span></button>
     <button class="goalpill glass" id="goalpill" data-act="goals-toggle" hidden></button>
     <div class="res glass" id="stats"></div>
     <button class="avatar testbtn" data-act="testtools" id="testbtn" aria-label="Test-Werkzeuge" title="Test-Werkzeuge" hidden>🧪</button>
@@ -474,6 +587,7 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
 <script src="js/logos.js"></script>
 <script src="js/maploader.js"></script>
 <script src="js/handbook.js"></script>
+<script src="js/heist.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
