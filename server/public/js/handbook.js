@@ -103,6 +103,7 @@ window.BCHandbook = [
     'Wer dir am häufigsten Aufträge wegschnappt, wird dein Erzrivale. Am Ende jedes Spieljahres gibt es einen Jahresbericht, und die am stärksten gewachsene Firma holt den Jahrespokal.',
   ]],
   ['🕶️', 'Hackerangriffe', [
+    'Im Demo-Modus findest du „Einbruch üben“ unter den Test-Werkzeugen und ab Stufe 2 im Profil einer anderen Firma. Drehe Leitungen, knacke Codes und merke dir das Firewall-Muster. Zwei Joker helfen bei schwierigen Sperren. Das Training kostet nichts und verändert keinen Spielstand.',
     'Ab Stufe 2 kannst du andere Firmen angreifen: Website verunstalten, Server lahmlegen oder per Phishing Geld abzweigen. Das geht im Firmenprofil (Firma auf der Karte antippen) und braucht jemanden aus der Security im Team.',
     'Ob es klappt, hängt von deiner Security und vom Schutz der anderen Firma ab: deren Security-Leute, Firewall-Zertifikate, das Security-Zertifikat und ISO 27001. Das Werkzeug kostet auch dann, wenn es schiefgeht.',
     'Manchmal fliegt es auf, oft erst Stunden später. Dann kommt die Polizei: hohe Strafe, viel Ruf weg, die Beute geht zurück und die ganze Stadt erfährt es. Wer oft angreift, fällt schneller auf.',
