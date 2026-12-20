@@ -168,7 +168,7 @@ export function view(W, companyId, names = {}) {
         const k = knownSkill(e), T = e.trait && e.traitKnown ? TRAITS[e.trait] : null;
         return {
           id: e.id, name: e.name, role: e.role, sal: e.sal, motText: motText(e.mot), motLow: e.mot < 40, pid: e.pid, auto: e.pid > 0 && !!e.auto, founder: !!e.founder,
-          skill: k.exact ? e.skill : null, skillText: k.text, level: shownLevel(e),
+          skill: k.exact ? e.skill : null, skillKnown: k.exact, skillText: k.text, level: shownLevel(e),
           trait: T ? { name: T.name, text: e.trait === 'plaudertasche' ? `${e.bond ? 'erzählt gern von der Arbeit, dank Bindungsvereinbarung aber nicht mehr leichter abzuwerben' : T.text}${e.role === 'sales' ? '. Als Vertriebler gut vernetzt: kommt schneller zum nächsten Kunden' : ''}` : e.trait === 'frickler' && e.review ? 'programmiert schnell, seit dem Code-Review-Training mit deutlich weniger Baustellen' : e.trait === 'katastrophe' && e.care ? `${T.text}, ${e.care >= 2 ? 'nach zwei Sorgfaltstrainings nur noch selten' : 'seit dem Sorgfaltstraining deutlich seltener'}` : T.text, good: T.good } : null,
           care: e.trait === 'katastrophe' && e.traitKnown ? { n: e.care || 0, cost: CAREFUL.cost[e.care || 0] ?? null } : null,
           review: e.trait === 'frickler' && e.traitKnown && !e.review ? { cost: REVIEW.cost } : null,
