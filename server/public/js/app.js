@@ -757,10 +757,13 @@
   }
   // Charakter des Kunden: nur ein Eindruck, keine Zahlen
   function personaLine(c) {
-    if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div><div class="small mute">🔧 Zahlt für die Wartung sehr gut, will aber regelmäßig mehrere Techniker vor Ort sehen und ist schnell verärgert.</div>`;
+    if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div><div class="small mute">🔧 Zahlt für die Wartung sehr gut, will aber regelmäßig mehrere Techniker vor Ort sehen und ist schnell verärgert.</div>${c.niche && K.NICHES?.[c.niche.k] ? `<div class="small mute">${K.NICHES[c.niche.k].icon} Zieht Firmen mit ${hbLink(K.FIRM_CERTS[K.NICHES[c.niche.k].cert].name)} etwas vor.</div>` : ''}`;
     const kr = c.kritis ? `<div class="small">${c.kritis.icon} Kritische Infrastruktur (${esc(c.kritis.name)}): nimmt nur Angebote von Firmen mit ${hbLink(K.FIRM_CERTS?.[K.KRITIS?.cert]?.name || 'ISO 27001')} an und zahlt dafür gut.</div>` : '';
     if (c.airport) return `<div class="small mute">${c.airport.icon} Flughafen: ${esc(c.airport.hint)}</div>${kr}${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     if (kr) return kr + (c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '');
+    const N = c.niche && K.NICHES?.[c.niche.k], NA = N && K.FIRM_CERTS[N.cert];
+    if (N && c.niche.must) return `<div class="small">${N.icon} ${esc(N.name)}: nimmt nur Angebote von Firmen mit ${hbLink(NA.name)} an und zahlt dafür gut.</div>${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
+    if (N && !c.corp) return `<div class="small mute">${N.icon} ${esc(N.name)}: wählen Firmen mit ${hbLink(NA.name)} lieber und bleiben ihnen eher treu.</div>${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     if (c.cityhall) return `<div class="small mute">${c.cityhall.icon} Rathaus: ${esc(c.cityhall.hint)} Mitbieten ab Stufe ${K.CITYHALL.lvl} mit ${hbLink(K.FIRM_CERTS?.[K.CITYHALL.cert]?.name || 'ISO 9001')}.</div>`;
     if (c.stadium) return `<div class="small mute">${c.stadium.icon} ${esc(c.stadium.label || 'Stadion')}: ${esc(c.stadium.hint)}</div>${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     return c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '';
@@ -829,7 +832,7 @@
         <span class="sicon" aria-hidden="true">${sicon(T.s)}</span>
         <span><b>${T.big ? `${T.big.icon} ${esc(T.big.title)}` : esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : T.big ? `${esc(sv.name)} für ${T.big.n} Kunden` : esc(sv.name)}</span></span>
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
-      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.lm ? '<span class="tag hot">🗼 Wahrzeichen</span>' : T.pub ? '<span class="tag">🏛️ Öffentliche Ausschreibung</span>' : ''}${c.kind === 'airport' ? '<span class="tag">✈️ Flughafen</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
+      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${T.niche && K.NICHES?.[T.niche] ? `<span class="tag">${K.NICHES[T.niche].icon} ${esc(K.NICHES[T.niche].name)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.lm ? '<span class="tag hot">🗼 Wahrzeichen</span>' : T.pub ? '<span class="tag">🏛️ Öffentliche Ausschreibung</span>' : ''}${c.kind === 'airport' ? '<span class="tag">✈️ Flughafen</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
     let body = personaLine(c);
     if (T.pub) body += `<div class="small" style="margin-top:6px">🏛️ Öffentliche Ausschreibung: Unter allen zugelassenen Angeboten gewinnt der günstigste Preis. Ruf und Team zählen nur bei Gleichstand.${T.lm ? ' Wer das baut, setzt der Stadt ein Wahrzeichen: Es steht danach für immer in deiner Firmenfarbe auf der Karte.' : ''}</div>`;
@@ -900,6 +903,7 @@
     if (/Stammdienstleister/.test(why)) return 'nur für den Stammdienstleister';
     if (/kleineren Firmen/.test(why)) return 'nur für kleinere Firmen';
     if (/kritischen Infrastruktur/.test(why)) return 'ISO 27001 fehlt';
+    { const n = why.match(/gehört zur Branche .*? (?:Firmen, die (\S+) zertifiziert|Dein (\S+) ruht)/); if (n) return `${n[1] || n[2]} fehlt`; }
     if (/öffentliche Ausschreibungen/.test(why)) return 'ISO 9001 fehlt';
     if (/eigenes Rechenzentrum/.test(why)) return 'Rechenzentrum fehlt';
     if (/schon an einem Wahrzeichen/.test(why)) return 'schon ein Wahrzeichen im Bau';
@@ -1280,14 +1284,18 @@
   function hbLink(text) { return `<button class="linkbtn small hblink" data-act="hb" data-k="certs" title="Im Handbuch nachlesen, wer welches Zertifikat machen kann">🎓 ${esc(text)}</button>`; }
   function fcertSection(m) {
     return Object.entries(K.FIRM_CERTS).map(([k, A]) => {
-      const i = m.fcerts?.[k] || {}, staffCert = A.staff ? K.CERTS[A.staff]?.name || A.staff : '';
+      const i = m.fcerts?.[k] || {}, sl = [].concat(A.staff || []), staffCert = sl.map((x) => K.CERTS[x]?.name || x).join(' oder das '), staffOk = !sl.length || sl.some((x) => m.certs.includes(x));
       const sectors = k === K.KRITIS.cert ? `<div class="small" style="margin-top:4px">${Object.values(K.KRITIS.sectors).map((x) => `${x.icon} ${esc(x.name)}`).join(' · ')}</div>` : '';
-      let h = `<div class="card"><div class="row"><b>${A.icon} ${esc(A.name)}</b>${i.active ? '<span class="tag ok">✓ zertifiziert</span>' : i.has ? '<span class="tag">ruht</span>' : i.audit ? '<span class="tag">Audit läuft</span>' : `<span>${eur(A.price)}</span>`}</div>
+      let h = `<div class="card"><div class="row"><b>${A.icon} ${esc(A.name)}</b>${i.audit ? '<span class="tag">Audit läuft</span>' : i.active ? '<span class="tag ok">✓ zertifiziert</span>' : i.has ? '<span class="tag ko">ruht</span>' : i.audit ? '<span class="tag">Audit läuft</span>' : `<span>${eur(A.price)}</span>`}</div>
         <div class="mute small">${esc(A.text)}</div>${sectors}`;
-      if (i.has && !i.active) h += `<div class="small ko" style="margin-top:6px">Ruht, bis wieder jemand im Team das ${hbLink(staffCert)} hat.</div>`;
-      else if (i.audit) h += `<div class="small" style="margin-top:6px">⏳ ${i.audit.redo ? 'Nachprüfung' : 'Die Auditoren sind im Haus'}, noch ${dur(Math.max(0, i.audit.end - now()))}.</div>`;
+      if (i.audit) h += `<div class="small" style="margin-top:6px">⏳ ${i.audit.surv ? 'Überwachungsaudit läuft' : i.audit.redo || i.audit.re ? 'Nachprüfung läuft' : 'Die Auditoren sind im Haus'}, noch ${dur(Math.max(0, i.audit.end - now()))}.</div>`;
+      else if (i.hold) {
+        const p = Math.round(A.price * (K.SURVEIL?.redo ?? 0.5)), why = !staffOk ? `Für die Nachprüfung braucht jemand im Team das ${hbLink(staffCert)}.` : '';
+        h += `<div class="small ko" style="margin-top:6px">Ruht: Beim Überwachungsaudit gab es zu viele Mängel. Mit einer bestandenen Nachprüfung gilt es wieder.</div>${why ? `<div class="small mute">${why}</div>` : ''}<button class="btn sec small" style="margin-top:6px" data-act="audit" data-k="${k}" ${why || m.cash < p ? 'disabled' : ''}>Nachprüfung beauftragen (${eur(p)})</button>`;
+      } else if (i.has && !i.active) h += `<div class="small ko" style="margin-top:6px">${esc(i.why || `Ruht, bis wieder jemand im Team das ${staffCert} hat.`)}</div>`;
+      else if (i.has && i.due) h += `<div class="small mute" style="margin-top:6px">Bis zum nächsten Überwachungsaudit: ${dur(Math.max(0, i.due - now()))}. Die Auditoren schauen vor allem auf pünktliche Tickets und Ärger bei Kunden.</div>`;
       else if (!i.has) {
-        const why = m.lvl < A.lvl ? `Ab Stufe ${A.lvl}.` : A.staff && !m.certs.includes(A.staff) ? `Dafür braucht jemand im Team das ${hbLink(staffCert)}. Wer das machen kann, steht im Handbuch.` : '';
+        const why = m.lvl < A.lvl ? `Ab Stufe ${A.lvl}.` : !staffOk ? `Dafür braucht jemand im Team das ${hbLink(staffCert)}. Wer das machen kann, steht im Handbuch.` : A.needFc && !m.fcerts?.[A.needFc]?.active ? `Dafür muss deine Firma erst ${esc(K.FIRM_CERTS[A.needFc]?.name || A.needFc)} zertifiziert sein.` : '';
         h += `${why ? `<div class="small mute" style="margin-top:6px">${why}</div>` : ''}<button class="btn sec small" style="margin-top:6px" data-act="audit" data-k="${k}" ${why || m.cash < A.price ? 'disabled' : ''}>Audit beauftragen</button>`;
       }
       return `${h}</div>`;
@@ -2269,7 +2277,7 @@
   }
   function certOverview() {
     const C = K.CERTS || {}, R = K.ROLES || {};
-    const firm = Object.values(K.FIRM_CERTS || {}).map((A) => `<li>${A.icon} <b>${esc(A.name)}</b>: ab Stufe ${A.lvl}, ${eur(A.price)}${A.staff ? `, jemand im Team braucht das ${esc(C[A.staff]?.name || A.staff)}` : ''}. ${esc(A.text)}</li>`).join('');
+    const firm = Object.values(K.FIRM_CERTS || {}).map((A) => `<li>${A.icon} <b>${esc(A.name)}</b>: ab Stufe ${A.lvl}, ${eur(A.price)}${A.staff ? `, jemand im Team braucht das ${esc([].concat(A.staff).map((x) => C[x]?.name || x).join(' oder das '))}` : ''}. ${esc(A.text)}</li>`).join('');
     const roles = Object.entries(R).map(([r, rn]) => {
       const list = Object.entries(C).filter(([, c]) => c.roles.includes(r));
       if (!list.length) return '';
