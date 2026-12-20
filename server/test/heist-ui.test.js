@@ -13,6 +13,7 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
   try {
     const file = join(dir,'test.html');
     const js = readFileSync(new URL('../public/js/heist.js', import.meta.url),'utf8');
+    const css = readFileSync(new URL('../public/index.html',import.meta.url),'utf8').match(/:root\s*\{[^}]+\}/)[0];
     writeFileSync(file, `<!doctype html><meta charset="utf-8"><body><script>
     (async()=>{
       const check=(ok,what)=>{if(!ok)throw Error(what);};
@@ -21,17 +22,36 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
         frame.width=w;frame.height=h;
         document.body.append(frame);
         const win=frame.contentWindow, doc=win.document;
+        const style=doc.createElement('style');
+        style.textContent=${JSON.stringify(css)};
+        doc.head.append(style);
         const script=doc.createElement('script');
         script.textContent=${JSON.stringify(js)};
         doc.body.append(script);
         let calls=0;
         const opts={name:'Byte City',first:true,kind:'deface',guard:'Gut geschützt',cost:'800 €',fine:'12.000 €',close:()=>{},
           send:async()=>++calls===1?{index:0,route:['wire','code'],p:{tiles:Array(16).fill(3),fixed:[],n:4},trace:0,duration:90000,age:0,jokers:1}
+            :calls===2?{index:1,route:['wire','fire'],p:{waiting:true},trace:10,duration:90000,age:0,jokers:1}
+            :calls===3?{index:1,route:['wire','fire'],p:{seq:[4,0,2,7],beat:650},trace:10,duration:90000,age:0,jokers:1}
             :{outcome:'won',trace:77,total:2,index:2,msg:'Ziel erreicht'}};
+        let clock=0, tick;
+        Object.defineProperty(win.performance,'now',{value:()=>clock});
+        Object.defineProperty(doc,'hidden',{value:false});
+        win.setInterval=fn=>{tick=fn;return 1};
         win.BCHeist(opts);
         const root=doc.querySelector('#bc-breakin').shadowRoot;
         const q=k=>root.querySelector('[data-key="'+k+'"]');
         const click=async k=>{check(q(k),'Fehlender Button '+k);q(k).click();await Promise.resolve();await Promise.resolve();};
+        const el=doc.documentElement;
+        for(const [scheme,accent,ink,panel] of [['light','#1262ab','#ffffff','#fff'],['dark','#ffdc80','#1d2a20','#1b2a22']]){
+          el.style.colorScheme=scheme;
+          el.style.setProperty('--you',accent);
+          el.style.setProperty('--on-you',ink);
+          const rgb=c=>{const b=doc.createElement('b');b.style.color=c;doc.body.append(b);const v=win.getComputedStyle(b).color;b.remove();return v};
+          const primary=win.getComputedStyle(q('next'));
+          check(primary.backgroundImage.includes(rgb(accent)) && primary.color===rgb(ink),'Spielerfarbe '+scheme);
+          check(win.getComputedStyle(root.querySelector('dialog')).backgroundColor===rgb(panel),'Fensterfarbe '+scheme);
+        }
         const frameRect=root.querySelector('dialog').getBoundingClientRect();
         const desktop=w>=760 && h>=510;
         check(Math.abs(frameRect.width-(desktop?Math.min(w*.94,920):w))<1,'Breite '+w);
@@ -49,7 +69,24 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
         check(calls===0 && q('start'),'Keine Abbuchung im Tutorial');
         await click('start');fits('Spielfeld');
         check(q('t0').offsetWidth>=36,'Kachel zu klein '+w);
-        await click('joker');fits('Ergebnis');
+        await click('joker');fits('Firewall');
+        const lit=()=>root.querySelector('button.lit');
+        clock=10000;tick();
+        check(!lit() && q('reveal') && q('s4').disabled,'Kein automatischer Start');
+        const bounds=q('s4').getBoundingClientRect();
+        await click('reveal');
+        clock+=2999;tick();
+        check(calls===2 && !lit(),'Countdown');
+        clock++;tick();
+        // Auf die asynchrone Antwort aus dem anderen Fenster warten, ohne die Spieluhr vorzuspulen.
+        for(let i=0;i<10 && !lit();i++)await Promise.resolve();
+        check(lit()===q('s4'),'Erstes Signal '+w+' '+calls+' '+root.querySelector('#cue')?.textContent);
+        const after=q('s4').getBoundingClientRect();
+        check(Math.abs(bounds.top-after.top)<1 && Math.abs(bounds.left-after.left)<1,'Raster springt '+w);
+        clock+=650;tick();check(lit()===q('s0'),'Zweites Signal');
+        clock+=1950;tick();
+        for(const i of [4,0,2,7])await click('s'+i);
+        fits('Ergebnis');
         check(q('exit').offsetHeight>=44 && q('exit').offsetHeight<=56,'Buttonhöhe '+w);
         await click('exit');
         win.BCHeist({...opts,first:false});

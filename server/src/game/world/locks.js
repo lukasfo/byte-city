@@ -53,10 +53,15 @@ export function createRun({level,kind,fw=0,iso=false,slow=false,extra=0,shield=f
 }
 export function snapshot(s,now){
   const {kind,route,index,jokers,rev,duration}=s;
-  const trace=Math.min(100,s.penalty+100*Math.max(0,now-s.start)/duration);
+  // Vor dem ersten Lichtsignal läuft nur das absolute Sitzungslimit.
+  const current=s.locks[index];
+  const waiting=!!current?.seq && !current.started;
+  const active=(waiting?s.since:now)-s.start-(s.paused||0);
+  const trace=Math.min(100,s.penalty+100*Math.max(0,active)/duration);
   const {answer,...p}=s.locks[index]||{};
   if(answer) p.size=answer.length;
-  return {kind,route,index,jokers,rev,duration,trace,p,age:now-s.since,id:s.id};
+  if(waiting){delete p.seq;p.waiting=true;}
+  return {kind,route,index,jokers,rev,duration,trace,p,age:now-s.since,id:s.id,remaining:Math.max(0,180000-now+s.start)};
 }
 export function move(s,{op,value},now){
   const {trace,age}=snapshot(s,now);
@@ -65,6 +70,13 @@ export function move(s,{op,value},now){
   if(trace>=100) return 'out';
   
   if(p.hits!==undefined && age>=10000) {if(!p.hits)return 'out';s.index++;return 'won';}
+  if(p.seq && !p.started){
+    if(op==='reveal'||op==='joker'||op==='quit'){
+      s.paused=(s.paused||0)+Math.max(0,now-s.since);
+      s.since=now;
+      if(op==='reveal'){p.started=true;s.rev++;return 'play';}
+    }else if(op!=='sync')return 'invalid';
+  }
   if(op==='quit') return 'quit';
   if(op==='sync') return 'play';
   let solved=false;
@@ -88,7 +100,7 @@ export function move(s,{op,value},now){
     solved=marks.every(x=>x===2);
     if(!solved){
       s.penalty+=s.fee;
-      if(p.seq) s.since=now;
+      if(p.seq){s.since=now;p.started=false;}
       else if(p.history.push({value,marks})>=p.limit) return 'out';
       if(trace+s.fee>=100) return 'out';
     }
