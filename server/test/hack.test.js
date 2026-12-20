@@ -163,6 +163,7 @@ test('Doppelte Symbole, Fehlversuche, Firewall-Zeit und Last',()=>{
   s.index=s.route.indexOf('fire');
   const a={op:'check',value:s.locks[s.index].seq};
   assert.equal(move(s,a,500),'invalid');
+  assert.equal(move(s,{op:'reveal'},600),'play');
   assert.equal(move(s,a,5000),'play');
   s.index=s.route.indexOf('load');
   assert.equal(move(s,{op:'tap'},5200),'play');
@@ -182,5 +183,27 @@ test('Erfolg, Rückzug und Rauswurf schließen die Sitzung endgültig ab',()=>{
     assert.equal(act(W,C.id,step).outcome,outcome);
     assert.equal(B.rep,outcome==='won'?43:50);
     assert.throws(()=>act(W,C.id,step));
+  }
+});
+
+test('Firewall wartet auf den Start, danach gilt das Tempo der jeweiligen Schutzstufe',()=>{
+  for(const [level,beat] of [650,590,530,470].entries()){
+    const s=createRun({level,kind:'ddos'},0);
+    s.index=s.route.indexOf('fire');
+    const before=snapshot(s,10000);
+    assert.equal(before.p.waiting,true);
+    assert.equal(before.p.seq,undefined);
+    assert.equal(before.trace,0);
+    const a={op:'check',value:s.locks[s.index].seq};
+    assert.equal(move(s,a,10000),'invalid');
+    assert.equal(move(s,{op:'reveal'},12000),'play');
+    const shown=snapshot(s,12000);
+    assert.equal(shown.p.beat,beat);
+    assert.equal(shown.age,0);
+    assert.equal(move(s,{op:'reveal'},12001),'invalid');
+    const end=12000+beat*shown.p.seq.length;
+    assert.equal(move(s,a,end-1),'invalid');
+    assert.equal(move(s,a,end),'play');
+    assert.equal(s.index,before.index+1);
   }
 });

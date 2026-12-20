@@ -31,6 +31,8 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
   main{text-align:center;margin:auto 0;padding:8px 0}
   .grid{display:grid;gap:5px;margin:12px auto;width:min(100%,38dvh,332px);position:relative}
   .grid button{aspect-ratio:1;padding:0;min-height:0;border-radius:12px;font-size:22px;display:grid;place-items:center;position:relative}
+  .running main:has(#cue) p{min-height:2.9em}
+  #cue{display:grid;place-items:center;min-height:48px;color:var(--accent);font-weight:700}
   .grid button.lit{opacity:1;outline:2px solid var(--you)}
   .grid svg{width:100%;display:block}
   .wire:before,.wire:after{content:"➜";position:absolute;color:var(--accent);font-size:18px;left:-18px;top:calc(50% / var(--n));transform:translateY(-50%)}
@@ -135,7 +137,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
     ['fire','Die Spur','Die Spur steigt mit der Zeit. Fehler lassen sie schneller steigen. Bei 100 % wirft dich die Security raus.','Joker lösen eine Sperre sofort. Du kannst dich jederzeit zurückziehen.'],
     ['wire','Leitungen verbinden','Tippe auf eine Kachel, um sie um 90° zu drehen. Verbinde den Eingang oben links mit dem Ausgang unten rechts.','Blasse Kacheln sind fest. Du brauchst nur einen durchgehenden Weg.'],
     ['code','Symbole entschlüsseln','Wähle die Symbole und drücke „Prüfen“. Grün sitzt richtig. Gelb ist im Code, gehört aber woanders hin.','Ein graues Symbol kommt an keiner weiteren Stelle vor. Wiederholungen sind möglich.'],
-    ['fire','Firewall überwinden','Warte, bis die Felder zu Ende blinken. Tippe danach dieselbe Reihenfolge nach.','Auch dasselbe Feld kann mehrmals hintereinander aufleuchten.'],
+    ['fire','Firewall überwinden','Starte das Muster, wenn du bereit bist. Nach dem Countdown blinken die Felder. Tippe sie danach in derselben Reihenfolge an.','Auch dasselbe Feld kann mehrmals hintereinander aufleuchten.'],
   ];
   if(kind==='ddos') lessons.push(['load','Server überlasten','Am Ende bleiben zehn Sekunden für bis zu sechs Treffer auf den Server.','Jeder Treffer kann einen weiteren Wartungskunden betreffen. Hier gibt es keinen Joker.']);
   let lesson=0;
@@ -172,13 +174,24 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
     if(error)leave();
     clearInterval(timer);dlg.close();host.remove();close();
   }
+  let countdown=0;
   const elapsed=()=>performance.now()-at;
   const traceColor=t=>t>=80?'var(--bad)':t>=50?'#e0a020':'var(--good)';
   function tick(){
     if(!s||s.outcome||error)return;
-    const t=Math.min(100,s.trace+100*elapsed()/s.duration), a=s.age+elapsed();
+    const t=Math.min(100,s.trace+(s.p.waiting?0:100*elapsed()/s.duration)), a=s.age+elapsed();
     q('#meter').style.color=traceColor(t);
     q('#bar').style.width=t+'%';q('#pct').textContent=Math.floor(t)+' %';
+    if(!busy && elapsed()>=s.remaining){request('sync');return;}
+    if(s.p.waiting && countdown){
+      const seconds=Math.ceil((countdown-performance.now())/1000);
+      if(seconds>0) q('#cue').textContent='Start in '+seconds;
+      else if(!busy && !document.hidden){
+        countdown=0;
+        q('#cue').textContent='Aufgepasst …';
+        request('reveal');
+      }
+    }
     if(s.p.seq){
       const {seq,beat}=s.p, pos=Math.floor(a/beat);
       root.querySelectorAll('.grid button').forEach((b,i)=>{
@@ -197,6 +210,7 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
       const path=['M25 25V0','M25 25H50','M25 25V50','M25 25H0'].filter((_,d)=>p.tiles[i]&(1<<d)).join('');
       return button('t'+i,`<svg viewBox="0 0 50 50" role="img" aria-label="Leitung ${i+1}"><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/><circle cx="25" cy="25" r="4" fill="var(--accent)"/></svg>`,'',p.fixed.includes(i));
     });
+    if(p.waiting) return '<p>Die Spur pausiert bis zum Start.</p><div id="cue">'+button('reveal','Muster starten','primary')+'</div>'+grid(3,i=>button('s'+i,i+1,'',true));
     if(p.seq) return '<p>Merke dir die Reihenfolge der Lichtsignale.</p><label id="cue"></label>'+grid(3,i=>button('s'+i,i+1));
     if(type==='load') return '<p>Tippe innerhalb von zehn Sekunden bis zu sechsmal auf den Server.</p><label id="cue"></label><br><br>'+button('tap','ϟ  Server','primary');
     const slots=(v,m=[])=>'<div class="slots">'+Array.from({length:p.size},(_,i)=>`<b class="m${m[i]}">${symbols[v[i]]||'·'}</b>`).join('')+'</div>';
@@ -233,11 +247,12 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
   }
   async function request(op,value){
     if(busy)return;
+    countdown=0;
     busy=true;confirm=false;error='';
     if(op==='start') q('[data-key=start]').textContent='Verbinde …';
     try{
       s=await send(op==='start'?{type:'hack',hack:kind}:{type:'hackMove',id:s.id,rev:s.rev,op,value});
-      at=performance.now();input=[];render();
+      input=[];at=performance.now();render();
       if(!timer&&!s.outcome) timer=setInterval(tick,50);
     }catch(e){
       error=e.message||'Verbindung unterbrochen';
@@ -251,6 +266,10 @@ window.BCHeist = function openBreakin({name,kind,guard,first,cost,fine,send,clos
     e.stopPropagation();
     const k=e.target.closest('button')?.dataset.key;
     if(!k||busy)return;
+    if(k==='reveal'){
+      countdown=performance.now()+3000;
+      tick();return;
+    }
     if(k==='guide'){lesson=0;return tutorial();}
     if(k==='overview')return overview();
     if(k==='prev'){lesson--;return tutorial();}

@@ -31,7 +31,12 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
         let calls=0;
         const opts={name:'Byte City',first:true,kind:'deface',guard:'Gut geschützt',cost:'800 €',fine:'12.000 €',close:()=>{},
           send:async()=>++calls===1?{index:0,route:['wire','code'],p:{tiles:Array(16).fill(3),fixed:[],n:4},trace:0,duration:90000,age:0,jokers:1}
+            :calls===2?{index:1,route:['wire','fire'],p:{waiting:true},trace:10,duration:90000,age:0,jokers:1}
+            :calls===3?{index:1,route:['wire','fire'],p:{seq:[4,0,2,7],beat:650},trace:10,duration:90000,age:0,jokers:1}
             :{outcome:'won',trace:77,total:2,index:2,msg:'Ziel erreicht'}};
+        let clock=0, tick;
+        Object.defineProperty(win.performance,'now',{value:()=>clock});
+        win.setInterval=fn=>{tick=fn;return 1};
         win.BCHeist(opts);
         const root=doc.querySelector('#bc-breakin').shadowRoot;
         const q=k=>root.querySelector('[data-key="'+k+'"]');
@@ -63,7 +68,22 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
         check(calls===0 && q('start'),'Keine Abbuchung im Tutorial');
         await click('start');fits('Spielfeld');
         check(q('t0').offsetWidth>=36,'Kachel zu klein '+w);
-        await click('joker');fits('Ergebnis');
+        await click('joker');fits('Firewall');
+        const lit=()=>root.querySelector('button.lit');
+        clock=10000;tick();
+        check(!lit() && q('reveal') && q('s4').disabled,'Kein automatischer Start');
+        const bounds=q('s4').getBoundingClientRect();
+        await click('reveal');
+        clock+=2999;tick();
+        check(calls===2 && !lit(),'Countdown');
+        clock++;tick();await Promise.resolve();await Promise.resolve();
+        check(lit()===q('s4'),'Erstes Signal');
+        const after=q('s4').getBoundingClientRect();
+        check(Math.abs(bounds.top-after.top)<1 && Math.abs(bounds.left-after.left)<1,'Raster springt '+w);
+        clock+=650;tick();check(lit()===q('s0'),'Zweites Signal');
+        clock+=1950;tick();
+        for(const i of [4,0,2,7])await click('s'+i);
+        fits('Ergebnis');
         check(q('exit').offsetHeight>=44 && q('exit').offsetHeight<=56,'Buttonhöhe '+w);
         await click('exit');
         win.BCHeist({...opts,first:false});

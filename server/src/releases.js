@@ -31,6 +31,7 @@ export const RELEASES = [
     ],
     fixes: [
       'Beim Einbruch bleibt das Fenster von der Einführung bis zum Ergebnis gleich groß. Auf dem Handy nutzt es den ganzen Bildschirm. Das Fenster übernimmt deine Firmenfarbe und den hellen oder dunklen Modus.',
+      'Das Firewall-Muster startet erst, wenn du bereit bist. Nach drei Sekunden leuchtet das erste Feld auf.',
       'Auf dem Handy sind Kontostand und Uhrzeit gleichmäßiger verteilt. Stadtmeldungen zeigen zuerst den Titel und die Restzeit. Antippen öffnet die Details.',
       'Wer gerade ein Ticket bearbeitet, wird im Projekt nicht mehr als frei gezählt.',
       'Bei langen Listen bleibt der Projektname beim Scrollen sichtbar.',
