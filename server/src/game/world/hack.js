@@ -2,6 +2,8 @@
 // Ob es klappt, hängt vom eigenen Security-Team und vom Schutz der anderen Firma ab (beides bleibt verdeckt).
 // Fliegt ein Angriff auf, kommt die Polizei erst Stunden später: hohe Strafe, Ruf weg, Beute zurück.
 // Teil der Spiellogik, zusammengeführt in world.js.
+import { randomUUID } from 'node:crypto';
+import { createRun, move, snapshot } from './locks.js';
 import { HACKS, HACK } from '../data.js';
 import { book } from '../finance.js';
 import { GameError, rnd, ri, clamp, own, eur, clog, news, pop, chron, adm, hasCert, hasIso, PROTECT_HOURS, contractsOf, realPlayer, TEST_BLOCK, value } from './core.js';
@@ -56,7 +58,21 @@ const recentOf = (C, W) => (C.hacks || []).filter((t) => W.t - t < HACK.window).
 export const hackFine = (C) => HACK.fine + HACK.fineLvl * C.lvl;
 
 export function hackAct(W, C, a) {
-  const k = String(a.hack), F = W.companies[Number(a.firmId)];
+  const now = Date.now(), run = W.breakins?.[C.id];
+  if (a.type === 'hackMove') {
+    if (!run || a.id !== run.id) throw new GameError('Dieser Einbruch ist beendet.');
+    const F = W.companies[run.target];
+    if (!F || (C.test && realPlayer(F))) {
+      delete W.breakins[C.id];
+      return { outcome: 'quit', msg: 'Das Ziel ist nicht mehr verfügbar.' };
+    }
+    if (a.rev !== run.rev && a.op !== 'quit') return snapshot(run, now);
+    const outcome = move(run, a, now);
+    if (outcome === 'invalid') throw new GameError('Ungültiger Zug.');
+    return outcome === 'play' ? snapshot(run, now) : finish(W, C, F, run, outcome, now);
+  }
+  if (run) throw new GameError('Es läuft schon ein Einbruch.');
+  const k = a.hack, F = Number.isSafeInteger(a.firmId) && W.companies[a.firmId];
   if (!own(HACKS, k)) throw new GameError('Unbekannter Angriff');
   if (!F) throw new GameError('Diese Firma gibt es nicht mehr.');
   const why = hackBlock(C, W, F);
@@ -67,51 +83,80 @@ export function hackAct(W, C, a) {
   book(C, 'hack', -h.cost);
   C.hackAt = W.t;
   C.hacks = [...(C.hacks || []).filter((t) => W.t - t < HACK.window), W.t];
-  const win = clamp(0.55 + h.odds + 0.06 * (atk.p - def), 0.1, 0.85);
-  const ok = rnd() < win;
-  const caught = clamp((ok ? 0.12 : 0.3) + h.heat + 0.04 * def - 0.02 * atk.p + 0.06 * recent, 0.05, 0.8);
-  const busted = rnd() < caught;
+  const level = def < 2 ? 0 : def < 5 ? 1 : def < 8 ? 2 : 3;
+  const fw = hasCert(F, 'fw3') ? 3 : hasCert(F, 'fw2') ? 2 : hasCert(F, 'fw1') ? 1 : 0;
+  const team = C.staff.filter(e => e.role === 'sec' && present(e, W));
+  const s = createRun({
+    kind: k, level, fw, iso: hasIso(F), shield: hasCert(F, 'security'),
+    extra: Math.min(4, def - [0,2,5,8][level]),
+    slow: team.some(e => e.certs?.includes('security')),
+    jokers: 1 + Number(atk.p >= 7) + Number(team.length > 1),
+  }, now);
+  Object.assign(s, { id: randomUUID(), target: F.id, recent });
+  (W.breakins ||= {})[C.id] = s;
+  (W.hackShield ||= {})[F.id] = W.t + HACK.shield / 2;
+  C.hackIntro = true;
+  adm(W, 'hack', C.name + ' beginnt einen Einbruch bei ' + F.name, C.id, F.id);
+  return snapshot(s, now);
+}
+
+function finish(W, C, F, s, outcome, now) {
+  delete W.breakins[C.id];
+  const k = s.kind, h = HACKS[k], ok = outcome === 'won';
+  const trace = snapshot(s, now).trace;
+  const risk = ok ? (trace < 50 ? 0.08 : 0.25) : outcome === 'quit' ? 0.02 : 0.46;
+  const busted = rnd() < clamp(risk + 0.06 * s.recent, 0.02, 0.8);
   (W.hackShield ||= {})[F.id] = W.t + (ok ? HACK.shield : HACK.shield / 2);
   let loot = 0, msg;
   if (ok) {
     F.hackHits = [...(F.hackHits || []).slice(-4), W.t];
     if (k === 'deface') {
-      const d = Math.round(clamp(F.rep * 0.1 + 2, 2, 8));
+      const d = Math.min(F.rep, Math.round(clamp(F.rep * 0.1 + 2, 2, 8)));
       F.rep = Math.max(0, F.rep - d);
       clog(F, W, 'Unbekannte haben eure Website verunstaltet. Auf der Startseite tanzt jetzt ein Hamster mit Sonnenbrille. Die Kunden lachen, dein Ruf leidet.', 'ko');
       news(W, 'hackDeface', { f: F.name });
-      msg = `${h.icon} Geklappt: Die Website von ${F.name} ist ein einziges Kunstwerk.`;
+      msg = `Der Hamster übernimmt die Startseite. ${F.name} verliert ${d} Rufpunkte.`;
     } else if (k === 'ddos') {
-      const hit = contractsOf(W, F.id).slice(0, 6);
+      const hit = contractsOf(W, F.id).slice(0, s.locks.at(-1).hits);
       for (const [, ct] of hit) ct.sat = Math.max(0, ct.sat - ri(5, 10));
       if (!hit.length) F.rep = Math.max(0, F.rep - 2);
       clog(F, W, `Eure Server waren stundenlang lahmgelegt (DDoS). ${hit.length ? 'Die Wartungskunden kamen nicht durch und sind sauer.' : 'Zum Glück hatte noch niemand etwas Wichtiges vor.'}`, 'ko');
       news(W, 'hackDdos', { f: F.name });
-      msg = `${h.icon} Geklappt: Bei ${F.name} geht stundenlang nichts mehr.`;
+      msg = hit.length ? `Server offline. Betroffene Wartungskunden: ${hit.length}.` : 'Server offline. Das Ziel hat keine Wartungskunden und verliert Ruf.';
     } else {
-      loot = Math.round(clamp(F.cash * 0.08, 0, 1500 + 1000 * F.lvl));
+      loot = Math.round(clamp(F.cash * 0.08 * (1 - trace / 200), 0, 1500 + 1000 * F.lvl));
       if (loot > 0) {
         book(F, 'schad', -loot); book(C, 'hack', loot);
         clog(F, W, `Die Buchhaltung hat eine gefälschte Rechnung bezahlt: ${eur(loot)} sind weg. Wer dahintersteckt, ist unklar.`, 'ko');
-        msg = `${h.icon} Geklappt: ${F.name} hat die Rechnung bezahlt. ${eur(loot)} landen auf deinem Konto.`;
+        msg = `${F.name} hat die Rechnung bezahlt. ${eur(loot)} landen auf deinem Konto.`;
       } else {
-        msg = `${h.icon} Die Rechnung wurde bezahlt, aber bei ${F.name} war die Kasse leer. Nichts zu holen.`;
+        msg = `Die Rechnung wurde bezahlt, aber bei ${F.name} war die Kasse leer. Nichts zu holen.`;
       }
     }
     pop(W, F.x, F.y, 'alert', 'Angriff!', F);
+    clog(F, W, `Der Eindringling hat ${s.index} Stationen überwunden. Security und Firewall-Zertifikate verstärken deine Abwehr.`, 'ko');
+  } else if (outcome === 'quit') {
+    msg = 'Du hast die Verbindung getrennt. Das Werkzeug ist verbraucht.';
   } else {
-    if (def >= 2) clog(F, W, `Deine Security hat einen Angriff abgewehrt (${h.name}). Wer dahintersteckt, ist noch unklar.`, 'ok');
-    msg = `Der Angriff auf ${F.name} ist gescheitert. Das Werkzeug (${eur(h.cost)}) ist weg.`;
+    const where = { code:'Passwort', wire:'Leitungen', fire:'Firewall', factor:'Zweiter Faktor', load:'Server' }[s.route[s.index]];
+    clog(F, W, `Angriff abgewehrt bei „${where}“. ${s.index} von ${s.route.length} Stationen überwunden.`, 'ok');
+    msg = 'Die Security hat dich entdeckt. Das Werkzeug ist verbraucht.';
   }
-  clog(C, W, `${msg}${busted ? '' : ok ? ' Niemand scheint etwas bemerkt zu haben.' : ''}`, ok ? 'ok' : 'ko');
+  clog(C, W, msg, ok ? 'ok' : 'ko');
   // Die Polizei kommt erst später, wenn überhaupt
   if (busted) (W.hackCases ||= []).push({ co: C.id, f: F.id, k, loot, at: W.t + ri(3, 30) });
-  adm(W, 'hack', `${C.name} greift ${F.name} an (${h.name}): ${ok ? 'Erfolg' : 'gescheitert'}${loot ? `, Beute ${eur(loot)}` : ''}, ${busted ? 'fliegt auf' : 'bleibt unentdeckt'} (Angriff ${atk.p.toFixed(1)}, Schutz ${def.toFixed(1)}, Chance ${Math.round(win * 100)} %, Risiko ${Math.round(caught * 100)} %)`, C.id, F.id);
-  return msg;
+  adm(W, 'hack', `${C.name} → ${F.name} · ${h.name} · ${outcome} · ${s.index}/${s.route.length} · Spur ${Math.round(trace)} %`, C.id, F.id);
+  return { outcome, msg, trace, index:s.index, total:s.route.length, cost:h.cost };
 }
 
 // Die Polizei steht vor der Tür: Strafe, Ruf weg, Beute zurück, alle erfahren es
 export function stepHackCases(W) {
+  const now = Date.now();
+  for (const [id, s] of Object.entries(W.breakins || {})) {
+    const C = W.companies[id], F = W.companies[s.target];
+    if (!C || !F || (C.test && realPlayer(F))) delete W.breakins[id];
+    else if (now - s.start >= 180000) finish(W, C, F, s, 'quit', now);
+  }
   if (!W.hackCases?.length) return;
   const due = W.hackCases.filter((x) => x.at <= W.t);
   W.hackCases = W.hackCases.filter((x) => x.at > W.t);

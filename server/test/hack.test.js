@@ -1,4 +1,5 @@
 // Hackerangriffe auf andere Firmen
+import { createRun, connected, move, snapshot } from '../src/game/world/locks.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, advance, view, catalog } from '../src/game/world.js';
@@ -55,8 +56,14 @@ test('Phishing bringt Geld, die Beute ist gedeckelt, und die Polizei holt sie zu
   let won = 0, busted = 0;
   for (let i = 0; i < 60; i++) {
     const { W, C, B } = setup();
+    C.hacks = [W.t - 30, W.t - 48, W.t - 60];
     const before = C.cash, bBefore = B.cash;
     act(W, C.id, { type: 'hack', firmId: B.id, hack: 'phish' });
+    const run = W.breakins[C.id];
+    while (W.breakins[C.id]) {
+      const p = run.locks[run.index];
+      act(W, C.id, { type:'hackMove', id:run.id, rev:run.rev, op:p.answer ? 'check' : 'joker', value:p.answer });
+    }
     const loot = C.cash - before + 1500;
     assert.ok(loot <= 1500 + 1000 * B.lvl);
     assert.equal(bBefore - B.cash, loot);
@@ -99,4 +106,81 @@ test('Ansicht und Katalog zeigen Angriffe, Spielverlauf bleibt stabil', () => {
   advance(W, 48);
   assert.ok(!W.hackCases?.length);
   assert.deepEqual(finiteNumbers(W.companies), []);
+});
+
+test('Einbruch kostet einmal, verrät keinen Code und akzeptiert keine fremden oder doppelten Züge', () => {
+  const {W,C,B} = setup();
+  const a = {type:'hack',hack:'phish',firmId:B.id};
+  const r = act(W,C.id,a);
+  assert.throws(()=>act(W,C.id,a));
+  assert.equal(C.cash,48500);
+  assert.equal(view(W,C.id).me.hack.intro,true);
+  assert.ok(!JSON.stringify([r,view(W,C.id)]).includes('"answer"'));
+  const b = {type:'hackMove',id:r.id,rev:0,op:'turn',value:-1};
+  assert.throws(()=>act(W,C.id,b));
+  assert.throws(()=>act(W,C.id,{...b,id:'wrong'}));
+  const next=act(W,C.id,{...b,op:'joker',trace:-999,jokers:50});
+  assert.equal(next.jokers,r.jokers-1);
+  assert.equal(act(W,C.id,{...b,op:'joker'}).index,1);
+  W.breakins[C.id].start-=181000;
+  stepHackCases(W);
+  assert.ok(!W.breakins[C.id]);
+  assert.equal(B.cash,40000);
+  assert.equal(C.cash,48500);
+});
+
+test('Leitungen aller Größen haben eine Lösung, feste Kacheln bleiben stehen',()=>{
+  for(let i=0;i<100;i++){
+    const run=createRun({level:i%4,kind:'phish'},0);
+    const p=run.locks.find(x=>x.tiles);
+    assert.ok(!connected(p));
+    const {n,tiles,fixed}=p;
+    function solve(j,entry){
+      const old=tiles[j];
+      for(let r=0;r<(fixed.includes(j)?1:4);r++){
+        const mask=tiles[j];
+        if(mask&entry){
+          if(j===n*n-1 && mask&2)return true;
+          if(j%n<n-1 && mask&2 && solve(j+1,8))return true;
+          if(j<n*n-n && mask&4 && solve(j+n,1))return true;
+        }
+        tiles[j]=(mask*2&15)|(mask>>3);
+      }
+      tiles[j]=old;
+      return false;
+    }
+    assert.ok(solve(0,8));assert.ok(connected(p));
+  }
+});
+
+test('Doppelte Symbole, Fehlversuche, Firewall-Zeit und Last',()=>{
+  const s=createRun({kind:'ddos',level:1},0);
+  s.index=s.route.indexOf('code');
+  s.locks[s.index].answer=[0,0,1,2];
+  move(s,{op:'check',value:[0,1,0,0]},100);
+  assert.deepEqual(snapshot(s,100).p.history[0].marks,[2,1,1,0]);
+  assert.equal(s.penalty,6);
+  s.index=s.route.indexOf('fire');
+  const a={op:'check',value:s.locks[s.index].seq};
+  assert.equal(move(s,a,500),'invalid');
+  assert.equal(move(s,a,5000),'play');
+  s.index=s.route.indexOf('load');
+  assert.equal(move(s,{op:'tap'},5200),'play');
+  assert.equal(move(s,{op:'sync'},15100),'won');
+  assert.equal(move(createRun({kind:'ddos',level:1},0),{op:'joker'},80000),'out');
+});
+
+test('Erfolg, Rückzug und Rauswurf schließen die Sitzung endgültig ab',()=>{
+  for(const outcome of ['won','quit','out']){
+    const {W,C,B}=setup();
+    B.rep=50;
+    const r=act(W,C.id,{type:'hack',hack:'deface',firmId:B.id});
+    const step={type:'hackMove',id:r.id,op:'joker',rev:0};
+    if(outcome==='won'){act(W,C.id,step);step.rev++;}
+    if(outcome==='quit')step.op='quit';
+    if(outcome==='out')W.breakins[C.id].start-=120000;
+    assert.equal(act(W,C.id,step).outcome,outcome);
+    assert.equal(B.rep,outcome==='won'?43:50);
+    assert.throws(()=>act(W,C.id,step));
+  }
 });

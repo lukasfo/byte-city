@@ -1805,15 +1805,16 @@
   function hackBox(sf) {
     const m = me();
     if (!sf.hack || !m || !K.HACKS || m.lvl < K.HACK.lvl) return '';
-    if (session?.demo) return `<div class="sec" style="margin-top:8px;padding:12px">
-      <b>Angreifen · Training</b><p class="small mute">Kostenlos üben, ohne Folgen für die Firma.</p>
-      <button class="btn" data-act="hack-training" data-f="${sf.id}">Einbruch üben</button></div>`;
-    const b = sf.hack.block;
-    const list = b ? `<p class="small mute">${esc(b)}</p>` : Object.entries(K.HACKS).map(([k, h]) => `<div class="row" style="margin-top:6px;gap:8px;flex-wrap:nowrap;align-items:center"><span class="small" style="flex:1">${h.icon} <b>${esc(h.name)}</b><br><span class="mute">${esc(h.text)}</span></span>
-        <button class="btn small" data-act="hack" data-f="${sf.id}" data-k="${k}" ${m.cash < h.cost ? 'disabled' : ''}>${eur(h.cost)}</button></div>`).join('');
-    return `<details class="sec" data-sec="hack" style="margin-top:8px"${ui.secs.hack ? ' open' : ''}><summary>🕶️ Angreifen</summary><div class="in">
-      <p class="mute small" style="margin-top:0">Heimlich und verboten. Deine Security-Leute versuchen es, das Werkzeug kostet auch bei Misserfolg. Fliegt es auf, kommt die Polizei: Strafe ${eur(m.hack?.fine || 0)}, der Ruf ist weg und die Beute geht zurück.</p>
-      ${sf.hack.guard ? `<div class="small">Eindruck deiner Security: <b>${esc(sf.hack.guard)}</b></div>` : ''}${list}</div></details>`;
+    const blocked = sf.hack.block;
+    const rows = blocked ? `<p class="small mute">${esc(blocked)}</p>` : Object.entries(K.HACKS).map(([k,h]) =>
+      `<button class="raid-choice" data-act="hack" data-f="${sf.id}" data-k="${k}" ${m.cash < h.cost ? 'disabled' : ''}>
+        <span>${h.icon}</span><span>${esc(h.name)}<small>${esc(h.text)}</small></span><b>${eur(h.cost)} ›</b>
+      </button>`).join('');
+    return `<details class="sec" data-sec="hack" style="margin-top:10px"${ui.secs.hack ? ' open' : ''}>
+      <summary>🕶️ Angreifen</summary><div class="in">
+      ${sf.hack.guard ? `<div class="small mute">Abwehr · ${esc(sf.hack.guard)}</div>` : ''}${rows}
+      ${blocked ? '' : '<small class="mute">Wähle ein Ziel. Du bestätigst die Kosten im nächsten Schritt.</small>'}
+      </div></details>`;
   }
   async function loadHistory() {
     try { ui.history = (await api('/api/history')).history; } catch { ui.history = []; }
@@ -2022,7 +2023,6 @@
         ${tool('Deine Firma komplett von vorne starten (Name, Farbe und Logo bleiben)', ui.testReset ? `<button class="btn warn small" data-act="testreset">Wirklich zurücksetzen</button>` : `<button class="btn sec small" data-act="testreset">🔄 Neu starten</button>`)}`;
     }
     showModal(`<h2>🧪 Test-Werkzeuge</h2><p class="mute small">${demo ? 'Demo-Modus: Die Werkzeuge hat hier jeder.' : 'Nur für Testkonten.'} Alles wird im Bericht und in der Verwaltung vermerkt.</p>
-      ${demo ? '<button class="btn" data-act="hack-training">Einbruch üben</button>' : ''}
       ${demo ? head('Deine Firma') : ''}
       ${tool('Wartezeiten beenden: Bau, Ausbau, Niederlassungen, Audits, Schulungen, Krankheit', btn('skip', 0, '⏩ Überspringen'))}
       ${tool('Alle laufenden Projekte sofort fertig', btn('projects', 0, '✅ Fertig'))}
@@ -2166,7 +2166,18 @@
       case 'salesoffice': await act({ type: 'salesoffice' }); return;
       case 'teamevent': await act({ type: 'teamevent', kind: b.dataset.k }); return;
       case 'setfee': { const id = Number(b.dataset.c), c = cust(id); await act({ type: 'setFee', customerId: id, pct: ui.feeDraft?.[id] ?? c.pricePct }); if (ui.feeDraft) delete ui.feeDraft[id]; return; }
-      case 'hack': await act({ type: 'hack', firmId: Number(b.dataset.f), hack: b.dataset.k }); return;
+      case 'hack': {
+        const firmId = Number(b.dataset.f), kind = b.dataset.k;
+        const f = S.firms.find(x => x.id === firmId);
+        if (!f?.hack || f.hack.block || !Object.hasOwn(K.HACKS,kind)) return;
+        window.BCHeist({
+          name: f.name, kind, guard: f.hack.guard, first: !me().hack.intro,
+          cost: eur(K.HACKS[kind].cost), fine: eur(me().hack.fine),
+          send: async action => (await api('/api/action', {...action,firmId})).run,
+          close: refresh,
+        });
+        return;
+      }
       case 'poachemp': await act({ type: 'poachEmployee', employeeId: id, offer: ui.offer?.[id] ?? Number(document.querySelector(`[data-offer="${id}"]`)?.value) }); return;
       case 'decide': await act({ type: 'decide', id: Number(b.dataset.id), choice: b.dataset.c }); return;
       case 'upgrade': await act({ type: 'upgrade' }); return;
@@ -2217,9 +2228,6 @@
       }
       case 'hud-fin': openTab('firm'); ui.secs.fin = true; break;
       case 'account': showAccount(); return;
-      case 'hack-training':
-        if (session?.demo) window.BCHackTraining(S.firms.find(f => f.id === Number(b.dataset.f))?.name);
-        return;
       case 'testtools': showTestTools(); return;
       case 'testdo': {
         const body = { type: b.dataset.v, step: /^\d+$/.test(b.dataset.s) ? Number(b.dataset.s) : b.dataset.s };

@@ -328,6 +328,7 @@ export function act(W, companyId, a) {
       clog(H, W, `${C.name} hat versucht, dir ${cu.name} abzuwerben. Der Kunde ist geblieben.`, 'ko');
       return `${cu.name} bleibt bei ${H.name}`;
     }
+    case 'hackMove':
     case 'hack': return hackAct(W, C, a);
     case 'policy': {
       const p = a.policy && typeof a.policy === 'object' ? a.policy : {};
