@@ -1130,7 +1130,7 @@
   }
   // Beschäftigt (dann kann man Schulungen nur vormerken)
   function staffBusy(e) { return !!(e.pid || e.sick || e.training || e.away || (me().tickets || []).some((x) => x.wid === e.id)); }
-  function planText(e) { return e.plan.cert ? `${K.CERTS[e.plan.cert]?.icon || '🎓'} ${esc(K.CERTS[e.plan.cert]?.name || 'Zertifikat')}` : '📚 Schulung'; }
+  function planText(e) { return e.plan.kind === 'careful' ? '🧯 Sorgfaltstraining' : e.plan.kind === 'review' ? '🔍 Code-Review-Training' : e.plan.cert ? `${K.CERTS[e.plan.cert]?.icon || '🎓'} ${esc(K.CERTS[e.plan.cert]?.name || 'Zertifikat')}` : '📚 Schulung'; }
   // Wo steckt jemand? Kunde bei Projekt oder Vor-Ort-Ticket, sonst Firmensitz (null); krank: undefined
   function staffWhere(e) {
     const m = me(); if (e.sick) return undefined;
@@ -1143,18 +1143,21 @@
   function pTeam() {
     const m = me(), full = m.staff.length >= m.maxStaff, t = now();
     // Sorgfaltstraining für bekannte Katastrophen (höchstens zweimal)
+    // Trainings gegen schlechte Eigenschaften: sofort starten oder, wenn die Person beschäftigt ist, vormerken
+    const traitBtn = (e, kind, icon, name, cost) => staffBusy(e)
+      ? `<button class="btn sec small" style="margin-top:6px" data-act="plantrain" data-kind="${kind}" data-e="${e.id}" title="Startet, sobald ${esc(e.name)} Luft hat" ${m.cash < cost ? 'disabled' : ''}>📌 ${name} vormerken (${eur(cost)})</button>`
+      : `<button class="btn sec small" style="margin-top:6px" data-act="${kind}" data-e="${e.id}" ${m.cash < cost ? 'disabled' : ''}>${icon} ${name} (${eur(cost)})</button>`;
+    // Sorgfaltstraining für bekannte Katastrophen (höchstens zweimal)
     const careRow = (e) => {
-      if (!e.care || e.care.cost == null || e.training) return '';
-      const busy = staffBusy(e);
+      if (!e.care || e.care.cost == null || e.training || e.plan) return '';
       return `<div class="card small" style="margin:8px 0 0"><div>🧯 ${e.care.n ? 'Ein zweites Sorgfaltstraining senkt das Risiko noch einmal deutlich.' : `Mit einem Sorgfaltstraining passiert ${esc(e.name)} bei Kunden deutlich seltener etwas. Ganz weg geht es nie.`}</div>
-        <button class="btn sec small" style="margin-top:6px" data-act="careful" data-e="${e.id}" ${busy || m.cash < e.care.cost ? 'disabled' : ''}>Sorgfaltstraining (${eur(e.care.cost)})</button>${busy ? `<div class="mute">Geht, sobald ${esc(e.name)} frei ist.</div>` : ''}</div>`;
+        ${traitBtn(e, 'careful', '🧯', 'Sorgfaltstraining', e.care.cost)}</div>`;
     };
     // Code-Review-Training für bekannte Frickler (einmal)
     const reviewRow = (e) => {
-      if (!e.review || e.training) return '';
-      const busy = staffBusy(e);
+      if (!e.review || e.training || e.plan) return '';
       return `<div class="card small" style="margin:8px 0 0"><div>🔍 Mit einem Code-Review-Training hinterlässt ${esc(e.name)} deutlich weniger Baustellen im Code, arbeitet dafür etwas langsamer.</div>
-        <button class="btn sec small" style="margin-top:6px" data-act="review" data-e="${e.id}" ${busy || m.cash < e.review.cost ? 'disabled' : ''}>Code-Review-Training (${eur(e.review.cost)})</button>${busy ? `<div class="mute">Geht, sobald ${esc(e.name)} frei ist.</div>` : ''}</div>`;
+        ${traitBtn(e, 'review', '🔍', 'Code-Review-Training', e.review.cost)}</div>`;
     };
     const status = (e) => {
       if (e.sick) return `<span class="ko">🤒 krank, noch ${dur(e.sickUntil - t)}</span>`;
@@ -2155,7 +2158,7 @@
       case 'train': await act({ type: 'train', employeeId: id }); return;
       case 'careful': await act({ type: 'careful', employeeId: id }); return;
       case 'review': await act({ type: 'review', employeeId: id }); return;
-      case 'plantrain': await act({ type: 'plan', employeeId: id }); return;
+      case 'plantrain': await act({ type: 'plan', employeeId: id, ...(b.dataset.kind ? { kind: b.dataset.kind } : {}) }); return;
       case 'certgo': { const k = b.dataset.k, e = me().staff.find((x) => x.id === Number(document.querySelector(`[data-certwho="${k}"]`)?.value)); if (e) await act({ type: staffBusy(e) ? 'plan' : 'certify', employeeId: e.id, cert: k }); return; }
       case 'unplan': await act({ type: 'unplan', employeeId: id }); return;
       case 'plancert': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'plan', employeeId: id, cert: sel?.value }); return; }

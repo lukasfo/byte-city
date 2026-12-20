@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import {
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
+  CAREFUL, REVIEW, CHATTY_MOT, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -248,10 +248,36 @@ export function polAreas(C) {
 }
 export const onTicketHold = (e, C, W) => e.ticketHold > W.t && (W.tickets || []).some((t) => t.co === C.id && !t.done);
 export const holdsTicket = (e, W) => (W.tickets || []).some((t) => t.who === e.id && !t.done);
+// Trainings gegen schlechte Eigenschaften: Sorgfaltstraining (Katastrophe, zweimal) und Code-Review-Training (Frickler, einmal).
+// Gibt Name, Kosten, Dauer und Thema zurück oder err, wenn es für diese Person nicht (mehr) passt.
+export function traitTraining(e, kind) {
+  if (kind === 'careful') {
+    const name = 'Sorgfaltstraining', n = e.care || 0;
+    if (e.trait !== 'katastrophe' || !e.traitKnown) return { err: `${e.name} braucht kein ${name}.` };
+    if (n >= CAREFUL.cost.length) return { err: `${e.name} hatte schon zwei Sorgfaltstrainings. Mehr bringt nichts.` };
+    return { kind, name, cost: CAREFUL.cost[n], hours: CAREFUL.hours[n], topic: 'Thema: erst denken, dann klicken.' };
+  }
+  const name = 'Code-Review-Training';
+  if (e.trait !== 'frickler' || !e.traitKnown) return { err: `${e.name} braucht kein ${name}.` };
+  if (e.review) return { err: `${e.name} hatte das ${name} schon.` };
+  return { kind, name, cost: REVIEW.cost, hours: REVIEW.hours, topic: 'Thema: Der Code ist erst fertig, wenn ihn jemand anderes verstanden hat.' };
+}
+export function startTraitTraining(W, e, T) {
+  e.trainUntil = W.t + T.hours; delete e.trainCert;
+  if (T.kind === 'careful') e.trainCare = true; else e.trainReview = true;
+}
+
 // Vorgemerkte Schulung oder Zertifizierung starten, sobald die Person Luft hat (bezahlt wurde beim Vormerken)
 export function startPlan(C, W, e) {
   const p = e.plan, k = p.cert ? CERTS[p.cert] : null;
   delete e.plan;
+  if (p.kind) {
+    const T = traitTraining(e, p.kind);
+    if (T.err) { book(C, 'schul', p.cost); clog(C, W, `Das vorgemerkte Training für ${e.name} passt nicht mehr und fällt aus. Du bekommst ${eur(p.cost)} zurück.`); return; }
+    startTraitTraining(W, e, T);
+    clog(C, W, `${e.name} hat jetzt Luft und geht wie vorgemerkt ins ${T.name} (${T.hours} Stunden).`, 'ok');
+    return;
+  }
   if (p.cert ? (!k || e.certs?.includes(p.cert) || (k.need && !e.certs?.includes(k.need))) : e.skill >= 10) {
     book(C, 'schul', p.cost);
     clog(C, W, `Die vorgemerkte ${k ? 'Zertifizierung' : 'Schulung'} für ${e.name} passt nicht mehr und fällt aus. Du bekommst ${eur(p.cost)} zurück.`);

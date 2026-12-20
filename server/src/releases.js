@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.7.1',
+    date: '2026-12-20',
+    title: 'Kleine Verbesserungen',
+    features: [
+      { title: 'Trainings vormerken', text: 'Sorgfaltstraining und Code-Review-Training kannst du jetzt auch vormerken, wenn die Person gerade beschäftigt ist. Das Training startet dann von selbst, sobald sie Luft hat.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-20',
     title: 'Projektteams planen',

@@ -66,3 +66,28 @@ test('Code-Review-Training: nur für bekannte Frickler, einmal, weniger Fehler u
   const o = setup(false); o.e.trait = 'frickler';
   assert.throws(() => act(o.W, o.C.id, { type: 'review', employeeId: o.e.id }), /braucht kein/);
 });
+
+test('Trainings lassen sich vormerken und starten, sobald die Person frei ist', () => {
+  const { W, C, e } = setup();
+  e.busyUntil = W.t + 5; // gerade unterwegs
+  assert.throws(() => act(W, C.id, { type: 'careful', employeeId: e.id }), /vormerken/);
+  const cash = C.cash;
+  act(W, C.id, { type: 'plan', employeeId: e.id, kind: 'careful' });
+  assert.equal(Math.round(cash - C.cash), CAREFUL.cost[0], 'beim Vormerken bezahlt');
+  assert.equal(view(W, C.id).me.staff.find((x) => x.id === e.id).plan.kind, 'careful');
+  W.t = e.busyUntil + 1; stepCompany(C, W, 1);
+  assert.equal(e.plan, undefined);
+  assert.ok(e.trainCare && e.trainUntil > W.t, 'läuft jetzt');
+  finish(W, C, e);
+  assert.equal(e.care, 1);
+});
+
+test('Vormerkung für Frickler, Abbrechen gibt das Geld zurück', () => {
+  const { W, C, e } = setup();
+  e.trait = 'frickler'; e.role = 'dev'; e.busyUntil = W.t + 5;
+  const cash = C.cash;
+  act(W, C.id, { type: 'plan', employeeId: e.id, kind: 'review' });
+  act(W, C.id, { type: 'unplan', employeeId: e.id });
+  assert.equal(C.cash, cash);
+  assert.throws(() => act(W, C.id, { type: 'plan', employeeId: e.id, kind: 'careful' }), /braucht kein/);
+});
