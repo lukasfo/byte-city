@@ -265,7 +265,6 @@ export function incident(C, W, e, P) {
   P.trouble = (P.trouble || 0) + 1;
   pop(W, cu.x, cu.y, 'warn', 'Ärger beim Kunden!', C);
   AW.note(C, 'incident');
-  C.incN = (C.incN || 0) + 1; // für das Überwachungsaudit
   const first = !e.traitKnown;
   e.traitKnown = true;
   clog(C, W, `${fill(I.text, { n: e.name, c: cu.name })} Der Ruf leidet${cost ? `, Schaden ${eur(cost)}` : ''}.${first ? ` Mit ${e.name} stimmt etwas nicht. Überleg dir, ob du ${e.name} behalten willst.` : ''}`, 'ko');

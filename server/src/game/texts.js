@@ -909,11 +909,6 @@ export const NEWS = {
     '{f} ist nach einem Angriff stundenlang nicht erreichbar.',
     'DDoS-Angriff auf {f}. Die Kunden warten in der Leitung.',
   ],
-  auditFail: [
-    '{f} fällt beim Überwachungsaudit durch. Das {z} ruht vorerst.',
-    'Prüfer unzufrieden: {f} muss das {z} vorerst abgeben.',
-    'Beim Überwachungsaudit von {f} gab es lange Gesichter. Das {z} ruht, bis die Nachprüfung klappt.',
-  ],
   hackPolice: [
     '🚓 Polizeieinsatz bei {f}: Die Firma soll {g} gehackt haben.',
     '🚓 Razzia bei {f}. Ermittler tragen Server aus dem Gebäude. Es geht um einen Angriff auf {g}.',
