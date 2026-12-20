@@ -1,7 +1,7 @@
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { CAREFUL, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -115,6 +115,18 @@ export function act(W, companyId, a) {
       if (!e) throw new GameError('Gerade ist niemand frei. Alle stecken in Projekten oder anderen Tickets.');
       t.who = e.id; t.boost = true;
       return `${e.name} kümmert sich sofort um „${t.txt}“ bei ${customer(W, t.c).name}.`;
+    }
+    case 'careful': {
+      // Sorgfaltstraining: nur für Mitarbeiter, die sich als Katastrophe gezeigt haben
+      const e = emp(a.employeeId);
+      if (e.trait !== 'katastrophe' || !e.traitKnown) throw new GameError(`${e.name} braucht kein Sorgfaltstraining.`);
+      const n = e.care || 0;
+      if (n >= CAREFUL.cost.length) throw new GameError(`${e.name} hatte schon zwei Sorgfaltstrainings. Mehr bringt nichts.`);
+      if (!avail(e, W)) throw new GameError(`${e.name} ist gerade nicht frei.`);
+      if (C.cash < CAREFUL.cost[n]) throw new GameError(`Das Sorgfaltstraining kostet ${eur(CAREFUL.cost[n])}. Dafür reicht dein Kontostand nicht.`);
+      book(C, 'schul', -CAREFUL.cost[n]); e.trainUntil = W.t + CAREFUL.hours[n]; e.trainCare = true; delete e.trainCert;
+      clog(C, W, `${e.name} ist für ${CAREFUL.hours[n]} Stunden im Sorgfaltstraining (${eur(CAREFUL.cost[n])}). Thema: erst denken, dann klicken.`);
+      return `${e.name} ist im Sorgfaltstraining`;
     }
     case 'certify': {
       const e = emp(a.employeeId), k = own(CERTS, a.cert);
@@ -373,7 +385,7 @@ export function act(W, companyId, a) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
         if (e.plan) { book(F, 'schul', e.plan.cost); delete e.plan; }
         e.pid = 0; e.sal = offer; e.mot = 85; e.worked = 0; e.hiredAt = W.t; e.traitKnown = false; e.lowSince = null;
-        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.busyUntil; delete e.tour; delete e.salesNext;
+        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.trainCare; delete e.busyUntil; delete e.tour; delete e.salesNext;
         C.staff.push(e);
         AW.note(C, 'poachE');
         clog(C, W, `${e.name} wechselt von ${F.name} zu dir (${eur(offer)} pro Tag). Was ${e.name} wirklich kann, zeigt sich in den nächsten Tagen.${spice(FLAVOR.poachYes, 0.5)}`, 'ok');
