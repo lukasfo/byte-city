@@ -23,6 +23,7 @@ window.BCHandbook = [
   ]],
   ['🛠️', 'Projekte', [
     'Gewonnene Aufträge landen unter „Projekte“. Bei Start gibt es eine Anzahlung, den Rest bei Abgabe. Wer zu spät fertig wird, bekommt weniger Geld und verliert Ruf.',
+    'Tippe unter „Projekte“ auf einen Auftrag, um den Mitarbeiter-Pool zu öffnen. Ziehe eine oder mehrere Personen nacheinander am Griff ins Projekt. Passende Zertifikate sind grün markiert. Du kannst jemanden auch direkt zu einem anderen Projekt oder zurück in den Pool ziehen. Mit Plus und Kreuz geht es auch ohne Ziehen.',
     'Leute mit passender Rolle arbeiten schneller: Techniker für Hardware, Systemadmins für Server und Netzwerk, Security für Schutz, Berater für Microsoft 365, DATEV und Digitalisierung, Entwickler für Software. Der Servicedesk kümmert sich um Tickets, der Vertrieb arbeitet gar nicht an Projekten.',
     'Während eines Projekts kommt manchmal eine Chefsache dazu: Der Kunde will mehr, der Lieferant hat bessere Hardware, jemand entdeckt ein weiteres Problem oder dein Projektleiter will einen Teil auslagern. Entscheidest du nicht, bleibt alles, wie es ist.',
     'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',

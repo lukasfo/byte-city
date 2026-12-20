@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.6.13',
+    date: '2026-12-20',
+    title: 'Projektteams planen',
+    features: [
+      { title: 'Team per Drag & Drop einteilen', text: 'Öffne ein Projekt und zieh freie Mitarbeiter ins Team. Du siehst, wer ein passendes Zertifikat hat, und kannst Leute direkt zwischen Projekten verschieben oder zurück in den Pool ziehen.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.6.12',
     date: '2026-12-19',
     title: 'Stufe 7: Digitalkonzern',

@@ -37,19 +37,27 @@ export function act(W, companyId, a) {
       if (T) delete T.bids[C.id];
       return 'Angebot zurückgezogen';
     }
+    case 'unassign':
     case 'assign': {
-      const e = emp(a.employeeId), P = C.projects.find((x) => x.id === Number(a.projectId));
+      if (!Number.isFinite(a.employeeId)) throw new GameError('Ungültiger Mitarbeiter');
+      const e = emp(a.employeeId);
+      // Ältere Clients schicken die bisherige Zuordnung noch nicht mit.
+      if (a.fromProjectId !== undefined && (!Number.isFinite(a.fromProjectId) || a.fromProjectId !== (e.pid || 0))) {
+        throw new GameError('Die Einteilung hat sich inzwischen geändert.');
+      }
+      if (a.type === 'unassign') {
+        e.pid = 0; e.auto = false;
+        if (C.pol.ticketHelp !== false && (W.tickets || []).some((t) => t.co === C.id && !t.done)) e.ticketHold = W.t + TICKET_HOLD;
+        return null;
+      }
+      if (!Number.isFinite(a.projectId)) throw new GameError('Ungültiges Projekt');
+      const P = C.projects.find((x) => x.id === a.projectId);
       if (!P) throw new GameError('Projekt nicht gefunden');
       if (e.sickUntil > W.t) throw new GameError(`${e.name} ist krank.`);
       if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in einer Schulung.`);
       if (e.busyUntil > W.t) throw new GameError(`${e.name} ist gerade nicht im Büro.`);
       if (e.role === 'sales') throw new GameError(`${e.name} ist im Vertrieb und arbeitet nicht an Projekten.`);
       e.pid = P.id; e.auto = false; delete e.ticketHold;
-      return null;
-    }
-    case 'unassign': {
-      const e = emp(a.employeeId); e.pid = 0; e.auto = false;
-      if (C.pol.ticketHelp !== false && (W.tickets || []).some((t) => t.co === C.id && !t.done)) e.ticketHold = W.t + TICKET_HOLD;
       return null;
     }
     case 'hire': {
