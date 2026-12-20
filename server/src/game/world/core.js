@@ -310,13 +310,17 @@ export const kritisOf = (cu) => {
 // Firmenzertifikat ISO 27001: gilt nur, solange jemand im Team das Security-Zertifikat hat
 // Gilt ein Firmenzertifikat gerade? Es ruht, wenn das Überwachungsaudit durchgefallen ist (fcHold) oder
 // niemand im Team mehr das nötige Mitarbeiterzertifikat hat.
-export const fcOn = (C, k) => { const A = FIRM_CERTS[k]; return !!C?.[A.has] && !C.fcHold?.[k] && (!A.staff || hasCert(C, A.staff)) && (!A.needFc || fcOn(C, A.needFc)); };
+// Mitarbeiterzertifikat für ein Firmenzertifikat: eines aus der Liste reicht
+const staffList = (A) => [].concat(A.staff || []);
+export const fcStaffOk = (C, A) => !A.staff || staffList(A).some((k) => hasCert(C, k));
+export const fcStaffName = (A) => staffList(A).map((k) => CERTS[k].name).join(' oder das ');
+export const fcOn = (C, k) => { const A = FIRM_CERTS[k]; return !!C?.[A.has] && !C.fcHold?.[k] && fcStaffOk(C, A) && (!A.needFc || fcOn(C, A.needFc)); };
 // Warum ein vorhandenes Firmenzertifikat ruht (leer, wenn es gilt oder gar nicht vorhanden ist)
 export const fcWhy = (C, k) => {
   const A = FIRM_CERTS[k];
   if (!C?.[A.has] || fcOn(C, k)) return '';
   if (C.fcHold?.[k]) return `Dein ${A.name} ruht, weil das Überwachungsaudit Mängel gefunden hat. Eine Nachprüfung im Bereich Firma holt es zurück.`;
-  if (A.staff && !hasCert(C, A.staff)) return `Dein ${A.name} ruht, weil niemand im Team mehr das ${CERTS[A.staff].name} hat.`;
+  if (!fcStaffOk(C, A)) return `Dein ${A.name} ruht, weil niemand im Team mehr das ${fcStaffName(A)} hat.`;
   return `Dein ${A.name} ruht, solange dein ${FIRM_CERTS[A.needFc].name} nicht gilt.`;
 };
 // Branche des Kunden, die ein Firmenzertifikat verlangt oder bevorzugt (siehe NICHES)
@@ -336,6 +340,8 @@ export const nicheLock = (C, cu) => {
 };
 // Kleiner Vorteil bei Angeboten für Branchenkunden, wenn das passende Firmenzertifikat gilt
 export const nichePref = (C, cu) => { const k = nicheOf(cu); return k && fcOn(C, NICHES[k].cert) ? NICHES[k].pref : 0; };
+// Branchenkunde bleibt einer zertifizierten Firma eher treu (Vorteil bei der Verlängerung)
+export const nicheKeep = (C, cu) => { const k = nicheOf(cu); return k && fcOn(C, NICHES[k].cert) ? NICHES[k].keep || 0 : 0; };
 // Alle Sperren durch fehlende Firmenzertifikate (kritische Infrastruktur, Branchen)
 export const certLock = (C, cu) => kritisLock(C, cu) || nicheLock(C, cu);
 export const hasIso = (C) => fcOn(C, 'iso27001');
