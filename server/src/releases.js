@@ -20,7 +20,7 @@ export const RELEASES = [
     date: '2026-12-20',
     title: 'Projektteams planen',
     features: [
-      { title: 'Team per Drag & Drop einteilen', text: 'Öffne ein Projekt und zieh freie Mitarbeiter ins Team. Du siehst, wer ein passendes Zertifikat hat, und kannst Leute direkt zwischen Projekten verschieben oder zurück in den Pool ziehen.' },
+      { title: 'Team per Drag & Drop einteilen', text: 'Öffne ein Projekt und zieh freie Mitarbeiter ins Team. Der Pool zeigt dir zuerst Leute mit passendem Zertifikat. Beim Ziehen siehst du, wie sich die Teamgröße ändert. Du kannst Leute direkt zwischen Projekten verschieben oder zurück in den Pool ziehen.' },
     ],
     fixes: [],
   },

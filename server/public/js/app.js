@@ -905,21 +905,57 @@
   function projectTeam(P, team) {
     const open = ui.staffProject === P.id, roles = svc(P.s).roles;
     const free = open ? freeStaff().filter((e) => !e.away) : [];
-    const fit = (e) => Number(roles.includes(e.role)) * 2 + Number(projectCerts(e, P).length > 0);
+    const groups = [
+      { title: 'Passendes Zertifikat', people: [] },
+      { title: 'Passende Rolle', people: [] },
+      { title: 'Fachfremde Unterstützung', people: [] },
+    ];
+    for (const e of free) {
+      const group = projectCerts(e, P).length ? 0 : roles.includes(e.role) ? 1 : 2;
+      groups[group].people.push(e);
+    }
     const chip = (e, inTeam) => {
       const match = projectCerts(e, P), label = inTeam ? 'Vom Projekt abziehen' : 'Zuweisen';
       const info = match.map((c) => c.name).join(', ');
-      return `<button class="chip project-person" data-act="${inTeam ? 'unassign' : 'assign'}" data-e="${e.id}" data-p="${P.id}" title="${esc(info ? label + ' · ' + info : label)}">
-        <span class="project-grip" aria-hidden="true">⠿</span>
-        <span>${inTeam ? '' : '+ '}${esc(e.name)}${e.sick ? ' 🤒' : ''}${inTeam ? ' ✕' : ' · ' + K.ROLES[e.role] + (roles.includes(e.role) ? '' : ' (fachfremd)')}
-        ${match.length ? '<span class="ok">✓ zertifiziert</span>' : ''}</span></button>`;
+      const initials = e.founder ? 'Du' : e.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+      const auto = inTeam && e.auto;
+      return `<button class="chip project-person" data-act="${inTeam ? 'unassign' : 'assign'}" data-e="${e.id}" data-p="${P.id}" title="${esc([label, info, auto && 'Automatisch zugewiesen'].filter(Boolean).join(' · '))}">
+        <span class="project-grip" aria-hidden="true">⠿<span class="project-initials tone${e.id % 4}">${esc(initials)}</span></span>
+        <span class="project-info">${esc(e.name)}${e.sick ? ' 🤒' : ''}
+          <span class="mute">${K.ROLES[e.role]}${roles.includes(e.role) ? '' : ' · fachfremd'}${auto ? ' · Auto' : ''}</span>
+          ${match.length ? '<span class="ok">✓ zertifiziert</span>' : ''}</span>
+        <span class="project-sign" aria-label="${label}">${inTeam ? '✕' : '+'}</span></button>`;
     };
     return `<button class="linkbtn" data-act="project-pool" data-p="${P.id}" aria-expanded="${open}">Team planen · ${team.length} im Einsatz ${open ? '▴' : '▾'}</button>
       <div class="chips project-team">${team.map((e) => chip(e, true)).join('') || '<span class="ko small">Niemand arbeitet daran.</span>'}</div>
       ${open ? `<div class="project-pool"><b class="small">Freie Mitarbeiter · ${free.length}</b>
-        <div class="mute small">Am Griff ins Projekt oder zurück in den Pool ziehen. Antippen geht auch.</div>
-        <div class="chips">${free.sort((a, b) => fit(b) - fit(a)).map((e) => chip(e, false)).join('') || '<span class="mute small">Gerade ist niemand frei.</span>'}</div>
+        <div class="mute small">Am Griff ziehen oder antippen. Zurück in den Pool geht es auch mit ✕.</div>
+        ${groups.filter((g) => g.people.length).map((g) => `<div class="project-group small">${g.title} · ${g.people.length}</div>
+          <div class="chips">${g.people.map((e) => chip(e, false)).join('')}</div>`).join('') || '<span class="mute small">Gerade ist niemand frei.</span>'}
       </div>` : ''}`;
+  }
+
+  // Nur beim Öffnen scrollen. Bei langen Listen sollen Team und Poolanfang zusammen sichtbar sein.
+  function showProjectPool() {
+    const pane = $('pane'), pool = pane.querySelector('.project-pool');
+    if (!pool || ui.tab !== 'projects' || !ui.drawer) return;
+    const card = pool.closest('[data-project]'), team = card.querySelector('.project-team');
+    const area = pane.getBoundingClientRect(), box = card.getBoundingClientRect();
+    const top = box.height <= area.height ? box.top : Math.max(team.getBoundingClientRect().top, pool.getBoundingClientRect().top - area.height / 3);
+    const delta = Math.min(top - area.top - 6, Math.max(0, box.bottom - area.bottom + 6));
+    if (delta) pane.scrollTop += delta;
+  }
+
+  function staffPreview(d, target) {
+    if (!target) return '';
+    if (!target.dataset.project) return 'Zurück in den Pool';
+    const p = me().projects.find((item) => item.id === Number(target.dataset.project));
+    if (!p) return '';
+    const n = me().staff.filter((e) => e.pid === p.id).length;
+    const cert = projectCerts(d.person, p).length > 0;
+    const fit = svc(p.s).roles.includes(d.person.role);
+    const help = fit ? 'Passende Rolle' : 'Fachfremde Hilfe';
+    return `Team: ${n} → ${n + 1} · ${help}${cert ? ' · Zertifikatsbonus' : ''}`;
   }
 
   let staffDrag = null;
@@ -942,6 +978,8 @@
       d.target?.classList.remove('staff-over');
       target?.classList.add('staff-over');
       d.target = target;
+      const hint = staffPreview(d, target);
+      d.ghost.textContent = hint ? d.person.name + '\n' + hint : d.person.name;
     }
     d.ghost.style.left = Math.max(4, Math.min(d.x + 10, innerWidth - d.ghost.offsetWidth - 4)) + 'px';
     d.ghost.style.top = Math.max(4, d.y - d.ghost.offsetHeight - 12) + 'px';
@@ -977,6 +1015,7 @@
       d.ghost.className = 'chip staff-ghost';
       const person = me().staff.find((e) => e.id === d.id);
       if (!person) { stopStaffDrag(); return; }
+      d.person = person;
       d.ghost.textContent = person.name;
       d.matches = [...$('pane').querySelectorAll('[data-project]')].filter((el) => {
         const p = me().projects.find((item) => item.id === Number(el.dataset.project));
@@ -1002,8 +1041,18 @@
   addEventListener('pointercancel', () => { pointerDown = false; stopStaffDrag(); });
   addEventListener('blur', stopStaffDrag);
 
-  function changeProject(employeeId, fromProjectId, projectId) {
-    return act({ type: projectId ? 'assign' : 'unassign', employeeId, fromProjectId, projectId }, true);
+  async function changeProject(employeeId, fromProjectId, projectId) {
+    const ok = await act({ type: projectId ? 'assign' : 'unassign', employeeId, fromProjectId, projectId }, true);
+    if (!ok || ui.tab !== 'projects' || !ui.drawer) return;
+    const dest = projectId ? `[data-project="${projectId}"] .project-team` : '.project-pool';
+    const area = $('pane').querySelector(dest);
+    const el = area?.querySelector(`[data-e="${employeeId}"]`) || area;
+    if (!el) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.animate([
+      { boxShadow: 'inset 0 0 0 2px var(--good)', transform: reduced ? 'none' : 'translateY(-3px)' },
+      { boxShadow: 'inset 0 0 0 0 transparent', transform: 'none' },
+    ], { duration: 650, easing: 'ease-out' });
   }
 
   function pProjects() {
@@ -2036,7 +2085,10 @@
       case 'bid': { const T = S.tenders.find((x) => x.id === Number(b.dataset.t)); if (T) { await act({ type: 'bid', tenderId: T.id, pct: ui.draft[T.id] ?? T.myBid ?? me().pol.pct, pkg: tPkg(T) }); delete ui.draft[T.id]; if (ui.pkg) delete ui.pkg[T.id]; } return; }
       case 'pkg': { (ui.pkg ||= {})[b.dataset.t] = b.dataset.v; renderAll(true); return; }
       case 'withdraw': await act({ type: 'withdraw', tenderId: Number(b.dataset.t) }); return;
-      case 'project-pool': ui.staffProject = ui.staffProject === Number(b.dataset.p) ? null : Number(b.dataset.p); break;
+      case 'project-pool':
+        ui.staffProject = ui.staffProject === Number(b.dataset.p) ? null : Number(b.dataset.p);
+        if (ui.staffProject) requestAnimationFrame(showProjectPool);
+        break;
       case 'assign': await changeProject(id, 0, Number(b.dataset.p)); return;
       case 'unassign': await changeProject(id, Number(b.dataset.p), 0); return;
       case 'hire': await act({ type: 'hire', appId: Number(b.dataset.a) }); return;

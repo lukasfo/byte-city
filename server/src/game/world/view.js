@@ -165,7 +165,7 @@ export function view(W, companyId, names = {}) {
       staff: C.staff.map((e) => {
         const k = knownSkill(e), T = e.trait && e.traitKnown ? TRAITS[e.trait] : null;
         return {
-          id: e.id, name: e.name, role: e.role, sal: e.sal, motText: motText(e.mot), motLow: e.mot < 40, pid: e.pid, founder: !!e.founder,
+          id: e.id, name: e.name, role: e.role, sal: e.sal, motText: motText(e.mot), motLow: e.mot < 40, pid: e.pid, auto: e.pid > 0 && !!e.auto, founder: !!e.founder,
           skill: k.exact ? e.skill : null, skillText: k.text, level: shownLevel(e),
           trait: T ? { name: T.name, text: T.text, good: T.good } : null,
           probation: e.hiredAt != null && W.t - e.hiredAt < 48 ? e.hiredAt + 48 : null,
