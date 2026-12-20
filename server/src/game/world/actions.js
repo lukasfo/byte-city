@@ -6,7 +6,7 @@ import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining
+  TICKET_HOLD, pop, trip, poachMot, customer, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill
 } from './core.js';
 import { freeLot } from './customers.js';
 import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
@@ -16,6 +16,9 @@ import { ticketFit } from './company.js';
 import { softAct } from './software.js';
 import { hackAct } from './hack.js';
 import { specOf, specNext } from './spec.js';
+
+// Schulung erst, wenn sich die echte Stufe gezeigt hat
+const SKILL_UNKNOWN = (e) => `Eine Schulung für ${e.name} geht erst, wenn sich nach der Einarbeitung die echte Stufe gezeigt hat.`;
 
 // ---------- Aktionen der Spieler ----------
 
@@ -81,6 +84,8 @@ export function act(W, companyId, a) {
     }
     case 'train': {
       const e = emp(a.employeeId);
+      // Erst nach der Einarbeitung: sonst würde die Antwort die noch verdeckte Stufe verraten
+      if (!knownSkill(e).exact) throw new GameError(SKILL_UNKNOWN(e));
       if (!avail(e, W)) throw new GameError(`${e.name} ist gerade nicht frei.`);
       if (e.skill >= 10) throw new GameError(`${e.name} hat schon die höchste Stufe.`);
       const cost = (C.rooms.schulung ? 150 : 250) * shownLevel(e);
@@ -168,6 +173,7 @@ export function act(W, companyId, a) {
         if (k.need && !e.certs?.includes(k.need) && !learning(k.need)) throw new GameError(`Dafür braucht ${e.name} zuerst ${CERTS[k.need].name}.`);
         cost = Math.round(k.cost * (C.rooms.schulung ? 0.7 : 1)); what = k.name;
       } else {
+        if (!knownSkill(e).exact) throw new GameError(SKILL_UNKNOWN(e));
         if (e.skill >= 10) throw new GameError(`${e.name} hat schon die höchste Stufe.`);
         cost = (C.rooms.schulung ? 150 : 250) * shownLevel(e); what = 'Schulung';
       }
