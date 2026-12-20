@@ -896,6 +896,116 @@
     const n = [P.hw && '🔧 bessere Hardware', P.fix && '🔍 Zusatzproblem gleich mit erledigt', P.flaw && '⚠️ ein Problem bleibt offen', P.out && '🧩 teilweise ausgelagert'].filter(Boolean);
     return n.length ? `<div class="mute small">${n.join(' · ')}</div>` : '';
   };
+  // Ein Pool im geöffneten Projekt. Ein Wechsel geht direkt an den Server,
+  // damit die Automatik niemanden zwischen Abziehen und Zuweisen verplant.
+  function projectCerts(e, P) {
+    return e.certs.map((k) => K.CERTS[k]).filter((c) => c?.topics.includes(P.s));
+  }
+
+  function projectTeam(P, team) {
+    const open = ui.staffProject === P.id, roles = svc(P.s).roles;
+    const free = open ? freeStaff().filter((e) => !e.away) : [];
+    const fit = (e) => Number(roles.includes(e.role)) * 2 + Number(projectCerts(e, P).length > 0);
+    const chip = (e, inTeam) => {
+      const match = projectCerts(e, P), label = inTeam ? 'Vom Projekt abziehen' : 'Zuweisen';
+      const info = match.map((c) => c.name).join(', ');
+      return `<button class="chip project-person" data-act="${inTeam ? 'unassign' : 'assign'}" data-e="${e.id}" data-p="${P.id}" title="${esc(info ? label + ' · ' + info : label)}">
+        <span class="project-grip" aria-hidden="true">⠿</span>
+        <span>${inTeam ? '' : '+ '}${esc(e.name)}${e.sick ? ' 🤒' : ''}${inTeam ? ' ✕' : ' · ' + K.ROLES[e.role] + (roles.includes(e.role) ? '' : ' (fachfremd)')}
+        ${match.length ? '<span class="ok">✓ zertifiziert</span>' : ''}</span></button>`;
+    };
+    return `<button class="linkbtn" data-act="project-pool" data-p="${P.id}" aria-expanded="${open}">Team planen · ${team.length} im Einsatz ${open ? '▴' : '▾'}</button>
+      <div class="chips project-team">${team.map((e) => chip(e, true)).join('') || '<span class="ko small">Niemand arbeitet daran.</span>'}</div>
+      ${open ? `<div class="project-pool"><b class="small">Freie Mitarbeiter · ${free.length}</b>
+        <div class="mute small">Am Griff ins Projekt oder zurück in den Pool ziehen. Antippen geht auch.</div>
+        <div class="chips">${free.sort((a, b) => fit(b) - fit(a)).map((e) => chip(e, false)).join('') || '<span class="mute small">Gerade ist niemand frei.</span>'}</div>
+      </div>` : ''}`;
+  }
+
+  let staffDrag = null;
+  function staffTarget(x, y) {
+    const el = document.elementFromPoint(x, y);
+    const target = el?.closest('#pane .project-pool, #pane [data-project]');
+    if (!target) return null;
+    const to = Number(target.dataset.project || 0);
+    return to === staffDrag.from ? null : target;
+  }
+
+  function trackStaff() {
+    const d = staffDrag, pane = $('pane'), rect = pane.getBoundingClientRect();
+    if (d.x >= rect.left && d.x <= rect.right && d.y >= rect.top && d.y <= rect.bottom) {
+      if (d.y < rect.top + 35) pane.scrollTop -= 7;
+      else if (d.y > rect.bottom - 35) pane.scrollTop += 7;
+    }
+    const target = staffTarget(d.x, d.y);
+    if (target !== d.target) {
+      d.target?.classList.remove('staff-over');
+      target?.classList.add('staff-over');
+      d.target = target;
+    }
+    d.ghost.style.left = Math.max(4, Math.min(d.x + 10, innerWidth - d.ghost.offsetWidth - 4)) + 'px';
+    d.ghost.style.top = Math.max(4, d.y - d.ghost.offsetHeight - 12) + 'px';
+    d.frame = requestAnimationFrame(trackStaff);
+  }
+
+  function stopStaffDrag() {
+    const d = staffDrag;
+    if (!d) return;
+    staffDrag = null;
+    cancelAnimationFrame(d.frame);
+    d.ghost?.remove();
+    d.matches?.forEach((el) => el.classList.remove('staff-match'));
+    d.target?.classList.remove('staff-over');
+    d.button.classList.remove('staff-moving');
+    pointerDown = false;
+  }
+
+  document.addEventListener('pointerdown', (ev) => {
+    const button = ev.target.closest('#pane .project-person');
+    if (!button || !ev.isPrimary || ev.button !== 0 || staffDrag) return;
+    if (ev.pointerType === 'touch' && !ev.target.closest('.project-grip')) return;
+    button.setPointerCapture(ev.pointerId);
+    staffDrag = { button, pointer: ev.pointerId, x: ev.clientX, y: ev.clientY,
+      id: Number(button.dataset.e), from: button.dataset.act === 'assign' ? 0 : Number(button.dataset.p) };
+  });
+  document.addEventListener('pointermove', (ev) => {
+    const d = staffDrag;
+    if (!d || d.pointer !== ev.pointerId) return;
+    if (!d.ghost) {
+      if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 6) return;
+      d.ghost = document.createElement('span');
+      d.ghost.className = 'chip staff-ghost';
+      const person = me().staff.find((e) => e.id === d.id);
+      if (!person) { stopStaffDrag(); return; }
+      d.ghost.textContent = person.name;
+      d.matches = [...$('pane').querySelectorAll('[data-project]')].filter((el) => {
+        const p = me().projects.find((item) => item.id === Number(el.dataset.project));
+        return p && p.id !== d.from && projectCerts(person, p).length;
+      });
+      d.matches.forEach((el) => el.classList.add('staff-match'));
+      document.body.append(d.ghost);
+      // Nach einem Zug trifft der abschließende Klick die Fläche, nicht den Plus-/Entfernen-Knopf.
+      $('pane').setPointerCapture(ev.pointerId);
+      d.button.classList.add('staff-moving');
+      d.frame = requestAnimationFrame(trackStaff);
+    }
+    d.x = ev.clientX; d.y = ev.clientY;
+  });
+  document.addEventListener('pointerup', (ev) => {
+    const d = staffDrag;
+    if (!d || d.pointer !== ev.pointerId) return;
+    const target = d.ghost && staffTarget(ev.clientX, ev.clientY);
+    stopStaffDrag();
+    if (target) changeProject(d.id, d.from, Number(target.dataset.project || 0));
+  });
+  document.addEventListener('lostpointercapture', (ev) => { if (staffDrag?.pointer === ev.pointerId && ev.target === $('pane')) stopStaffDrag(); });
+  addEventListener('pointercancel', () => { pointerDown = false; stopStaffDrag(); });
+  addEventListener('blur', stopStaffDrag);
+
+  function changeProject(employeeId, fromProjectId, projectId) {
+    return act({ type: projectId ? 'assign' : 'unassign', employeeId, fromProjectId, projectId }, true);
+  }
+
   function pProjects() {
     const m = me();
     if (!m.projects.length) return empty('🧰', 'Gerade keine laufenden Projekte. Gewinne einen Auftrag unter Anfragen.');
@@ -912,16 +1022,12 @@
     const list = m.projects.map((P) => [P, risk(P)]).sort((a, b) => b[1] - a[1] || a[0].due - b[0].due);
     return `<p class="intro">${TAB.projects[3]}</p>` + list.map(([P, r]) => {
       const sv = svc(P.s), team = m.staff.filter((e) => e.pid === P.id), t = now();
-      // Alle Freien anbieten, Passende zuerst (Fachfremde, auch der Servicedesk, arbeiten halb so schnell)
-      const free = freeStaff().sort((x, y) => sv.roles.includes(y.role) - sv.roles.includes(x.role));
-      const why = !free.length && !team.length ? '<div class="mute small" style="margin-top:6px">Gerade ist niemand frei.</div>' : '';
       const pc = Math.min(100, (P.done / P.work) * 100), [cls, dot, txt] = AMPEL[r];
-      return `<div class="card${r === 2 ? ' risk' : ''}"><div class="row"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}${P.pkg && P.pkg !== 'premium' && K.PACKAGES?.[P.pkg] ? ` · ${K.PACKAGES[P.pkg].icon} ${esc(K.PACKAGES[P.pkg].name)}` : ''}</span></span></span><b>${eur(P.price)}</b></div>
+      return `<div data-project="${P.id}" class="card${r === 2 ? ' risk' : ''}"><button class="row project-head" data-act="project-pool" data-p="${P.id}" aria-expanded="${ui.staffProject === P.id}"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}${P.pkg && P.pkg !== 'premium' && K.PACKAGES?.[P.pkg] ? ` · ${K.PACKAGES[P.pkg].icon} ${esc(K.PACKAGES[P.pkg].name)}` : ''}</span></span></span><b>${eur(P.price)}</b></button>
         <div class="bar"><i style="width:${pc}%"></i></div>
         <div class="mute small"><span title="${txt}" aria-label="${txt}">${dot}</span> ${Math.floor(pc)} % · ${P.late ? '<span class="ko">⏰ überfällig</span>' : `Abgabe in ${dur(P.due - t)}`}${r && !P.late ? ` · <span class="${cls}">${txt}</span>` : ''}</div>
         ${projNotes(P)}
-        <div class="chips">${team.map((e) => `<button class="chip" data-act="unassign" data-e="${e.id}" title="Vom Projekt abziehen">${esc(e.name)}${e.sick ? ' 🤒' : ''} ✕</button>`).join('') || '<span class="ko small">Niemand arbeitet daran.</span>'}</div>
-        ${free.length ? `<div class="chips">${free.map((e) => `<button class="chip" data-act="assign" data-p="${P.id}" data-e="${e.id}" style="background:transparent;border:1px dashed var(--line)">+ ${esc(e.name)} · ${K.ROLES[e.role]}${sv.roles.includes(e.role) ? '' : ' (fachfremd)'}</button>`).join('')}</div>` : ''}${why}
+        ${projectTeam(P, team)}
       </div>`;
     }).join('');
   }
@@ -1871,6 +1977,10 @@
     document.documentElement.dataset.acc = light ? 'light' : 'dark';
   }
   function renderAll(force) {
+    if (staffDrag) {
+      if (!force && ui.drawer && ui.tab === 'projects' && S?.me) return;
+      stopStaffDrag();
+    }
     if (!S || !S.me) return;
     applyAccent(me()?.color);
     if (!unlocked?.has(ui.tab)) ui.tab = 'tenders';
@@ -1926,8 +2036,9 @@
       case 'bid': { const T = S.tenders.find((x) => x.id === Number(b.dataset.t)); if (T) { await act({ type: 'bid', tenderId: T.id, pct: ui.draft[T.id] ?? T.myBid ?? me().pol.pct, pkg: tPkg(T) }); delete ui.draft[T.id]; if (ui.pkg) delete ui.pkg[T.id]; } return; }
       case 'pkg': { (ui.pkg ||= {})[b.dataset.t] = b.dataset.v; renderAll(true); return; }
       case 'withdraw': await act({ type: 'withdraw', tenderId: Number(b.dataset.t) }); return;
-      case 'assign': await act({ type: 'assign', employeeId: id, projectId: Number(b.dataset.p) }, true); return;
-      case 'unassign': await act({ type: 'unassign', employeeId: id }, true); return;
+      case 'project-pool': ui.staffProject = ui.staffProject === Number(b.dataset.p) ? null : Number(b.dataset.p); break;
+      case 'assign': await changeProject(id, 0, Number(b.dataset.p)); return;
+      case 'unassign': await changeProject(id, Number(b.dataset.p), 0); return;
       case 'hire': await act({ type: 'hire', appId: Number(b.dataset.a) }); return;
       case 'cmp': { const id = Number(b.dataset.a), l = ui.cmp || []; ui.cmp = l.includes(id) ? l.filter((x) => x !== id) : [...l, id].slice(-3); break; }
       case 'cmpclear': ui.cmp = []; break;
