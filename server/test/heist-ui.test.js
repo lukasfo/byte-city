@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const chrome = process.env.CHROME_BIN || '/usr/bin/google-chrome';
-test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und kompakter Abschluss', {skip: !existsSync(chrome)}, () => {
+test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fenstergröße', {skip: !existsSync(chrome)}, () => {
   const dir = mkdtempSync(join(tmpdir(), 'byte-city-ui-'));
   try {
     const file = join(dir,'test.html');
@@ -16,7 +16,7 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und kompakter Absc
     writeFileSync(file, `<!doctype html><meta charset="utf-8"><body><script>
     (async()=>{
       const check=(ok,what)=>{if(!ok)throw Error(what);};
-      for(const [w,h] of [[390,844],[1440,900],[844,390],[320,568]]){
+      for(const [w,h] of [[390,844],[1440,900],[844,390],[320,568],[615,960],[768,1024],[1280,640]]){
         const frame=document.createElement('iframe');
         frame.width=w;frame.height=h;
         document.body.append(frame);
@@ -32,18 +32,25 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und kompakter Absc
         const root=doc.querySelector('#bc-breakin').shadowRoot;
         const q=k=>root.querySelector('[data-key="'+k+'"]');
         const click=async k=>{check(q(k),'Fehlender Button '+k);q(k).click();await Promise.resolve();await Promise.resolve();};
+        const frameRect=root.querySelector('dialog').getBoundingClientRect();
+        const desktop=w>=760 && h>=510;
+        check(Math.abs(frameRect.width-(desktop?Math.min(w*.94,920):w))<1,'Breite '+w);
+        check(Math.abs(frameRect.height-(desktop?Math.min(h*.92,670):h))<1,'Höhe '+h);
         const fits=stage=>{
           const d=root.querySelector('dialog');
           check(d.scrollWidth<=d.clientWidth+1,stage+' Überbreite '+w);
-          check(d.getBoundingClientRect().width<=w+1,stage+' Dialog '+w);
+          const rect=d.getBoundingClientRect();
+          for(const dim of ['x','y','width','height']){
+            check(Math.abs(rect[dim]-frameRect[dim])<1,stage+' '+dim+' verändert bei '+w);
+          }
         };
         for(let i=0;i<4;i++){fits('Anleitung');await click('next');}
+        fits("Übersicht");
         check(calls===0 && q('start'),'Keine Abbuchung im Tutorial');
         await click('start');fits('Spielfeld');
         check(q('t0').offsetWidth>=36,'Kachel zu klein '+w);
         await click('joker');fits('Ergebnis');
         check(q('exit').offsetHeight>=44 && q('exit').offsetHeight<=56,'Buttonhöhe '+w);
-        check(root.querySelector('dialog').offsetWidth<=442,'Ergebnisbreite');
         await click('exit');
         win.BCHeist({...opts,first:false});
         check(doc.querySelector('#bc-breakin').shadowRoot.querySelector('[data-key=start]'),'Tutorial wiederholt');
