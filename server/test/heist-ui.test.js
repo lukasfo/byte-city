@@ -75,7 +75,8 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
         check(!lit() && q('reveal') && q('s4').disabled,'Kein automatischer Start');
         const bounds=q('s4').getBoundingClientRect();
         await click('reveal');
-        clock+=2999;tick();
+        clock+=999;tick();
+        check(root.querySelector('#cue').textContent==='', 'Kein sichtbarer Countdown');
         check(calls===2 && !lit(),'Countdown');
         clock++;tick();
         // Auf die asynchrone Antwort aus dem anderen Fenster warten, ohne die Spieluhr vorzuspulen.
@@ -89,8 +90,26 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
         fits('Ergebnis');
         check(q('exit').offsetHeight>=44 && q('exit').offsetHeight<=56,'Buttonhöhe '+w);
         await click('exit');
-        win.BCHeist({...opts,first:false});
+        win.BCHeist({...opts,first:false,send:()=>({
+          index:0,route:['code'],trace:0,duration:90000,age:0,jokers:1,
+          p:{size:5,colors:6,limit:7,history:[{value:[0,1,2,3,4],marks:[0,1,2,0,1]}]},
+        })});
         check(doc.querySelector('#bc-breakin').shadowRoot.querySelector('[data-key=start]'),'Tutorial wiederholt');
+        const code=doc.querySelector('#bc-breakin').shadowRoot;
+        code.querySelector('[data-key=start]').click();
+        await Promise.resolve();
+        const keys=()=>code.querySelectorAll('.keys button');
+        check(keys().length===6,'Symbolauswahl fehlt');
+        for(const i of [5,0,1,2,3])keys()[i].click();
+        const icons=code.querySelectorAll('.code-symbol');
+        check(icons.length===16,'Symbole in Verlauf, Eingabe und Auswahl');
+        for(const svg of icons){
+          const box=svg.getBoundingClientRect(), cell=svg.parentElement.getBoundingClientRect();
+          check(box.width===24 && box.height===24,'Symbolgröße '+w);
+          check(Math.abs(box.x+12-cell.x-cell.width/2)<1 && Math.abs(box.y+12-cell.y-cell.height/2)<1,'Zentrierung '+w);
+          const shape=svg.getBBox();
+          check(shape.width>=17 && shape.height>=17,'Symbol zu klein');
+        }
         frame.remove();
       }
       document.body.textContent='OK';
