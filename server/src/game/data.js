@@ -606,6 +606,16 @@ export const FIRM_CERTS = {
     text: 'Firmenzertifikat für Qualitätsmanagement. Läuft mal etwas schief, sind deine Kunden etwas nachsichtiger.' },
   iso27001: { name: 'ISO 27001', icon: '🏅', price: 12000, hours: 24, lvl: 3, staff: 'security', has: 'iso', run: 'audit', sec: true,
     text: 'Firmenzertifikat für Informationssicherheit. Ohne das sprechen Kraftwerke, Kliniken und Co. gar nicht erst mit dir.' },
+  // needFc = Firmenzertifikat, das gelten muss (sonst kein Audit, und das Zertifikat ruht)
+  tisax: { name: 'TISAX', icon: '🚗', price: 15000, hours: 24, lvl: 4, staff: 'security', needFc: 'iso27001', has: 'tisax', run: 'auditT', sec: true,
+    text: 'Firmenzertifikat für die Autoindustrie. Zulieferer im Industriegebiet arbeiten nur mit TISAX-Firmen und zahlen gut, die Volksflitzer Werke ziehen sie vor.' },
+};
+// Branchen, die bestimmte Firmenzertifikate verlangen oder bevorzugen. Erkannt wird der Kunde am Namen (re) und an der
+// Gebäudeart (kinds); Konzerne mit corp: true bevorzugen zertifizierte Firmen nur (pref), statt sie zu verlangen.
+// must = ohne das Zertifikat keine Angebote, budget/fee = Aufschlag auf Budget und marktüblichen Wartungspreis,
+// pref = kleiner Vorteil bei der Angebotswertung.
+export const NICHES = {
+  auto: { name: 'Autoindustrie', icon: '🚗', cert: 'tisax', re: /automobilzulieferer|antriebstechnik/, kinds: ['factory'], must: true, budget: 1.3, fee: 1.2, pref: 0.05 },
 };
 // Überwachungsaudit: Wer ein Firmenzertifikat hat, wird regelmäßig wieder geprüft (every Spielstunden, kostet share vom
 // Preis, dauert hours). Durchgefallen ist man bei zu vielen verspäteten Tickets (late, ab minTk erledigten Tickets),
@@ -701,7 +711,7 @@ export const CORPS = [
   { name: 'Gugelhupf Suchdienste', icon: '🔎', d: ['technologiepark', 'innenstadt', 'industrie'], look: 'campus', cert: 'cloud', services: ['cloudmig', 'iaas', 'soc', 'secaudit', 'notfallrz'], hint: 'weiß alles, findet nur das eigene WLAN-Passwort nicht' },
   { name: 'Birnbaum Elektronik', icon: '🍐', d: ['innenstadt', 'technologiepark', 'industrie'], look: 'campus', cert: 'security', services: ['secaudit', 'workplace', 'soc', 'rollout', 'zerotrust'], hint: 'alles in Weiß, alles abgerundet, alles sehr teuer' },
   { name: 'Dschungelpaket Versand', icon: '📦', d: ['seeufer', 'gewerbe', 'industrie'], look: 'tower', cert: 'cloud', services: ['cloudmig', 'rz', 'netz', 'rollout', 'notfallrz'], hint: 'liefert morgen, erwartet die IT gestern' },
-  { name: 'Volksflitzer Werke', icon: '🚗', d: ['industrie', 'seeufer'], look: 'plant', cert: 'security', services: ['rz', 'soc', 'secaudit', 'rollout', 'zerotrust'], hint: 'baut Autos, die angeblich sehr sauber sind' },
+  { name: 'Volksflitzer Werke', icon: '🚗', d: ['industrie', 'seeufer'], look: 'plant', cert: 'security', niche: 'auto', services: ['rz', 'soc', 'secaudit', 'rollout', 'zerotrust'], hint: 'baut Autos, die angeblich sehr sauber sind' },
   { name: 'Bohnenstern Kaffeehäuser', icon: '☕', d: ['innenstadt', 'stadt'], look: 'tower', cert: 'microsoft', services: ['rollout', 'workplace', 'm365', 'netz', 'ki'], hint: 'schreibt deinen Namen falsch auf jeden Becher' },
 ];
 
