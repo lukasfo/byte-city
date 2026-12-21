@@ -72,6 +72,7 @@ export function act(W, companyId, a) {
     case 'fire': {
       const e = emp(a.employeeId);
       if (e.founder) throw new GameError('Den Gründer kann man nicht entlassen.');
+      if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in der Schulung. Entlassen geht, sobald sie vorbei ist.`);
       if (e.hiredAt != null && W.t - e.hiredAt < 48) {
         leave(C, W, e, `${e.name} wurde in der Probezeit entlassen. Keine Abfindung.`);
         return `${e.name} entlassen (Probezeit)`;
@@ -159,6 +160,7 @@ export function act(W, companyId, a) {
     case 'plan': {
       const e = emp(a.employeeId);
       if (e.plan) throw new GameError(`Für ${e.name} ist schon etwas vorgemerkt.`);
+      if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in der Schulung. Die nächste kannst du danach planen.`);
       let cost, what;
       if (a.kind === 'careful' || a.kind === 'review') {
         const T = traitTraining(e, a.kind);
