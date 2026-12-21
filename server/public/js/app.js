@@ -1185,7 +1185,35 @@
     // Sortiert nach Rolle (Reihenfolge wie in K.ROLES), darin nach angezeigter (geschätzter) Stufe
     const roleOrder = Object.keys(K.ROLES), byRole = (e) => { const i = roleOrder.indexOf(e.role); return i < 0 ? roleOrder.length : i; };
     const sorted = [...m.staff].sort((a, b) => byRole(a) - byRole(b) || (b.level || 0) - (a.level || 0) || a.id - b.id);
-    const staff = sorted.map((e) => {
+    // Weiterbildung: wer gerade lernt, was vorgemerkt ist, wer eine Stufe steigen kann, Zertifikate, Trainings gegen Eigenschaften
+    const trainPanel = () => {
+      const sub = (title, body, note = '') => `<div class="card small" style="background:var(--soft)"><b style="font:600 16px Fredoka,sans-serif">${title}</b>${note ? `<div class="mute" style="margin:2px 0 6px">${note}</div>` : '<div style="height:6px"></div>'}${body}</div>`;
+      const nm = (e) => `<b>${esc(e.name)}</b> <span class="mute">· ${K.ROLES[e.role]}</span>`;
+      const learning = m.staff.filter((e) => e.training), planned = m.staff.filter((e) => e.plan);
+      const now = [...learning.map((e) => `<div class="card small" style="margin:0 0 6px"><div>${nm(e)}</div><div class="mute">${status(e)}</div></div>`),
+        ...planned.map((e) => `<div class="card small" style="margin:0 0 6px"><div class="row"><span>📌 ${nm(e)}<br><span class="mute">${planText(e)}, startet, sobald ${esc(e.name)} Luft hat</span></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div></div>`)].join('');
+      const lv = m.staff.filter((e) => !e.training && !e.plan && e.skill !== 10 && !e.sick)
+        .sort((a, b) => staffBusy(a) - staffBusy(b) || (a.skillKnown === false) - (b.skillKnown === false) || (a.level || 0) - (b.level || 0))
+        .map((e) => {
+          const btn = e.skillKnown === false ? '<button class="btn sec small" disabled>erst nach Einarbeitung</button>'
+            : staffBusy(e) ? `<button class="btn sec small" data-act="plantrain" data-e="${e.id}" ${m.cash < e.trainCost ? 'disabled' : ''}>📌 vormerken ${eur(e.trainCost)}</button>`
+            : `<button class="btn small" data-act="train" data-e="${e.id}" ${m.cash < e.trainCost ? 'disabled' : ''}>📚 Schulung ${eur(e.trainCost)}</button>`;
+          return `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>${nm(e)}<br><span class="mute">${esc(e.skillText)} · ${isFree(e) ? 'frei' : 'beschäftigt'}</span></span>${btn}</div>`;
+        }).join('');
+      const tr = m.staff.filter((e) => !e.training && !e.plan && ((e.care && e.care.cost != null) || e.review || e.bond)).map((e) => {
+        const btn = e.bond ? `<button class="btn small" data-act="bond" data-e="${e.id}" ${m.cash < e.bond.cost ? 'disabled' : ''}>🤝 Bindung ${eur(e.bond.cost)}</button>`
+          : e.review ? traitBtn(e, 'review', '🔍', 'Code-Review', e.review.cost) : traitBtn(e, 'careful', '🧯', 'Sorgfaltstraining', e.care.cost);
+        const what = e.bond ? 'Bindungsvereinbarung: danach nicht mehr leichter abzuwerben' : e.review ? 'Code-Review-Training: deutlich weniger Baustellen im Code' : 'Sorgfaltstraining: bei Kunden geht deutlich seltener etwas schief';
+        return `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(e.name)}</b> <b class="ko">· ${esc(e.trait.name)}</b><br><span class="mute">${what}</span></span>${btn}</div>`;
+      }).join('');
+      const cp = certPanel(m);
+      const body = [now ? sub('Gerade und demnächst', now) : '', lv ? sub('Stufe steigern', lv, 'Freie Leute stehen oben. Wer beschäftigt ist, wird vorgemerkt.') : '',
+        cp ? sub('Zertifikate', cp.body) : '', tr ? sub('Eigenschaften', tr, 'Nur Leute, deren Schwäche du schon kennst.') : ''].filter(Boolean).join('');
+      if (!body) return '';
+      const badge = [learning.length ? `${learning.length} in Schulung` : '', planned.length ? `${planned.length} vorgemerkt` : '', cp?.missed ? `⚠️ ${cp.missed}` : ''].filter(Boolean).join(' · ');
+      return sec('certs', '🎓 Weiterbildung', body, false, badge);
+    };
+    const card = (e) => {
       const o = ui.open[`e${e.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="e${e.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${e.founder ? '🧑‍💼' : e.trait && e.trait.good === false ? '😬' : '🧑‍🔧'}</span>
@@ -1199,9 +1227,36 @@
           ${e.founder ? '' : `<button class="btn sec small" data-act="fire" data-e="${e.id}"${e.training ? ' disabled title="Geht, sobald die Schulung vorbei ist"' : ''}>${ui.confirm === `fire${e.id}` ? (e.probation ? 'Wirklich? (Probezeit, keine Abfindung)' : `Wirklich? Abfindung ${eur(e.sal * 3)}`) : 'Entlassen'}</button>`}
         </div>${careRow(e)}${reviewRow(e)}${bondRow(e)}${e.plan ? `<div class="card small" style="margin:8px 0 0"><div class="row"><span>📌 Vorgemerkt: <b>${planText(e)}</b></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div>
         <div class="mute">Startet, sobald ${esc(e.name)} Luft hat. Bis dahin plant die Automatik ${esc(e.name)} für nichts Neues ein. Schon bezahlt, beim Abbrechen gibt es das Geld zurück.</div></div>` : ''}${certRow(e, m)}</div>` : ''}</div>`;
-    }).join('');
-    let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${staff}`;
-    h += certPanel(m);
+    };
+    // Filter über der Teamliste (ab GROUP_MIN Leuten): Alle, Frei, In Schulung, Unzufrieden, Mit Eigenschaft
+    const GROUP_MIN = 6, big = m.staff.length >= GROUP_MIN;
+    const isFree = (e) => !e.sick && !e.training && !staffBusy(e);
+    const FILTERS = [['alle', 'Alle', () => true], ['frei', 'Frei', isFree], ['schulung', 'In Schulung', (e) => e.training || !!e.plan],
+      ['unzufrieden', 'Unzufrieden', (e) => e.motLow], ['eigenschaft', 'Mit Eigenschaft', (e) => !!e.trait]];
+    const fk = big && FILTERS.some(([k]) => k === ui.teamFilter) ? ui.teamFilter : 'alle', fOk = FILTERS.find(([k]) => k === fk)[2];
+    const chips = big ? `<div class="chips" role="group" aria-label="Teamliste filtern" style="margin:0 0 10px">${FILTERS.map(([k, label, f]) => {
+      const n = m.staff.filter(f).length;
+      return k !== 'alle' && !n && fk !== k ? '' : `<button class="chip" data-act="teamfilter" data-k="${k}" aria-pressed="${fk === k}">${label} <b>${n}</b></button>`;
+    }).join('')}</div>` : '';
+    // Gruppen je Sparte mit Kurzinfo; ein „!“, wenn dort jemand unzufrieden ist oder eine bekannte Schwäche ein Training bekommen kann
+    let list;
+    if (!big) list = sorted.map(card).join('');
+    else {
+      list = roleOrder.concat('?').map((r) => {
+        const all = sorted.filter((e) => (roleOrder.includes(e.role) ? e.role : '?') === r);
+        if (!all.length) return '';
+        const shown = all.filter(fOk);
+        if (fk !== 'alle' && !shown.length) return '';
+        const free = all.filter(isFree).length, train = all.filter((e) => e.training).length, low = all.filter((e) => e.motLow).length;
+        const info = [free ? `${free} frei` : '', train ? `${train} in Schulung` : '', low ? `${low} unzufrieden` : ''].filter(Boolean);
+        if (!free && !train) info.push('alle beschäftigt');
+        const alert = low || all.some((e) => (e.care && e.care.cost != null) || e.review || e.bond);
+        return sec(`grp-${r}`, `${esc(K.ROLES[r] || 'Sonstige')} (${all.length})`, shown.map(card).join(''), true, `${info.join(' · ')}${alert ? ' <span class="alertdot" title="Hier gibt es etwas zu tun">!</span>' : ''}`);
+      }).join('');
+      if (!list) list = empty('🔎', 'Niemand passt zu diesem Filter.');
+    }
+    let h = `<p class="intro">${TAB.team[3]} Tippe jemanden an für Details.</p>${chips}${list}`;
+    h += trainPanel();
     const apps = [...S.apps].sort((a, b) => byRole(a) - byRole(b) || b.cvMax - a.cvMax);
     // Bewerbervergleich: nur, wer noch im Angebot ist
     const cmpIds = (ui.cmp ||= []).filter((id) => apps.some((a) => a.id === id)); ui.cmp = cmpIds;
@@ -2131,6 +2186,7 @@
         setTimeout(() => showOnMap(cid), 60); break;
       }
       case 'close-insp': ui.sel = null; ui.selFirm = null; ui.mapHl = null; inspector(); pushMap(); return;
+      case 'teamfilter': ui.teamFilter = b.dataset.k; break;
       case 'expand': {
         const k = b.dataset.x, was = !!ui.open[k];
         for (const x of Object.keys(ui.open)) if (x[0] === k[0]) delete ui.open[x]; // immer nur ein Eintrag je Liste offen
@@ -2288,7 +2344,7 @@
   // Übersicht im Handbuch: welche Rolle welches Zertifikat machen kann, dazu die Firmenzertifikate
   // Zertifikate im Überblick: wer hat es, wer lernt, wer könnte. Vorschlag nur nach Rolle, Vorstufe und ob jemand frei ist,
   // nie nach der verdeckten Stufe. Hinweise auf verpasste Anfragen kommen vom Server (nur echte Sperrgründe).
-  function certPanel(m) {
+  function certPanel(m) { // Inhalt des Teils „Zertifikate“ in der Weiterbildung (body, missed) oder null
     const C = K.CERTS || {}, miss = m.certMiss || { past: {}, open: {} }, cut = m.rooms.schulung ? 0.7 : 1;
     const learning = (e, k) => (e.training && e.trainCert === k) || e.plan?.cert === k;
     const fits = (e, k) => { const c = C[k]; return c.roles.includes(e.role) && !e.certs.includes(k) && !learning(e, k) && !e.plan && (!c.need || e.certs.includes(c.need)); };
@@ -2300,7 +2356,7 @@
       if (!past && !open && !(roleOk && near && (has.length || learn.length || cand.length))) return null; // Folgestufen erst zeigen, wenn jemand die Vorstufe hat
       return { k, c, has, learn, cand, past, open, prio: (past + open) * 10 + (c.gate && !has.length ? 2 : 0) - (has.length ? 5 : 0) };
     }).filter(Boolean).sort((a, b) => b.prio - a.prio);
-    if (!rows.length) return '';
+    if (!rows.length) return null;
     const names = (l) => l.map((e) => esc(e.name)).join(', ');
     const body = rows.map(({ k, c, has, learn, cand, past, open }) => {
       const hint = [past ? `${past === 1 ? 'Eine Anfrage' : `${past} Anfragen`} in den letzten 7 Tagen verpasst` : '', open ? `${open === 1 ? 'eine offene Anfrage' : `${open} offene Anfragen`} gerade gesperrt` : ''].filter(Boolean).join(', ');
@@ -2316,7 +2372,7 @@
         ${who ? `<div>${who}</div>` : ''}${pickRow}</div>`;
     }).join('');
     const n = rows.filter((r) => (r.past || r.open) && !r.has.length && !r.learn.length).length;
-    return sec('certs', '🎓 Zertifikate im Überblick', `<p class="mute small" style="margin-top:0">Was dein Team schon hat und wer welches Zertifikat machen könnte. Oben stehen die, für die dir zuletzt Anfragen entgangen sind. Geht jemand, ist sein Zertifikat weg.</p>${body}`, false, n ? `⚠️ ${n}` : '');
+    return { body: `<p class="mute small" style="margin-top:0">Was dein Team schon hat und wer welches Zertifikat machen könnte. Oben stehen die, für die dir zuletzt Anfragen entgangen sind. Geht jemand, ist sein Zertifikat weg.</p>${body}`, missed: n };
   }
   function certOverview() {
     const C = K.CERTS || {}, R = K.ROLES || {};
@@ -2398,7 +2454,7 @@
   // Der Assistent kann nichts im Spiel tun, er schlägt nur Menüs vor. Die Knöpfe dafür öffnet der Browser hier.
   const AI_GO = {
     boss: 'Chefsachen', 'boss.bank': 'Hausbank', tenders: 'Anfragen', projects: 'Projekte',
-    team: 'Team', 'team.apps': 'Bewerber', 'team.rumors': 'Flurfunk', 'team.teamevent': 'Teamevent', 'team.roles': 'Wer macht was?', 'team.certs': 'Zertifikate im Überblick', 'team.tickets': 'Tickets',
+    team: 'Team', 'team.apps': 'Bewerber', 'team.rumors': 'Flurfunk', 'team.teamevent': 'Teamevent', 'team.roles': 'Wer macht was?', 'team.certs': 'Weiterbildung', 'team.tickets': 'Tickets',
     customers: 'Kunden', 'customers.prey': 'Unzufriedene Kunden der Konkurrenz', soft: 'Software',
     firm: 'Firma', 'firm.pol': 'Richtlinien', 'firm.sales': 'Vertrieb', 'firm.fin': 'Finanzen', 'firm.hq': 'Firmensitz und Ausbau', 'firm.rooms': 'Räume', 'firm.iso': 'Firmenzertifikate',
     'firm.badges': 'Abzeichen und Titel', 'firm.look': 'Firmenprofil', 'firm.chron': 'Firmenchronik', 'firm.years': 'Jahresberichte',
