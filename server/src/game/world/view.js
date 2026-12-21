@@ -185,6 +185,8 @@ export function view(W, companyId, names = {}) {
           review: e.trait === 'frickler' && e.traitKnown && !e.review ? { cost: REVIEW.cost } : null,
           pace: e.trait === 'gemuetlich' && e.traitKnown && !e.paced ? { cost: PACE_TRAIN.cost } : null,
           bond: e.trait === 'plaudertasche' && e.traitKnown && !e.bond ? { cost: bondCost(e) } : null,
+          // abgeschlossene Trainings gegen Eigenschaften, als Plaketten neben den Zertifikaten
+          drills: [e.care ? (e.care >= 2 ? 'care2' : 'care') : '', e.review ? 'review' : '', e.paced ? 'pace' : '', e.bond ? 'bond' : ''].filter(Boolean),
           probation: e.hiredAt != null && W.t - e.hiredAt < 48 ? e.hiredAt + 48 : null,
           sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, trainCare: !!e.trainCare, trainReview: !!e.trainReview, trainTempo: !!e.trainTempo, temp: e.temp ? { until: e.temp.until } : null, away: e.busyUntil > W.t,
           plan: e.plan ? { cert: e.plan.cert || null, kind: e.plan.kind || null, cost: e.plan.cost } : null,

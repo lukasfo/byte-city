@@ -1130,6 +1130,14 @@
   }
   // Beschäftigt (dann kann man Schulungen nur vormerken)
   function staffBusy(e) { return !!(e.pid || e.sick || e.training || e.away || (me().tickets || []).some((x) => x.wid === e.id)); }
+  // Plaketten für abgeschlossene Trainings gegen Eigenschaften: [Symbol, Name, Erklärung]
+  const DRILLS = {
+    care: ['🧯', 'Sorgfaltstraining', 'Bei Kunden geht deutlich seltener etwas schief'],
+    care2: ['🧯', 'Sorgfaltstraining ×2', 'Bei Kunden geht nur noch selten etwas schief'],
+    review: ['🔍', 'Code-Review-Training', 'Deutlich weniger Baustellen im Code'],
+    pace: ['⏱️', 'Zeitmanagement-Training', 'Spürbar zügiger als vorher'],
+    bond: ['🤝', 'Bindungsvereinbarung', 'Nicht mehr leichter abzuwerben']
+  };
   function planText(e) { return e.plan.kind === 'careful' ? '🧯 Sorgfaltstraining' : e.plan.kind === 'review' ? '🔍 Code-Review-Training' : e.plan.kind === 'tempo' ? '⏱️ Zeitmanagement-Training' : e.plan.cert ? `${K.CERTS[e.plan.cert]?.icon || '🎓'} ${esc(K.CERTS[e.plan.cert]?.name || 'Zertifikat')}` : '📚 Schulung'; }
   // Wo steckt jemand? Kunde bei Projekt oder Vor-Ort-Ticket, sonst Firmensitz (null); krank: undefined
   function staffWhere(e) {
@@ -1227,7 +1235,7 @@
         <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]}${e.temp ? ' · 🧰 Leihkraft' : ''} · ${status(e)}${e.plan ? ' · 📌' : ''}</span></span>
         <span class="price" style="font-size:14px">${esc(e.motText.split(',')[0])}</span></button>
         ${o ? `<div class="tbody"><div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
-        ${e.certs.length ? `<div class="chips">${e.certs.map((k) => `<span class="tag ok">${K.CERTS[k].icon} ${esc(K.CERTS[k].name)}</span>`).join('')}</div>` : ''}
+        ${e.certs.length || e.drills?.length ? `<div class="chips">${e.certs.map((k) => `<span class="tag ok">${K.CERTS[k].icon} ${esc(K.CERTS[k].name)}</span>`).join('')}${(e.drills || []).map((k) => `<span class="tag ok" title="${DRILLS[k][2]}">${DRILLS[k][0]} ${DRILLS[k][1]}</span>`).join('')}</div>` : ''}
         <div class="mute small">Gehalt ${eur(e.sal)} pro Tag · <span class="${e.motLow ? 'ko' : ''}">${esc(e.motText)}</span>${e.probation ? ` · Probezeit bis ${gt(e.probation)}` : ''}</div>
         <div class="row" style="margin-top:8px">
           ${e.temp ? `<span class="mute small">🧰 Leihkraft der Zeitarbeitsfirma, noch ${dur(Math.max(0, e.temp.until - t))}. Lernt bei dir nichts dazu.</span>` : e.plan || e.skill === 10 ? '<span></span>' : e.training ? '<button class="btn sec small" disabled>📚 Gerade in der Schulung</button>' : e.skillKnown === false ? `<button class="btn sec small" disabled title="Schulung möglich, sobald sich nach der Einarbeitung die echte Stufe gezeigt hat">📚 Schulung erst nach der Einarbeitung</button>` : staffBusy(e) ? `<button class="btn sec small" data-act="plantrain" data-e="${e.id}" title="Startet, sobald ${esc(e.name)} Luft hat">📌 Schulung vormerken (${eur(e.trainCost)})</button>` : `<button class="btn sec small" data-act="train" data-e="${e.id}">📚 Schulung (${eur(e.trainCost)})</button>`}
@@ -1291,11 +1299,21 @@
       const intro = `<p class="mute small" style="margin-top:0">Die Zeitarbeitsfirma verleiht Fachkräfte für ${D[0]} bis ${D[1]} Spieltage. Teurer als eigenes Personal, dafür sofort einsatzbereit: Die Stufe ist bekannt, keine Probezeit, keine Abfindung, zurückgeben geht jederzeit. Leihkräfte lernen bei dir nichts dazu und zählen nicht, wenn ein Kunde eine Mindestzahl an Leuten verlangt.</p>
         <p class="small" style="margin:0 0 8px">${Z.have ? `Du hast ${Z.have} von ${Z.max} möglichen Leihkräften.` : `Du kannst bis zu ${Z.max === 1 ? 'eine Leihkraft' : `${Z.max} Leihkräfte`} gleichzeitig ausleihen${Z.max === 1 ? ', ab Stufe 4 zwei' : ''}.`}</p>`;
       const offers = Z.offers.map((o) => {
-        const d = ui.tempDays?.[o.id] ?? 2, ok = room && canHire(o.role) && m.cash >= o.rate;
+        const d = ui.tempDays?.[o.id] ?? 2, fee = o.rate * (K.TEMP?.fee ?? 1);
+        // Warum gerade nicht ausgeliehen werden kann, steht unter dem Angebot
+        const why = !room ? `Du hast schon ${Z.have === 1 ? 'eine Leihkraft' : `${Z.have} Leihkräfte`}, mehr geht ${Z.max === 1 ? 'erst ab Stufe 4' : 'gerade nicht'}.`
+          : m.bridge ? 'Während der Überbrückung durch die Hausbank verleiht dir niemand Personal.'
+          : full ? 'Dein Büro ist voll. Bau deinen Firmensitz aus (Bereich Firma).'
+          : !seatOk(o.role) ? (o.role === 'dev' ? 'In der Softwarebude ist kein Platz mehr frei.' : 'Im Büro ist für diese Rolle kein Platz mehr frei.')
+          : m.cash < fee ? 'Für die Vermittlung reicht dein Kontostand nicht.' : '';
+        const ok = !why;
+        // Dauer als Segment-Auswahl, darunter der Gesamtpreis und der Knopf
+        const seg = Array.from({ length: D[1] - D[0] + 1 }, (_, k) => D[0] + k).map((n) => `<button data-act="tempdays" data-o="${o.id}" data-k="${n}" aria-selected="${n === d}">${n} ${n === 1 ? 'Tag' : 'Tage'}</button>`).join('');
         return `<div class="card"><div class="row"><b>${esc(o.name)}</b><span class="tag">${K.ROLES[o.role]}</span></div>
-        <div class="small">Stufe ${o.skill} · ${eur(o.rate)} pro Tag, dazu einmalig ${eur(o.rate * (K.TEMP?.fee ?? 1))} Vermittlung</div>
-        <div class="bidrow"><label class="small" style="flex:1">Wie lange?<select data-tempdays="${o.id}">${Array.from({ length: D[1] - D[0] + 1 }, (_, i) => D[0] + i).map((n) => `<option value="${n}"${n === d ? ' selected' : ''}>${n} ${n === 1 ? 'Spieltag' : 'Spieltage'}</option>`).join('')}</select></label>
-          <button class="btn small" data-act="rent" data-o="${o.id}" ${ok ? '' : 'disabled'}>Ausleihen</button></div></div>`;
+        <div class="small">Stufe ${o.skill} · ${eur(o.rate)} pro Tag</div>
+        <div class="seg" role="group" aria-label="Wie lange ausleihen?" style="margin:10px 0 8px">${seg}</div>
+        <div class="row"><span class="small">Zusammen etwa <b>${eur(fee + o.rate * d)}</b><br><span class="mute">mit ${eur(fee)} Vermittlung</span></span>
+          <button class="btn small" data-act="rent" data-o="${o.id}" ${ok ? '' : 'disabled'}>Ausleihen</button></div>${why ? `<div class="small ko" style="margin-top:6px">${why}</div>` : ''}</div>`;
       }).join('') || empty('🧰', 'Gerade hat die Zeitarbeitsfirma niemanden frei.');
       const next = Z.next ? `<p class="mute small">Neue Angebote gibt es in ${dur(Math.max(0, Z.next - t))}</p>` : '';
       h += sec('temp', '🧰 Zeitarbeit', intro + offers + next, false, Z.have ? `${Z.have} von ${Z.max}` : '');
@@ -2209,7 +2227,8 @@
       }
       case 'close-insp': ui.sel = null; ui.selFirm = null; ui.mapHl = null; inspector(); pushMap(); return;
       case 'teamfilter': ui.teamFilter = b.dataset.k; break;
-      case 'rent': { const o = b.dataset.o; await act({ type: 'rent', offerId: Number(o), days: ui.tempDays?.[o] ?? Number(document.querySelector(`[data-tempdays="${o}"]`)?.value || 2) }); return; }
+      case 'tempdays': (ui.tempDays ||= {})[b.dataset.o] = Number(b.dataset.k); break;
+      case 'rent': { const o = b.dataset.o; await act({ type: 'rent', offerId: Number(o), days: ui.tempDays?.[o] ?? 2 }); return; }
       case 'expand': {
         const k = b.dataset.x, was = !!ui.open[k];
         for (const x of Object.keys(ui.open)) if (x[0] === k[0]) delete ui.open[x]; // immer nur ein Eintrag je Liste offen
@@ -2438,7 +2457,6 @@
   document.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.offer) { ui.offer = ui.offer || {}; ui.offer[t.dataset.offer] = Number(t.value); }
-    if (t.dataset.tempdays) (ui.tempDays ||= {})[t.dataset.tempdays] = Number(t.value);
     if (t.dataset.msC) { (ui.msDraft ||= {})[`${t.dataset.msC}:${t.dataset.msS}`] = Number(t.value); t.nextElementSibling.textContent = `${eur((Number(t.dataset.fee) * Number(t.value)) / 100)} pro Tag`; return; }
     if (t.dataset.feeC) {
       ui.feeDraft = ui.feeDraft || {};
