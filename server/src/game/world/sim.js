@@ -22,7 +22,7 @@ import {
 } from './market.js';
 import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf, botMarkup, botPayout } from './boss.js';
-import { stepCompany, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder, supportBalance, deskOver } from './company.js';
+import { stepCompany, noteWorked, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder, supportBalance, deskOver } from './company.js';
 import { newBusiness, addNeeds, addCourse, stepCustomerLife, freeLot } from './customers.js';
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
@@ -103,6 +103,7 @@ function stepTickets(W, h) {
       if (t.who) {
         const e = C.staff.find((x) => x.id === t.who);
         t.left -= ticketSpeed(e) * ((t.roles || []).includes(e.role) ? 1.25 : 1) * (t.boost ? 1.3 : 1) * h;
+        noteWorked(C, W, e, h); // Tickets zählen für die Einarbeitung
         if (t.left <= 0) {
           t.done = true;
           if (!t.late) ct.sat = Math.min(100, ct.sat + 2 + (msHas(W, t.c, 'helpdesk') ? 2 : 0) + (e.trait === 'fluesterer' ? 2 : 0));
@@ -431,7 +432,7 @@ function stepWorld(W, h) {
   if (W.msOffers?.length) { const due = W.msOffers.filter((O) => O.at <= W.t); W.msOffers = W.msOffers.filter((O) => O.at > W.t); due.forEach((O) => msResolve(W, O)); }
   // Aufgeflogene Hackerangriffe: Die Polizei kommt
   stepHackCases(W);
-  stepSales(W);
+  stepSales(W, h);
   // Ab und zu ein Cyberangriff irgendwo in der Stadt
   for (const cu of W.customers) if (W.contracts[cu.id] && rnd() < 0.0012 * h) cyberAttack(W, cu);
   // Computer-Firmen machen nebenbei Zertifikate

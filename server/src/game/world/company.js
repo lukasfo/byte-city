@@ -38,11 +38,9 @@ export function workPace(e, W) {
     : e.trait === 'frickler' ? (e.review ? REVIEW.pace : 1.3) : e.trait === 'aufraeumer' ? 0.85 : 1;
   return (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed;
 }
-// Was eine Arbeitsstunde mit einer Person macht: Laune sinkt, Erfahrung wächst, Können und Eigenschaft zeigen sich
-export function staffWork(C, W, e, h, mentor, drain = 1) {
-  e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1) * drain * (hasExtra(C, 'kantine') ? EXTRA.kantine : 1));
-  YR.noteWork(C, e, h);
-  e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentor ? 1.3 : 1);
+// Einarbeitung: Arbeitsstunden zählen, bis sich Stufe (nach 24) und verdeckte Eigenschaft zeigen.
+// Gilt für jede Arbeit: Projekte, eigene Software, Tickets und Kundenbesuche im Vertrieb.
+export function noteWorked(C, W, e, h) {
   if (e.worked != null) {
     const before = e.worked;
     e.worked += h;
@@ -50,6 +48,13 @@ export function staffWork(C, W, e, h, mentor, drain = 1) {
     const T = e.trait && TRAITS[e.trait];
     if (T && !e.traitKnown && T.reveal != null && e.worked >= T.reveal) { e.traitKnown = true; clog(C, W, `${e.name} ${T.text} (${T.name}).`, T.good ? 'ok' : 'ko'); }
   }
+}
+// Was eine Arbeitsstunde mit einer Person macht: Laune sinkt, Erfahrung wächst, Können und Eigenschaft zeigen sich
+export function staffWork(C, W, e, h, mentor, drain = 1) {
+  e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1) * drain * (hasExtra(C, 'kantine') ? EXTRA.kantine : 1));
+  YR.noteWork(C, e, h);
+  e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentor ? 1.3 : 1);
+  noteWorked(C, W, e, h);
   // Leihkräfte lernen bei dir nichts dazu
   if (!e.temp && e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
 }
