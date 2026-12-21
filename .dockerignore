@@ -5,3 +5,4 @@ backups
 deploy
 *.md
 server/test
+.env.ki-test

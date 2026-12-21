@@ -1,3 +1,4 @@
+import { computeView } from './compute.js';
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
@@ -277,6 +278,19 @@ export function act(W, companyId, a) {
       C.build = { stage: stageOf(C) + 1, start: W.t, end: W.t + nb.hours };
       clog(C, W, `Die Bauarbeiten ${nb.zu} ${nb.name} haben begonnen (${eur(nb.price)}, ${nb.hours} Spielstunden). Bis dahin geht der Betrieb normal weiter.`, 'ok');
       return `Ausbau ${nb.zu} ${nb.name} gestartet`;
+    }
+    case 'rzai': {
+      if (!C.rz || C.rz.until) throw new GameError('Du brauchst ein fertiges Rechenzentrum.');
+      if (C.rz.aiBuild) throw new GameError('Der Ausbau läuft bereits.');
+      const { next } = computeView(C);
+      if (!next) throw new GameError('Deine KI ist vollständig ausgebaut.');
+      if (a.level !== next.level) throw new GameError('Bitte prüfe die aktuelle Ausbaustufe.');
+      if (C.lvl < next.required) throw new GameError(`Dafür brauchst du Firmenstufe ${next.required}.`);
+      if (C.cash < next.price) throw new GameError(`Der Ausbau kostet ${eur(next.price)}.`);
+      book(C, 'ausb', -next.price);
+      C.rz.aiBuild = { start: W.t, until: W.t + next.hours };
+      clog(C, W, `KI-Ausbau auf Stufe ${next.level} gestartet. Investition: ${eur(next.price)}.`);
+      return next.level === 1 ? 'KI-Training gestartet' : 'KI-Ausbau gestartet';
     }
     case 'rzbuild': {
       if (C.lvl < RZ.lvl) throw new GameError(`Ein eigenes ${RZ.name} gibt es ab Firmenstufe ${RZ.lvl}.`);

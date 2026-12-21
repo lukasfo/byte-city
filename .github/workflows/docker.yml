@@ -6,7 +6,7 @@ name: Tests und Docker-Image
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, experiment/rechenzentrum-ki]
   pull_request:
   workflow_dispatch:
 
