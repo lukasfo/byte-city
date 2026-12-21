@@ -34,6 +34,10 @@ test('Ruf, Geld, Stufe und Projekte', () => {
   assert.ok(C.projects.every((P) => P.done >= P.work));
   assert.throws(() => testAction(W, C, { type: 'quatsch' }), GameError);
   C.lvl = 7;
+  for (const lvl of [8, 9, 10]) {
+    testAction(W, C, { type: 'level' });
+    assert.equal(C.lvl, lvl);
+  }
   assert.throws(() => testAction(W, C, { type: 'level' }), GameError);
 });
 
@@ -95,7 +99,7 @@ test('Demo: Bewerber, Anfragen, Zeit, Werte, Zertifikat, Ereignisse', () => {
   assert.deepEqual([C.cash, C.rep, C.lvl], [50000, 300, 4]);
   assert.throws(() => testAction(W, C, { type: 'set', cash: 'abc' }, true), GameError);
   testAction(W, C, { type: 'set', lvl: 99 }, true);
-  assert.equal(C.lvl, 7);
+  assert.equal(C.lvl, 10);
   const e = C.staff[0];
   const cert = Object.entries(CERTS).find(([k, c]) => c.roles.includes(e.role) && !(e.certs || []).includes(k))[0];
   testAction(W, C, { type: 'cert', emp: e.id, cert }, true);
