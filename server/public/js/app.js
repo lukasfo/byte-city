@@ -1392,8 +1392,11 @@
       case 3: return `Ruf ${Math.round(m.rep)} / 1.500 und ${m.contracts} / 10 Wartungsverträge`;
       case 4: return `Ruf ${Math.round(m.rep)} / 3.000 und Firmenwert ${eur(firmRow?.value || m.value)} / 1.500.000 €`;
       case 5: return `Ruf ${Math.round(m.rep)} / ${K.LVL6.rep.toLocaleString('de-DE')}, Firmenwert ${eur(firmRow?.value || m.value)} / ${eur(K.LVL6.value)}, ISO 27001 ${m.lvl6?.iso ? '✓' : 'fehlt'}, Konzern als Wartungskunde ${m.lvl6?.corp ? '✓' : 'fehlt'}`;
-      case 6: return `Ruf ${Math.round(m.rep)} / ${K.LVL7.rep.toLocaleString('de-DE')}, Firmenwert ${eur(firmRow?.value || m.value)} / ${eur(K.LVL7.value)}`;
-      default: return 'Höchste Stufe erreicht.';
+      default: {
+        const next = m.lvl === 6 ? K.LVL7 : K.LEVELS[m.lvl + 1];
+        if (!next) return 'Höchste Stufe erreicht.';
+        return `Ruf ${Math.floor(m.rep)} / ${next.rep.toLocaleString('de-DE')}, Firmenwert ${eur(firmRow?.value ?? m.value)} / ${eur(next.value)}`;
+      }
     }
   }
   const chipsFor = (key, all, names, selected) => `<div class="chips">${all.map((k) => `<button class="chip" data-act="polchip" data-key="${key}" data-v="${k}" aria-pressed="${selected.includes(k)}">${esc(names(k))}</button>`).join('')}</div>`;
@@ -1436,7 +1439,7 @@
     h += '</div>';
     h += softCard(m);
     h += rzCard(m) + extrasCard(m);
-    const br = K.BRANCH, maxBr = Math.max(0, m.lvl - 2);
+    const br = K.BRANCH, maxBr = Math.max(0, Math.min(7, m.lvl) - 2);
     h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. Kosten ${eur(br.price)}, ${eur(br.rent)} pro Tag. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}.`}</div>`;
     h += m.branches.map((b) => `<div class="small" style="margin-top:6px">${esc(dname(b.d))}${b.until ? ` · im Bau, fertig in ${dur(b.until - t)}` : ' · geöffnet'}</div>`).join('');
     if (m.lvl >= br.lvl && m.branches.length < maxBr) {

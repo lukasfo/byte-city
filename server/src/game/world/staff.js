@@ -214,6 +214,10 @@ export function checkLevel(C, W) {
   else if (C.lvl === 4 && C.rep >= 3000 && value(C, W) >= 1500000) nl = 5;
   else if (C.lvl === 5 && !C.bot && C.rep >= LVL6.rep && hasIso(C) && corpClient(W, C) && value(C, W) >= LVL6.value) nl = 6; // Computer-Firmen bleiben auf Stufe 5
   else if (C.lvl === 6 && !C.bot && C.rep >= LVL7.rep && value(C, W) >= LVL7.value) nl = 7;
+  else if (C.lvl >= 7 && !C.bot) {
+    const next = LEVELS[C.lvl + 1];
+    if (next && C.rep >= next.rep && value(C, W) >= next.value) nl++;
+  }
   if (nl > C.lvl) {
     adm(W, 'stufe', `${C.name} steigt auf Stufe ${nl}`, C.id);
     C.lvl = nl;

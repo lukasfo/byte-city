@@ -47,6 +47,9 @@ const CAREER = [
   { t: 'Bau ein eigenes Rechenzentrum', ok: (C) => !!C.rz && !C.rz.until },
   { t: 'Werde Digitalkonzern (Stufe 7)', ok: (C) => C.lvl >= 7 },
   { t: 'Bau der Stadt ein Wahrzeichen', ok: (C) => (stats(C).landmark || 0) >= 1 },
+  { t: 'Werde Technologiekonzern (Stufe 8)', ok: (C) => C.lvl >= 8 },
+  { t: 'Werde Global Player (Stufe 9)', ok: (C) => C.lvl >= 9 },
+  { t: 'Erreiche das Tech-Imperium (Stufe 10)', ok: (C) => C.lvl >= 10 },
 ];
 
 const reward = (lvl) => ({ cash: 100 + lvl * 150, rep: 2 + lvl });
@@ -75,7 +78,7 @@ export function step(W, H) {
 }
 
 function newWeek(W, C, wk, x, H) {
-  const lvl = C.lvl, pool = TASKS.filter((T) => (T.lvl || 1) <= lvl && (!T.need || T.need(C, x)));
+  const lvl = Math.min(7, C.lvl), pool = TASKS.filter((T) => (T.lvl || 1) <= lvl && (!T.need || T.need(C, x)));
   const pick = [];
   while (pick.length < 3 && pick.length < pool.length) { const T = pool[Math.floor(Math.random() * pool.length)]; if (!pick.includes(T)) pick.push(T); }
   const missed = C.goals ? C.goals.list.filter((g) => !g.done).length : 0;

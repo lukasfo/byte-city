@@ -136,6 +136,9 @@ export const LEVELS = [
   { name: 'Systemhaus-Gruppe', need: 'Ruf 3.000 und Firmenwert 1,5 Mio. €' },
   { name: 'IT-Konzern', need: 'Ruf 6.000, Firmenwert 3 Mio. €, ISO 27001 und ein Konzern als Wartungskunde' },
   { name: 'Digitalkonzern', need: 'Ruf 12.000 und Firmenwert 8 Mio. €' },
+  { name: 'Technologiekonzern', rep: 25000, value: 20000000, need: 'Ruf 25.000 und Firmenwert 20 Mio. €' },
+  { name: 'Global Player', rep: 50000, value: 50000000, need: 'Ruf 50.000 und Firmenwert 50 Mio. €' },
+  { name: 'Tech-Imperium', rep: 100000, value: 150000000, need: 'Ruf 100.000 und Firmenwert 150 Mio. €' },
 ];
 // Voraussetzungen für Stufe 6 (Computer-Firmen bleiben auf Stufe 5)
 export const LVL6 = { rep: 6000, value: 3000000 };

@@ -305,7 +305,8 @@ export function act(W, companyId, a) {
       const d = own(DISTRICTS, a.d);
       if (!d) throw new GameError('Unbekannter Stadtteil');
       if (C.lvl < BRANCH.lvl) throw new GameError(`Niederlassungen gibt es ab Firmenstufe ${BRANCH.lvl}.`);
-      if ((C.branches?.length || 0) >= C.lvl - 2) throw new GameError(`Mit Stufe ${C.lvl} kannst du höchstens ${C.lvl - 2} Niederlassung${C.lvl - 2 === 1 ? '' : 'en'} haben.`);
+      const maxBranches = Math.min(7, C.lvl) - 2;
+      if ((C.branches?.length || 0) >= maxBranches) throw new GameError(`Mit Stufe ${C.lvl} kannst du höchstens ${maxBranches} Niederlassung${maxBranches === 1 ? '' : 'en'} haben.`);
       if (d.lvl > C.lvl) throw new GameError(`Den Stadtteil ${d.name} schaltest du mit Stufe ${d.lvl} frei.`);
       if (C.d === a.d || C.branches?.some((b) => b.d === a.d)) throw new GameError(`Im Stadtteil ${d.name} bist du schon vertreten.`);
       if (C.cash < BRANCH.price) throw new GameError(`Eine Niederlassung kostet ${eur(BRANCH.price)}.`);
