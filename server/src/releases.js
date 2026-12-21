@@ -23,7 +23,7 @@ export const RELEASES = [
       { title: 'Trainings sichtbar', text: 'Abgeschlossene Trainings wie Sorgfalts-, Code-Review- oder Zeitmanagement-Training und die Bindungsvereinbarung stehen jetzt als Plakette bei der Person, wie die Zertifikate.' },
     ],
     fixes: [
-      'Zeitarbeit: Ist das Ausleihen gerade nicht möglich, steht jetzt der Grund unter dem Angebot. Mit Softwarebude ist außerdem immer ein Entwickler im Angebot.',
+      'Zeitarbeit: Ist das Ausleihen gerade nicht möglich, steht jetzt der Grund unter dem Angebot. Mit Softwarebude ist außerdem immer ein Entwickler im Angebot. Die Dauer wählst du jetzt mit einem Tipp und siehst gleich, was es zusammen kostet.',
     ],
   },
   {

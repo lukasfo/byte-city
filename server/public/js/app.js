@@ -1307,9 +1307,12 @@
           : !seatOk(o.role) ? (o.role === 'dev' ? 'In der Softwarebude ist kein Platz mehr frei.' : 'Im Büro ist für diese Rolle kein Platz mehr frei.')
           : m.cash < fee ? 'Für die Vermittlung reicht dein Kontostand nicht.' : '';
         const ok = !why;
+        // Dauer als Segment-Auswahl, darunter der Gesamtpreis und der Knopf
+        const seg = Array.from({ length: D[1] - D[0] + 1 }, (_, k) => D[0] + k).map((n) => `<button data-act="tempdays" data-o="${o.id}" data-k="${n}" aria-selected="${n === d}">${n} ${n === 1 ? 'Tag' : 'Tage'}</button>`).join('');
         return `<div class="card"><div class="row"><b>${esc(o.name)}</b><span class="tag">${K.ROLES[o.role]}</span></div>
-        <div class="small">Stufe ${o.skill} · ${eur(o.rate)} pro Tag, dazu einmalig ${eur(o.rate * (K.TEMP?.fee ?? 1))} Vermittlung</div>
-        <div class="bidrow"><label class="small" style="flex:1">Wie lange?<select data-tempdays="${o.id}">${Array.from({ length: D[1] - D[0] + 1 }, (_, i) => D[0] + i).map((n) => `<option value="${n}"${n === d ? ' selected' : ''}>${n} ${n === 1 ? 'Spieltag' : 'Spieltage'}</option>`).join('')}</select></label>
+        <div class="small">Stufe ${o.skill} · ${eur(o.rate)} pro Tag</div>
+        <div class="seg" role="group" aria-label="Wie lange ausleihen?" style="margin:10px 0 8px">${seg}</div>
+        <div class="row"><span class="small">Zusammen etwa <b>${eur(fee + o.rate * d)}</b><br><span class="mute">mit ${eur(fee)} Vermittlung</span></span>
           <button class="btn small" data-act="rent" data-o="${o.id}" ${ok ? '' : 'disabled'}>Ausleihen</button></div>${why ? `<div class="small ko" style="margin-top:6px">${why}</div>` : ''}</div>`;
       }).join('') || empty('🧰', 'Gerade hat die Zeitarbeitsfirma niemanden frei.');
       const next = Z.next ? `<p class="mute small">Neue Angebote gibt es in ${dur(Math.max(0, Z.next - t))}</p>` : '';
@@ -2224,7 +2227,8 @@
       }
       case 'close-insp': ui.sel = null; ui.selFirm = null; ui.mapHl = null; inspector(); pushMap(); return;
       case 'teamfilter': ui.teamFilter = b.dataset.k; break;
-      case 'rent': { const o = b.dataset.o; await act({ type: 'rent', offerId: Number(o), days: ui.tempDays?.[o] ?? Number(document.querySelector(`[data-tempdays="${o}"]`)?.value || 2) }); return; }
+      case 'tempdays': (ui.tempDays ||= {})[b.dataset.o] = Number(b.dataset.k); break;
+      case 'rent': { const o = b.dataset.o; await act({ type: 'rent', offerId: Number(o), days: ui.tempDays?.[o] ?? 2 }); return; }
       case 'expand': {
         const k = b.dataset.x, was = !!ui.open[k];
         for (const x of Object.keys(ui.open)) if (x[0] === k[0]) delete ui.open[x]; // immer nur ein Eintrag je Liste offen
@@ -2453,7 +2457,6 @@
   document.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.offer) { ui.offer = ui.offer || {}; ui.offer[t.dataset.offer] = Number(t.value); }
-    if (t.dataset.tempdays) (ui.tempDays ||= {})[t.dataset.tempdays] = Number(t.value);
     if (t.dataset.msC) { (ui.msDraft ||= {})[`${t.dataset.msC}:${t.dataset.msS}`] = Number(t.value); t.nextElementSibling.textContent = `${eur((Number(t.dataset.fee) * Number(t.value)) / 100)} pro Tag`; return; }
     if (t.dataset.feeC) {
       ui.feeDraft = ui.feeDraft || {};
