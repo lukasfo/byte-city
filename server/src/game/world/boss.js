@@ -26,7 +26,7 @@ function deadline(W, hours) {
 
 function makeDecision(C, W) {
   const kinds = [];
-  const veterans = C.staff.filter((e) => !e.founder && (e.worked ?? 99) >= 24);
+  const veterans = C.staff.filter((e) => !e.founder && !e.temp && (e.worked ?? 99) >= 24);
   // Gehaltswünsche und Abwerbeversuche höchstens alle paar Tage pro Person
   // Wer schon gut verdient (gemessen an der eigenen Stufe), fragt nicht nach mehr
   const calm = veterans.filter((e) => !(e.askedAt > W.t - 120) && e.sal < (SAL_BASE + SAL_STEP * e.skill) * 1.2);

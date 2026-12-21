@@ -2,7 +2,8 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
-import { REVIEW, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
+import { endTemp } from './temp.js';
+import { REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -279,15 +280,52 @@ export function certLoss(C, W, e) {
   if (C.iso && lost.includes(KRITIS.cert.staff) && !C.bot) clog(C, W, `Damit ruht auch dein ${KRITIS.cert.name}: Kunden aus der kritischen Infrastruktur nehmen erst wieder Angebote an, wenn jemand im Team das ${CERTS[KRITIS.cert.staff].name} hat.`, 'ko');
 }
 export function leave(C, W, e, why) {
+  if (e.temp) { endTemp(C, W, e, true); return; } // Leihkraft geht zurück zur Zeitarbeitsfirma
   C.staff = C.staff.filter((x) => x !== e);
   if (e.plan) book(C, 'schul', e.plan.cost); // vorgemerkte Schulung wird erstattet
   certLoss(C, W, e);
   const a = { ...e, pid: 0, mot: 70, until: W.t + 36, traitKnown: false, worked: 0, note: cvNote(W, e.trait, e.role) };
-  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.trainCare; delete a.trainReview; delete a.bond; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
+  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.trainCare; delete a.trainReview; delete a.trainTempo; delete a.bond; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
   W.apps.push(a); // landet auf dem Arbeitsmarkt, andere Firmen können zugreifen
   rememberAlumnus(C, W, e);
   pop(W, C.x, C.y, 'quit', e.name, C);
   clog(C, W, `${why}${spice(FLAVOR.quit, 0.35)}`, 'ko');
+}
+
+// Rückkehrer haben sich in der Zwischenzeit manchmal gebessert: Die schlechte Eigenschaft wirkt schwächer oder ist weg.
+// Gibt die Sätze für die Bewerberkarte zurück.
+export function boomerBetter(a, r = rnd) {
+  if (!a.trait || TRAITS[a.trait]?.good || r() >= BOOMERANG.better) return [];
+  if (a.trait === 'katastrophe') {
+    if ((a.care || 0) >= CAREFUL.factor.length - 1) return [];
+    a.care = (a.care || 0) + 1;
+    return ['Hat inzwischen ein Sorgfaltstraining gemacht.'];
+  }
+  if (a.trait === 'frickler') {
+    if (a.review) return [];
+    a.review = true;
+    return ['Lässt den eigenen Code inzwischen von anderen prüfen.'];
+  }
+  if (a.trait === 'plaudertasche') {
+    if (a.calm) return [];
+    a.calm = true;
+    return ['Ist ruhiger geworden und will diesmal bleiben.'];
+  }
+  a.trait = null; // z. B. Gemütlich: ganz weg
+  return ['Hat sich einen ordentlichen Ruck gegeben und wirkt deutlich flotter als früher.'];
+}
+// Manche haben sich weitergebildet: eine Stufe mehr oder ein neues Zertifikat, das zur Rolle passt
+export function boomerLearned(a, r = rnd) {
+  if (r() >= BOOMERANG.learn) return [];
+  const opts = Object.entries(CERTS).filter(([k, c]) => c.roles.includes(a.role) && !(a.certs || []).includes(k) && (!c.need || (a.certs || []).includes(c.need)));
+  if (opts.length && (a.skill >= 10 || r() < 0.5)) {
+    const [k, c] = pick(opts);
+    a.certs = [...(a.certs || []), k];
+    return [`Hat sich weitergebildet und inzwischen das ${c.name}.`];
+  }
+  if (a.skill >= 10) return [];
+  a.skill += 1; a.claimed = Math.max(a.claimed ?? 0, a.skill);
+  return ['Hat sich weitergebildet und ist eine Stufe besser als früher.'];
 }
 
 // Bumerang: Wer gegangen ist, bewirbt sich manchmal ein paar Spieltage später wieder.
@@ -296,7 +334,7 @@ const ALUMNI_MAX = 40;
 function rememberAlumnus(C, W, e) {
   if (C.bot || rnd() > 0.5) return;
   const p = { ...e };
-  for (const k of ['pid', 'sickUntil', 'trainUntil', 'trainCert', 'trainCare', 'trainReview', 'bond', 'busyUntil', 'lowSince', 'hiredAt', 'plan', 'auto', 'ticketHold', 'askedAt', 'until', 'note', 'boom', 'worked', 'traitKnown']) delete p[k];
+  for (const k of ['pid', 'sickUntil', 'trainUntil', 'trainCert', 'trainCare', 'trainReview', 'trainTempo', 'bond', 'busyUntil', 'lowSince', 'hiredAt', 'plan', 'auto', 'ticketHold', 'askedAt', 'until', 'note', 'boom', 'worked', 'traitKnown']) delete p[k];
   (W.alumni ||= []).push({ p, co: C.id, coName: C.name, knew: { skill: e.worked == null || e.worked >= 24, trait: !!e.traitKnown }, at: W.t + ri(96, 240) });
   if (W.alumni.length > ALUMNI_MAX) W.alumni.splice(0, W.alumni.length - ALUMNI_MAX);
 }
@@ -311,6 +349,8 @@ export function stepAlumni(W) {
       sal: Math.round((A.p.sal * (1 + ri(0, 15) / 100)) / 10) * 10,
       boom: { co: A.co, skill: A.knew.skill, trait: A.knew.trait },
       note: `War früher bei ${A.coName}. ${pick(FLAVOR.boomerang)}` };
+    const news = [...boomerBetter(a), ...boomerLearned(a)];
+    if (news.length) a.note = `War früher bei ${A.coName}. ${news.join(' ')}`;
     W.apps.push(a);
     const C = W.companies[A.co];
     clog(C, W, `${a.name} hat sich wieder bei dir beworben. Schau unter Team bei den Bewerbern.`);

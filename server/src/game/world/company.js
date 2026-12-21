@@ -1,7 +1,7 @@
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
-import { CAREFUL, REVIEW, careFactor, ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
+import { CAREFUL, REVIEW, PACE_TRAIN, careFactor, ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
 import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
@@ -13,6 +13,7 @@ import { planStaff, finishProject, checkLevel, hire, incident, leave } from './s
 import { pushOf, stepDecisions, creditRoom, stepBank, projectEvent } from './boss.js';
 import { specWork, botSpec } from './spec.js';
 import { fcGranted, stepSurveil, finishSurveil } from './audit.js';
+import { stepTemp } from './temp.js';
 
 // ---------- Simulation ----------
 
@@ -33,7 +34,7 @@ export function avgNet(C, W) {
 
 // Arbeitstempo einer Person (ohne Fach und Zertifikate): Können, Laune und verdeckte Eigenschaft
 export function workPace(e, W) {
-  const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? 0.7 : e.trait === 'perfektionist' ? 0.85 : e.trait === 'nachteule' ? owlPace(Math.floor(W.t) % 24)
+  const speed = e.trait === 'macher' ? 1.25 : e.trait === 'gemuetlich' ? (e.paced ? PACE_TRAIN.pace : 0.7) : e.trait === 'perfektionist' ? 0.85 : e.trait === 'nachteule' ? owlPace(Math.floor(W.t) % 24)
     : e.trait === 'frickler' ? (e.review ? REVIEW.pace : 1.3) : e.trait === 'aufraeumer' ? 0.85 : 1;
   return (0.6 + e.skill * 0.12) * (0.75 + e.mot / 200) * speed;
 }
@@ -49,7 +50,8 @@ export function staffWork(C, W, e, h, mentor, drain = 1) {
     const T = e.trait && TRAITS[e.trait];
     if (T && !e.traitKnown && T.reveal != null && e.worked >= T.reveal) { e.traitKnown = true; clog(C, W, `${e.name} ${T.text} (${T.name}).`, T.good ? 'ok' : 'ko'); }
   }
-  if (e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
+  // Leihkräfte lernen bei dir nichts dazu
+  if (!e.temp && e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
 }
 
 // Richtlinie „Automatisch Bewerber einstellen“: wen sie nehmen würde und, wenn niemanden, warum nicht.
@@ -91,10 +93,15 @@ export function stepCompany(C, W, h) {
     if (P.done >= P.work) finishProject(C, W, P);
   }
   if (C.pol.autoAssign && W.t >= (C.planAt || 0)) { C.planAt = W.t + 0.5; planStaff(C, W); }
+  if (!C.bot) stepTemp(C, W); // Leihkräfte: Laune halten, abgelaufene zurückgeben
   const wev = currentEvent(W);
   for (const e of [...C.staff]) {
     if (!e.pid) e.mot = Math.min(100, e.mot + (C.rooms.kueche ? 1.2 : 0.6) * h);
     if (wev?.mot) e.mot = clamp(e.mot + wev.mot * h, 0, 100);
+    if (e.trainUntil && e.trainUntil <= W.t && e.trainTempo) {
+      e.trainUntil = 0; delete e.trainTempo; e.paced = true;
+      if (!C.bot) clog(C, W, `${e.name} ist vom Zeitmanagement-Training zurück und packt die Dinge jetzt zügiger an. Ganz so flott wie die anderen wird es nicht, aber spürbar schneller als vorher.`, 'ok');
+    }
     if (e.trainUntil && e.trainUntil <= W.t && e.trainReview) {
       e.trainUntil = 0; delete e.trainReview; e.review = true;
       if (!C.bot) clog(C, W, `${e.name} ist vom Code-Review-Training zurück. Jetzt wird vor dem Abschicken noch einmal drübergeschaut: etwas langsamer als vorher, aber mit deutlich weniger Baustellen im Code.`, 'ok');

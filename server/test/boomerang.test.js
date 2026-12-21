@@ -26,7 +26,8 @@ test('Entlassene kommen als Bewerber zurück, die alte Firma kennt sie', () => {
   assert.match(a.note, /früher bei/);
   const v = view(W, C.id).apps.find((x) => x.id === a.id);
   assert.ok(v.back);
-  assert.equal(v.cvMin, e.skill);
+  assert.equal(v.cvMin, a.skill); // bekannte Stufe, ggf. nach Weiterbildung eine höher
+  assert.ok(a.skill >= e.skill && a.skill <= e.skill + 1);
   act(W, C.id, { type: 'hire', appId: a.id });
   const n = C.staff.find((x) => x.name === e.name);
   assert.equal(n.worked, 24);
