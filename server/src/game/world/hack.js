@@ -1,3 +1,4 @@
+import { modelBonus } from './compute.js';
 // Hackerangriffe auf andere Firmen: Website verunstalten, Server lahmlegen, Geld per Phishing abzweigen.
 // Ob es klappt, hängt vom eigenen Security-Team und vom Schutz der anderen Firma ab (beides bleibt verdeckt).
 // Fliegt ein Angriff auf, kommt die Polizei erst Stunden später: hohe Strafe, Ruf weg, Beute zurück.
@@ -30,7 +31,7 @@ export function hackGuard(F, W) {
     if (e.role === 'admin') admin = Math.max(admin, e.skill);
   }
   const fw = hasCert(F, 'fw3') ? 3 : hasCert(F, 'fw2') ? 2 : hasCert(F, 'fw1') ? 1 : 0;
-  return Math.max(sec, admin * 0.4) + fw * 0.7 + (hasCert(F, 'security') ? 1.5 : 0) + (hasIso(F) ? 3 : 0);
+  return modelBonus(F, 'shield') * 12 + Math.max(sec, admin * 0.4) + fw * 0.7 + (hasCert(F, 'security') ? 1.5 : 0) + (hasIso(F) ? 3 : 0);
 }
 
 // Grober Eindruck, wie gut eine Firma geschützt ist (nur mit eigener Security sichtbar)

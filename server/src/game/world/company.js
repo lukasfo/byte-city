@@ -1,4 +1,5 @@
-import { compute } from './compute.js';
+import { stepLab } from './lab.js';
+import { compute, modelBonus } from './compute.js';
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
@@ -54,7 +55,7 @@ export function noteWorked(C, W, e, h) {
 export function staffWork(C, W, e, h, mentor, drain = 1) {
   e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1) * drain * (hasExtra(C, 'kantine') ? EXTRA.kantine : 1));
   YR.noteWork(C, e, h);
-  e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentor ? 1.3 : 1);
+  e.xp += h * (1 + modelBonus(C, 'tutor')) * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentor ? 1.3 : 1);
   noteWorked(C, W, e, h);
   // Leihkräfte lernen bei dir nichts dazu
   if (!e.temp && e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
@@ -98,6 +99,7 @@ export function stepCompany(C, W, h) {
     book(C, 'kibetrieb', -(ai.cost * (h - after) + active.cost * after) / 24);
     C.earned += revenue;
   }
+  if (C.rz?.lab) stepLab(C, W, h);
   if (C.cash < 0) book(C, 'zins', -(-C.cash * 0.01 / 24) * h); // Überziehungszinsen: 1 % pro Spieltag im Minus
   stepBank(C, W, h);
   for (const P of [...C.projects]) {
@@ -109,7 +111,7 @@ export function stepCompany(C, W, h) {
       staffWork(C, W, e, h, mentorIn(C, W, P, e));
       if (e.trait === 'katastrophe' && rnd() < 0.025 * h * careFactor(e)) incident(C, W, e, P);
     }
-    P.done += rate * specWork(C, P.s) * h; // Spezialisierung: im Schwerpunkt etwas schneller
+    P.done += rate * specWork(C, P.s) * (1 + modelBonus(C, 'plan')) * h; // Spezialisierung: im Schwerpunkt etwas schneller
     // Einmal pro größerem Projekt: vielleicht eine Entscheidung (Zusatzwunsch, Hardware, Zusatzproblem, Auslagern)
     if (!C.bot && !P.ev && P.work >= 4 && P.done >= P.work * 0.25 && P.done < P.work * 0.8) { P.ev = true; projectEvent(C, W, P); }
     if (!P.late && W.t > P.due) { P.late = true; C.rep = Math.max(0, C.rep - (C.lvl === 1 ? 3 : 6)); /* auf Stufe 1 sind die Kunden noch nachsichtiger */ YR.noteFlop(C, W, P.price * 0.3, `Das Projekt bei ${customer(W, P.c).name} wurde nicht rechtzeitig fertig.`); clog(C, W, `Verspätung bei ${customer(W, P.c).name}: Der Termin ist überschritten, dein Ruf leidet. Weise mehr Leute zu.${spice(FLAVOR.late, 0.5, { c: customer(W, P.c).name })}`, 'ko'); }
@@ -279,7 +281,7 @@ export function supportBalance(W, C) {
   for (const [cid, ct] of Object.entries(W.contracts)) if (ct.co === C.id) load += ticketDemand(W, cid);
   const rz = rzReady(C) ? RZ.load : 1; // eigenes Rechenzentrum: Managed Services machen weniger Arbeit
   for (const [cid, s] of msBy(W, C.id)) { const cu = customer(W, cid); if (cu) load += MS_UPKEEP * msLoad(cu, s) * rz; }
-  const workers = ticketWorkers(C, W), cap = 0.15 + workers.reduce((a, e) => a + ticketSpeed(e), 0);
+  const workers = ticketWorkers(C, W), cap = 0.15 + workers.reduce((a, e) => a + ticketSpeed(e), 0) * (1 + modelBonus(C, 'desk'));
   // Die Rechnung schaut nur auf diesen Moment: Sitzen alle in Projekten, ist die Kapazität fast null, obwohl
   // vielleicht gar kein Ticket offen ist. Wirklich überlastet ist der Servicedesk erst, wenn Tickets auf jemanden warten.
   const open = (W.tickets || []).filter((t) => t.co === C.id && !t.done), queue = open.filter((t) => !t.who).length;

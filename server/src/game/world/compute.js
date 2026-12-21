@@ -15,11 +15,50 @@ for (let level = 1; level <= 30; level++) {
   });
 }
 
-export function compute(C) {
-  return stages[C.rz && !C.rz.until ? C.rz.aiLevel || 0 : 0] || stages[0];
-}
+export const hardware = C => stages[C.rz && !C.rz.until ? C.rz.aiLevel || 0 : 0] || stages[0];
+export const activeModel = C => {
+  const l = C.rz?.lab;
+  return l?.active ? l.models.find(m => m.id === l.active) : null;
+};
+export const trainingPower = (C, share) => (hardware(C).requests / 1000 * share / 100 + (C.rz?.lab?.racks || 0) * 250) * (1 + modelBonus(C, 'research'));
+export const rackCapital = C => C.rz?.lab?.rackCapital || 0;
 
+// Grobe Leistungsklassen, keine Rückrechnung der eigentlichen Modellwerte aus dem Umsatz.
+const band = v => v >= 75 ? 2 : v >= 54 ? 1 : 0;
+export function modelBonus(C, field) {
+  const m = activeModel(C);
+  if (!m || m.field !== field) return 0;
+  return (.05 + .025 * band(m.quality) + .025 * band(m.trust)) * (C.rz.lab.channel === 'team' ? 2 : 1);
+}
+function service(C, base, share) {
+  const l = C.rz?.lab, m = activeModel(C);
+  if (!l || (!m && !share)) return base;
+  let volume = 1 - share / 100, price = 1, cost = 1;
+  if (m) {
+    const speed = band(m.speed), quality = band(m.quality), trust = band(m.trust);
+    cost = ({ small: .8, mid: 1, large: 1.35 })[m.size] * (1 - modelBonus(C, 'edge'));
+    if (l.boostUntil) volume *= 1.18;
+    volume *= 1 + modelBonus(C, 'voice');
+    if (l.channel === 'business') {
+      volume *= .65;
+      price = (1.25 + .16 * quality + .22 * trust) * (1 + modelBonus(C, 'translate'));
+    } else {
+      volume *= .86 + .15 * speed;
+      price = 1 + .055 * quality;
+      if (l.channel === 'team') volume *= .8;
+    }
+  }
+  return { ...base, requests: Math.round(base.requests * volume), revenue: Math.round(base.revenue * volume * price), cost: Math.round(base.cost * cost) };
+}
+function allocation(C) {
+  const p = C.rz?.lab?.project;
+  return p && p.phase < 3 && p.event == null ? p.share : 0;
+}
+export function compute(C) {
+  return service(C, hardware(C), allocation(C));
+}
 export function computeView(C) {
-  const current = compute(C);
-  return { current, next: stages[current.level + 1] || null, max: stages.length - 1, build: C.rz?.aiBuild || null };
+  const base = hardware(C), next = stages[base.level + 1], share = allocation(C);
+  return { current: compute(C), next: next ? service(C, next, share) : null, max: stages.length - 1, build: C.rz?.aiBuild || null,
+    power: base.requests / 1000, researchFactor: 1 + modelBonus(C, 'research'), dedicated: trainingPower(C, 0), share, full: service(C, base, 0).revenue };
 }

@@ -143,3 +143,9 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Das automatische Zuweisen setzt Leute mit passendem Zertifikat bevorzugt auf Projekte zu ihrem Thema, auch vor erfahreneren Kollegen ohne Zertifikat. Zertifizierte werden für solche Projekte aufgespart, lösen dort Kollegen ohne Zertifikat ab und wechseln hin, wenn ihr Zertifikat im aktuellen Projekt nichts bringt.
 - Zertifikate gezielt nach entgangenen Anfragen wählen (Übersicht im Team).
 - Höhere Stadtteile zahlen mehr, wollen aber Ruf, Qualität, Referenzen und schnellen Support.
+
+KI-Labor (Firma)
+- Das KI-Labor öffnet sich erst nach dem ersten GPU-Ausbau im fertigen Rechenzentrum. Bestehende Ausbauten bleiben erhalten. Es gibt ein Basismodell, auch ohne Forschung.
+- Eigenschaften sind absichtlich verborgen. Nur Eindrücke aus Praxistest und Kundenreaktionen nennen. Nachfolger profitieren vom Vorgänger, können trotzdem schlechter abschneiden.
+- Bei wenig Umsatz Training reduzieren, die aktuelle Vertriebsform prüfen und gegebenenfalls das Basismodell wieder aktivieren. Eigene Trainingsracks entlasten die GPUs im Kundenbetrieb.
+- Pilotkunde und Kundenalltag sind getrennt. Das Laborbuch zeigt den Verlauf, die Modellbibliothek erlaubt die Auswahl eines anderen Modells. Bei einer offenen Forschungsentscheidung wartet das Labor ohne Umsatzverlust.

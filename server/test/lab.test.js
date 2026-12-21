@@ -1,0 +1,129 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { act, advance, catalog, GameError, testAction, view, tvView } from '../src/game/world.js';
+import { compute, modelBonus, trainingPower } from '../src/game/world/compute.js';
+import { stepLab } from '../src/game/world/lab.js';
+import { freshWorld, finiteNumbers } from './helpers.js';
+
+function setup() {
+  const { W, C } = freshWorld({ bots: 0 });
+  C.lvl = 8; C.cash = 2e9;
+  C.rz = { d: 'industrie', x: 1, y: 1, until: 0, aiLevel: 1 };
+  const lab = () => C.rz.lab;
+  const send = (op, data = {}) => act(W, C.id, { type: 'lab', op, ...data });
+  const start = opts => send('start', { serial: lab()?.serial || 0, field: 'desk', size: 'small', name: 'Isar 1', parent: 0, share: 50, ...opts });
+  const run = opts => {
+    start(opts);
+    const id = lab().project.id;
+    for (let phase = 0; phase < 3; phase++) {
+      testAction(W, C, { type: 'skip' });
+      advance(W, .1);
+      const p = view(W, C.id).me.rz.lab.project;
+      if (phase < 2) {
+        assert.equal(p.event.choices.length, 2);
+        send('choice', { id, phase, choice: 1 });
+      } else assert.equal(p.ready.id, id);
+    }
+    send('save', { id, phase: 3, replace: opts?.replace });
+    return id;
+  };
+  return { W, C, lab, send, start, run };
+}
+
+test('Labor: Server prüft Freischaltung, Namen, Budget und wiederholte Befehle', () => {
+  const { C, start, send, lab } = setup();
+  C.lvl = 7; assert.throws(() => start(), GameError);
+  C.lvl = 8; C.rz.until = 9; assert.throws(() => start(), GameError);
+  C.rz.until = 0; C.rz.aiLevel = 0; assert.throws(() => start(), GameError);
+  C.rz.aiLevel = 1;
+  for (const opts of [{ field: '__proto__' }, { size: 'constructor' }, { name: '<>' }, { name: {} }, { name: 'a'.repeat(33) }, { share: 0 }, { share: -10 }, { parent: 5 }]) assert.throws(() => start(opts), GameError);
+  C.cash = 2999999; assert.throws(() => start(), GameError);
+  assert.equal(C.cash, 2999999);
+  C.cash++; start();
+  assert.equal(C.cash, 0);
+  assert.throws(() => start(), GameError);
+  assert.throws(() => send('save', { id: 1, phase: 0 }), GameError);
+  send('cancel', { id: 1, phase: 0 });
+  assert.equal(lab().project, undefined);
+  assert.equal(C.cash, 0);
+});
+
+test('Labor: GPUs, Einnahmen, Pause und offene Entscheidungen nach Neustart', () => {
+  const { W, C, send, start, lab } = setup();
+  start();
+  assert.equal(compute(C).revenue, 125000);
+  advance(W, 1);
+  assert.ok(Math.abs(lab().project.done - 50) < .001);
+  send('share', { id: 1, phase: 0, share: 0 });
+  assert.equal(compute(C).revenue, 250000);
+  const old = lab().project.done;
+  advance(W, .2); assert.equal(lab().project.done, old);
+  send('rack', { index: 0 });
+  assert.throws(() => send('rack', { index: 0 }), GameError);
+  assert.equal(trainingPower(C, 0), 250);
+  send('share', { id: 1, phase: 0, share: 75 });
+  advance(W, 9);
+  assert.ok(lab().project.event != null);
+  assert.equal(compute(C).revenue, 250000);
+  C.rz = JSON.parse(JSON.stringify(C.rz));
+  const choice = { id: 1, phase: 0, choice: 1 };
+  send('choice', choice);
+  assert.throws(() => send('choice', choice), GameError);
+  assert.equal(compute(C).revenue, 62500);
+  assert.deepEqual(finiteNumbers(C), []);
+});
+
+test('Labor: Nur Einschätzungen im Spiel, private Versuche bleiben privat', () => {
+  const { W, C, run, start, send } = setup();
+  const id = run();
+  send('switch', { id, channel: 'business' });
+  assert.throws(() => send('switch', { id, channel: 'team' }), GameError);
+  start({ name: 'Geheimes Projekt', parent: id });
+  assert.equal(C.rz.lab.project.generation, 2);
+  const personal = view(W, C.id).me.rz.lab;
+  assert.equal(personal.models[0].hints.length, 3);
+  assert.doesNotMatch(JSON.stringify(personal), /"(quality|speed|trust|quirk|threshold|previous)":/);
+  for (const result of [view(W, null), tvView(W)]) assert.ok(!JSON.stringify(result).includes('Geheimes Projekt'));
+  assert.ok(!JSON.stringify(catalog.LAB).includes('threshold'));
+});
+
+test('Labor: Alle Fachrichtungen, Archivgrenze und aktives Modell schützen', () => {
+  const { W, C, lab, run, send } = setup();
+  const fields = Object.keys(catalog.LAB.fields);
+  assert.equal(fields.length, 12);
+  for (const [i, field] of fields.entries()) {
+    const id = run({ name: 'Modell ' + i, field, replace: i >= 6 ? i - 5 : undefined });
+    send('switch', { id, channel: 'team' });
+    assert.ok(modelBonus(C, field) > 0);
+    W.t += 13;
+    stepLab(C, W, 13);
+    assert.ok(lab().feed[0].client);
+    assert.deepEqual(finiteNumbers(compute(C)), []);
+  }
+  assert.equal(lab().models.length, 6);
+  assert.throws(() => run({ name: 'Noch eins', replace: lab().active }), GameError);
+  assert.equal(lab().active, 12);
+});
+
+test('Labor: Kundenberichte, Ereignis, Nachfragebonus, Pilotversuch und Ablauf', () => {
+  const { W, C, lab, run, send } = setup();
+  const id = run({ field: 'vision' });
+  send('switch', { id, channel: 'api' });
+  lab().models[0].quality = 95;
+  const pilot = { id, slot: 0 };
+  send('pilot', pilot); assert.equal(lab().wins, 1);
+  assert.throws(() => send('pilot', pilot), GameError);
+  advance(W, 25);
+  assert.ok(lab().models[0].observed);
+  assert.ok(lab().feed.length >= 3);
+  const before = compute(C).revenue;
+  const answer = { id: lab().incident.id, choice: 0 };
+  send('incident', answer);
+  assert.ok(compute(C).revenue > before);
+  assert.throws(() => send('incident', answer), GameError);
+  W.t += 49; stepLab(C, W, .1);
+  assert.equal(compute(C).revenue, before);
+  const rep = C.rep;
+  send('incident', { id: lab().incident.id, choice: 1 });
+  assert.equal(C.rep, rep + 35);
+});
