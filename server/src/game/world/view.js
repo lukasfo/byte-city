@@ -6,7 +6,7 @@ import * as YR from '../year.js';
 import {
   AREAS, SPEEDS, ROLES, SERVICES, MANAGED, CERTS, CORPS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, TRAITS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, SALES_OFFICE,
   FIRM_COLORS, MONTHS, STADIUM, VENUES, KRITIS, FIRM_CERTS, AIRPORT, SOFT, PRODUCTS, TEMPO, PROD, HACKS, HACK, PACKAGES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARKS, LANDMARK, LVL6, LVL7, SURVEIL, NICHES,
-  CAREFUL, REVIEW, bondCost, TEMP,
+  CAREFUL, REVIEW, PACE_TRAIN, bondCost, TEMP,
 } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtRects } from '../city.js';
@@ -39,6 +39,7 @@ import { onsiteTrips, onsiteOf, onsiteJob } from './onsite.js';
 function traitText(e) {
   const T = TRAITS[e.trait];
   if (e.trait === 'plaudertasche') return `${e.bond ? 'erzählt gern von der Arbeit, dank Bindungsvereinbarung aber nicht mehr leichter abzuwerben' : e.calm ? 'erzählt gern von der Arbeit, ist aber ruhiger geworden und nicht mehr leichter abzuwerben' : T.text}${e.role === 'sales' ? '. Als Vertriebler gut vernetzt: kommt schneller zum nächsten Kunden' : ''}`;
+  if (e.trait === 'gemuetlich' && e.paced) return 'braucht etwas länger, seit dem Zeitmanagement-Training aber spürbar flotter';
   if (e.trait === 'frickler' && e.review) return 'programmiert schnell, seit dem Code-Review-Training mit deutlich weniger Baustellen';
   if (e.trait === 'katastrophe' && e.care) return `${T.text}, ${e.care >= 2 ? 'nach zwei Sorgfaltstrainings nur noch selten' : 'seit dem Sorgfaltstraining deutlich seltener'}`;
   return T.text;
@@ -182,9 +183,10 @@ export function view(W, companyId, names = {}) {
           trait: T ? { name: T.name, text: traitText(e), good: T.good } : null,
           care: e.trait === 'katastrophe' && e.traitKnown ? { n: e.care || 0, cost: CAREFUL.cost[e.care || 0] ?? null } : null,
           review: e.trait === 'frickler' && e.traitKnown && !e.review ? { cost: REVIEW.cost } : null,
+          pace: e.trait === 'gemuetlich' && e.traitKnown && !e.paced ? { cost: PACE_TRAIN.cost } : null,
           bond: e.trait === 'plaudertasche' && e.traitKnown && !e.bond ? { cost: bondCost(e) } : null,
           probation: e.hiredAt != null && W.t - e.hiredAt < 48 ? e.hiredAt + 48 : null,
-          sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, trainCare: !!e.trainCare, trainReview: !!e.trainReview, temp: e.temp ? { until: e.temp.until } : null, away: e.busyUntil > W.t,
+          sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, trainCare: !!e.trainCare, trainReview: !!e.trainReview, trainTempo: !!e.trainTempo, temp: e.temp ? { until: e.temp.until } : null, away: e.busyUntil > W.t,
           plan: e.plan ? { cert: e.plan.cert || null, kind: e.plan.kind || null, cost: e.plan.cost } : null,
           ticketHold: onTicketHold(e, C, W),
           tour: e.tour && e.busyUntil > W.t ? { c: e.tour.c, name: customer(W, e.tour.c)?.name || '' } : null,

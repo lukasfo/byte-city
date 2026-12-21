@@ -91,3 +91,22 @@ test('Vormerkung für Frickler, Abbrechen gibt das Geld zurück', () => {
   assert.equal(C.cash, cash);
   assert.throws(() => act(W, C.id, { type: 'plan', employeeId: e.id, kind: 'careful' }), /braucht kein/);
 });
+
+test('Zeitmanagement-Training: nur für bekannte Gemütliche, einmal, spürbar schneller', async () => {
+  const { workPace } = await import('../src/game/world/company.js');
+  const { W, C, e } = setup();
+  e.trait = 'gemuetlich';
+  const before = workPace(e, W);
+  assert.ok(view(W, C.id).me.staff.find((x) => x.id === e.id).pace);
+  act(W, C.id, { type: 'tempo', employeeId: e.id });
+  assert.ok(e.trainTempo);
+  finish(W, C, e);
+  assert.equal(e.paced, true); assert.equal(e.skill, 4);
+  assert.ok(workPace(e, W) > before, 'schneller');
+  assert.ok(workPace(e, W) < before / 0.7, 'aber nicht ganz normal');
+  assert.match(view(W, C.id).me.staff.find((x) => x.id === e.id).trait.text, /Zeitmanagement/);
+  assert.throws(() => act(W, C.id, { type: 'tempo', employeeId: e.id }), /schon/);
+  const o = setup(); o.e.trait = 'gemuetlich'; o.e.busyUntil = o.W.t + 5;
+  act(o.W, o.C.id, { type: 'plan', employeeId: o.e.id, kind: 'tempo' });
+  assert.equal(o.e.plan.kind, 'tempo');
+});

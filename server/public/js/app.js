@@ -1130,7 +1130,7 @@
   }
   // Beschäftigt (dann kann man Schulungen nur vormerken)
   function staffBusy(e) { return !!(e.pid || e.sick || e.training || e.away || (me().tickets || []).some((x) => x.wid === e.id)); }
-  function planText(e) { return e.plan.kind === 'careful' ? '🧯 Sorgfaltstraining' : e.plan.kind === 'review' ? '🔍 Code-Review-Training' : e.plan.cert ? `${K.CERTS[e.plan.cert]?.icon || '🎓'} ${esc(K.CERTS[e.plan.cert]?.name || 'Zertifikat')}` : '📚 Schulung'; }
+  function planText(e) { return e.plan.kind === 'careful' ? '🧯 Sorgfaltstraining' : e.plan.kind === 'review' ? '🔍 Code-Review-Training' : e.plan.kind === 'tempo' ? '⏱️ Zeitmanagement-Training' : e.plan.cert ? `${K.CERTS[e.plan.cert]?.icon || '🎓'} ${esc(K.CERTS[e.plan.cert]?.name || 'Zertifikat')}` : '📚 Schulung'; }
   // Wo steckt jemand? Kunde bei Projekt oder Vor-Ort-Ticket, sonst Firmensitz (null); krank: undefined
   function staffWhere(e) {
     const m = me(); if (e.sick) return undefined;
@@ -1153,6 +1153,12 @@
       return `<div class="card small" style="margin:8px 0 0"><div>🧯 ${e.care.n ? 'Ein zweites Sorgfaltstraining senkt das Risiko noch einmal deutlich.' : `Mit einem Sorgfaltstraining passiert ${esc(e.name)} bei Kunden deutlich seltener etwas. Ganz weg geht es nie.`}</div>
         ${traitBtn(e, 'careful', '🧯', 'Sorgfaltstraining', e.care.cost)}</div>`;
     };
+    // Zeitmanagement-Training für bekannte Gemütliche (einmal)
+    const paceRow = (e) => {
+      if (!e.pace || e.training || e.plan) return '';
+      return `<div class="card small" style="margin:8px 0 0"><div>⏱️ Mit einem Zeitmanagement-Training packt ${esc(e.name)} die Dinge spürbar zügiger an. Ganz so flott wie die anderen wird es nicht.</div>
+        ${traitBtn(e, 'tempo', '⏱️', 'Zeitmanagement-Training', e.pace.cost)}</div>`;
+    };
     // Code-Review-Training für bekannte Frickler (einmal)
     const reviewRow = (e) => {
       if (!e.review || e.training || e.plan) return '';
@@ -1167,6 +1173,7 @@
     };
     const status = (e) => {
       if (e.sick) return `<span class="ko">🤒 krank, noch ${dur(e.sickUntil - t)}</span>`;
+      if (e.training && e.trainTempo) return `⏱️ im Zeitmanagement-Training, noch ${dur(e.trainUntil - t)}`;
       if (e.training && e.trainReview) return `🔍 im Code-Review-Training, noch ${dur(e.trainUntil - t)}`;
       if (e.training && e.trainCare) return `🧯 im Sorgfaltstraining, noch ${dur(e.trainUntil - t)}`;
       if (e.training) return e.trainCert ? `🎓 lernt für ${esc(K.CERTS[e.trainCert].name)}, noch ${dur(e.trainUntil - t)}` : `📚 in der Schulung, noch ${dur(e.trainUntil - t)}`;
@@ -1200,10 +1207,10 @@
             : `<button class="btn small" data-act="train" data-e="${e.id}" ${m.cash < e.trainCost ? 'disabled' : ''}>📚 Schulung ${eur(e.trainCost)}</button>`;
           return `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>${nm(e)}<br><span class="mute">${esc(e.skillText)} · ${isFree(e) ? 'frei' : 'beschäftigt'}</span></span>${btn}</div>`;
         }).join('');
-      const tr = m.staff.filter((e) => !e.training && !e.plan && ((e.care && e.care.cost != null) || e.review || e.bond)).map((e) => {
+      const tr = m.staff.filter((e) => !e.training && !e.plan && ((e.care && e.care.cost != null) || e.review || e.pace || e.bond)).map((e) => {
         const btn = e.bond ? `<button class="btn small" data-act="bond" data-e="${e.id}" ${m.cash < e.bond.cost ? 'disabled' : ''}>🤝 Bindung ${eur(e.bond.cost)}</button>`
-          : e.review ? traitBtn(e, 'review', '🔍', 'Code-Review', e.review.cost) : traitBtn(e, 'careful', '🧯', 'Sorgfaltstraining', e.care.cost);
-        const what = e.bond ? 'Bindungsvereinbarung: danach nicht mehr leichter abzuwerben' : e.review ? 'Code-Review-Training: deutlich weniger Baustellen im Code' : 'Sorgfaltstraining: bei Kunden geht deutlich seltener etwas schief';
+          : e.review ? traitBtn(e, 'review', '🔍', 'Code-Review', e.review.cost) : e.pace ? traitBtn(e, 'tempo', '⏱️', 'Zeitmanagement', e.pace.cost) : traitBtn(e, 'careful', '🧯', 'Sorgfaltstraining', e.care.cost);
+        const what = e.bond ? 'Bindungsvereinbarung: danach nicht mehr leichter abzuwerben' : e.pace ? 'Zeitmanagement-Training: spürbar zügiger, aber nicht ganz so flott wie die anderen' : e.review ? 'Code-Review-Training: deutlich weniger Baustellen im Code' : 'Sorgfaltstraining: bei Kunden geht deutlich seltener etwas schief';
         return `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(e.name)}</b> <b class="ko">· ${esc(e.trait.name)}</b><br><span class="mute">${what}</span></span>${btn}</div>`;
       }).join('');
       const cp = certPanel(m);
@@ -1225,7 +1232,7 @@
         <div class="row" style="margin-top:8px">
           ${e.temp ? `<span class="mute small">🧰 Leihkraft der Zeitarbeitsfirma, noch ${dur(Math.max(0, e.temp.until - t))}. Lernt bei dir nichts dazu.</span>` : e.plan || e.skill === 10 ? '<span></span>' : e.training ? '<button class="btn sec small" disabled>📚 Gerade in der Schulung</button>' : e.skillKnown === false ? `<button class="btn sec small" disabled title="Schulung möglich, sobald sich nach der Einarbeitung die echte Stufe gezeigt hat">📚 Schulung erst nach der Einarbeitung</button>` : staffBusy(e) ? `<button class="btn sec small" data-act="plantrain" data-e="${e.id}" title="Startet, sobald ${esc(e.name)} Luft hat">📌 Schulung vormerken (${eur(e.trainCost)})</button>` : `<button class="btn sec small" data-act="train" data-e="${e.id}">📚 Schulung (${eur(e.trainCost)})</button>`}
           ${e.founder ? '' : `<button class="btn sec small" data-act="fire" data-e="${e.id}"${e.training ? ' disabled title="Geht, sobald die Schulung vorbei ist"' : ''}>${ui.confirm === `fire${e.id}` ? (e.temp ? 'Wirklich? Vermittlung wird nicht erstattet' : e.probation ? 'Wirklich? (Probezeit, keine Abfindung)' : `Wirklich? Abfindung ${eur(e.sal * 3)}`) : e.temp ? 'Zurückgeben' : 'Entlassen'}</button>`}
-        </div>${careRow(e)}${reviewRow(e)}${bondRow(e)}${e.plan ? `<div class="card small" style="margin:8px 0 0"><div class="row"><span>📌 Vorgemerkt: <b>${planText(e)}</b></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div>
+        </div>${careRow(e)}${reviewRow(e)}${paceRow(e)}${bondRow(e)}${e.plan ? `<div class="card small" style="margin:8px 0 0"><div class="row"><span>📌 Vorgemerkt: <b>${planText(e)}</b></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div>
         <div class="mute">Startet, sobald ${esc(e.name)} Luft hat. Bis dahin plant die Automatik ${esc(e.name)} für nichts Neues ein. Schon bezahlt, beim Abbrechen gibt es das Geld zurück.</div></div>` : ''}${certRow(e, m)}</div>` : ''}</div>`;
     };
     // Filter über der Teamliste (ab GROUP_MIN Leuten): Alle, Frei, In Schulung, Unzufrieden, Mit Eigenschaft
@@ -1250,7 +1257,7 @@
         const free = all.filter(isFree).length, train = all.filter((e) => e.training).length, low = all.filter((e) => e.motLow).length;
         const info = [free ? `${free} frei` : '', train ? `${train} in Schulung` : '', low ? `${low} unzufrieden` : ''].filter(Boolean);
         if (!free && !train) info.push('alle beschäftigt');
-        const alert = low || all.some((e) => (e.care && e.care.cost != null) || e.review || e.bond);
+        const alert = low || all.some((e) => (e.care && e.care.cost != null) || e.review || e.pace || e.bond);
         return sec(`grp-${r}`, `${esc(K.ROLES[r] || 'Sonstige')} (${all.length})`, shown.map(card).join(''), true, `${info.join(' · ')}${alert ? ' <span class="alertdot" title="Hier gibt es etwas zu tun">!</span>' : ''}`);
       }).join('');
       if (!list) list = empty('🔎', 'Niemand passt zu diesem Filter.');
@@ -2236,6 +2243,7 @@
       case 'train': await act({ type: 'train', employeeId: id }); return;
       case 'careful': await act({ type: 'careful', employeeId: id }); return;
       case 'review': await act({ type: 'review', employeeId: id }); return;
+      case 'tempo': await act({ type: 'tempo', employeeId: id }); return;
       case 'bond': await act({ type: 'bond', employeeId: id }); return;
       case 'plantrain': await act({ type: 'plan', employeeId: id, ...(b.dataset.kind ? { kind: b.dataset.kind } : {}) }); return;
       case 'certgo': { const k = b.dataset.k, e = me().staff.find((x) => x.id === Number(document.querySelector(`[data-certwho="${k}"]`)?.value)); if (e) await act({ type: staffBusy(e) ? 'plan' : 'certify', employeeId: e.id, cert: k }); return; }

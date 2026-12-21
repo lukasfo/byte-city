@@ -142,7 +142,8 @@ export function act(W, companyId, a) {
       return `Bindungsvereinbarung mit ${e.name} abgeschlossen`;
     }
     case 'careful':
-    case 'review': {
+    case 'review':
+    case 'tempo': {
       // Sorgfaltstraining (Katastrophe) und Code-Review-Training (Frickler), Regeln in core.js
       const e = learner(a.employeeId), T = traitTraining(e, a.type);
       if (T.err) throw new GameError(T.err);
@@ -170,7 +171,7 @@ export function act(W, companyId, a) {
       if (e.plan) throw new GameError(`Für ${e.name} ist schon etwas vorgemerkt.`);
       if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in der Schulung. Die nächste kannst du danach planen.`);
       let cost, what;
-      if (a.kind === 'careful' || a.kind === 'review') {
+      if (a.kind === 'careful' || a.kind === 'review' || a.kind === 'tempo') {
         const T = traitTraining(e, a.kind);
         if (T.err) throw new GameError(T.err);
         cost = T.cost; what = T.name;
@@ -188,7 +189,7 @@ export function act(W, companyId, a) {
         cost = (C.rooms.schulung ? 150 : 250) * shownLevel(e); what = 'Schulung';
       }
       if (!Number.isFinite(cost) || C.cash < cost) throw new GameError(`Das kostet ${eur(cost)}. Dafür reicht dein Kontostand nicht.`);
-      book(C, 'schul', -cost); e.plan = a.kind === 'careful' || a.kind === 'review' ? { kind: a.kind, cost } : a.cert != null ? { cert: String(a.cert), cost } : { cost };
+      book(C, 'schul', -cost); e.plan = a.kind === 'careful' || a.kind === 'review' || a.kind === 'tempo' ? { kind: a.kind, cost } : a.cert != null ? { cert: String(a.cert), cost } : { cost };
       clog(C, W, `${what} für ${e.name} vorgemerkt und bezahlt (${eur(cost)}). Geht los, sobald ${e.name} Luft hat. Bis dahin plant die Automatik ${e.name} nicht mehr ein.`);
       return `${what} für ${e.name} vorgemerkt`;
     }
@@ -416,7 +417,7 @@ export function act(W, companyId, a) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
         if (e.plan) { book(F, 'schul', e.plan.cost); delete e.plan; }
         e.pid = 0; e.sal = offer; e.mot = 85; e.worked = 0; e.hiredAt = W.t; e.traitKnown = false; e.lowSince = null;
-        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.trainCare; delete e.trainReview; delete e.busyUntil; delete e.tour; delete e.salesNext; delete e.bond;
+        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.trainCare; delete e.trainReview; delete e.trainTempo; delete e.busyUntil; delete e.tour; delete e.salesNext; delete e.bond;
         C.staff.push(e);
         AW.note(C, 'poachE');
         clog(C, W, `${e.name} wechselt von ${F.name} zu dir (${eur(offer)} pro Tag). Was ${e.name} wirklich kann, zeigt sich in den nächsten Tagen.${spice(FLAVOR.poachYes, 0.5)}`, 'ok');
