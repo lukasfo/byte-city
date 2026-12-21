@@ -37,7 +37,7 @@ window.BCHandbook = [
     'Hat sich jemand als Katastrophe gezeigt, kannst du ihn statt zu kündigen ins Sorgfaltstraining schicken (bei der Person im Team, bei Beschäftigten zum Vormerken). Danach geht beim Kunden deutlich seltener etwas schief, nach einem zweiten Training nur noch selten. Ganz ausschließen kannst du es nie. Eine normale Schulung hilft dagegen nicht.',
     'Plaudertaschen erzählen gern, auch über einen Wechsel: Die Konkurrenz kann sie leichter abwerben, und Headhunter rufen bevorzugt bei ihnen an. Mit einer Verschwiegenheits- und Bindungsvereinbarung (einmalige Prämie, bei der Person im Team) sind sie so treu wie alle anderen. Als Vertriebler sind Plaudertaschen dafür gut vernetzt und kommen schneller zum nächsten Kunden.',
     'Für Frickler gibt es das Code-Review-Training (einmal, bei der Person im Team): Danach hinterlassen sie deutlich weniger Baustellen im Code und arbeiten etwas langsamer, aber immer noch flotter als die meisten.',
-    'Wer lange unzufrieden ist, kündigt oder lässt sich von der Konkurrenz abwerben. Einmal pro Spielwoche hebt ein Teamevent die Laune aller. Wer gegangen ist, bewirbt sich manchmal später wieder.',
+    'Wer lange unzufrieden ist, kündigt oder lässt sich von der Konkurrenz abwerben. Einmal pro Spielwoche hebt ein Teamevent die Laune aller. Wer gegangen ist, bewirbt sich manchmal später wieder. Manche haben sich in der Zwischenzeit gebessert oder weitergebildet, das steht dann auf der Bewerberkarte.',
     'Ab Stufe 2 hörst du im „Flurfunk“, wer bei der Konkurrenz unzufrieden ist. Mit einem guten Gehaltsangebot wechselt so jemand vielleicht zu dir.',
   ]],
   ['🤝', 'Wartungskunden und Preise', [

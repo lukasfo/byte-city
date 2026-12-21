@@ -19,8 +19,11 @@ export const RELEASES = [
     version: '1.7.2',
     date: '2026-12-21',
     title: 'Kleine Verbesserungen',
-    features: [],
+    features: [
+      { title: 'Rückkehrer mit zweiter Chance', text: 'Wer sich wieder bei dir bewirbt, hat sich manchmal in der Zwischenzeit gebessert oder weitergebildet: ein Training gegen die alte Schwäche, eine Stufe mehr oder ein neues Zertifikat. Was sich getan hat, steht auf der Bewerberkarte.' },
+    ],
     fixes: [
+      'Rückkehrer zeigen auf der Bewerberkarte jetzt, welche Trainings sie bei dir schon hatten.',
       'Bewertungen mit halben Sternen zeigen jetzt einen halb gefüllten Stern statt eines „½“.',
       'Solange jemand in der Schulung ist, sind Entlassen und das Vormerken der nächsten Schulung gesperrt und ausgegraut.',
     ],
