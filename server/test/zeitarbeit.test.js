@@ -63,3 +63,12 @@ test('Vorzeitig zurückgeben ohne Abfindung', () => {
   assert.ok(!C.staff.includes(e));
   assert.equal(C.cash, cash, 'keine Abfindung');
 });
+
+test('Mit Softwarebude ist immer ein Entwickler dabei, auch sofort nach dem Bau', () => {
+  const { W, C } = setup();
+  assert.ok(!tempOffers(C, W).some((o) => o.role === 'dev'), 'ohne Softwarebude kein Entwickler');
+  C.soft = { ...(C.soft || {}), lvl: 1 };
+  const o = tempOffers(C, W);
+  assert.equal(o.filter((x) => x.role === 'dev').length, 1);
+  assert.equal(o.length, TEMP.offers + 1);
+});

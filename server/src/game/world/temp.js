@@ -13,10 +13,13 @@ export const temps = (C) => C.staff.filter((e) => e.temp);
 // Angebote der Zeitarbeitsfirma für diese Firma, alle TEMP.refresh Spielstunden neu
 export function tempOffers(C, W) {
   if (C.bot || C.lvl < TEMP.lvl) return [];
-  if (!C.tempOffers || W.t >= (C.tempAt || 0)) {
+  // Mit Softwarebude ist immer ein Entwickler dabei (auch sofort, wenn die Bude neu dazukommt)
+  const soft = !!softLvl(C);
+  if (!C.tempOffers || W.t >= (C.tempAt || 0) || (soft && !C.tempOffers.some((o) => o.role === 'dev') && !C.staff.some((e) => e.temp && e.role === 'dev'))) {
     C.tempAt = W.t + TEMP.refresh;
     const pool = [...TEMP.roles], roles = [];
     while (roles.length < TEMP.offers && pool.length) roles.push(pool.splice(ri(0, pool.length - 1), 1)[0]);
+    if (soft) roles.unshift('dev');
     C.tempOffers = roles.map((role) => {
       const skill = ri(TEMP.skill[0], TEMP.skill[1]);
       return { id: nextId(W), name: `${pick(FIRST_NAMES)} ${pick(SURNAMES)}`, role, skill, rate: tempRate(skill) };
