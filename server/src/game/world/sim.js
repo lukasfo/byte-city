@@ -1,3 +1,4 @@
+import { modelBonus } from './compute.js';
 // Simulation der ganzen Welt: Großaufträge, Tickets, Verträge, Sonderkunden, Weltschritt und Takt.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
@@ -102,7 +103,7 @@ function stepTickets(W, h) {
       const cu = customer(W, t.c), ct = W.contracts[t.c];
       if (t.who) {
         const e = C.staff.find((x) => x.id === t.who);
-        t.left -= ticketSpeed(e) * ((t.roles || []).includes(e.role) ? 1.25 : 1) * (t.boost ? 1.3 : 1) * h;
+        t.left -= ticketSpeed(e) * (1 + modelBonus(C, 'desk')) * ((t.roles || []).includes(e.role) ? 1.25 : 1) * (t.boost ? 1.3 : 1) * h;
         noteWorked(C, W, e, h); // Tickets zählen für die Einarbeitung
         if (t.left <= 0) {
           t.done = true;

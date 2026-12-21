@@ -1,3 +1,4 @@
+import { modelBonus } from './compute.js';
 // Softwaresparte: Softwarebude, Entwicklerhaus und das eigene Software-Produkt im Abo.
 // Teil der Spiellogik, zusammengeführt in world.js.
 //   C.soft = { lvl, build, x, y, d }  lvl 1 = Softwarebude am Firmensitz, 2 = Entwicklerhaus (eigenes Grundstück)
@@ -215,6 +216,7 @@ function stepProduct(C, W, h) {
       clog(C, W, `${e.name} hat „nur kurz etwas umgestellt“. Bei ${P.name} knirscht es jetzt an Stellen, die vorher liefen.`, 'ko');
     }
   }
+  cap *= 1 + modelBonus(C, 'code');
   // Fehlermeldungen abarbeiten
   P.reps.sort((a, b) => (b.sec ? 1 : 0) - (a.sec ? 1 : 0) || a.at - b.at);
   while (cap > 0 && P.reps.length) {

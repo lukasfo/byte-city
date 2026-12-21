@@ -21,6 +21,8 @@ function skip(C, W) {
   if (C.build && C.build.end > W.t) { C.build.end = W.t; n++; }
   if (C.soft?.build && C.soft.build.end > W.t) { C.soft.build.end = W.t; n++; }
   for (const br of C.branches || []) if (br.until > W.t) { br.until = W.t; n++; }
+  const research = C.rz?.lab?.project;
+  if (research && research.phase < 3 && research.event == null) { research.done = research.work; n++; }
   if (C.rz?.aiBuild?.until > W.t) { C.rz.aiBuild.until = W.t; n++; }
   if (C.rz?.until > W.t) { C.rz.until = W.t; n++; }
   for (const A of Object.values(FIRM_CERTS)) {

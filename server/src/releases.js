@@ -20,7 +20,8 @@ export const RELEASES = [
     date: '2026-12-21',
     title: 'Kleine Verbesserungen',
     features: [
-      { title: 'Eigene KI im Rechenzentrum', text: 'Ab dem Technologiekonzern kannst du eine eigene KI trainieren und mit jeder Anfrage Geld verdienen. Baue dein Rechenzentrum in bis zu 30 Schritten aus und vergleiche vor dem Kauf die Investition mit dem zusätzlichen Tagesgewinn. Auf der Karte wächst dein Rechenzentrum mit.' },
+      { title: 'Dein eigenes KI-Labor', text: 'Baue im Rechenzentrum einen GPU-Cluster auf, gib deinem Modell einen Namen und entscheide, worauf es sich spezialisiert. Im Labor löst du knifflige Forschungsfragen und siehst, wie deine Kunden mit dem Ergebnis zurechtkommen.' },
+      { title: 'Vom Prototyp zum Nachfolger', text: 'Teste deine Modelle bei wechselnden Pilotkunden, setze sie im eigenen Betrieb ein oder verkaufe Firmenlizenzen. Auf der Stadtkarte wächst dein Rechenzentrum mit jedem Ausbau.' },
       { title: 'Drei neue Firmenstufen', text: 'Mit genug Ruf und Firmenwert steigst du vom Digitalkonzern über Technologiekonzern und Global Player bis zum Tech-Imperium auf. Jede Stufe bringt ein Abzeichen und erhöht die Budgetgrenze für automatische Angebote. Auch dein Kreditrahmen und die Geldstrafe für entdeckte Hackerangriffe steigen.' },
     ],
     fixes: [
