@@ -76,6 +76,7 @@ test('KI: Alle 30 Stufen, Firmenstufen, Wartezeiten und Preisentwicklung', () =>
     testAction(W, C, { type: 'skip' });
     advance(W, 0.1);
     assert.equal(computeView(C).current.level, i);
+    assert.equal(view(W, null).firms.find(f => f.id === C.id).rz.aiLevel, i);
     assert.ok(Number.isFinite(value(C, W)));
   }
   const { current, next } = computeView(C);
