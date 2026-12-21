@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.7.3',
+    date: '2026-12-21',
+    title: 'Kleine Verbesserungen',
+    features: [
+      { title: 'Trainings sichtbar', text: 'Abgeschlossene Trainings wie Sorgfalts-, Code-Review- oder Zeitmanagement-Training und die Bindungsvereinbarung stehen jetzt als Plakette bei der Person, wie die Zertifikate.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.7.2',
     date: '2026-12-21',
     title: 'Kleine Verbesserungen',

@@ -110,3 +110,10 @@ test('Zeitmanagement-Training: nur für bekannte Gemütliche, einmal, spürbar s
   act(o.W, o.C.id, { type: 'plan', employeeId: o.e.id, kind: 'tempo' });
   assert.equal(o.e.plan.kind, 'tempo');
 });
+
+test('Abgeschlossene Trainings erscheinen als Plaketten', () => {
+  const { W, C, e } = setup();
+  assert.deepEqual(view(W, C.id).me.staff.find((x) => x.id === e.id).drills, []);
+  e.care = 2; e.review = true; e.paced = true; e.bond = true;
+  assert.deepEqual(view(W, C.id).me.staff.find((x) => x.id === e.id).drills, ['care2', 'review', 'pace', 'bond']);
+});
