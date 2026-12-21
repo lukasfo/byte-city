@@ -1299,11 +1299,18 @@
       const intro = `<p class="mute small" style="margin-top:0">Die Zeitarbeitsfirma verleiht Fachkräfte für ${D[0]} bis ${D[1]} Spieltage. Teurer als eigenes Personal, dafür sofort einsatzbereit: Die Stufe ist bekannt, keine Probezeit, keine Abfindung, zurückgeben geht jederzeit. Leihkräfte lernen bei dir nichts dazu und zählen nicht, wenn ein Kunde eine Mindestzahl an Leuten verlangt.</p>
         <p class="small" style="margin:0 0 8px">${Z.have ? `Du hast ${Z.have} von ${Z.max} möglichen Leihkräften.` : `Du kannst bis zu ${Z.max === 1 ? 'eine Leihkraft' : `${Z.max} Leihkräfte`} gleichzeitig ausleihen${Z.max === 1 ? ', ab Stufe 4 zwei' : ''}.`}</p>`;
       const offers = Z.offers.map((o) => {
-        const d = ui.tempDays?.[o.id] ?? 2, ok = room && canHire(o.role) && m.cash >= o.rate;
+        const d = ui.tempDays?.[o.id] ?? 2, fee = o.rate * (K.TEMP?.fee ?? 1);
+        // Warum gerade nicht ausgeliehen werden kann, steht unter dem Angebot
+        const why = !room ? `Du hast schon ${Z.have === 1 ? 'eine Leihkraft' : `${Z.have} Leihkräfte`}, mehr geht ${Z.max === 1 ? 'erst ab Stufe 4' : 'gerade nicht'}.`
+          : m.bridge ? 'Während der Überbrückung durch die Hausbank verleiht dir niemand Personal.'
+          : full ? 'Dein Büro ist voll. Bau deinen Firmensitz aus (Bereich Firma).'
+          : !seatOk(o.role) ? (o.role === 'dev' ? 'In der Softwarebude ist kein Platz mehr frei.' : 'Im Büro ist für diese Rolle kein Platz mehr frei.')
+          : m.cash < fee ? 'Für die Vermittlung reicht dein Kontostand nicht.' : '';
+        const ok = !why;
         return `<div class="card"><div class="row"><b>${esc(o.name)}</b><span class="tag">${K.ROLES[o.role]}</span></div>
         <div class="small">Stufe ${o.skill} · ${eur(o.rate)} pro Tag, dazu einmalig ${eur(o.rate * (K.TEMP?.fee ?? 1))} Vermittlung</div>
         <div class="bidrow"><label class="small" style="flex:1">Wie lange?<select data-tempdays="${o.id}">${Array.from({ length: D[1] - D[0] + 1 }, (_, i) => D[0] + i).map((n) => `<option value="${n}"${n === d ? ' selected' : ''}>${n} ${n === 1 ? 'Spieltag' : 'Spieltage'}</option>`).join('')}</select></label>
-          <button class="btn small" data-act="rent" data-o="${o.id}" ${ok ? '' : 'disabled'}>Ausleihen</button></div></div>`;
+          <button class="btn small" data-act="rent" data-o="${o.id}" ${ok ? '' : 'disabled'}>Ausleihen</button></div>${why ? `<div class="small ko" style="margin-top:6px">${why}</div>` : ''}</div>`;
       }).join('') || empty('🧰', 'Gerade hat die Zeitarbeitsfirma niemanden frei.');
       const next = Z.next ? `<p class="mute small">Neue Angebote gibt es in ${dur(Math.max(0, Z.next - t))}</p>` : '';
       h += sec('temp', '🧰 Zeitarbeit', intro + offers + next, false, Z.have ? `${Z.have} von ${Z.max}` : '');
