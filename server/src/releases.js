@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.7.4',
+    date: '2026-12-21',
+    title: 'Kleine Verbesserungen',
+    features: [],
+    fixes: [
+      'Leihkräfte der Zeitarbeit brauchen keinen Platz im Büro mehr. So hilft die Zeitarbeit auch dann, wenn dein Büro voll ist, und Leihkräfte blockieren keine Plätze für eigene Leute.',
+    ],
+  },
+  {
     version: '1.7.3',
     date: '2026-12-21',
     title: 'Kleine Verbesserungen',
