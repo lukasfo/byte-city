@@ -310,7 +310,7 @@ export const pop = (W, x, y, icon, text, C, priv = false) => fx(W, { type: 'pop'
 export const trip = (W, C, cu, icon, priv = false) => fx(W, { type: 'trip', firm: C.id, color: C.color, from: baseFor(C, cu), to: [cu.x, cu.y], icon }, priv ? C.id : null);
 
 // Wie weit Richtlinien automatisch bieten dürfen: Größere Aufträge bleiben Chefsache
-export const AUTO_BID_CAP = [0, 2000, 4000, 7000, 10000, 12000, 15000, 15000];
+export const AUTO_BID_CAP = [0, 2000, 4000, 7000, 10000, 12000, 15000, 15000, 20000, 25000, 30000];
 export const autoBidCap = (C) => Math.min(C.pol.maxBudget || AUTO_BID_CAP[C.lvl], AUTO_BID_CAP[C.lvl]);
 // Mentor im selben Projekt: die anderen lernen schneller (nicht der Mentor selbst)
 export const mentorIn = (C, W, P, e) => C.staff.some((x) => x !== e && x.pid === P.id && x.trait === 'mentor' && !(x.sickUntil > W.t));

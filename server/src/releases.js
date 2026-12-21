@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.7.4',
+    date: '2026-12-21',
+    title: 'Bis zum Tech-Imperium',
+    features: [
+      { title: 'Drei neue Firmenstufen', text: 'Mit genug Ruf und Firmenwert steigst du vom Digitalkonzern über Technologiekonzern und Global Player bis zum Tech-Imperium auf. Für jede neue Stufe bekommst du ein Abzeichen.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.7.3',
     date: '2026-12-21',
     title: 'Kleine Verbesserungen',

@@ -322,7 +322,7 @@ function score(W, C, T) {
 // Einkaufspreis für Hardware und Lizenzen: größere Firmen bekommen bessere Konditionen
 export function materialCost(C, T, W, pkg) {
   const ev = W && T.c ? eventFor(W, T.s, customer(W, T.c)?.d) : null;
-  return Math.round(T.bud * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.04 * (C.lvl - 1)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
+  return Math.round(T.bud * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.04 * (Math.min(7, C.lvl) - 1)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
 }
 
 // ---------- Pakete (Basis, Premium, Komplettpaket) ----------

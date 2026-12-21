@@ -105,7 +105,8 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Räume: Kaffeeküche (Stufe 1, Laune erholt sich schneller), Schulungsraum (Stufe 2, mehr Erfahrung, günstigere Schulungen, Kundenkurse), Serverraum (Stufe 3, Pflicht für Cloud, Security-Monitoring, Rechenzentrum, günstigeres Hosting eigener Software), Lounge (Stufe 3, weniger Laune-Verlust).
 - Große Kunden in höheren Stadtteilen wollen Referenzen aus dem Stadtteil davor.
 - Stufe 6 (IT-Konzern) braucht sehr viel Ruf und Firmenwert, ISO 27001 und einen Konzern als Wartungskunden. Danach: Rechenzentrum, Campus-Extras.
-- Stufe 7 (Digitalkonzern, höchste Stufe) braucht noch deutlich mehr Ruf und Firmenwert. Erst dann darf man bei den Wahrzeichen-Aufträgen des Rathauses mitbieten.
+- Stufe 7 (Digitalkonzern) braucht noch deutlich mehr Ruf und Firmenwert. Erst dann darf man bei den Wahrzeichen-Aufträgen des Rathauses mitbieten.
+- Danach folgen Technologiekonzern (8), Global Player (9) und Tech-Imperium (10). Dafür zählen Ruf und Firmenwert. Jede Stufe bringt ein Abzeichen, keine weiteren Freischaltungen.
 
 ## Geld
 - Einnahmen: Projekte, Wartungsverträge, Managed Services, Ticketabrechnung, Wochenziele, eigenes Software-Produkt. Ausgaben: Gehälter (größter Block), Miete, Material, Schulungen, Räume, Bauen.
