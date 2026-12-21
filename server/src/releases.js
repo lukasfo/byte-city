@@ -20,6 +20,7 @@ export const RELEASES = [
     date: '2026-12-21',
     title: 'Kleine Verbesserungen',
     features: [
+      { title: 'Zeitarbeit', text: 'Ab Stufe 2 kannst du dir im Bereich Team für ein paar Spieltage eine Fachkraft ausleihen. Sie ist teurer als eigenes Personal, aber sofort einsatzbereit, und du kannst sie jederzeit ohne Abfindung zurückgeben. Gut für kurze Engpässe. Leihkräfte lernen bei dir nichts dazu und zählen nicht, wenn ein Kunde eine Mindestzahl an Leuten verlangt.' },
       { title: 'Aufgeräumter Team-Bereich', text: 'Ab sechs Leuten ist dein Team nach Sparten gruppiert, mit einer Kurzinfo, wer frei, in der Schulung oder unzufrieden ist. Filter oben zeigen dir zum Beispiel nur freie oder unzufriedene Leute. Neu ist auch der Bereich Weiterbildung: Dort siehst du auf einen Blick, wer gerade lernt, was vorgemerkt ist, wer eine Stufe steigen kann, welche Zertifikate fehlen und welche Trainings sich lohnen.' },
       { title: 'Rückkehrer mit zweiter Chance', text: 'Wer sich wieder bei dir bewirbt, hat sich manchmal in der Zwischenzeit gebessert oder weitergebildet: ein Training gegen die alte Schwäche, eine Stufe mehr oder ein neues Zertifikat. Was sich getan hat, steht auf der Bewerberkarte.' },
     ],

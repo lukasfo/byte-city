@@ -13,6 +13,7 @@ import { planStaff, finishProject, checkLevel, hire, incident, leave } from './s
 import { pushOf, stepDecisions, creditRoom, stepBank, projectEvent } from './boss.js';
 import { specWork, botSpec } from './spec.js';
 import { fcGranted, stepSurveil, finishSurveil } from './audit.js';
+import { stepTemp } from './temp.js';
 
 // ---------- Simulation ----------
 
@@ -49,7 +50,8 @@ export function staffWork(C, W, e, h, mentor, drain = 1) {
     const T = e.trait && TRAITS[e.trait];
     if (T && !e.traitKnown && T.reveal != null && e.worked >= T.reveal) { e.traitKnown = true; clog(C, W, `${e.name} ${T.text} (${T.name}).`, T.good ? 'ok' : 'ko'); }
   }
-  if (e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
+  // Leihkräfte lernen bei dir nichts dazu
+  if (!e.temp && e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
 }
 
 // Richtlinie „Automatisch Bewerber einstellen“: wen sie nehmen würde und, wenn niemanden, warum nicht.
@@ -91,6 +93,7 @@ export function stepCompany(C, W, h) {
     if (P.done >= P.work) finishProject(C, W, P);
   }
   if (C.pol.autoAssign && W.t >= (C.planAt || 0)) { C.planAt = W.t + 0.5; planStaff(C, W); }
+  if (!C.bot) stepTemp(C, W); // Leihkräfte: Laune halten, abgelaufene zurückgeben
   const wev = currentEvent(W);
   for (const e of [...C.staff]) {
     if (!e.pid) e.mot = Math.min(100, e.mot + (C.rooms.kueche ? 1.2 : 0.6) * h);

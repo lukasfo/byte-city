@@ -2,6 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
+import { endTemp } from './temp.js';
 import { REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
@@ -279,6 +280,7 @@ export function certLoss(C, W, e) {
   if (C.iso && lost.includes(KRITIS.cert.staff) && !C.bot) clog(C, W, `Damit ruht auch dein ${KRITIS.cert.name}: Kunden aus der kritischen Infrastruktur nehmen erst wieder Angebote an, wenn jemand im Team das ${CERTS[KRITIS.cert.staff].name} hat.`, 'ko');
 }
 export function leave(C, W, e, why) {
+  if (e.temp) { endTemp(C, W, e, true); return; } // Leihkraft geht zurück zur Zeitarbeitsfirma
   C.staff = C.staff.filter((x) => x !== e);
   if (e.plan) book(C, 'schul', e.plan.cost); // vorgemerkte Schulung wird erstattet
   certLoss(C, W, e);

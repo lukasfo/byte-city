@@ -1120,7 +1120,7 @@
   function certRow(e, m) {
     const opts = Object.entries(K.CERTS || {}).filter(([k, c]) => c.roles.includes(e.role) && !e.certs.includes(k) && (!c.need || e.certs.includes(c.need)) && c.topics.some((s) => svc(s)?.lvl <= m.lvl + 1));
     if (!opts.length) return '';
-    if (e.plan || e.training) return '';
+    if (e.plan || e.training || e.temp) return '';
     const busy = staffBusy(e), cut = m.rooms.schulung ? 0.7 : 1;
     const about = (c) => `Hilft bei ${c.topics.map((s) => svc(s)?.name).filter(Boolean).slice(0, 4).join(', ')}${c.gate ? `. Nötig für ${c.gate.map((s) => svc(s).name).join(' und ')}` : ''}. Dauert ${c.hours} Stunden.`;
     return `<div class="small mute" style="margin-top:8px">Zertifikat machen. Kunden schätzen das, die Leute sind stolz drauf, und bei passenden Themen geht es schneller.</div>
@@ -1192,7 +1192,7 @@
       const learning = m.staff.filter((e) => e.training), planned = m.staff.filter((e) => e.plan);
       const now = [...learning.map((e) => `<div class="card small" style="margin:0 0 6px"><div>${nm(e)}</div><div class="mute">${status(e)}</div></div>`),
         ...planned.map((e) => `<div class="card small" style="margin:0 0 6px"><div class="row"><span>📌 ${nm(e)}<br><span class="mute">${planText(e)}, startet, sobald ${esc(e.name)} Luft hat</span></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div></div>`)].join('');
-      const lv = m.staff.filter((e) => !e.training && !e.plan && e.skill !== 10 && !e.sick)
+      const lv = m.staff.filter((e) => !e.temp && !e.training && !e.plan && e.skill !== 10 && !e.sick)
         .sort((a, b) => staffBusy(a) - staffBusy(b) || (a.skillKnown === false) - (b.skillKnown === false) || (a.level || 0) - (b.level || 0))
         .map((e) => {
           const btn = e.skillKnown === false ? '<button class="btn sec small" disabled>erst nach Einarbeitung</button>'
@@ -1217,14 +1217,14 @@
       const o = ui.open[`e${e.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="e${e.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${e.founder ? '🧑‍💼' : e.trait && e.trait.good === false ? '😬' : '🧑‍🔧'}</span>
-        <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]} · ${status(e)}${e.plan ? ' · 📌' : ''}</span></span>
+        <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]}${e.temp ? ' · 🧰 Leihkraft' : ''} · ${status(e)}${e.plan ? ' · 📌' : ''}</span></span>
         <span class="price" style="font-size:14px">${esc(e.motText.split(',')[0])}</span></button>
         ${o ? `<div class="tbody"><div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
         ${e.certs.length ? `<div class="chips">${e.certs.map((k) => `<span class="tag ok">${K.CERTS[k].icon} ${esc(K.CERTS[k].name)}</span>`).join('')}</div>` : ''}
         <div class="mute small">Gehalt ${eur(e.sal)} pro Tag · <span class="${e.motLow ? 'ko' : ''}">${esc(e.motText)}</span>${e.probation ? ` · Probezeit bis ${gt(e.probation)}` : ''}</div>
         <div class="row" style="margin-top:8px">
-          ${e.plan || e.skill === 10 ? '<span></span>' : e.training ? '<button class="btn sec small" disabled>📚 Gerade in der Schulung</button>' : e.skillKnown === false ? `<button class="btn sec small" disabled title="Schulung möglich, sobald sich nach der Einarbeitung die echte Stufe gezeigt hat">📚 Schulung erst nach der Einarbeitung</button>` : staffBusy(e) ? `<button class="btn sec small" data-act="plantrain" data-e="${e.id}" title="Startet, sobald ${esc(e.name)} Luft hat">📌 Schulung vormerken (${eur(e.trainCost)})</button>` : `<button class="btn sec small" data-act="train" data-e="${e.id}">📚 Schulung (${eur(e.trainCost)})</button>`}
-          ${e.founder ? '' : `<button class="btn sec small" data-act="fire" data-e="${e.id}"${e.training ? ' disabled title="Geht, sobald die Schulung vorbei ist"' : ''}>${ui.confirm === `fire${e.id}` ? (e.probation ? 'Wirklich? (Probezeit, keine Abfindung)' : `Wirklich? Abfindung ${eur(e.sal * 3)}`) : 'Entlassen'}</button>`}
+          ${e.temp ? `<span class="mute small">🧰 Leihkraft der Zeitarbeitsfirma, noch ${dur(Math.max(0, e.temp.until - t))}. Lernt bei dir nichts dazu.</span>` : e.plan || e.skill === 10 ? '<span></span>' : e.training ? '<button class="btn sec small" disabled>📚 Gerade in der Schulung</button>' : e.skillKnown === false ? `<button class="btn sec small" disabled title="Schulung möglich, sobald sich nach der Einarbeitung die echte Stufe gezeigt hat">📚 Schulung erst nach der Einarbeitung</button>` : staffBusy(e) ? `<button class="btn sec small" data-act="plantrain" data-e="${e.id}" title="Startet, sobald ${esc(e.name)} Luft hat">📌 Schulung vormerken (${eur(e.trainCost)})</button>` : `<button class="btn sec small" data-act="train" data-e="${e.id}">📚 Schulung (${eur(e.trainCost)})</button>`}
+          ${e.founder ? '' : `<button class="btn sec small" data-act="fire" data-e="${e.id}"${e.training ? ' disabled title="Geht, sobald die Schulung vorbei ist"' : ''}>${ui.confirm === `fire${e.id}` ? (e.temp ? 'Wirklich? Vermittlung wird nicht erstattet' : e.probation ? 'Wirklich? (Probezeit, keine Abfindung)' : `Wirklich? Abfindung ${eur(e.sal * 3)}`) : e.temp ? 'Zurückgeben' : 'Entlassen'}</button>`}
         </div>${careRow(e)}${reviewRow(e)}${bondRow(e)}${e.plan ? `<div class="card small" style="margin:8px 0 0"><div class="row"><span>📌 Vorgemerkt: <b>${planText(e)}</b></span><button class="btn sec small" data-act="unplan" data-e="${e.id}">Abbrechen</button></div>
         <div class="mute">Startet, sobald ${esc(e.name)} Luft hat. Bis dahin plant die Automatik ${esc(e.name)} für nichts Neues ein. Schon bezahlt, beim Abbrechen gibt es das Geld zurück.</div></div>` : ''}${certRow(e, m)}</div>` : ''}</div>`;
     };
@@ -1278,6 +1278,21 @@
         <button class="btn small" data-act="hire" data-a="${a.id}" ${canHire(a.role) ? '' : 'disabled'}>Einstellen</button></span></div>${hireCalc(m, a.sal)}</div>`).join('')
         : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
     h += sec('apps', '📮 Bewerber', market, false, apps.length ? `${apps.length}` : '');
+    // Zeitarbeit: Leihkräfte für ein paar Spieltage, teurer, aber sofort einsatzbereit
+    if (m.temp) {
+      const Z = m.temp, D = K.TEMP?.days || [1, 5], room = Z.have < Z.max;
+      const intro = `<p class="mute small" style="margin-top:0">Die Zeitarbeitsfirma verleiht Fachkräfte für ${D[0]} bis ${D[1]} Spieltage. Teurer als eigenes Personal, dafür sofort einsatzbereit: Die Stufe ist bekannt, keine Probezeit, keine Abfindung, zurückgeben geht jederzeit. Leihkräfte lernen bei dir nichts dazu und zählen nicht, wenn ein Kunde eine Mindestzahl an Leuten verlangt.</p>
+        <p class="small" style="margin:0 0 8px">${Z.have ? `Du hast ${Z.have} von ${Z.max} möglichen Leihkräften.` : `Du kannst bis zu ${Z.max === 1 ? 'eine Leihkraft' : `${Z.max} Leihkräfte`} gleichzeitig ausleihen${Z.max === 1 ? ', ab Stufe 4 zwei' : ''}.`}</p>`;
+      const offers = Z.offers.map((o) => {
+        const d = ui.tempDays?.[o.id] ?? 2, ok = room && canHire(o.role) && m.cash >= o.rate;
+        return `<div class="card"><div class="row"><b>${esc(o.name)}</b><span class="tag">${K.ROLES[o.role]}</span></div>
+        <div class="small">Stufe ${o.skill} · ${eur(o.rate)} pro Tag, dazu einmalig ${eur(o.rate * (K.TEMP?.fee ?? 1))} Vermittlung</div>
+        <div class="bidrow"><label class="small" style="flex:1">Wie lange?<select data-tempdays="${o.id}">${Array.from({ length: D[1] - D[0] + 1 }, (_, i) => D[0] + i).map((n) => `<option value="${n}"${n === d ? ' selected' : ''}>${n} ${n === 1 ? 'Spieltag' : 'Spieltage'}</option>`).join('')}</select></label>
+          <button class="btn small" data-act="rent" data-o="${o.id}" ${ok ? '' : 'disabled'}>Ausleihen</button></div></div>`;
+      }).join('') || empty('🧰', 'Gerade hat die Zeitarbeitsfirma niemanden frei.');
+      const next = Z.next ? `<p class="mute small">Neue Angebote gibt es in ${dur(Math.max(0, Z.next - t))}</p>` : '';
+      h += sec('temp', '🧰 Zeitarbeit', intro + offers + next, false, Z.have ? `${Z.have} von ${Z.max}` : '');
+    }
     if (m.lvl >= 2 || S.rumors.length) {
       const rum = '<p class="mute small" style="margin-top:0">Man hört so einiges über die Leute bei der Konkurrenz. Wer unzufrieden ist und ein gutes Angebot bekommt, wechselt vielleicht.</p>'
         + (S.rumors.length ? S.rumors.map((r) => { const offer = ui.offer?.[r.id] ?? Math.round((r.salHint * 1.2) / 10) * 10; return `<div class="card"><div class="row"><b>${esc(r.name)}</b><span class="tag">${K.ROLES[r.role]}</span></div>
@@ -2187,6 +2202,7 @@
       }
       case 'close-insp': ui.sel = null; ui.selFirm = null; ui.mapHl = null; inspector(); pushMap(); return;
       case 'teamfilter': ui.teamFilter = b.dataset.k; break;
+      case 'rent': { const o = b.dataset.o; await act({ type: 'rent', offerId: Number(o), days: ui.tempDays?.[o] ?? Number(document.querySelector(`[data-tempdays="${o}"]`)?.value || 2) }); return; }
       case 'expand': {
         const k = b.dataset.x, was = !!ui.open[k];
         for (const x of Object.keys(ui.open)) if (x[0] === k[0]) delete ui.open[x]; // immer nur ein Eintrag je Liste offen
@@ -2347,7 +2363,7 @@
   function certPanel(m) { // Inhalt des Teils „Zertifikate“ in der Weiterbildung (body, missed) oder null
     const C = K.CERTS || {}, miss = m.certMiss || { past: {}, open: {} }, cut = m.rooms.schulung ? 0.7 : 1;
     const learning = (e, k) => (e.training && e.trainCert === k) || e.plan?.cert === k;
-    const fits = (e, k) => { const c = C[k]; return c.roles.includes(e.role) && !e.certs.includes(k) && !learning(e, k) && !e.plan && (!c.need || e.certs.includes(c.need)); };
+    const fits = (e, k) => { const c = C[k]; return !e.temp && c.roles.includes(e.role) && !e.certs.includes(k) && !learning(e, k) && !e.plan && (!c.need || e.certs.includes(c.need)); };
     const rows = Object.entries(C).map(([k, c]) => {
       const has = m.staff.filter((e) => e.certs.includes(k)), learn = m.staff.filter((e) => learning(e, k));
       const cand = m.staff.filter((e) => fits(e, k)).sort((a, b) => staffBusy(a) - staffBusy(b) || a.certs.length - b.certs.length || a.id - b.id);
@@ -2414,6 +2430,7 @@
   document.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.offer) { ui.offer = ui.offer || {}; ui.offer[t.dataset.offer] = Number(t.value); }
+    if (t.dataset.tempdays) (ui.tempDays ||= {})[t.dataset.tempdays] = Number(t.value);
     if (t.dataset.msC) { (ui.msDraft ||= {})[`${t.dataset.msC}:${t.dataset.msS}`] = Number(t.value); t.nextElementSibling.textContent = `${eur((Number(t.dataset.fee) * Number(t.value)) / 100)} pro Tag`; return; }
     if (t.dataset.feeC) {
       ui.feeDraft = ui.feeDraft || {};
@@ -2454,7 +2471,7 @@
   // Der Assistent kann nichts im Spiel tun, er schlägt nur Menüs vor. Die Knöpfe dafür öffnet der Browser hier.
   const AI_GO = {
     boss: 'Chefsachen', 'boss.bank': 'Hausbank', tenders: 'Anfragen', projects: 'Projekte',
-    team: 'Team', 'team.apps': 'Bewerber', 'team.rumors': 'Flurfunk', 'team.teamevent': 'Teamevent', 'team.roles': 'Wer macht was?', 'team.certs': 'Weiterbildung', 'team.tickets': 'Tickets',
+    team: 'Team', 'team.apps': 'Bewerber', 'team.rumors': 'Flurfunk', 'team.teamevent': 'Teamevent', 'team.roles': 'Wer macht was?', 'team.certs': 'Weiterbildung', 'team.temp': 'Zeitarbeit', 'team.tickets': 'Tickets',
     customers: 'Kunden', 'customers.prey': 'Unzufriedene Kunden der Konkurrenz', soft: 'Software',
     firm: 'Firma', 'firm.pol': 'Richtlinien', 'firm.sales': 'Vertrieb', 'firm.fin': 'Finanzen', 'firm.hq': 'Firmensitz und Ausbau', 'firm.rooms': 'Räume', 'firm.iso': 'Firmenzertifikate',
     'firm.badges': 'Abzeichen und Titel', 'firm.look': 'Firmenprofil', 'firm.chron': 'Firmenchronik', 'firm.years': 'Jahresberichte',

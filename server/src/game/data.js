@@ -326,6 +326,12 @@ export const CAREFUL = { cost: [1800, 2600], hours: [16, 24], factor: [1, 0.4, 0
 // Code-Review-Training für bekannte Frickler (einmal): danach etwas langsamer, dafür deutlich weniger Fehler.
 // pace = Tempo statt 1,3, bugs = Fehlerfaktor statt 1,5, ticket = Zusatzchance auf Fehler-Ticket nach Abgabe statt 0,25
 export const REVIEW = { cost: 1500, hours: 16, pace: 1.12, bugs: 1.1, ticket: 0.08 };
+// Zeitarbeit: Fachkräfte einer Zeitarbeitsfirma für ein paar Spieltage (ab Stufe lvl). Tagessatz = normales Gehalt
+// mal markup, dazu einmal fee Tagessätze Vermittlung. Höchstens max(Firmenstufe) gleichzeitig. Leiharbeiter haben eine bekannte
+// Stufe (skill), keine Eigenschaft, keine Zertifikate, lassen sich nicht schulen oder abwerben und zählen nicht für
+// Mindestanforderungen an das Team. Angebote: offers Stück, neu alle refresh Spielstunden, nur Rollen aus roles.
+export const TEMP = { lvl: 2, markup: 1.7, fee: 1, days: [1, 5], offers: 3, refresh: 24, skill: [3, 6], mot: 75,
+  roles: ['tech', 'admin', 'sec', 'berater', 'desk'], max: (lvl) => (lvl >= 4 ? 2 : 1) };
 // Rückkehrer: better = Chance, dass sich eine schlechte Eigenschaft gebessert hat, learn = Chance auf Weiterbildung
 // (eine Stufe mehr oder ein neues Zertifikat)
 export const BOOMERANG = { better: 0.35, learn: 0.3 };

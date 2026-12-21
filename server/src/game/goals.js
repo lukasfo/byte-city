@@ -30,7 +30,7 @@ const CAREER = [
   { t: 'Gewinne deinen ersten Auftrag', ok: (C) => stats(C).won >= 1 },
   { t: 'Schließ dein erstes Projekt ab', ok: (C) => C.done >= 1 },
   { t: 'Hol dir den ersten Wartungskunden', ok: (C, x) => x.contracts >= 1 || (stats(C).ctNew || 0) >= 1 },
-  { t: 'Stell jemanden ein', ok: (C) => C.staff.length >= 2 },
+  { t: 'Stell jemanden ein', ok: (C) => C.staff.filter((e) => !e.temp).length >= 2 },
   { t: 'Erreiche Stufe 2', ok: (C) => C.lvl >= 2 },
   { t: 'Zieh aus der Garage aus', ok: (C) => (C.stage || 1) >= 2 },
   { t: 'Verkauf deinen ersten Managed Service', ok: (C) => (stats(C).msSold || 0) >= 1 },

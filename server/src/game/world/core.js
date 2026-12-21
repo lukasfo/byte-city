@@ -309,7 +309,7 @@ export const autoBidCap = (C) => Math.min(C.pol.maxBudget || AUTO_BID_CAP[C.lvl]
 // Mentor im selben Projekt: die anderen lernen schneller (nicht der Mentor selbst)
 export const mentorIn = (C, W, P, e) => C.staff.some((x) => x !== e && x.pid === P.id && x.trait === 'mentor' && !(x.sickUntil > W.t));
 // Ab welcher Laune jemand wechselwillig ist. Mit Betriebs-Kita hängen die Leute mehr an der Firma.
-export const poachMot = (e, F) => (chatty(e) ? CHATTY_MOT : POACH_MOT) - (hasExtra(F, 'kita') ? EXTRA.kita : 0);
+export const poachMot = (e, F) => (e.temp ? -1 : chatty(e) ? CHATTY_MOT : POACH_MOT) - (hasExtra(F, 'kita') ? EXTRA.kita : 0);
 export const freeStaff = (C, W, roles) => C.staff.filter((e) => autoFree(e, W) && (!roles || roles.includes(e.role)));
 // Für die Richtlinie „Nur, wenn ein passender Mitarbeiter frei ist“: Wer frei ist, zählt nur, wenn nicht schon
 // Projekte ohne Team oder offene Angebote auf ihn warten. Sonst bietet die Automatik bei jeder kurzen Lücke
@@ -489,7 +489,8 @@ export function lockReason(C, W, T) {
   if (T.direct && T.direct !== C.id) return 'Der Kunde fragt gerade nur bei seinem Stammdienstleister an.';
   if (T.big) {
     if (C.lvl < 3) return 'Großaufträge gehen nur an etablierte Firmen (ab Stufe 3).';
-    const fit = C.staff.filter((e) => SERVICES[T.s].roles.includes(e.role)).length, need = Math.min(5, 1 + T.big.n);
+    // Leihkräfte zählen nicht für Mindestanforderungen
+    const fit = C.staff.filter((e) => !e.temp && SERVICES[T.s].roles.includes(e.role)).length, need = Math.min(5, 1 + T.big.n);
     if (fit < need) return `Für so viele Kunden auf einmal brauchst du mindestens ${need} Mitarbeiter als ${SERVICES[T.s].roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
   }
   if (cu.kind === 'cityhall') {
@@ -528,7 +529,7 @@ export function lockReason(C, W, T) {
   if (ref && have < REF_NEED) return `Der Kunde will Referenzen aus dem Stadtteil ${DISTRICTS[ref].name} sehen (${have} von ${REF_NEED} Projekten).`;
   const cert = certFor(T.s);
   if (cert && !hasCert(C, cert)) return `Dafür will der Kunde einen ${CERTS[cert].name}. Das Zertifikat macht jemand aus deinem Team über eine Schulung (Bereich Team).`;
-  const need = minTeam(cu), fit = C.staff.filter((e) => sv.roles.includes(e.role)).length;
+  const need = minTeam(cu), fit = C.staff.filter((e) => !e.temp && sv.roles.includes(e.role)).length;
   if (need > fit) return `Für einen Kunden dieser Größe brauchst du mindestens ${need} Mitarbeiter als ${sv.roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
   return '';
 }

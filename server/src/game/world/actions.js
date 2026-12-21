@@ -16,6 +16,7 @@ import { ticketFit } from './company.js';
 import { softAct } from './software.js';
 import { hackAct } from './hack.js';
 import { specOf, specNext } from './spec.js';
+import { rentTemp, endTemp } from './temp.js';
 
 // Schulung erst, wenn sich die echte Stufe gezeigt hat
 const SKILL_UNKNOWN = (e) => `Eine Schulung für ${e.name} geht erst, wenn sich nach der Einarbeitung die echte Stufe gezeigt hat.`;
@@ -27,6 +28,8 @@ export function act(W, companyId, a) {
   if (!C) throw new GameError('Du hast in dieser Welt noch keine Firma.');
   C.lastAct = W.t; // wer gerade spielt, ist nicht offline (Schutz vor Angriffen, siehe hack.js)
   const emp = (id) => { const e = C.staff.find((x) => x.id === Number(id)); if (!e) throw new GameError('Mitarbeiter nicht gefunden'); return e; };
+  // Leihkräfte lernen nichts dazu: keine Schulung, kein Zertifikat, kein Training
+  const learner = (id) => { const e = emp(id); if (e.temp) throw new GameError(`${e.name} ist Leihkraft der Zeitarbeitsfirma. Schulungen und Zertifikate gibt es für Leihkräfte nicht.`); return e; };
   switch (a?.type) {
     case 'bid': {
       const T = W.tenders.find((x) => x.id === Number(a.tenderId));
@@ -63,6 +66,10 @@ export function act(W, companyId, a) {
       e.pid = P.id; e.auto = false; delete e.ticketHold;
       return null;
     }
+    case 'rent': {
+      const e = rentTemp(C, W, a.offerId, a.days);
+      return `${e.name} kommt über die Zeitarbeit`;
+    }
     case 'hire': {
       const ap = W.apps.find((x) => x.id === Number(a.appId));
       if (!ap) throw new GameError('Zu spät: Diese Person ist nicht mehr auf dem Arbeitsmarkt.');
@@ -71,6 +78,7 @@ export function act(W, companyId, a) {
     }
     case 'fire': {
       const e = emp(a.employeeId);
+      if (e.temp) { endTemp(C, W, e, true); return `${e.name} zurückgegeben`; } // Leihkraft: zurück zur Zeitarbeitsfirma, ohne Abfindung
       if (e.founder) throw new GameError('Den Gründer kann man nicht entlassen.');
       if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in der Schulung. Entlassen geht, sobald sie vorbei ist.`);
       if (e.hiredAt != null && W.t - e.hiredAt < 48) {
@@ -84,7 +92,7 @@ export function act(W, companyId, a) {
       return `${e.name} entlassen`;
     }
     case 'train': {
-      const e = emp(a.employeeId);
+      const e = learner(a.employeeId);
       // Erst nach der Einarbeitung: sonst würde die Antwort die noch verdeckte Stufe verraten
       if (!knownSkill(e).exact) throw new GameError(SKILL_UNKNOWN(e));
       if (!avail(e, W)) throw new GameError(`${e.name} ist gerade nicht frei.`);
@@ -136,7 +144,7 @@ export function act(W, companyId, a) {
     case 'careful':
     case 'review': {
       // Sorgfaltstraining (Katastrophe) und Code-Review-Training (Frickler), Regeln in core.js
-      const e = emp(a.employeeId), T = traitTraining(e, a.type);
+      const e = learner(a.employeeId), T = traitTraining(e, a.type);
       if (T.err) throw new GameError(T.err);
       if (!avail(e, W)) throw new GameError(`${e.name} ist gerade nicht frei. Du kannst das ${T.name} vormerken.`);
       if (C.cash < T.cost) throw new GameError(`Das ${T.name} kostet ${eur(T.cost)}. Dafür reicht dein Kontostand nicht.`);
@@ -145,7 +153,7 @@ export function act(W, companyId, a) {
       return `${e.name} ist im ${T.name}`;
     }
     case 'certify': {
-      const e = emp(a.employeeId), k = own(CERTS, a.cert);
+      const e = learner(a.employeeId), k = own(CERTS, a.cert);
       if (!k) throw new GameError('Dieses Zertifikat gibt es nicht.');
       if (!k.roles.includes(e.role)) throw new GameError(`${k.name} ist nichts für ${ROLES[e.role]}.`);
       if (e.certs?.includes(a.cert)) throw new GameError(`${e.name} hat das schon.`);
@@ -158,7 +166,7 @@ export function act(W, companyId, a) {
       return `${e.name} lernt für ${k.name}`;
     }
     case 'plan': {
-      const e = emp(a.employeeId);
+      const e = learner(a.employeeId);
       if (e.plan) throw new GameError(`Für ${e.name} ist schon etwas vorgemerkt.`);
       if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in der Schulung. Die nächste kannst du danach planen.`);
       let cost, what;

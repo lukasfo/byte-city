@@ -40,6 +40,7 @@ export const TARGETS = [
   ['team.teamevent', 'team', 'Team > Teamevent: Laune aller heben'],
   ['team.roles', 'team', 'Team > Wer macht was?: Erklärung der Rollen'],
   ['team.certs', 'team', 'Team > Weiterbildung'],
+  ['team.temp', 'team', 'Team > Zeitarbeit'],
   ['customers', 'customers', 'Kunden: Wartungskunden, Preise, Zufriedenheit, Kundenpflege, Zusatzdienste'],
   ['team.tickets', 'team', 'Team > Tickets: Störungen der Wartungskunden, Servicedesk'],
   ['customers.prey', 'customers', 'Kunden > Unzufrieden bei der Konkurrenz: Kunden abwerben'],
