@@ -31,3 +31,14 @@ test('Nach der Einarbeitung geht die Schulung wie gewohnt', () => {
   const t = setup(10, 30);
   assert.throws(() => act(t.W, t.C.id, { type: 'train', employeeId: t.e.id }), /höchste Stufe/);
 });
+
+test('Während der Schulung: kein Entlassen und kein weiteres Vormerken', () => {
+  const { W, C, e } = setup(5, 30);
+  act(W, C.id, { type: 'train', employeeId: e.id });
+  assert.throws(() => act(W, C.id, { type: 'fire', employeeId: e.id }), /in der Schulung/);
+  assert.throws(() => act(W, C.id, { type: 'plan', employeeId: e.id }), /in der Schulung/);
+  assert.equal(shown(W, C, e).training, true);
+  e.trainUntil = W.t - 1;
+  act(W, C.id, { type: 'fire', employeeId: e.id });
+  assert.ok(!C.staff.includes(e));
+});

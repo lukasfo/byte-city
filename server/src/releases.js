@@ -22,6 +22,7 @@ export const RELEASES = [
     features: [],
     fixes: [
       'Bewertungen mit halben Sternen zeigen jetzt einen halb gefüllten Stern statt eines „½“.',
+      'Solange jemand in der Schulung ist, sind Entlassen und das Vormerken der nächsten Schulung gesperrt und ausgegraut.',
     ],
   },
   {
