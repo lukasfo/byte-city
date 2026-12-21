@@ -34,6 +34,15 @@ import { onsiteTrips, onsiteOf, onsiteJob } from './onsite.js';
 
 // ---------- Ansicht für einen Spieler ----------
 
+// Text zur Eigenschaft, mit dem, was sich durch Trainings oder Vereinbarungen geändert hat (Team und Rückkehrer)
+function traitText(e) {
+  const T = TRAITS[e.trait];
+  if (e.trait === 'plaudertasche') return `${e.bond ? 'erzählt gern von der Arbeit, dank Bindungsvereinbarung aber nicht mehr leichter abzuwerben' : e.calm ? 'erzählt gern von der Arbeit, ist aber ruhiger geworden und nicht mehr leichter abzuwerben' : T.text}${e.role === 'sales' ? '. Als Vertriebler gut vernetzt: kommt schneller zum nächsten Kunden' : ''}`;
+  if (e.trait === 'frickler' && e.review) return 'programmiert schnell, seit dem Code-Review-Training mit deutlich weniger Baustellen';
+  if (e.trait === 'katastrophe' && e.care) return `${T.text}, ${e.care >= 2 ? 'nach zwei Sorgfaltstrainings nur noch selten' : 'seit dem Sorgfaltstraining deutlich seltener'}`;
+  return T.text;
+}
+
 export function ranking(W, names = {}) {
   return Object.values(W.companies)
     .map((C) => ({ id: C.id, name: C.name, color: C.color, bot: C.bot, owner: C.bot ? 'Computer' : names[C.userId] || '', lvl: C.lvl, stage: stageOf(C), rep: Math.round(C.rep), value: value(C, W), contracts: contractsOf(W, C.id).length, staff: C.staff.length, userId: C.userId, logo: C.logo || null, slogan: C.slogan || '', spec: C.spec || null, cups: C.cups || 0, ...(C.test ? { test: true } : {}), ...AW.firmAwards(W, C) }))
@@ -113,7 +122,7 @@ export function view(W, companyId, names = {}) {
       const c = a.claimed ?? a.skill, back = !!C && a.boom?.co === C.id, T = back && a.boom.trait && a.trait ? TRAITS[a.trait] : null;
       return { id: a.id, name: a.name, role: a.role, sal: a.sal, until: a.until, note: a.note,
         cvMin: back && a.boom.skill ? a.skill : Math.max(1, c - 1), cvMax: back && a.boom.skill ? a.skill : Math.min(10, c + 1),
-        ...(back ? { back: { skill: a.boom.skill, trait: T ? { name: T.name, text: T.text, good: T.good } : null } } : {}) };
+        ...(back ? { back: { skill: a.boom.skill, trait: T ? { name: T.name, text: traitText(a), good: T.good } : null } } : {}) };
     }),
     // Ankündigung der Verwaltung, 3 Tage lang (echte Zeit)
     announce: W.announce && Date.now() - W.announce.at < 3 * 86400000 ? { id: W.announce.id, text: W.announce.text } : null,
@@ -169,7 +178,7 @@ export function view(W, companyId, names = {}) {
         return {
           id: e.id, name: e.name, role: e.role, sal: e.sal, motText: motText(e.mot), motLow: e.mot < 40, pid: e.pid, auto: e.pid > 0 && !!e.auto, founder: !!e.founder,
           skill: k.exact ? e.skill : null, skillKnown: k.exact, skillText: k.text, level: shownLevel(e),
-          trait: T ? { name: T.name, text: e.trait === 'plaudertasche' ? `${e.bond ? 'erzählt gern von der Arbeit, dank Bindungsvereinbarung aber nicht mehr leichter abzuwerben' : T.text}${e.role === 'sales' ? '. Als Vertriebler gut vernetzt: kommt schneller zum nächsten Kunden' : ''}` : e.trait === 'frickler' && e.review ? 'programmiert schnell, seit dem Code-Review-Training mit deutlich weniger Baustellen' : e.trait === 'katastrophe' && e.care ? `${T.text}, ${e.care >= 2 ? 'nach zwei Sorgfaltstrainings nur noch selten' : 'seit dem Sorgfaltstraining deutlich seltener'}` : T.text, good: T.good } : null,
+          trait: T ? { name: T.name, text: traitText(e), good: T.good } : null,
           care: e.trait === 'katastrophe' && e.traitKnown ? { n: e.care || 0, cost: CAREFUL.cost[e.care || 0] ?? null } : null,
           review: e.trait === 'frickler' && e.traitKnown && !e.review ? { cost: REVIEW.cost } : null,
           bond: e.trait === 'plaudertasche' && e.traitKnown && !e.bond ? { cost: bondCost(e) } : null,

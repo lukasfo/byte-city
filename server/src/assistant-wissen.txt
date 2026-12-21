@@ -49,7 +49,7 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Laune sinkt mit jeder Arbeitsstunde und erholt sich in Pausen. Kaffeeküche: Erholung doppelt so schnell. Lounge: weniger Verlust bei Projekten. Teamevents (einmal pro Spielwoche, Grillfest, Bowling, Escape Room) heben die Laune aller, teurere mehr. Zertifikate machen etwas zufriedener.
 - Wer lange sehr schlecht gelaunt ist, kündigt. Unzufriedene können von der Konkurrenz abgeworben werden (Flurfunk ab Stufe 2), neue Firmen sind 48 Spielstunden geschützt.
 - Gehaltswünsche und Headhunter kommen als Chefsache. Wer für seine Stufe schon gut verdient, fragt seltener.
-- Wer gegangen ist, bewirbt sich manchmal später wieder, dann weiß man schon, was die Person kann.
+- Wer gegangen ist, bewirbt sich manchmal später wieder, dann weiß man schon, was die Person kann. Trainings von früher (Sorgfalts-, Code-Review-Training) behält die Person. Ab und zu hat sich jemand mit schlechter Eigenschaft gebessert (Katastrophe mit zusätzlichem Sorgfaltstraining, Frickler mit Code-Review, Plaudertasche ruhiger und nicht mehr leichter abzuwerben, Gemütlich ganz weg) oder sich weitergebildet (eine Stufe mehr oder ein neues Zertifikat). Das steht auf der Bewerberkarte.
 - Gehälter sind der größte Kostenblock. Nicht schneller einstellen, als Aufträge und Wartung tragen.
 
 ## Wartungskunden

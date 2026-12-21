@@ -2,7 +2,7 @@
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
-import { REVIEW, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
+import { REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -290,6 +290,42 @@ export function leave(C, W, e, why) {
   clog(C, W, `${why}${spice(FLAVOR.quit, 0.35)}`, 'ko');
 }
 
+// Rückkehrer haben sich in der Zwischenzeit manchmal gebessert: Die schlechte Eigenschaft wirkt schwächer oder ist weg.
+// Gibt die Sätze für die Bewerberkarte zurück.
+export function boomerBetter(a, r = rnd) {
+  if (!a.trait || TRAITS[a.trait]?.good || r() >= BOOMERANG.better) return [];
+  if (a.trait === 'katastrophe') {
+    if ((a.care || 0) >= CAREFUL.factor.length - 1) return [];
+    a.care = (a.care || 0) + 1;
+    return ['Hat inzwischen ein Sorgfaltstraining gemacht.'];
+  }
+  if (a.trait === 'frickler') {
+    if (a.review) return [];
+    a.review = true;
+    return ['Lässt den eigenen Code inzwischen von anderen prüfen.'];
+  }
+  if (a.trait === 'plaudertasche') {
+    if (a.calm) return [];
+    a.calm = true;
+    return ['Ist ruhiger geworden und will diesmal bleiben.'];
+  }
+  a.trait = null; // z. B. Gemütlich: ganz weg
+  return ['Hat sich einen ordentlichen Ruck gegeben und wirkt deutlich flotter als früher.'];
+}
+// Manche haben sich weitergebildet: eine Stufe mehr oder ein neues Zertifikat, das zur Rolle passt
+export function boomerLearned(a, r = rnd) {
+  if (r() >= BOOMERANG.learn) return [];
+  const opts = Object.entries(CERTS).filter(([k, c]) => c.roles.includes(a.role) && !(a.certs || []).includes(k) && (!c.need || (a.certs || []).includes(c.need)));
+  if (opts.length && (a.skill >= 10 || r() < 0.5)) {
+    const [k, c] = pick(opts);
+    a.certs = [...(a.certs || []), k];
+    return [`Hat sich weitergebildet und inzwischen das ${c.name}.`];
+  }
+  if (a.skill >= 10) return [];
+  a.skill += 1; a.claimed = Math.max(a.claimed ?? 0, a.skill);
+  return ['Hat sich weitergebildet und ist eine Stufe besser als früher.'];
+}
+
 // Bumerang: Wer gegangen ist, bewirbt sich manchmal ein paar Spieltage später wieder.
 // Die alte Firma weiß dann schon, was die Person kann.
 const ALUMNI_MAX = 40;
@@ -311,6 +347,8 @@ export function stepAlumni(W) {
       sal: Math.round((A.p.sal * (1 + ri(0, 15) / 100)) / 10) * 10,
       boom: { co: A.co, skill: A.knew.skill, trait: A.knew.trait },
       note: `War früher bei ${A.coName}. ${pick(FLAVOR.boomerang)}` };
+    const news = [...boomerBetter(a), ...boomerLearned(a)];
+    if (news.length) a.note = `War früher bei ${A.coName}. ${news.join(' ')}`;
     W.apps.push(a);
     const C = W.companies[A.co];
     clog(C, W, `${a.name} hat sich wieder bei dir beworben. Schau unter Team bei den Bewerbern.`);
