@@ -39,7 +39,7 @@ export const TARGETS = [
   ['team.rumors', 'team', 'Team > Flurfunk: wechselwillige Leute der Konkurrenz abwerben'],
   ['team.teamevent', 'team', 'Team > Teamevent: Laune aller heben'],
   ['team.roles', 'team', 'Team > Wer macht was?: Erklärung der Rollen'],
-  ['team.certs', 'team', 'Team > Zertifikate im Überblick'],
+  ['team.certs', 'team', 'Team > Weiterbildung'],
   ['customers', 'customers', 'Kunden: Wartungskunden, Preise, Zufriedenheit, Kundenpflege, Zusatzdienste'],
   ['team.tickets', 'team', 'Team > Tickets: Störungen der Wartungskunden, Servicedesk'],
   ['customers.prey', 'customers', 'Kunden > Unzufrieden bei der Konkurrenz: Kunden abwerben'],

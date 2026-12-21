@@ -30,6 +30,7 @@ window.BCHandbook = [
     'Mit der Zeit sammeln alle Erfahrung und werden besser. Schulungen und Zertifikate beschleunigen das.',
   ]],
   ['👥', 'Mitarbeiter', [
+    'Ab sechs Leuten ist die Teamliste nach Sparten gruppiert. Jede Gruppe zeigt kurz, wer frei, in der Schulung oder unzufrieden ist, ein rotes Ausrufezeichen heißt: Hier gibt es etwas zu tun. Mit den Filtern oben siehst du zum Beispiel nur freie oder unzufriedene Leute.',
     'Neue Leute findest du im Bereich Team unter „Bewerber“. Aus jeder Sparte ist immer mindestens jemand dabei. Wird jemand eingestellt, rückt gleich jemand Neues nach, auch beim Fachkräftemangel. Ein Tipp aufs Wort klappt die Liste auf. Unter „Wer macht was?“ steht kurz, wofür jede Rolle gut ist. Dein Team und die Bewerber sind nach Rollen sortiert, innerhalb einer Rolle stehen die Erfahrensten oben.',
     'Unter jedem Bewerber steht, wie deine Firma danach pro Tag dasteht: bleibt sie im Plus, oder wie lange reicht dein Geld ohne neue Aufträge? Gerechnet wird mit deinem bisherigen Tagesschnitt, die Aufträge, die die neue Person bringt, sind also noch nicht drin. Mit „Vergleichen“ legst du bis zu drei Bewerber nebeneinander.',
     'Bewerber zeigen nur ihren Lebenslauf. Was jemand wirklich kann, zeigt sich erst nach ein paar Tagen Arbeit. Manche sind besser als gedacht, manche flunkern. Auch wie gut jemand im Vertrieb verkauft, merkst du nur an den Ergebnissen.',
@@ -53,7 +54,7 @@ window.BCHandbook = [
   ]],
   ['🏅', 'Zertifikate und KRITIS', [
     'Mitarbeiter-Zertifikate machen schneller bei passenden Aufträgen und überzeugen anspruchsvolle Kunden. Manche Aufträge gibt es nur mit dem passenden Zertifikat.',
-    'Im Bereich Team zeigt „Zertifikate im Überblick“, wer welches Zertifikat hat, wer gerade lernt und wer es als Nächstes machen könnte. Die Schulung startest du direkt dort oder bei der Person mit „Zertifikat machen“. Ist sie gerade beschäftigt, wird sie vorgemerkt. Während der Schulung fällt sie ein paar Stunden aus, ein Schulungsraum verkürzt das. Geht die Person, ist ihr Zertifikat weg.',
+    'Im Bereich Team bündelt „Weiterbildung“ alles zum Lernen: wer gerade in der Schulung ist und was vorgemerkt ist, wer eine Stufe steigen kann, die Zertifikate (wer welches hat, wer gerade lernt und wer es als Nächstes machen könnte) und die Trainings gegen bekannte Schwächen. Die Schulung startest du direkt dort oder bei der Person mit „Zertifikat machen“. Ist sie gerade beschäftigt, wird sie vorgemerkt. Während der Schulung fällt sie ein paar Stunden aus, ein Schulungsraum verkürzt das. Geht die Person, ist ihr Zertifikat weg.',
     'Ist dir eine Anfrage nur entgangen, weil ein Zertifikat fehlte, steht das in der Übersicht beim Zertifikat, und es rutscht nach oben. Welche Rolle welches Zertifikat machen kann, steht unten.',
     'Firmenzertifikate wie ISO 9001 und ISO 27001 bekommt die ganze Firma über ein Audit im Bereich Firma.',
     'Datenschutz-geprüft ist das Firmenzertifikat für Arztpraxen, Kanzleien, Notariate und Steuerberater (ab Stufe 2). Sie nehmen auch Angebote ohne Zertifikat an, wählen zertifizierte Firmen aber lieber und bleiben ihnen bei der Verlängerung eher treu. Für das Audit braucht jemand im Team das DATEV-Experte- oder das Praxis-IT-Zertifikat.',
