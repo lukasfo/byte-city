@@ -102,7 +102,7 @@ export function view(W, companyId, names = {}) {
         construction: F.build ? { stage: F.build.stage, progress: clamp((W.t - F.build.start) / (F.build.end - F.build.start), 0, 1) } : null,
         branches: (F.branches || []).map((b) => ({ x: b.x, y: b.y, d: b.d, building: !!b.until })),
         hack: C && F !== C ? { block: hackBlock(C, W, F), guard: hackPower(C, W) ? guardText(hackGuard(F, W)) : null } : null,
-        rz: F.rz ? { x: F.rz.x, y: F.rz.y, d: F.rz.d, building: !!F.rz.until } : null, extras: Object.keys(F.extras || {}),
+        rz: F.rz ? { x: F.rz.x, y: F.rz.y, d: F.rz.d, building: !!F.rz.until, aiLevel: compute(F).level } : null, extras: Object.keys(F.extras || {}),
         soft: softMap(F), prod: pubProd(W, F, F.prod, 1), prod2: pubProd(W, F, F.prod2, 2),
       };
     }),
