@@ -326,6 +326,8 @@ export const CAREFUL = { cost: [1800, 2600], hours: [16, 24], factor: [1, 0.4, 0
 // Code-Review-Training für bekannte Frickler (einmal): danach etwas langsamer, dafür deutlich weniger Fehler.
 // pace = Tempo statt 1,3, bugs = Fehlerfaktor statt 1,5, ticket = Zusatzchance auf Fehler-Ticket nach Abgabe statt 0,25
 export const REVIEW = { cost: 1500, hours: 16, pace: 1.12, bugs: 1.1, ticket: 0.08 };
+// Zeitmanagement-Training für bekannte Gemütliche (einmal): Tempo pace statt 0,7
+export const PACE_TRAIN = { cost: 1200, hours: 16, pace: 0.85 };
 // Zeitarbeit: Fachkräfte einer Zeitarbeitsfirma für ein paar Spieltage (ab Stufe lvl). Tagessatz = normales Gehalt
 // mal markup, dazu einmal fee Tagessätze Vermittlung. Höchstens max(Firmenstufe) gleichzeitig. Leiharbeiter haben eine bekannte
 // Stufe (skill), keine Eigenschaft, keine Zertifikate, lassen sich nicht schulen oder abwerben und zählen nicht für
