@@ -42,3 +42,13 @@ test('Während der Schulung: kein Entlassen und kein weiteres Vormerken', () => 
   act(W, C.id, { type: 'fire', employeeId: e.id });
   assert.ok(!C.staff.includes(e));
 });
+
+test('Vertrieb wird durch Kundenbesuche eingearbeitet, nicht nur durch Projekte', async () => {
+  const { stepSales } = await import('../src/game/world/sales.js');
+  const { W, C, e } = setup(6, 0);
+  assert.equal(shown(W, C, e).skillKnown, false);
+  for (let i = 0; i < 30; i++) { W.t += 1; stepSales(W, 1); }
+  assert.ok(e.worked >= 24, `gearbeitet: ${e.worked}`);
+  assert.equal(shown(W, C, e).skillKnown, true);
+  act(W, C.id, { type: 'train', employeeId: e.id });
+});
