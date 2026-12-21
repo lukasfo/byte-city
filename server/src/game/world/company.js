@@ -1,3 +1,4 @@
+import { compute } from './compute.js';
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
@@ -79,7 +80,24 @@ export function stepCompany(C, W, h) {
   noteFlow(C, W);
   noteFin(C, W, value);
   book(C, 'geh', -(payroll(C) / 24) * h);
-  book(C, 'miete', -((dailyCost(C) - payroll(C)) / 24) * h);
+  const ai = compute(C);
+  book(C, 'miete', -((dailyCost(C) - payroll(C) - ai.cost) / 24) * h);
+  // Bei Fertigstellung mitten im Schritt nur die Restzeit zum neuen Tarif buchen.
+  const build = C.rz?.aiBuild;
+  const after = build && W.t >= build.until ? Math.min(h, W.t - build.until) : 0;
+  if (build && W.t >= build.until) {
+    C.rz.aiLevel = ai.level + 1;
+    delete C.rz.aiBuild;
+    chron(C, W, '🗄️', `Eigene KI auf Stufe ${C.rz.aiLevel}`);
+    clog(C, W, `Deine KI läuft jetzt auf Stufe ${C.rz.aiLevel}. Die neue Leistung wird ab sofort abgerechnet.`, 'ok');
+  }
+  if (ai.level || after) {
+    const active = compute(C);
+    const revenue = (ai.revenue * (h - after) + active.revenue * after) / 24;
+    book(C, 'ki', revenue);
+    book(C, 'kibetrieb', -(ai.cost * (h - after) + active.cost * after) / 24);
+    C.earned += revenue;
+  }
   if (C.cash < 0) book(C, 'zins', -(-C.cash * 0.01 / 24) * h); // Überziehungszinsen: 1 % pro Spieltag im Minus
   stepBank(C, W, h);
   for (const P of [...C.projects]) {
