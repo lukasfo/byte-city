@@ -423,7 +423,7 @@
         ...f.branches.map((b) => ({ id: f.id, name: f.name, color: f.color, x: b.x, y: b.y, level: f.lvl, stage: 1, rooms: [], branch: true, logo: f.logo, slogan: f.slogan,
           construction: b.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine })),
         // Stufe 6: eigenes Rechenzentrum auf eigenem Grundstück
-        ...(f.rz?.x != null ? [{ id: f.id, name: f.name, color: f.color, x: f.rz.x, y: f.rz.y, level: f.lvl, stage: 1, rooms: [], branch: true, rz: true, logo: f.logo, slogan: f.slogan,
+        ...(f.rz?.x != null ? [{ id: f.id, name: f.name, color: f.color, x: f.rz.x, y: f.rz.y, level: f.lvl, stage: 1, rooms: [], branch: true, rz: true, aiLevel: f.rz.aiLevel || 0, logo: f.logo, slogan: f.slogan,
           construction: f.rz.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine }] : []),
       ]).concat((S.landmarks || []).map((L) => ({ id: L.co, name: L.firm, color: L.color, x: L.x, y: L.y, level: 6, stage: 1, rooms: [], branch: true, lm: L.k, lmName: L.name,
         logo: S.firms.find((f) => f.id === L.co)?.logo || null, mine: L.co === me().id }))),
@@ -1450,6 +1450,31 @@
   }
 
   /* ---------- Stufe 6: Rechenzentrum und Campus-Extras ---------- */
+  function aiCard(m, ai, t) {
+    const { current: c, next: n, max, build } = ai;
+    const profit = c.revenue - c.cost;
+    const count = v => nf.format(v);
+    let h = `<div class="row" style="margin-top:14px"><b>Eigene KI</b><span class="tag">Stufe ${c.level} / ${max}</span></div>`;
+    if (c.level) {
+      h += `<div class="small">${count(c.requests)} Anfragen pro Spieltag · <b class="ok">+${eur(profit)} vor Steuern</b></div>
+        <div class="mute small">${eur(c.revenue)} Umsatz − ${eur(c.cost)} für Strom und Kühlung pro Tag</div>`;
+    } else h += '<div class="small">Trainiere dein eigenes Modell und verkaufe Rechenleistung für KI-Anfragen. Ab dem ersten Betriebstag hast du feste Einnahmen.</div>';
+    if (!n) return h + '<div class="small ok">Alle Ausbaustufen erreicht.</div>';
+    const gain = n.revenue - n.cost - profit;
+    if (build) {
+      const pct = Math.max(0, Math.min(100, 100 * (t - build.start) / n.hours));
+      return h + `<div class="small" style="margin-top:8px">${c.level ? 'Ausbau' : 'KI-Training'} · noch ${dur(Math.max(0, build.until - t))}</div>
+        <div class="bar"><i style="width:${pct}%"></i></div><div class="mute small">Danach ${count(n.requests)} Anfragen und ${eur(profit + gain)} Gewinn pro Tag vor Steuern.</div>`;
+    }
+    h += `<div class="small" style="margin-top:10px"><b>Stufe ${n.level} · ${eur(n.price)}</b> · ${dur(n.hours)}</div>
+      <div class="small">+${count(n.requests - c.requests)} Anfragen und +${eur(gain)} Gewinn pro Tag</div>
+      <div class="mute small">Nach ${Math.ceil(n.price / gain)} Betriebstagen bezahlt, vor Steuern.</div>`;
+    if (m.lvl < n.required) return h + `<div class="small">Ab Firmenstufe ${n.required}</div>`;
+    if (m.cash < n.price) return h + `<div class="small">Noch ${eur(n.price - m.cash)} sparen</div>`;
+    const confirm = ui.confirm === 'ai' + n.level;
+    return h + `<div style="margin-top:8px"><button class="btn small" data-act="rzai" data-level="${n.level}">${confirm ? 'Jetzt ' + eur(n.price) + ' investieren' : c.level ? 'KI ausbauen …' : 'KI trainieren …'}</button>
+      ${confirm ? '<button class="btn sec small" data-act="sellcancel">Abbrechen</button>' : ''}</div>`;
+  }
   function rzCard(m) {
     const R = K.RZ, z = m.rz, t = now();
     if (m.lvl < R.lvl && !z) return `<div class="card"><div class="row"><b>🗄️ ${esc(R.name)}</b><span class="tag">ab Stufe ${R.lvl}</span></div><div class="mute small">${esc(R.text)}</div></div>`;
@@ -1459,6 +1484,7 @@
       const p = Math.min(1, (t - z.start) / Math.max(1, z.until - z.start));
       h += `<div class="small" style="margin-top:8px"><b>Im Bau im Stadtteil ${esc(K.DISTRICTS[z.d]?.name || '')}</b> · fertig in ${dur(z.until - t)}</div><div class="bar"><i style="width:${p * 100}%"></i></div>`;
     } else if (!z) h += `<button class="btn" style="margin-top:8px" data-act="rzbuild" ${m.cash >= R.price ? '' : 'disabled'}>${m.cash >= R.price ? 'Rechenzentrum bauen' : `Noch ${eur(R.price - m.cash)} sparen`}</button>`;
+    if (z?.ready && z.ai) h += aiCard(m, z.ai, t);
     return `${h}</div>`;
   }
   function extrasCard(m) {
@@ -1605,6 +1631,7 @@
   /* ---------- Finanzen ---------- */
   // Kategorien aus dem Finanzbuch des Servers. fix = fällt regelmäßig an.
   const FIN_CAT = {
+    ki: ['🗄️', 'KI-Anfragen', 1], kibetrieb: ['🗄️', 'KI-Betrieb', 1],
     proj: ['🛠️', 'Projekte'], wart: ['🔧', 'Wartungsverträge', 1], ms: ['☁️', 'Managed Services', 1], tk: ['🎫', 'Tickets'], ziel: ['🎯', 'Wochenziele'],
     geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
     ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], team: ['🎉', 'Teamevents'], vert: ['🤝', 'Kundenpflege und Abwerben'],
@@ -1660,7 +1687,7 @@
     const F = ui.fin;
     if (!F || Date.now() - (ui.finAt || 0) > 30000) loadFin();
     if (!F) return '<p class="mute">Lädt …</p>';
-    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.soft || 0), fixOut = fx.geh + fx.miete + fx.filiale + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
+    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.ki || 0) + (fx.soft || 0), fixOut = fx.geh + fx.miete + (fx.kibetrieb || 0) + fx.filiale + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
     let h = `<div class="fintiles"><div><span class="mute small">Kontostand</span><b class="${m.cash < 0 ? 'ko' : ''}">${eur(m.cash)}</b></div>
       <div><span class="mute small">Firmenwert</span><b>${eur(m.value)}</b></div>
       <div><span class="mute small">Schnitt pro Tag</span><b class="${m.avgNet < 0 ? 'ko' : m.avgNet > 0 ? 'ok' : ''}">${m.avgNet == null ? '–' : sgn(m.avgNet)}</b></div>
@@ -1674,6 +1701,10 @@
     const fout = [['geh', fx.geh, `${fx.gehN} ${fx.gehN === 1 ? 'Person' : 'Leute'}`], ['miete', fx.miete, 'Firmensitz']];
     if (fx.filialeN) fout.push(['miete', fx.filiale, `${fx.filialeN} ${fx.filialeN === 1 ? 'Niederlassung' : 'Niederlassungen'}`]);
     if (fx.softRent) fout.push(['miete', fx.softRent, fx.softName || 'Softwarebude']);
+    if (fx.ki) {
+      fin.push(['ki', fx.ki, 'Rechenzentrum']);
+      fout.push(['kibetrieb', fx.kibetrieb, 'Strom und Kühlung']);
+    }
     if (fx.rz) fout.push(['miete', fx.rz, K.RZ.name]);
     if (fx.extras) fout.push(['miete', fx.extras, 'Campus-Extras']);
     if (fx.vtb) fout.push(['miete', fx.vtb, 'Vertriebsbüro']);
@@ -2214,7 +2245,7 @@
     if (ui.moreOpen && b?.dataset.act !== 'more' && !e.target.closest('#moremenu')) { ui.moreOpen = false; if (S) tabs(); }
     if (!b || !S && !['close', 'logout'].includes(b.dataset.act)) return;
     const a = b.dataset.act, id = Number(b.dataset.e), slot = Number(b.dataset.slot) === 2 ? 2 : 1;
-    if (!['fire', 'endservice', 'prodsell', 'proddrop'].includes(a)) ui.confirm = '';
+    if (!['fire', 'endservice', 'prodsell', 'proddrop', 'rzai'].includes(a)) ui.confirm = '';
     switch (a) {
       case 'tab': ui.moreOpen = false; if (b.dataset.open) ui.secs[b.dataset.open] = true; if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'more': ui.moreOpen = !ui.moreOpen; tabs(); return;
@@ -2293,6 +2324,13 @@
       case 'upgrade': await act({ type: 'upgrade' }); return;
       case 'audit': await act({ type: 'audit', cert: b.dataset.k }); return;
       case 'branch': await act({ type: 'branch', d: b.dataset.d }); return;
+      case 'rzai': {
+        const level = Number(b.dataset.level);
+        if (ui.confirm !== 'ai' + level) { ui.confirm = 'ai' + level; break; }
+        ui.confirm = '';
+        await act({ type: 'rzai', level });
+        return;
+      }
       case 'rzbuild': await act({ type: 'rzbuild' }); return;
       case 'extra': await act({ type: 'extra', k: b.dataset.k }); return;
       case 'softbuild': await act({ type: 'softBuild' }); return;
