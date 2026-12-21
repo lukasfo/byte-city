@@ -6,7 +6,7 @@ import { MANAGED, CHATTY } from '../data.js';
 import { rnd, ri, clamp, clog, pop, fx, baseFor, customer, contractsOf, marketFee, eur, PROTECT_HOURS } from './core.js';
 import { priceFeel } from './market.js';
 import { msBlock, msInterest, msBy } from './market.js';
-import { supportBalance, deskOver } from './company.js';
+import { supportBalance, deskOver, noteWorked } from './company.js';
 
 export const SALES_COOL = 168; // denselben Kunden besucht die Firma höchstens einmal pro Spielwoche
 export const SALES_MIN = 0.25; // so viel Interesse muss ein Dienst mindestens wecken, sonst lohnt die Fahrt nicht
@@ -110,11 +110,13 @@ function pickTarget(C, W, busyDesk) {
   return best;
 }
 
-export function stepSales(W) {
+export function stepSales(W, h = 1) {
   for (const C of Object.values(W.companies)) {
     const team = C.staff.filter((e) => e.role === 'sales');
     if (!team.length) continue;
     for (const e of team) {
+      // Kundenbesuche und Papierkram dazwischen zählen für die Einarbeitung
+      if (!(e.sickUntil > W.t || e.trainUntil > W.t) && C.pol.sales !== false) noteWorked(C, W, e, h);
       if (e.tour) { if (W.t >= e.tour.at) arrive(C, W, e); continue; }
       if (C.pol.sales === false || (e.salesNext || 0) > W.t) continue;
       if (e.sickUntil > W.t || e.trainUntil > W.t || e.busyUntil > W.t) continue;
