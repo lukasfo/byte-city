@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.7.2',
+    date: '2026-12-21',
+    title: 'Kleine Verbesserungen',
+    features: [],
+    fixes: [
+      'Bewertungen mit halben Sternen zeigen jetzt einen halb gefüllten Stern statt eines „½“.',
+    ],
+  },
+  {
     version: '1.7.1',
     date: '2026-12-20',
     title: 'Kleine Verbesserungen',

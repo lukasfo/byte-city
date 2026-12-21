@@ -1396,9 +1396,9 @@
     }
     return `${h}</div>`;
   }
-  // Sterne als Text, z. B. ★★★★½ 4,5
   const andList = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`);
-  const starTxt = (s) => (s == null ? '' : `<span class="stars" title="${String(s).replace('.', ',')} von 5 Sternen">${'★'.repeat(Math.floor(s))}${s % 1 ? '½' : ''}<span class="mute">${'☆'.repeat(5 - Math.ceil(s))}</span> ${String(s).replace('.', ',')}</span>`);
+  // Sterne als Text, z. B. 4,5: vier volle, ein halb gefüllter (CSS .half), keine leeren
+  const starTxt = (s) => (s == null ? '' : `<span class="stars" title="${String(s).replace('.', ',')} von 5 Sternen">${'★'.repeat(Math.floor(s))}${s % 1 ? '<span class="half">★</span>' : ''}<span class="mute">${'★'.repeat(5 - Math.ceil(s))}</span> ${String(s).replace('.', ',')}</span>`);
   function featChooser(P) {
     return `<div class="card" style="margin:8px 0 0"><div class="row"><b>✨ Was kommt ins große Update?</b><button class="btn sec small" data-act="featopen" data-slot="${P.slot}">Schließen</button></div>
       <div class="mute small">Eine Funktion pro Update. ⭐ zeigt, wie viele Kunden sie sich wünschen. Erfüllte Wünsche machen Nutzer glücklich und locken Interessenten an.</div>
