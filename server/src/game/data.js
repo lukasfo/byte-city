@@ -333,8 +333,8 @@ export const REVIEW = { cost: 1500, hours: 16, pace: 1.12, bugs: 1.1, ticket: 0.
 export const PACE_TRAIN = { cost: 1200, hours: 16, pace: 0.85 };
 // Zeitarbeit: Fachkräfte einer Zeitarbeitsfirma für ein paar Spieltage (ab Stufe lvl). Tagessatz = normales Gehalt
 // mal markup, dazu einmal fee Tagessätze Vermittlung. Höchstens max(Firmenstufe) gleichzeitig. Leiharbeiter haben eine bekannte
-// Stufe (skill), keine Eigenschaft, keine Zertifikate, lassen sich nicht schulen oder abwerben und zählen nicht für
-// Mindestanforderungen an das Team. Angebote: offers Stück, neu alle refresh Spielstunden, nur Rollen aus roles,
+// Stufe (skill), keine Eigenschaft, keine Zertifikate, brauchen keinen Platz im Büro, lassen sich nicht schulen oder
+// abwerben und zählen nicht für Mindestanforderungen an das Team. Angebote: offers Stück, neu alle refresh Spielstunden, nur Rollen aus roles,
 // dazu immer ein Entwickler, wenn die Firma eine Softwarebude hat.
 export const TEMP = { lvl: 2, markup: 1.7, fee: 1, days: [1, 5], offers: 3, refresh: 24, skill: [3, 6], mot: 75,
   roles: ['tech', 'admin', 'sec', 'berater', 'desk'], max: (lvl) => (lvl >= 4 ? 2 : 1) };

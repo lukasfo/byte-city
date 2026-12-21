@@ -605,7 +605,7 @@
         <span class="ic" aria-hidden="true">${ico('geld')}</span>
         <span><b class="${m.cash < 0 ? 'neg' : ''}">${hudMoney(m.cash)}</b><small>${m.avgNet != null ? '≈ ' : ''}${net > 0 ? '+' : net < 0 ? '−' : ''}${hudMoney(Math.abs(net))}/Tag</small></span></button>`,
       hudMetric('ruf', nf.format(Math.round(m.rep)), 'Ruf', 'firm'),
-      hudMetric('team', `${m.staff.length}/${m.maxStaff}`, 'Team', 'team'),
+      hudMetric('team', `${m.staff.filter((e) => !e.temp).length}/${m.maxStaff}${m.staff.some((e) => e.temp) ? ` +${m.staff.filter((e) => e.temp).length}` : ''}`, 'Team', 'team'),
       hudMetric('vertraege', m.contracts, 'Verträge', 'customers'),
       `<div class="pill uhr" title="${gt(t)} · ${year}"><span class="ic" aria-hidden="true">${ico('uhr')}</span>
         <span><b><span class="hud-full">${date}, </span>${time}</b><small><span class="hud-short">${date}</span><span class="hud-year"><span class="hud-short"> · </span>${year}</span>${seasons}</small></span></div>`,
@@ -1149,7 +1149,7 @@
     return null;
   }
   function pTeam() {
-    const m = me(), full = m.staff.length >= m.maxStaff, t = now();
+    const m = me(), full = m.staff.filter((e) => !e.temp).length >= m.maxStaff, t = now(); // Leihkräfte belegen keinen Platz
     // Sorgfaltstraining für bekannte Katastrophen (höchstens zweimal)
     // Trainings gegen schlechte Eigenschaften: sofort starten oder, wenn die Person beschäftigt ist, vormerken
     const traitBtn = (e, kind, icon, name, cost) => staffBusy(e)
@@ -1296,15 +1296,13 @@
     // Zeitarbeit: Leihkräfte für ein paar Spieltage, teurer, aber sofort einsatzbereit
     if (m.temp) {
       const Z = m.temp, D = K.TEMP?.days || [1, 5], room = Z.have < Z.max;
-      const intro = `<p class="mute small" style="margin-top:0">Die Zeitarbeitsfirma verleiht Fachkräfte für ${D[0]} bis ${D[1]} Spieltage. Teurer als eigenes Personal, dafür sofort einsatzbereit: Die Stufe ist bekannt, keine Probezeit, keine Abfindung, zurückgeben geht jederzeit. Leihkräfte lernen bei dir nichts dazu und zählen nicht, wenn ein Kunde eine Mindestzahl an Leuten verlangt.</p>
+      const intro = `<p class="mute small" style="margin-top:0">Die Zeitarbeitsfirma verleiht Fachkräfte für ${D[0]} bis ${D[1]} Spieltage. Teurer als eigenes Personal, dafür sofort einsatzbereit: Die Stufe ist bekannt, keine Probezeit, keine Abfindung, zurückgeben geht jederzeit, und einen Platz im Büro brauchen sie nicht. Leihkräfte lernen bei dir nichts dazu und zählen nicht, wenn ein Kunde eine Mindestzahl an Leuten verlangt.</p>
         <p class="small" style="margin:0 0 8px">${Z.have ? `Du hast ${Z.have} von ${Z.max} möglichen Leihkräften.` : `Du kannst bis zu ${Z.max === 1 ? 'eine Leihkraft' : `${Z.max} Leihkräfte`} gleichzeitig ausleihen${Z.max === 1 ? ', ab Stufe 4 zwei' : ''}.`}</p>`;
       const offers = Z.offers.map((o) => {
         const d = ui.tempDays?.[o.id] ?? 2, fee = o.rate * (K.TEMP?.fee ?? 1);
         // Warum gerade nicht ausgeliehen werden kann, steht unter dem Angebot
         const why = !room ? `Du hast schon ${Z.have === 1 ? 'eine Leihkraft' : `${Z.have} Leihkräfte`}, mehr geht ${Z.max === 1 ? 'erst ab Stufe 4' : 'gerade nicht'}.`
           : m.bridge ? 'Während der Überbrückung durch die Hausbank verleiht dir niemand Personal.'
-          : full ? 'Dein Büro ist voll. Bau deinen Firmensitz aus (Bereich Firma).'
-          : !seatOk(o.role) ? (o.role === 'dev' ? 'In der Softwarebude ist kein Platz mehr frei.' : 'Im Büro ist für diese Rolle kein Platz mehr frei.')
           : m.cash < fee ? 'Für die Vermittlung reicht dein Kontostand nicht.' : '';
         const ok = !why;
         // Dauer als Segment-Auswahl, darunter der Gesamtpreis und der Knopf

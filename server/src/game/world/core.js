@@ -415,16 +415,19 @@ export const landmarksOf = (W, C) => (W.landmarks || []).filter((L) => L.co === 
 export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max + (SOFT[softLvl(C)]?.max || 0) + salesSeats(C);
 // Plätze in der Softwarebude bzw. im Entwicklerhaus sind nur für Entwickler, die im Vertriebsbüro nur für den Vertrieb.
 // Beide dürfen auch ins normale Büro, wenn ihre eigenen Plätze voll sind.
+// Leihkräfte der Zeitarbeit bringen ihren Laptop mit und arbeiten meist beim Kunden: Sie belegen keinen Platz
+export const seated = (C) => C.staff.filter((e) => !e.temp);
 export function seatFree(C, role) {
-  if (C.staff.length >= maxStaff(C)) return false;
+  const staff = seated(C);
+  if (staff.length >= maxStaff(C)) return false;
   const soft = SOFT[softLvl(C)]?.max || 0, so = salesSeats(C);
-  const n = (r) => C.staff.filter((e) => e.role === r).length, devs = n('dev'), sales = n('sales');
+  const n = (r) => staff.filter((e) => e.role === r).length, devs = n('dev'), sales = n('sales');
   if (role === 'dev' && devs < soft) return true;
   if (role === 'sales' && sales < so) return true;
-  const office = C.staff.length - devs - sales + Math.max(0, devs - soft) + Math.max(0, sales - so);
+  const office = staff.length - devs - sales + Math.max(0, devs - soft) + Math.max(0, sales - so);
   return office < maxStaff(C) - soft - so;
 }
-export const fullText = (C, role) => (C.staff.length < maxStaff(C)
+export const fullText = (C, role) => (seated(C).length < maxStaff(C)
   ? `Im Büro ist kein Platz mehr. ${role === 'sales' ? 'Bau dein Vertriebsbüro aus oder deinen Firmensitz.' : 'Die freien Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb.'}`
   : `Dein Büro ist voll. Bau deinen Firmensitz aus${role === 'sales' ? ' oder dein Vertriebsbüro' : ''}, um mehr Leute einzustellen.`);
 export const contractsOf = (W, id) => Object.entries(W.contracts).filter(([, ct]) => ct.co === id);

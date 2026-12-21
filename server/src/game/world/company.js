@@ -6,7 +6,7 @@ import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
   rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
-  freeStaff, customer, sz, ctLoad, msLoad, fcStaffOk, fcStaffName, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady, salesOffice
+  freeStaff, seated, customer, sz, ctLoad, msLoad, fcStaffOk, fcStaffName, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady, salesOffice
 } from './core.js';
 import { tkRecent, msHas, msBy, msDisrupt } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
@@ -62,7 +62,7 @@ export function staffWork(C, W, e, h, mentor, drain = 1) {
 // Richtlinie „Automatisch Bewerber einstellen“: wen sie nehmen würde und, wenn niemanden, warum nicht.
 // Der Grund steht in den Richtlinien, damit man sieht, ob die Gehaltsgrenze, die Plätze oder die Bewerber fehlen.
 export function autoHirePick(C, W) {
-  if (C.staff.length >= maxStaff(C)) return { a: null, why: 'full' };
+  if (seated(C).length >= maxStaff(C)) return { a: null, why: 'full' };
   if (C.cash <= 0) return { a: null, why: 'cash' };
   if (C.bridge) return { a: null, why: 'bridge' };
   const roles = (C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES)).filter((r) => r !== 'dev' || softLvl(C))
@@ -186,7 +186,7 @@ export function stepCompany(C, W, h) {
     if (br.until && W.t >= br.until) { br.until = 0; chron(C, W, '📍', `Niederlassung im Stadtteil ${DISTRICTS[br.d].name} eröffnet`); clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); news(W, 'branch', { f: C.name, d: DISTRICTS[br.d].name }); }
   }
 
-  if (C.pol.autoHire && C.staff.length < maxStaff(C)) {
+  if (C.pol.autoHire && seated(C).length < maxStaff(C)) {
     if (!C.bot) {
       const { a } = autoHirePick(C, W);
       if (a) { const e = hire(C, W, a); clog(C, W, `Richtlinie: ${e.name} automatisch eingestellt (${ROLES[e.role]}, ${eur(e.sal)} pro Tag).`, 'auto'); }

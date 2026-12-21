@@ -18,11 +18,13 @@ export const RELEASES = [
   {
     version: '1.7.4',
     date: '2026-12-21',
-    title: 'Bis zum Tech-Imperium',
+    title: 'Kleine Verbesserungen',
     features: [
-      { title: 'Drei neue Firmenstufen', text: 'Mit genug Ruf und Firmenwert steigst du vom Digitalkonzern über Technologiekonzern und Global Player bis zum Tech-Imperium auf. Für jede neue Stufe bekommst du ein Abzeichen.' },
+      { title: 'Drei neue Firmenstufen', text: 'Mit genug Ruf und Firmenwert steigst du vom Digitalkonzern über Technologiekonzern und Global Player bis zum Tech-Imperium auf. Jede Stufe bringt ein Abzeichen und erhöht die Budgetgrenze für automatische Angebote. Auch dein Kreditrahmen und die Geldstrafe für entdeckte Hackerangriffe steigen.' },
     ],
-    fixes: [],
+    fixes: [
+      'Leihkräfte der Zeitarbeit brauchen keinen Platz im Büro mehr. So hilft die Zeitarbeit auch dann, wenn dein Büro voll ist, und Leihkräfte blockieren keine Plätze für eigene Leute.',
+    ],
   },
   {
     version: '1.7.3',
