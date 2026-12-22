@@ -131,3 +131,117 @@ test('Labor: Kundenberichte, Ereignis, Nachfragebonus, Pilotversuch und Ablauf',
   send('incident', { id: lab().incident.id, choice: 1 });
   assert.equal(C.rep, rep + 35);
 });
+
+function studyTools(ctx) {
+  const { W, C, lab, send } = ctx;
+  const inspect = () => view(W, C.id).me.rz.lab;
+  const begin = (target, field) => {
+    const { rank } = inspect().models.find(m => m.id === target).courses[field];
+    send('study', { target, field, rank, serial: lab().serial, share: 50 });
+    return lab().project.id;
+  };
+  const complete = id => {
+    for (let phase = 0; phase <= 2; phase++) {
+      testAction(W, C, { type: 'skip' });
+      advance(W, .1);
+      if (phase < 2) send('choice', { id, phase, choice: 1 });
+    }
+    send('save', { id, phase: 3 });
+  };
+  return { begin, complete, inspect };
+}
+
+test('Weiterbildung erhält Modell, aktive Version, Archivplätze und bestehende Fähigkeiten', () => {
+  const ctx = setup(), { C, run, lab, send, W } = ctx;
+  const { begin, complete, inspect } = studyTools(ctx);
+  const target = run({ field: 'code' });
+  send('switch', { id: target, channel: 'business' });
+  for (let i = 1; i < catalog.LAB.archive; i++) run({ name: 'Andere KI ' + i });
+  const old = modelBonus(C, 'code'), cash = C.cash, price = inspect().models.at(-1).courses.vision.price;
+  const id = begin(target, 'vision');
+  assert.equal(C.cash, cash - price);
+  assert.equal(inspect().models.at(-1).courses.vision.rank, 0);
+  assert.equal(modelBonus(C, 'code'), old);
+  assert.throws(() => begin(target, 'vision'), GameError);
+  assert.throws(() => send('save', { id, phase: 0 }), GameError);
+  C.rz = JSON.parse(JSON.stringify(C.rz));
+  const spent = lab().models.at(-1).spent;
+  complete(id);
+  const l = inspect(), m = l.models.at(-1);
+  assert.equal(l.models.length, catalog.LAB.archive);
+  assert.equal(m.id, target);
+  assert.equal(m.name, 'Isar 1');
+  assert.equal(l.active, target);
+  assert.equal(l.channel, 'business');
+  assert.equal(m.courses.vision.rank, 1);
+  assert.ok(m.spent >= spent + price);
+  assert.equal(modelBonus(C, 'code'), old);
+  assert.equal(l.pilot.fee, 1650000);
+  assert.throws(() => send('save', { id, phase: 3 }), GameError);
+  for (let i = 0; i < 10; i++) { W.t += 9; stepLab(C, W, 9); }
+  assert.ok(inspect().customers.feed.some(x => x.fields?.join() === 'code,vision'));
+  assert.doesNotMatch(JSON.stringify(inspect()), /"(quality|speed|trust|quirk|threshold|previous)":/);
+});
+
+test('Verschiedene Fächer ohne feste Obergrenze und mit steigender Forschungsdauer', () => {
+  const ctx = setup(), { C, run, send, lab } = ctx;
+  const { begin, complete, inspect } = studyTools(ctx);
+  C.cash = 1e12;
+  const target = run({ field: 'code' });
+  send('switch', { id: target, channel: 'team' });
+  const courses = () => inspect().models[0].courses;
+  const entry = courses().vision.price;
+  for (let i = 1; i < 40; i++) {
+    const before = courses().code, bonus = modelBonus(C, 'code');
+    complete(begin(target, 'code'));
+    const after = courses().code;
+    assert.equal(after.rank, i + 1);
+    assert.ok(after.price > before.price && after.work > before.work);
+    assert.ok(modelBonus(C, 'code') > bonus);
+  }
+  assert.equal(courses().vision.price, entry);
+  for (const field of Object.keys(catalog.LAB.fields)) if (field !== 'code') complete(begin(target, field));
+  complete(begin(target, 'vision'));
+  assert.equal(courses().code.rank, 40);
+  assert.equal(courses().vision.rank, 2);
+  assert.equal(courses().forecast.rank, 1);
+  assert.equal(lab().models.length, 1);
+  assert.ok(Object.values(courses()).every(x => x.rank > 0 && x.work > 0));
+  assert.ok(modelBonus(C, 'research') > 0 && modelBonus(C, 'plan') > 0);
+  assert.ok(compute(C).cost > 0);
+  assert.deepEqual(finiteNumbers(C), []);
+});
+
+test('Weiterbildung prüft Auftrag, Geld, Trainingsleistung und Abbruch ohne Wissensverlust', () => {
+  const ctx = setup(), { C, run, send, lab } = ctx;
+  const target = run({ field: 'desk' });
+  const a = { target, field: 'voice', serial: lab().serial, share: 50, rank: 0 };
+  const cash = C.cash;
+  for (const x of [{ target: 99 }, { field: 'constructor' }, { field: '__proto__' }, { rank: 1 }, { serial: 0 }, { share: 0 }, { share: 200 }]) {
+    assert.throws(() => send('study', { ...a, ...x }), GameError);
+  }
+  assert.equal(C.cash, cash);
+  C.cash = 0;
+  assert.throws(() => send('study', { ...a, price: 0 }), GameError);
+  C.cash = cash;
+  const original = structuredClone(lab().models[0]);
+  send('study', a);
+  const paid = C.cash;
+  send('cancel', { id: lab().project.id, phase: 0 });
+  assert.throws(() => send('study', a), GameError);
+  assert.deepEqual(lab().models[0], original);
+  assert.equal(C.cash, paid);
+  assert.ok(paid < cash);
+});
+
+test('Ein Nachfolger erbt Zusatzfächer und entwickelt sie separat weiter', () => {
+  const ctx = setup(), { run } = ctx;
+  const { begin, complete, inspect } = studyTools(ctx);
+  const parent = run();
+  complete(begin(parent, 'forecast'));
+  const child = run({ name: 'Isar 2', parent });
+  complete(begin(child, 'forecast'));
+  const [next, old] = inspect().models;
+  assert.equal(next.courses.forecast.rank, 2);
+  assert.equal(old.courses.forecast.rank, 1);
+});

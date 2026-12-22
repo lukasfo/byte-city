@@ -2,7 +2,7 @@ import { trait, traitNote, customerView, customerChoice, stepCustomers } from '.
 // Nur labView und LAB dürfen zum Browser. Talent, Schwächen und Testgrenzen bleiben hier.
 import { GameError, cleanName, clog, chron, rnd, eur } from './core.js';
 import { book } from '../finance.js';
-import { trainingPower, activeModel, equipmentPrice } from './compute.js';
+import { trainingPower, activeModel, equipmentPrice, skillFor, learnedFields, experience } from './compute.js';
 
 const fields = {
   vision: ['Bildanalyse', 'Liest Belege und Kamerabilder. Bessere Bildprüfung bringt höhere Honorare bei Pilotprojekten.', 'Ein Scanner liest eine Acht als B. Was stand auf der Kiste?', 'Die Kameras erkennen jetzt auch die Etiketten, die um die Ecke geklebt wurden.'],
@@ -130,6 +130,19 @@ function hints(m) {
     m.trust >= 75 ? 'Bleibt auch bei Widersprüchen besonnen.' : m.trust >= 54 ? 'Fragt bei Unsicherheit meistens nach.' : 'Klingt manchmal sicherer, als es ist.',
   ];
 }
+function course(m, field, breadth) {
+  const skill = skillFor(m, field), rank = skill ? skill.rank || 1 : 0;
+  const [, price, work] = sizes[m.size];
+  // Vor allem die Tiefe im gewählten Fach bestimmt den Aufwand. Andere Fächer bleiben zugänglich.
+  const integration = 1 + .075 * (breadth - 1);
+  return { rank,
+    price: Math.round(price * integration * (.85 + .25 * rank + .012 * rank ** 2)),
+    work: Math.round(Math.max(24000, work) * integration * (1 + .38 * rank + .03 * rank ** 2)) };
+}
+function curriculum(m) {
+  const breadth = learnedFields(m).length;
+  return Object.fromEntries(Object.keys(fields).map(field => [field, course(m, field, breadth)]));
+}
 function summary(m) {
   return { id: m.id, name: m.name, field: m.field, size: m.size, generation: m.generation, parent: m.parent, hints: hints(m), spent: m.spent, note: traitNote(m), praise: m.praise || 0, complaints: m.complaints || 0 };
 }
@@ -142,9 +155,9 @@ export function labView(C, W) {
     customers: customerView(l, W),
     active: l.active, channel: l.channel || 'api', switchAt: l.switchAt || 0, racks: l.racks || 0,
     rackBuild: l.rackBuild || null, rackPrice: equipmentPrice(C, LAB.racks[l.racks || 0] || 0),
-    serial: l.serial, wins: l.wins, journal: l.journal, models: l.models.map(summary),
-    pilot: { slot, client, brief, field, until: (slot + 1) * 72, result: l.lastSlot === slot ? l.result : null },
-    project: p ? { id: p.id, name: p.name, field: p.field, size: p.size, phase: p.phase, share: p.share, spent: p.spent,
+    serial: l.serial, wins: l.wins, journal: l.journal, models: l.models.map(m => ({ ...summary(m), courses: curriculum(m) })),
+    pilot: { slot, client, brief, field, ...pilotRewards(C, activeModel(C)), until: (slot + 1) * 72, result: l.lastSlot === slot ? l.result : null },
+    project: p ? { id: p.id, target: p.target || 0, rank: p.rank || 1, name: p.name, field: p.field, size: p.size, phase: p.phase, share: p.share, spent: p.spent,
       progress: p.done / p.work, checkpoint: checkpoint(p), rate: trainingPower(C, p.share),
       remaining: Math.max(0, p.work * checkpoint(p) - p.done),
       event: ev ? { title: ev[0], text: ev[1], choices: ev.slice(2).map(([label, price, extra]) => ({ label, price, extra })) } : null,
@@ -152,10 +165,18 @@ export function labView(C, W) {
   };
 }
 
+function pilotRewards(C, m) {
+  const vision = skillFor(m, 'vision'), forecast = skillFor(m, 'forecast');
+  return {
+    fee: Math.round((1000000 + 100000 * C.rz.aiLevel) * (vision ? 1.5 + .12 * experience(vision) : 1)),
+    rep: forecast ? Math.round(140 + 16 * experience(forecast)) : 80,
+  };
+}
+
 export function labAction(C, W, a) {
   need(C.lvl >= 8 && C.rz && !C.rz.until && C.rz.aiLevel > 0, 'Du brauchst Firmenstufe 8 und einen aktiven KI-Cluster.');
   const l = C.rz.lab ||= newLab(), p = l.project;
-  if (C.rz.outage && ['pilot', 'start', 'incident'].includes(a.op)) throw new GameError('Dein Rechenzentrum ist gerade offline.');
+  if (C.rz.outage && ['pilot', 'start', 'study', 'incident'].includes(a.op)) throw new GameError('Dein Rechenzentrum ist gerade offline.');
   switch (a.op) {
     case 'incident': {
       need(l.incident && l.incident.id === a.id && [0, 1].includes(a.choice), 'Diese Anfrage ist schon erledigt.');
@@ -175,6 +196,21 @@ export function labAction(C, W, a) {
       record(C, W, 'Trainingsrack ' + (n + 1) + ' bestellt. Aufbau in ' + LAB.rackHours[n] + ' Spielstunden für ' + eur(price) + '.');
       return 'Rack wird aufgebaut';
     }
+    case 'study': {
+      const m = l.models.find(v => v.id === a.target);
+      need(!p && m && a.serial === l.serial && has(fields, a.field), 'Prüfe Modell und Fachgebiet.');
+      const { rank, price, work } = curriculum(m)[a.field];
+      need(rank === a.rank, 'Prüfe die erreichte Lernstufe.');
+      need(LAB.shares.includes(a.share) && trainingPower(C, a.share) > 0, 'Reserviere Rechenleistung für die Weiterbildung.');
+      charge(C, price);
+      const old = skillFor(m, a.field);
+      const roll = key => limit(old ? old[key] + 3 + Math.floor(rnd() * 6) : Math.round(m[key] * .4) + 24 + Math.floor(rnd() * 19));
+      l.project = { id: ++l.serial, target: m.id, rank: rank + 1, field: a.field, size: m.size, name: m.name,
+        generation: m.generation, quirk: m.quirk, quality: roll('quality'), speed: roll('speed'), trust: roll('trust'),
+        share: a.share, phase: 0, spent: price, work, done: 0, event: null };
+      record(C, W, m.name + ' lernt ' + fields[a.field][0] + '. ' + fields[a.field][2]);
+      return 'Weiterbildung gestartet';
+    }
     case 'start': {
       need(!p && a.serial === l.serial, 'Prüfe den Stand deines Labors.');
       need(has(fields, a.field) && has(sizes, a.size) && LAB.shares.includes(a.share), 'Prüfe die Forschungseinstellungen.');
@@ -190,6 +226,9 @@ export function labAction(C, W, a) {
       l.project = { id: ++l.serial, quirk: trait(), name, generation: gen, parent: parent?.name || '', size: a.size, field: a.field,
         quality: roll('quality', 0), speed: roll('speed', 1), trust: roll('trust', 2),
         share: a.share, phase: 0, spent: price, work, done: 0, event: null };
+      // Der Nachfolger erhält eine unabhängige Kopie der bereits erlernten Zusatzfächer.
+      if (parent?.skills) l.project.skills = structuredClone(parent.skills);
+      if (parent?.rank) l.project.rank = parent.rank;
       record(C, W, name + ' startet. ' + fields[a.field][2]);
       return 'Forschung gestartet';
     }
@@ -207,11 +246,11 @@ export function labAction(C, W, a) {
       const slot = pilotSlot(W), m = activeModel(C);
       need(m && m.id === a.id && slot === a.slot && l.lastSlot !== slot, 'Für diesen Pilotversuch ist keine Bewerbung möglich.');
       const [client, , key, field, threshold] = pilots[slot % pilots.length];
-      const win = m[key] + (m.field === field ? 10 : 0) >= threshold;
+      const skill = skillFor(m, field);
+      const win = Math.max(m[key], skill ? skill[key] + 10 : 0) >= threshold;
       l.lastSlot = slot;
       if (win) {
-        const fee = (1000000 + 100000 * C.rz.aiLevel) * (m.field === 'vision' ? 1.5 : 1);
-        const rep = m.field === 'forecast' ? 140 : 80;
+        const { fee, rep } = pilotRewards(C, m);
         book(C, 'ki', fee); C.earned += fee; C.rep += rep; l.wins++;
         l.result = client + ' übernimmt den Pilotversuch mit ' + m.name + '. ' + eur(fee) + ' und ' + rep + ' Ruf.';
       } else {
@@ -243,13 +282,31 @@ export function labAction(C, W, a) {
   }
   if (a.op === 'save') {
     need(p.phase === 3, 'Die Prüfung läuft noch.');
+    if (p.target) {
+      const m = l.models.find(v => v.id === p.target);
+      need(m, 'Das ursprüngliche Modell fehlt.');
+      const { field, rank, quality, speed, trust } = p;
+      const learned = { rank, quality, speed, trust };
+      if (m.field === field) Object.assign(m, learned);
+      else (m.skills ||= {})[field] = learned;
+      m.spent += p.spent;
+      delete l.project;
+      const title = m.name + ' · ' + fields[field][0] + ' · Stufe ' + rank;
+      record(C, W, title + '. ' + fields[field][3]);
+      if (rank === 1 && learnedFields(m).length === Object.keys(fields).length) chron(C, W, '🗄️', m.name + ' verbindet alle Fachgebiete');
+      if (rank % 10 === 0) chron(C, W, '🗄️', title);
+      return title;
+    }
     if (l.models.length >= LAB.archive) {
       const old = l.models.find(m => m.id === a.replace);
       need(old && old.id !== l.active, 'Wähle ein inaktives Modell zum Ersetzen.');
       l.models = l.models.filter(m => m !== old);
     }
     const { id, name, generation, parent, size, field, quality, speed, trust, spent, quirk } = p;
-    l.models.unshift({ id, name, generation, parent, size, field, quality, speed, trust, spent, quirk });
+    const model = { id, name, generation, parent, size, field, quality, speed, trust, spent, quirk };
+    if (p.skills) model.skills = p.skills;
+    if (p.rank) model.rank = p.rank;
+    l.models.unshift(model);
     delete l.project;
     chron(C, W, '🗄️', name + ' entwickelt: ' + fields[field][0]);
     record(C, W, name + ' ist in der Modellbibliothek. Aktiviere es, wenn du den Betrieb umstellen möchtest.');
@@ -290,6 +347,11 @@ export function stepLab(C, W, h) {
     p.event = index;
     record(C, W, p.name + ': ' + events[index][0] + '. Im KI-Labor wartet eine Entscheidung. Die GPUs sind wieder frei.');
   } else {
+    if (p.target) {
+      // Vor dem Bericht mit dem bisherigen Stand vergleichen. Kein Verlust bei der Übernahme.
+      const old = skillFor(l.models.find(m => m.id === p.target), p.field);
+      if (old) for (const key of ['quality', 'speed', 'trust']) p[key] = Math.max(old[key], p[key]);
+    }
     p.phase = 3;
     record(C, W, p.name + ' hat den Praxistest abgeschlossen. ' + hints(p)[0]);
   }

@@ -26,11 +26,13 @@ export const RELEASES = [
       { title: 'Sechs neue Zertifikate für dein Team', text: 'Neu sind Kassen- und Zahlungssysteme, Video- und Zutrittstechnik, Mobile-Geräte-Spezialist und der Trainer-Schein für Kundenschulungen. Vertriebler können jetzt den Vertriebs-Profi machen und überzeugen damit mehr Kunden. Für Entwickler gibt es nach Sichere Entwicklung den Software-Architekten: Große Software-Aufträge gelingen besser, und am eigenen Produkt geht es schneller voran.' },
       { title: 'Wenn die Server stillstehen', text: 'Im Rechenzentrum siehst du, was gerade ausgefallen ist und wie lange die Reparatur dauert. Ruf den Notdienst, wähle eine passende Betriebsart oder richte einen Ausweichstandort ein, der auch bei Angriffen einspringt.' },
       { title: 'Mehr Leistung für die Forschung', text: 'Plane Zeit für den Aufbau deiner Trainingsracks ein. Gute Großmodelle bringen dir bei Firmenkunden höhere Lizenzgebühren ein.' },
+      { title: 'Ein Modell, viele Talente', text: 'Trainiere dein Modell in allen Fachrichtungen weiter und entscheide selbst, wo du in die Tiefe gehst. Jedes Fach hat eigene Lernstufen ohne feste Obergrenze. Bei manchen Kunden braucht deine KI mehrere Fähigkeiten zusammen.' },
       { title: 'Dein eigenes KI-Labor', text: 'Baue im Rechenzentrum einen GPU-Cluster auf, gib deinem Modell einen Namen und entscheide, worauf es sich spezialisiert. Im Labor löst du knifflige Forschungsfragen und siehst, wie deine Kunden mit dem Ergebnis zurechtkommen.' },
       { title: 'Vom Prototyp zum Nachfolger', text: 'Teste deine Modelle bei wechselnden Pilotkunden, setze sie im eigenen Betrieb ein oder verkaufe Firmenlizenzen. Auf der Stadtkarte wächst dein Rechenzentrum mit jedem Ausbau.' },
       { title: 'Drei neue Firmenstufen', text: 'Mit genug Ruf und Firmenwert steigst du vom Digitalkonzern über Technologiekonzern und Global Player bis zum Tech-Imperium auf. Jede Stufe bringt ein Abzeichen und erhöht die Budgetgrenze für automatische Angebote. Auch dein Kreditrahmen und die Geldstrafe für entdeckte Hackerangriffe steigen.' },
     ],
     fixes: [
+      'Beim Ausweichstandort bleibt die Schaltfläche sichtbar und zeigt dir, welcher Ausbau oder welche Störung noch wie lange dauert.',
       'Technische Störungen im Rechenzentrum verteilen sich unregelmäßiger über die Spielmonate.',
       'Im Rechenzentrum sind die Betriebsarten leichter zu lesen und die Beschreibungen beginnen direkt mit dem jeweiligen Namen.',
       'Fertige Trainingsracks zählen jetzt zum Firmenwert.',

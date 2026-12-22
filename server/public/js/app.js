@@ -1508,8 +1508,12 @@
       edge: 'M14 2L4 14H11L10 22L20 10H13Z',
       voice: 'M3 10V14M7 6V18M12 2V22M17 7V17M21 10V14',
     };
-    const fieldTiles = () => '<div class="lab-fields">' + Object.entries(D.fields).map(([v, item]) =>
-      `<button class="chip" data-act="labopt" data-key="field" data-v="${v}" aria-pressed="${u.field === v}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[v]}"/></svg>${esc(item[0])}</button>`).join('') + '</div>';
+    const known = v => Object.entries(v.courses).filter(([, course]) => course.rank)
+      .sort((a, b) => b[1].rank - a[1].rank);
+    const profile = v => '<div class="lab-profile">' + known(v).map(([field, course]) =>
+      `<span>${esc(D.fields[field][0])} <b>${course.rank}</b></span>`).join('') + '</div>';
+    const fieldTiles = courses => '<div class="lab-fields">' + Object.entries(D.fields).map(([v, item]) =>
+      `<button class="chip" data-act="labopt" data-key="field" data-v="${v}" aria-pressed="${u.field === v}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[v]}"/></svg><span>${esc(item[0])}${courses ? '<small>' + (courses[v].rank ? 'Stufe ' + courses[v].rank : 'Neu lernen') + '</small>' : ''}</span></button>`).join('') + '</div>';
     const customers = l.customers, incident = customers.incident;
     let h = `<div class="lab-head"><div class="lab-top">
       <div class="lab-gpu" style="--train:${ai.share}%"><b>${ai.current.level}<small>GPU</small></b></div>
@@ -1525,7 +1529,7 @@
         + button('incident', incident.free, 1, false, true) + sub('Kostenlos · +35 Ruf'));
       if (!customers.feed.length) return h + card('<b>Wer nutzt deine KI?</b>' + sub('Sobald ein eigenes Modell läuft, erhältst du alle acht Spielstunden einen Bericht aus dem Kundenalltag. Passende Lösungen bringen Ruf.'));
       return h + customers.feed.map(x => card(`<div class="row"><b>${esc(x.client)}</b><span class="tag ${x.ok ? 'ok' : 'hot'}">${x.ok ? 'Gelöst' : 'Rückfrage'}</span></div>`
-        + sub(x.model + ' · ' + gt(x.t)) + '<div class="small">' + esc(x.task) + '</div><div class="lab-quote small' + (x.ok ? '' : ' issue') + '">' + esc(x.text) + '</div>')).join('');
+        + sub([x.model, ...(x.fields || []).map(f => D.fields[f][0]), gt(x.t)].join(' · ')) + '<div class="small">' + esc(x.task) + '</div><div class="lab-quote small' + (x.ok ? '' : ' issue') + '">' + esc(x.text) + '</div>')).join('');
     }
     if (u.page === 'hardware') {
       const price = l.rackPrice, build = l.rackBuild;
@@ -1542,8 +1546,8 @@
     if (u.page === 'pilot') {
       const x = l.pilot;
       return h + card(`<div class="row"><b>${esc(x.client)}</b><span class="tag">${l.wins} gewonnen</span></div>`
-        + sub(x.brief) + sub('Vorteil für ' + D.fields[x.field][0] + ' · Wechsel in ' + dur(Math.max(0, x.until - t)))
-        + (x.result ? '<b>' + esc(x.result) + '</b>' : m.rz.site?.outage ? sub('Pilottest nach der Störung verfügbar.') : active ? sub('Ein Versuch mit dem aktiven Modell. Bei Erfolg erhältst du ' + eur((1000000 + ai.current.level * 100000) * (active.field === 'vision' ? 1.5 : 1)) + ' und ' + (active.field === 'forecast' ? 140 : 80) + ' Ruf.')
+        + sub(x.brief) + sub((active?.courses[x.field].rank ? 'Passendes Fach · ' : 'Vorteil für ') + D.fields[x.field][0] + ' · Wechsel in ' + dur(Math.max(0, x.until - t)))
+        + (x.result ? '<b>' + esc(x.result) + '</b>' : m.rz.site?.outage ? sub('Pilottest nach der Störung verfügbar.') : active ? sub('Ein Versuch mit dem aktiven Modell. Bei Erfolg erhältst du ' + eur(x.fee) + ' und ' + x.rep + ' Ruf.')
           + confirm('pilot', x.slot, 'Am Praxistest teilnehmen …', 'Mit ' + active.name + ' antreten') : sub('Aktiviere zuerst ein eigenes Modell.')));
     }
     if (u.page === 'models') {
@@ -1553,12 +1557,31 @@
       if (!l.models.length) return h + card('Deine Bibliothek ist leer. Starte unter Forschung deinen ersten Versuch.');
       for (const v of l.models) {
         const same = l.active === v.id && l.channel === channel;
-        h += card(model(v) + sub(D.fields[v.field][1]) + (same ? '<span class="tag ok">Aktiv</span>' : button('switch', 'Für ' + D.channels[channel][0] + ' einsetzen', v.id, blocked))
+        h += card(model(v) + profile(v) + (known(v).length > 1 ? sub('Alle erlernten Fächer wirken gemeinsam.') : sub(D.fields[v.field][1])) + (same ? '<span class="tag ok">Aktiv</span>' : button('switch', 'Für ' + D.channels[channel][0] + ' einsetzen', v.id, blocked))
+          + button('studyplan', 'Weitertrainieren', v.id, !!p)
           + button('follow', 'Nachfolger entwickeln', v.id, !!p, true));
       }
       return h + (active ? button('switch', 'Zum Basismodell zurück', 0, blocked, true) : '');
     }
     if (!p) {
+      const target = l.models.find(v => v.id === u.study);
+      if (target) {
+        const c = target.courses[u.field], rate = power(u.share), topic = D.fields[u.field];
+        const from = c.rank ? 'Stufe ' + c.rank + ' → ' + (c.rank + 1) : 'Neu lernen · Stufe 1';
+        h += card('<div class="row"><b>' + esc(target.name) + '</b><span class="tag">' + known(target).length + ' / ' + Object.keys(D.fields).length + ' Fächer</span></div>'
+          + sub('Vertiefe ein Fach beliebig oft oder lerne ein neues. Alle bisherigen Fähigkeiten bleiben erhalten.')
+          + button('studyplan', 'Zurück zu den Modellen', 0, false, true)
+          + fieldTiles(target.courses));
+        return h + card('<b>' + esc(topic[0]) + ' · ' + from + '</b>' + sub(topic[1])
+          + '<div class="lab-quote small">' + esc(topic[2]) + '</div>' + shares(u.share, false)
+          + '<div class="row"><b>' + eur(c.price) + '</b><span class="small">' + (rate ? 'ca. ' + dur(c.work / rate) : 'Keine GPUs') + '</span></div>'
+          + sub('Zwei Entscheidungen können Zeit und Kosten verändern. Erst nach deiner Freigabe wird das Gelernte aktiv.')
+          + (m.cash < c.price ? sub('Noch ' + eur(c.price - m.cash) + ' sparen.') : confirm('study', l.serial, 'Weiterbildung starten …', 'Für ' + eur(c.price) + ' starten', !rate)));
+      }
+      const latest = active || l.models[0];
+      if (latest && !u.parent) h += card('<b>Bestehendes Modell erweitern</b>' + profile(latest)
+        + button('studyplan', latest.name + ' weitertrainieren', latest.id)
+        + (l.models.length > 1 ? button('studyplan', 'Anderes Modell wählen', 0, false, true) : ''));
       const [title, price, work] = D.sizes[u.size], rate = power(u.share), parent = l.models.find(v => v.id === u.parent);
       h += card('<b>Neues Forschungsprojekt</b>' + (parent ? sub('Baut auf ' + parent.name + ' auf. Die Erfahrungen fließen ins Training ein.') + button('follow', 'Ohne Vorgänger starten', 0, false, true) : '')
         + `<label class="field">Modellname<input id="labname" type="text" maxlength="32" autocomplete="off" placeholder="z. B. Isar 1" value="${esc(u.name)}"></label>`
@@ -1571,13 +1594,18 @@
       return h;
     }
     if (p.ready) {
-      h += card('<b>Praxistest abgeschlossen</b>' + model(p.ready) + sub('Die Einschätzungen beruhen auf Stichproben. Wie gut das Modell wirklich ist, zeigt sich im Einsatz.'));
-      if (l.models.length < D.archive) h += button('save', 'In die Bibliothek übernehmen');
+      h += card('<b>Praxistest abgeschlossen</b>' + (p.target
+        ? sub(p.name + ' · ' + D.fields[p.field][0] + ' · ' + eur(p.spent)) + p.ready.hints.map(s => '<div class="small">• ' + esc(s) + '</div>').join('')
+        : model(p.ready)) + sub('Die Einschätzungen beruhen auf Stichproben. Wie gut das Modell wirklich ist, zeigt sich im Einsatz.'));
+      if (p.target) h += card('<b>' + esc(D.fields[p.field][0]) + ' · Stufe ' + p.rank + '</b>'
+        + sub('Du übernimmst das Ergebnis direkt in ' + p.name + '. Alle anderen Fächer bleiben erhalten.')
+        + button('save', 'Weiterbildung übernehmen'));
+      else if (l.models.length < D.archive) h += button('save', 'In die Bibliothek übernehmen');
       else h += card('<b>Bibliothek voll</b>' + sub('Welches inaktive Modell darf dauerhaft ersetzt werden?') + l.models.filter(v => v.id !== l.active).map(v => confirm('save', v.id, v.name + ' ersetzen …', v.name + ' endgültig ersetzen')).join(''));
     } else {
       h += card(`<div class="row"><b>${esc(p.name)}</b><span class="tag">${Math.floor(p.progress * 100)} %</span></div>
         <div class="lab-step">${['Training', 'Feinschliff', 'Praxistest'].map((name, i) => '<span class="' + (i === p.phase ? 'on' : '') + '">' + name + '</span>').join('')}</div>
-        <div class="bar"><i style="width:${p.progress * 100}%"></i></div>` + sub(D.fields[p.field][0] + ' · ' + ['Grundtraining', 'Feinabstimmung', 'Praxistest'][p.phase] + ' · ' + eur(p.spent) + ' investiert'));
+        <div class="bar"><i style="width:${p.progress * 100}%"></i></div>` + sub(D.fields[p.field][0] + (p.target ? ' · Zielstufe ' + p.rank : '') + ' · ' + ['Grundtraining', 'Feinabstimmung', 'Praxistest'][p.phase] + ' · ' + eur(p.spent) + ' investiert'));
       if (p.event) {
         h += card('<b>' + esc(p.event.title) + '</b>' + sub(p.event.text) + p.event.choices.map((o, i) =>
           '<div style="margin-top:8px">' + button('choice', o.label, i, m.cash < o.price) + sub((o.price ? eur(o.price) : 'Kostenlos') + (o.extra ? ' · +' + o.extra + ' % Trainingsaufwand' : ' · kein Zeitaufschlag')) + '</div>').join('') + sub('Die Forschung wartet. Deine Kunden nutzen die volle Leistung.'));
@@ -1615,8 +1643,9 @@
     const z = m.rz, s = z.site, t = now(), x = s.outage, b = s.build, a = z.ai.current;
     const card = body => '<div class="card">' + body + '</div>';
     const sub = text => '<p class="small mute" style="margin:5px 0">' + esc(text) + '</p>';
-    const pay = (op, label, price, start = 0) => {
-      if (m.cash < price) return sub('Noch ' + eur(price - m.cash) + ' sparen.');
+    const pay = (op, label, price, start = 0, reasons = []) => {
+      if (m.cash < price) reasons.push('Noch ' + eur(price - m.cash) + ' sparen.');
+      if (reasons.length) return '<button class="btn small" disabled data-op="' + op + '">' + esc(label) + '</button>' + reasons.map(sub).join('');
       const yes = ui.confirm === [op, price, start].join(':');
       return '<button class="btn small" data-act="site" data-op="' + op + '" data-price="' + price + '" data-start="' + start + '">' + (yes ? 'Für ' + eur(price) + ' bestätigen' : label + ' …') + '</button>'
         + (yes ? '<button class="btn sec small" data-act="sellcancel">Abbrechen</button>' : '');
@@ -1648,12 +1677,23 @@
         + s.modes.map(v => sub(v.label + ' · ' + v.text)).join('')
         + sub(wait ? 'Wechsel möglich in ' + dur(s.switchAt - t) : 'Jede Umstellung gilt mindestens einen Spieltag.'));
     }
-    if (s.mirror) h += card('<b>Ausweichstandort aktiv</b>' + sub('Bei Störungen übernimmt die Reserve in einer Stunde. KI-Umsatz +12 %, Strom und Kühlung +10 %. GPU- und Rackpreise enthalten die Reserve.'));
+    if (s.mirror) h += card('<b>Ausweichstandort aktiv</b>' + sub('Bei Störungen übernimmt die Reserve in einer Stunde. Strom und Kühlung kosten 10 % mehr. GPU- und Rackpreise enthalten die Reserve.'));
     else if (b) h += card('<b>Ausweichstandort · noch ' + dur(b.until - t) + '</b>' + progressBar(b, t) + sub('Dein Team synchronisiert die Server. Nach dem Umschalttest kannst du die Hardware wieder erweitern.'));
-    else h += card('<div class="row"><b>Ausweichstandort</b><b>' + eur(s.price) + '</b></div>'
-      + sub('Eine Stunde Ausfall statt einer langen Reparatur. Für die garantierte Verfügbarkeit zahlen KI-Kunden 12 % mehr. Strom und Kühlung kosten 10 % mehr.')
-      + sub('Einrichtung in ' + dur(s.hours) + ' für 60 % des bisherigen Hardware- und Gebäudepreises. Zukünftige GPUs und Racks kosten 60 % mehr. Während der Einrichtung pausieren neue Bauaufträge.')
-      + (s.busy || x ? sub('Nach dem Ausbau oder der Störung wieder verfügbar.') : pay('mirror', 'Reserve einrichten', s.price)));
+    else {
+      const reasons = [];
+      const remaining = until => {
+        const minutes = Math.ceil(Math.max(0, until - t) * 60 - 1e-6);
+        return minutes > 0 ? 'noch ' + Math.floor(minutes / 60) + ' Std. ' + minutes % 60 + ' Min.' : 'Abschluss läuft';
+      };
+      if (z.ai.build) reasons.push('GPU-Ausbau auf Stufe ' + (a.level + 1) + ' · ' + remaining(z.ai.build.until));
+      if (z.lab?.rackBuild) reasons.push('Aufbau von Trainingsrack ' + (z.lab.racks + 1) + ' · ' + remaining(z.lab.rackBuild.until));
+      if (x) reasons.push('Störung im Rechenzentrum · ' + remaining(x.until));
+      if (s.busy) reasons.push('Nach dem Ausbau wird der Preis neu berechnet.');
+      h += card('<div class="row"><b>Ausweichstandort</b><b>' + (s.busy ? 'ab ' : '') + eur(s.price) + '</b></div>'
+        + sub('Eine Stunde Ausfall statt einer langen Reparatur. Strom und Kühlung kosten 10 % mehr.')
+        + sub('Bauzeit ' + dur(s.hours) + ' · 60 % des bisherigen Hardware- und Gebäudepreises. Zukünftige GPUs und Racks kosten 60 % mehr. Während der Einrichtung pausieren neue Bauaufträge.')
+        + pay('mirror', 'Reserve einrichten', s.price, 0, reasons));
+    }
     return h + card('<b>Letzte Störungen</b>' + (s.history.map(v => '<div class="site-entry"><b>' + esc(v.title) + '</b> · ' + dur(v.duration) + sub(gt(v.t) + ' · ' + v.result + (v.saved ? ' · ' + dur(v.saved) + ' gespart' : '')) + '</div>').join('') || sub('Bisher keine abgeschlossenen Störungen. Die Verfügbarkeit zählt seit Beginn der Aufzeichnung.')));
   }
   function progressBar(b, t) {
@@ -2546,19 +2586,31 @@
       }
       case 'labdo': {
         const u = ui.lab, l = me().rz.lab, p = l.project, op = b.dataset.op, v = Number(b.dataset.v);
+        if (op === 'studyplan') {
+          const model = l.models.find(x => x.id === v);
+          u.study = model?.id || 0; u.parent = 0; u.page = model ? 'research' : 'models';
+          if (model) u.field = model.field;
+          ui.confirm = '';
+          break;
+        }
         if (op === 'follow') {
           const parent = l.models.find(x => x.id === v);
-          u.parent = v; u.page = 'research'; u.name = ''; ui.confirm = '';
+          u.study = 0; u.parent = v; u.page = 'research'; u.name = ''; ui.confirm = '';
           if (parent) { u.field = parent.field; u.size = parent.size; }
           break;
         }
         const key = 'lab:' + op + ':' + v;
-        if (['start', 'rack', 'cancel', 'pilot'].includes(op) || (op === 'incident' && !v) || (op === 'save' && v)) {
+        if (['start', 'study', 'rack', 'cancel', 'pilot'].includes(op) || (op === 'incident' && !v) || (op === 'save' && v)) {
           if (ui.confirm !== key) { ui.confirm = key; break; }
         }
         ui.confirm = '';
         const data = { type: 'lab', op, id: p?.id, phase: p?.phase };
         if (op === 'start') Object.assign(data, { name: u.name, field: u.field, size: u.size, share: u.share, parent: u.parent, serial: v });
+        if (op === 'study') {
+          const model = l.models.find(x => x.id === u.study);
+          if (!model) return;
+          Object.assign(data, { target: model.id, serial: v, field: u.field, rank: model.courses[u.field].rank, share: u.share });
+        }
         if (op === 'incident') { data.id = l.customers.incident?.id; data.choice = v; }
         if (op === 'rack') { data.index = l.racks; data.price = v; }
         if (op === 'share') data.share = v;
@@ -2568,6 +2620,7 @@
         if (op === 'pilot') { data.id = l.active; data.slot = v; }
         if (await act(data)) {
           if (op === 'start') { u.name = ''; u.parent = 0; }
+          if (op === 'study') u.study = 0;
           if (op === 'save') u.page = 'models';
           if (op === 'switch') u.channel = null;
           renderAll(true);
