@@ -354,6 +354,7 @@ export const fcWhy = (C, k) => {
   if (!C?.[A.has] || fcOn(C, k)) return '';
   if (C.fcHold?.[k]) return `Dein ${A.name} ruht, weil das Überwachungsaudit Mängel gefunden hat. Eine Nachprüfung im Bereich Firma holt es zurück.`;
   if (!fcStaffOk(C, A)) return `Dein ${A.name} ruht, weil niemand im Team mehr das Zertifikat ${fcStaffName(A)} hat.`;
+  if (A.small && seated(C).length > MSP.staff) return `Dein ${A.name} ruht, weil deine Firma mehr als ${MSP.staff} eigene Leute hat.`;
   return `Dein ${A.name} ruht, solange dein ${FIRM_CERTS[A.needFc].name} nicht gilt.`;
 };
 // Branche des Kunden, die ein Firmenzertifikat verlangt oder bevorzugt (siehe NICHES)

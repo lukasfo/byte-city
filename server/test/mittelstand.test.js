@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { act } from '../src/game/world.js';
 import { MSP } from '../src/game/data.js';
-import { fcOn, mspPref, mspKeep, seated } from '../src/game/world/core.js';
+import { fcOn, fcWhy, mspPref, mspKeep, seated } from '../src/game/world/core.js';
 import { fcGranted, stepSurveil } from '../src/game/world/audit.js';
 import { freshWorld } from './helpers.js';
 
@@ -33,6 +33,7 @@ test('Zu groß: kein Audit, und wer wächst, verliert das Siegel; Leihkräfte z�
   stepSurveil(C, W);
   assert.ok(C.msp, 'Leihkraft zählt nicht');
   fill(C, MSP.staff + 1);
+  assert.match(fcWhy(C, 'msp'), /mehr als 8 eigene Leute/, 'bis zur Prüfung ruht es mit Begründung');
   stepSurveil(C, W);
   assert.equal(C.msp, false, 'Siegel weg');
   assert.ok(C.log.some((l) => /Siegel ist weg/.test(l.text)));
