@@ -148,6 +148,11 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Zertifikate gezielt nach entgangenen Anfragen wählen (Übersicht im Team).
 - Höhere Stadtteile zahlen mehr, wollen aber Ruf, Qualität, Referenzen und schnellen Support.
 
+Rechenzentrum und Ausfallschutz (Firma)
+- Bei ausbleibendem KI-Umsatz zuerst in der Betriebsansicht nach einer Störung schauen. Eigenes Hosting, KI und Training starten nach der Reparatur automatisch wieder. Ausfälle können durch Technik, Kundenandrang, intensives Training oder einen erfolgreichen DDoS entstehen. Andere Verwaltungs- und Wartungsdienste laufen weiter.
+- Der Notdienst lohnt sich vor allem bei langen Unterbrechungen oder einem wichtigen Forschungslauf. Die angezeigte Umsatzschätzung gilt bei gleich bleibendem Betrieb. Ein Ausweichstandort schützt vor langen Unterbrechungen, verdoppelt aber nicht die Rechenleistung. Erst die laufenden Bauarbeiten abschließen.
+- Der günstige Einstieg ist auch später möglich. Für die Reserve zählt die vorhandene Hardware, spätere Erweiterungen werden ebenfalls gespiegelt. Trainingsracks liefern erst nach Fertigstellung Rechenleistung. Schwache Großmodelle bekommen keinen automatischen Lizenzvorteil.
+
 KI-Labor (Firma)
 - Das KI-Labor öffnet sich erst nach dem ersten GPU-Ausbau im fertigen Rechenzentrum. Bestehende Ausbauten bleiben erhalten. Es gibt ein Basismodell, auch ohne Forschung.
 - Eigenschaften sind absichtlich verborgen. Nur Eindrücke aus Praxistest und Kundenreaktionen nennen. Nachfolger profitieren vom Vorgänger, können trotzdem schlechter abschneiden.

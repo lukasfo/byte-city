@@ -1,3 +1,4 @@
+import { disruptSite } from './availability.js';
 import { modelBonus } from './compute.js';
 // Hackerangriffe auf andere Firmen: Website verunstalten, Server lahmlegen, Geld per Phishing abzweigen.
 // Ob es klappt, hängt vom eigenen Security-Team und vom Schutz der anderen Firma ab (beides bleibt verdeckt).
@@ -121,9 +122,11 @@ function finish(W, C, F, s, outcome, now) {
       const hit = contractsOf(W, F.id).slice(0, s.locks.at(-1).hits);
       for (const [, ct] of hit) ct.sat = Math.max(0, ct.sat - ri(5, 10));
       if (!hit.length) F.rep = Math.max(0, F.rep - 2);
-      clog(F, W, `Eure Server waren stundenlang lahmgelegt (DDoS). ${hit.length ? 'Die Wartungskunden kamen nicht durch und sind sauer.' : 'Zum Glück hatte noch niemand etwas Wichtiges vor.'}`, 'ko');
+      clog(F, W, hit.length ? 'DDoS auf die Firmenserver. Wartungskunden kamen nicht durch und sind sauer.' : 'DDoS auf die Firmenserver. Die schlechte Erreichbarkeit kostet dich Ruf.', 'ko');
+      const interrupted = disruptSite(F, W);
       news(W, 'hackDdos', { f: F.name });
       msg = hit.length ? `Server offline. Betroffene Wartungskunden: ${hit.length}.` : 'Server offline. Das Ziel hat keine Wartungskunden und verliert Ruf.';
+      if (interrupted) msg += ' Auch das Rechenzentrum ist vorübergehend offline.';
     } else {
       loot = Math.round(clamp(F.cash * 0.08 * (1 - trace / 200), 0, 1500 + 1000 * F.lvl));
       if (loot > 0) {

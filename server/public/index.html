@@ -535,6 +535,12 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
 [data-sec=lab] .row{flex-wrap:wrap;gap:4px}
 [data-sec=lab] .chip{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 [data-sec=lab] .chip:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.site-board svg{display:block;width:100%;max-width:380px;margin:9px auto 4px;font:600 11px system-ui}
+.site-entry{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:13px}
+[data-sec="site"] .card{overflow-wrap:anywhere}
+[data-sec="site"] .btn{max-width:100%;white-space:normal;margin:6px 3px 0 0}
+@media (prefers-reduced-motion:no-preference){.site-link{animation:site-flow 1.5s linear infinite}}
+@keyframes site-flow{to{stroke-dashoffset:-18}}
 .lab-head{position:relative;overflow:hidden;padding:15px 14px 12px;border-radius:17px;background:radial-gradient(ellipse at 95% 0,#235759,transparent 65%),#102632;color:#f1fffb;overflow-wrap:anywhere}
 .lab-head .lab-top{display:flex;align-items:center;gap:12px}
 .lab-head strong{display:block;font:600 19px/1.2 Fredoka,system-ui;margin:4px 0}

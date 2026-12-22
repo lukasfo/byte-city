@@ -1513,12 +1513,13 @@
     const customers = l.customers, incident = customers.incident;
     let h = `<div class="lab-head"><div class="lab-top">
       <div class="lab-gpu" style="--train:${ai.share}%"><b>${ai.current.level}<small>GPU</small></b></div>
-      <div><small class="lab-caption">IM BETRIEB</small><strong>${esc(active?.name || 'Basismodell')}</strong><small>${esc(D.channels[l.channel][0])} · ${ai.share} % fürs Training</small></div></div>
+      <div><small class="lab-caption">${m.rz.site?.outage ? 'OFFLINE' : 'IM BETRIEB'}</small><strong>${esc(active?.name || 'Basismodell')}</strong><small>${esc(D.channels[l.channel][0])} · ${ai.share} % fürs Training</small></div></div>
       <div class="lab-stats"><div><small>Anfragen / Tag</small><b>${number(ai.current.requests)}</b></div><div><small>Vor Steuern / Tag</small><b>${sgn(ai.current.revenue - ai.current.cost)}</b></div></div>
       ${customers.boost ? '<small>Zusätzliche Nachfrage für ' + dur(Math.max(0, customers.boost - t)) + '</small>' : ''}</div>`;
     h += chips('page', { research: [p?.event ? 'Entscheidung!' : p?.ready ? 'Ergebnis!' : 'Forschung'], hardware: ['GPUs'], models: ['Modelle · ' + l.models.length], customers: [incident ? 'Kunden!' : 'Kunden'], pilot: ['Pilottest'], journal: ['Laborbuch'] }, u.page);
+    if (m.rz.site?.outage) h += card('<b class="ko">Rechenzentrum offline</b>' + sub('Training und KI-Umsatz pausieren. Die Modellbibliothek bleibt verfügbar.') + '<button class="btn small" data-act="siteopen">Störung ansehen</button>');
     if (u.page === 'customers') {
-      if (incident) h += card('<span class="tag hot">Deine Entscheidung</span><h3>' + esc(incident.title) + '</h3>' + sub(incident.text)
+      if (incident && !m.rz.site?.outage) h += card('<span class="tag hot">Deine Entscheidung</span><h3>' + esc(incident.title) + '</h3>' + sub(incident.text)
         + confirm('incident', 0, incident.paid + ' …', eur(incident.price) + ' bezahlen', m.cash < incident.price)
         + sub(eur(incident.price) + ' für 48 Stunden mehr Nachfrage bei eigenen Modellen.')
         + button('incident', incident.free, 1, false, true) + sub('Kostenlos · +35 Ruf'));
@@ -1527,18 +1528,22 @@
         + sub(x.model + ' · ' + gt(x.t)) + '<div class="small">' + esc(x.task) + '</div><div class="lab-quote small' + (x.ok ? '' : ' issue') + '">' + esc(x.text) + '</div>')).join('');
     }
     if (u.page === 'hardware') {
-      const price = D.racks[l.racks];
+      const price = l.rackPrice, build = l.rackBuild;
+      const rack = build ? '<b>Rack ' + (l.racks + 1) + ' im Aufbau · noch ' + dur(build.until - t) + '</b>' + progressBar(build, t)
+        : !price ? '<b>Voll ausgebaut</b>' : m.rz.site?.build || m.rz.site?.outage ? sub('Nach der Einrichtung oder Störung wieder verfügbar.')
+        : sub('Bauzeit ' + dur(D.rackHours[l.racks]) + ' · Betrieb im Preis enthalten.')
+          + confirm('rack', price, 'Rack für ' + eur(price) + ' bauen …', 'Jetzt ' + eur(price) + ' zahlen', m.cash < price);
       return h + card(aiCard(m, ai, t) + sub('Der Cluster liefert ' + number(ai.power) + ' Recheneinheiten pro Stunde. Du teilst sie zwischen Kunden und Training auf.'))
         + card(`<div class="row"><b>Eigene Trainingsracks</b><span class="tag">${l.racks} / ${D.racks.length}</span></div>`
-          + sub(number(ai.dedicated) + ' zusätzliche Einheiten pro Stunde. Jedes Rack liefert sofort 250 weitere, ohne den Kundenbetrieb zu bremsen. Betrieb im Kaufpreis enthalten.')
-          + (price ? confirm('rack', l.racks, 'Rack für ' + eur(price) + ' kaufen …', 'Jetzt ' + eur(price) + ' zahlen', m.cash < price) : '<b>Voll ausgebaut</b>'));
+          + sub(number(ai.dedicated) + ' zusätzliche Einheiten pro Stunde. Jedes fertige Rack liefert 250 weitere, ohne den Kundenbetrieb zu bremsen.')
+          + rack);
     }
     if (u.page === 'journal') return h + card('<b>Letzte Versuche und Entscheidungen</b>' + (l.journal.map(j => sub(gt(j.t)) + '<div class="small">' + esc(j.text) + '</div>').join('') || sub('Dein erster Eintrag entsteht beim Start der Forschung.')));
     if (u.page === 'pilot') {
       const x = l.pilot;
       return h + card(`<div class="row"><b>${esc(x.client)}</b><span class="tag">${l.wins} gewonnen</span></div>`
         + sub(x.brief) + sub('Vorteil für ' + D.fields[x.field][0] + ' · Wechsel in ' + dur(Math.max(0, x.until - t)))
-        + (x.result ? '<b>' + esc(x.result) + '</b>' : active ? sub('Ein Versuch mit dem aktiven Modell. Bei Erfolg erhältst du ' + eur((1000000 + ai.current.level * 100000) * (active.field === 'vision' ? 1.5 : 1)) + ' und ' + (active.field === 'forecast' ? 140 : 80) + ' Ruf.')
+        + (x.result ? '<b>' + esc(x.result) + '</b>' : m.rz.site?.outage ? sub('Pilottest nach der Störung verfügbar.') : active ? sub('Ein Versuch mit dem aktiven Modell. Bei Erfolg erhältst du ' + eur((1000000 + ai.current.level * 100000) * (active.field === 'vision' ? 1.5 : 1)) + ' und ' + (active.field === 'forecast' ? 140 : 80) + ' Ruf.')
           + confirm('pilot', x.slot, 'Am Praxistest teilnehmen …', 'Mit ' + active.name + ' antreten') : sub('Aktiviere zuerst ein eigenes Modell.')));
     }
     if (u.page === 'models') {
@@ -1589,6 +1594,7 @@
       h += `<div class="small">${count(c.requests)} Anfragen pro Spieltag · <b class="${profit < 0 ? 'ko' : 'ok'}">${sgn(profit)} vor Steuern</b></div>
         <div class="mute small">${eur(c.revenue)} Umsatz − ${eur(c.cost)} für Strom und Kühlung pro Tag</div>`;
     } else h += '<div class="small">Installiere deinen ersten GPU-Cluster. Das Basismodell übernimmt Kundenanfragen und du schaltest das KI-Labor frei.</div>';
+    if (m.rz.site?.build || m.rz.site?.outage) return h + '<div class="small">Neue GPU-Ausbaustufen sind nach der Einrichtung oder Störung wieder verfügbar.</div>';
     if (!n) return h + '<div class="small ok">Alle Ausbaustufen erreicht.</div>';
     const gain = n.revenue - n.cost - profit;
     if (build) {
@@ -1601,19 +1607,69 @@
       <div class="mute small">${gain > 0 ? 'Bei aktueller Zuteilung nach ' + Math.ceil(n.price / gain) + ' Betriebstagen bezahlt, vor Steuern.' : 'Bei dieser Zuteilung entstehen zusätzliche laufende Kosten.'}</div>`;
     if (m.lvl < n.required) return h + `<div class="small">Ab Firmenstufe ${n.required}</div>`;
     if (m.cash < n.price) return h + `<div class="small">Noch ${eur(n.price - m.cash)} sparen</div>`;
-    const confirm = ui.confirm === 'ai' + n.level;
-    return h + `<div style="margin-top:8px"><button class="btn small" data-act="rzai" data-level="${n.level}">${confirm ? 'Jetzt ' + eur(n.price) + ' investieren' : c.level ? 'KI ausbauen …' : 'GPU-Cluster kaufen …'}</button>
+    const confirm = ui.confirm === 'ai' + n.level + ':' + n.price;
+    return h + `<div style="margin-top:8px"><button class="btn small" data-act="rzai" data-level="${n.level}" data-price="${n.price}">${confirm ? 'Jetzt ' + eur(n.price) + ' investieren' : c.level ? 'KI ausbauen …' : 'GPU-Cluster kaufen …'}</button>
       ${confirm ? '<button class="btn sec small" data-act="sellcancel">Abbrechen</button>' : ''}</div>`;
+  }
+  function sitePanel(m) {
+    const z = m.rz, s = z.site, t = now(), x = s.outage, b = s.build, a = z.ai.current;
+    const card = body => '<div class="card">' + body + '</div>';
+    const sub = text => '<p class="small mute" style="margin:5px 0">' + esc(text) + '</p>';
+    const pay = (op, label, price, start = 0) => {
+      if (m.cash < price) return sub('Noch ' + eur(price - m.cash) + ' sparen.');
+      const yes = ui.confirm === [op, price, start].join(':');
+      return '<button class="btn small" data-act="site" data-op="' + op + '" data-price="' + price + '" data-start="' + start + '">' + (yes ? 'Für ' + eur(price) + ' bestätigen' : label + ' …') + '</button>'
+        + (yes ? '<button class="btn sec small" data-act="sellcancel">Abbrechen</button>' : '');
+    };
+    const station = (offset, color, label) => {
+      let row = '';
+      for (let i = 0; i < 4; i++) row += `<g transform="translate(0 ${i * 11})"><rect width="63" height="9" rx="2" fill="#18374a" stroke="${color}" stroke-opacity=".6"/><path d="M6 4.5h23" stroke="#7193a3" stroke-width="2" stroke-dasharray="2 2"/><circle cx="50" cy="4.5" r="2" fill="${color}"/><circle cx="57" cy="4.5" r="2" fill="${color}"/></g>`;
+      return `<g transform="translate(${offset} 12)"><rect x="-5" y="-6" width="73" height="55" rx="5" fill="#0c1e2d" stroke="${color}"/>${row}<text x="31" y="67" text-anchor="middle" fill="${color}">${label}</text></g>`;
+    };
+    const color = x ? '#ffae91' : '#7bffce', mirror = s.mirror ? '#83defd' : b ? '#ffda83' : '#a2b3c5';
+    let h = `<div class="lab-head site-board"><div class="row"><small class="lab-caption">RECHENZENTRUM</small><b style="color:${color}">${x ? x.mirrored ? 'Umschaltung' : 'Offline' : 'Online'}</b></div>
+      <svg viewBox="0 0 280 88" aria-hidden="true">
+        <path d="M85 33H195" stroke="${mirror}" stroke-width="2" stroke-dasharray="5 4" class="${s.mirror ? 'site-link' : ''}"/>
+        <circle cx="140" cy="33" r="13" fill="#102632" stroke="${mirror}"/><path d="M133 30h14l-4-4m4 10h-14l4 4" fill="none" stroke="${mirror}" stroke-width="2"/>
+        ${station(17, color, 'Hauptstandort')}${station(200, mirror, b ? 'Im Aufbau' : s.mirror ? 'Reserve' : 'Keine Reserve')}
+      </svg>
+      <small>${s.mirror ? 'Zwei Standorte · automatische Umschaltung' : b ? 'Reserve wird eingerichtet' : 'Ein Standort · keine Absicherung'}</small>
+      <div class="lab-stats"><div><small>Verfügbarkeit</small><b>${(s.uptime * 100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})} %</b></div><div><small>KI-Umsatz / Tag</small><b>${eur(a.revenue)}</b></div></div></div>`;
+    if (x) {
+      const left = Math.max(0, x.until - t);
+      h += card('<b class="ko">' + esc(x.title) + '</b>' + sub(x.detail) + sub('Hosting und KI-Umsatz pausieren. Die Forschung behält ihren Fortschritt. Die Betriebskosten laufen weiter.')
+        + '<b>' + (x.mirrored ? 'Reserve übernimmt' : x.rush ? 'Notdienst vor Ort' : 'Automatische Reparatur') + ' · ' + dur(left) + '</b>'
+        + (left > 2 && !x.rush ? sub('Der Notdienst verkürzt die Restzeit auf zwei Stunden. Kosten ' + eur(x.fee) + '. Möglicher zusätzlicher KI-Umsatz bis dahin ' + eur(s.hourly * (left - 2)) + '.') + pay('rush', 'Notdienst rufen', x.fee, x.start) : ''));
+    }
+    if (a.level && !x) {
+      const wait = s.switchAt > t;
+      h += card('<div class="row"><b>Betriebsart</b>' + (s.load ? '<span class="tag hot">' + esc(s.load) + '</span>' : '') + '</div>'
+        + '<div class="chips">' + s.modes.map(v => `<button class="chip" data-act="site" data-op="mode" data-mode="${v.id}" aria-pressed="${v.id === s.mode}" ${wait || v.id === s.mode ? 'disabled' : ''}>${esc(v.label)}</button>`).join('') + '</div>'
+        + s.modes.map(v => sub((v.id === s.mode ? 'Aktiv · ' : '') + v.label + ' · ' + v.text)).join('')
+        + sub(wait ? 'Wechsel möglich in ' + dur(s.switchAt - t) : 'Jede Umstellung gilt mindestens einen Spieltag.'));
+    }
+    if (s.mirror) h += card('<b>Ausweichstandort aktiv</b>' + sub('Bei Störungen übernimmt die Reserve in einer Stunde. KI-Umsatz +12 %, Strom und Kühlung +10 %. GPU- und Rackpreise enthalten die Reserve.'));
+    else if (b) h += card('<b>Ausweichstandort · noch ' + dur(b.until - t) + '</b>' + progressBar(b, t) + sub('Dein Team synchronisiert die Server. Nach dem Umschalttest kannst du die Hardware wieder erweitern.'));
+    else h += card('<div class="row"><b>Ausweichstandort</b><b>' + eur(s.price) + '</b></div>'
+      + sub('Eine Stunde Ausfall statt einer langen Reparatur. Für die garantierte Verfügbarkeit zahlen KI-Kunden 12 % mehr. Strom und Kühlung kosten 10 % mehr.')
+      + sub('Einrichtung in ' + dur(s.hours) + ' für 60 % des bisherigen Hardware- und Gebäudepreises. Zukünftige GPUs und Racks kosten 60 % mehr. Während der Einrichtung pausieren neue Bauaufträge.')
+      + (s.busy || x ? sub('Nach dem Ausbau oder der Störung wieder verfügbar.') : pay('mirror', 'Reserve einrichten', s.price)));
+    return h + card('<b>Letzte Störungen</b>' + (s.history.map(v => '<div class="site-entry"><b>' + esc(v.title) + '</b> · ' + dur(v.duration) + sub(gt(v.t) + ' · ' + v.result + (v.saved ? ' · ' + dur(v.saved) + ' gespart' : '')) + '</div>').join('') || sub('Bisher keine abgeschlossenen Störungen. Die Verfügbarkeit zählt seit Beginn der Aufzeichnung.')));
+  }
+  function progressBar(b, t) {
+    const pct = Math.max(0, Math.min(100, 100 * (t - b.start) / Math.max(.01, b.until - b.start)));
+    return `<div class="bar"><i style="width:${pct}%"></i></div>`;
   }
   function rzCard(m) {
     const R = K.RZ, z = m.rz, t = now();
     if (m.lvl < R.lvl && !z) return `<div class="card"><div class="row"><b>🗄️ ${esc(R.name)}</b><span class="tag">ab Stufe ${R.lvl}</span></div><div class="mute small">${esc(R.text)}</div></div>`;
-    let h = `<div class="card"><div class="row"><b>🗄️ ${esc(R.name)}</b>${z?.ready ? `<span class="tag ok">läuft · ${esc(K.DISTRICTS[z.d]?.name || '')}</span>` : z ? '<span class="tag">im Bau</span>' : `<span>${eur(R.price)}</span>`}</div>
-      <div class="mute small">${esc(R.text)} Kosten ${eur(R.rent)} pro Tag${z ? '' : `, Bauzeit ${R.hours} Spielstunden`}.</div>`;
+    let h = `<div class="card"><div class="row"><b>🗄️ ${esc(R.name)}</b>${z?.ready ? `<span class="tag ${z.site?.outage ? 'ko' : 'ok'}">${z.site?.outage ? 'offline' : 'läuft'} · ${esc(K.DISTRICTS[z.d]?.name || '')}</span>` : z ? '<span class="tag">im Bau</span>' : `<span>${eur(R.price)}</span>`}</div>
+      <div class="mute small">${esc(R.text)} Kosten ${eur(z?.ready ? z.rent : R.rent)} pro Tag${z ? '' : `, Bauzeit ${R.hours} Spielstunden`}.</div>`;
     if (z && !z.ready) {
       const p = Math.min(1, (t - z.start) / Math.max(1, z.until - z.start));
       h += `<div class="small" style="margin-top:8px"><b>Im Bau im Stadtteil ${esc(K.DISTRICTS[z.d]?.name || '')}</b> · fertig in ${dur(z.until - t)}</div><div class="bar"><i style="width:${p * 100}%"></i></div>`;
     } else if (!z) h += `<button class="btn" style="margin-top:8px" data-act="rzbuild" ${m.cash >= R.price ? '' : 'disabled'}>${m.cash >= R.price ? 'Rechenzentrum bauen' : `Noch ${eur(R.price - m.cash)} sparen`}</button>`;
+    if (z?.site) h += '<button class="btn sec small" data-act="siteopen">Betriebsansicht und Ausfallschutz</button>';
     if (z?.ready && z.ai) h += z.lab && K.LAB
       ? '<button class="btn small" data-act="labopen">KI-Labor und GPU-Ausbau öffnen</button>' : aiCard(m, z.ai, t);
     return `${h}</div>`;
@@ -1954,9 +2010,13 @@
     h += sec('fin', '📊 Finanzen', ui.secs.fin ? finSection(m) : '', false, m.avgNet == null ? '' : `${sgn(m.avgNet)} pro Tag`);
     if (K.SPECS) h += sec('spec', '🎯 Spezialisierung', specSection(m), false, m.spec ? `${K.SPECS[m.spec]?.icon || ''} ${K.SPECS[m.spec]?.name || ''}` : m.lvl >= K.SPEC.lvl ? '!' : `ab Stufe ${K.SPEC.lvl}`);
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), false, m.build ? 'im Bau' : '');
+    if (m.rz?.site) {
+      const s = m.rz.site;
+      h += sec('site', '🗄️ Rechenzentrum', sitePanel(m), false, s.outage ? 'Störung!' : s.build ? 'Reserve im Bau' : s.mirror ? 'Abgesichert' : 'Online');
+    }
     if (m.rz?.lab && K.LAB) {
       const p = m.rz.lab.project;
-      h += sec('lab', '🗄️ KI-Labor', labPanel(m), false, p?.event ? 'Entscheidung!' : p?.ready ? 'Modell fertig!' : m.rz.lab.customers.incident ? 'Kundenanfrage!' : p ? Math.floor(p.progress * 100) + ' %' : 'GPU-Stufe ' + m.rz.ai.current.level);
+      h += sec('lab', '🗄️ KI-Labor', labPanel(m), false, m.rz.site?.outage ? 'Offline' : p?.event ? 'Entscheidung!' : p?.ready ? 'Modell fertig!' : m.rz.lab.customers.incident ? 'Kundenanfrage!' : p ? Math.floor(p.progress * 100) + ' %' : 'GPU-Stufe ' + m.rz.ai.current.level);
     }
     const seller = m.staff.some((e) => e.role === 'sales'), sl = m.salesLoad;
     h += sec('sales', '💼 Vertrieb', salesSection(m, areas), false, !seller ? 'niemand' : sl.need > sl.have ? 'überlastet' : `${Math.round((sl.need / Math.max(1, sl.have)) * 100)} % ausgelastet`);
@@ -2028,7 +2088,7 @@
     h += list.map((f) => { const i = f.test ? -1 : place++; return `<div class="firm" data-act="pickfirm" data-f="${f.id}" style="cursor:pointer${f.mine ? ';background:var(--soft);border-radius:14px;padding-inline:6px' : ''}"><span class="place" style="background:${f.color}" ${f.test ? 'title="Testfirma, außer Konkurrenz"' : ''}>${f.test ? '🧪' : i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
       <div><b>${logoBadge(f, 18)} ${esc(f.name)}${f.mine ? ' (du)' : ''}</b>${(f.titles || []).map((id) => `<span title="${esc(titleOf(id)?.name || '')}"> ${titleIcon(id) || ''}</span>`).join('')}<div class="mute small">${f.bot ? 'Computer' : esc(f.owner)} · Stufe ${f.lvl} · ${f.contracts} Verträge · 🏅 ${f.badgeCount || 0}</div>
       <div class="bar" style="height:6px;margin:4px 0 0"><i style="width:${Math.max(2, (f.value / mx) * 100)}%;background:${f.color}"></i></div></div><b>${eur(f.value)}</b></div>`; }).join('');
-    h += '<p class="note">Firmenwert = Kontostand + Gebäude und Räume + 20 × Ruf + 30 × Wartungseinnahmen pro Tag.</p>';
+    h += '<p class="note">Firmenwert = Kontostand − Kredite + anteiliger Wert von Gebäuden, Räumen, Software und RZ-Technik + 20 × Ruf + 30 × Wartungseinnahmen pro Tag.</p>';
     let hist;
     if (!ui.history) { loadHistory(); hist = '<p class="mute">Lädt …</p>'; }
     else if (!ui.history.length) hist = '<p class="mute">Noch keine beendete Welt. Setzt der Admin die Welt zurück, landet der Endstand hier.</p>';
@@ -2277,10 +2337,10 @@
         ${tool('Kundenanfragen auslösen', btn('tenders', 0, '📣 3 offene'), btn('tenders', 1, '🏠 Direkt an dich'))}
         ${tool('Tickets bei deinen Wartungskunden', btn('tickets', 0, '🎫 Tickets'))}
         ${tool('Zeit vorspulen (die ganze Welt, alle Firmen)', btn('time', 0, '⏩ 1 Tag'), btn('time', 1, '⏩ 1 Woche'))}
-        ${tool('Ereignis auslösen', btn('event', 'city', '🎉 Stadtereignis'), btn('event', 'big', '🏗 Großauftrag'), btn('event', 'wave', '🐛 Zero-Day'), btn('event', 'hack', '💥 Angriff'), btn('event', 'sick', '🤒 Krank'))}
+        ${tool('Ereignis auslösen', btn('event', 'city', '🎉 Stadtereignis'), btn('event', 'big', '🏗 Großauftrag'), btn('event', 'wave', '🐛 Zero-Day'), btn('event', 'hack', '💥 Angriff'), btn('event', 'outage', '🗄️ RZ-Ausfall'), btn('event', 'sick', '🤒 Krank'))}
         ${head('Werte setzen')}
         <form id="testset" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
-          <label class="field" style="flex:1;min-width:110px;margin:0">Geld<input type="number" name="cash" step="1" value="${Math.round(m.cash || 0)}"></label>
+          <label class="field" style="flex:1;min-width:110px;margin:0">Geld (bis 10 Mrd. €)<input type="number" name="cash" max="10000000000" step="1" value="${m.cash > 1e10 ? '' : Math.round(m.cash || 0)}"></label>
           <label class="field" style="width:90px;margin:0">Ruf<input type="number" name="rep" min="0" value="${Math.round(m.rep || 0)}"></label>
           <label class="field" style="width:80px;margin:0">Stufe<input type="number" name="lvl" min="1" max="${K.LEVELS.length - 1}" value="${m.lvl || 1}"></label>
           <button class="btn sec small">Setzen</button></form>
@@ -2380,7 +2440,7 @@
     if (ui.moreOpen && b?.dataset.act !== 'more' && !e.target.closest('#moremenu')) { ui.moreOpen = false; if (S) tabs(); }
     if (!b || !S && !['close', 'logout'].includes(b.dataset.act)) return;
     const a = b.dataset.act, id = Number(b.dataset.e), slot = Number(b.dataset.slot) === 2 ? 2 : 1;
-    if (!['fire', 'endservice', 'prodsell', 'proddrop', 'rzai', 'labdo'].includes(a)) ui.confirm = '';
+    if (!['fire', 'endservice', 'prodsell', 'proddrop', 'rzai', 'labdo', 'site'].includes(a)) ui.confirm = '';
     switch (a) {
       case 'tab': ui.moreOpen = false; if (b.dataset.open) ui.secs[b.dataset.open] = true; if (ui.drawer && ui.tab === b.dataset.k && b.classList.contains('dk')) ui.drawer = false; else openTab(b.dataset.k); break;
       case 'more': ui.moreOpen = !ui.moreOpen; tabs(); return;
@@ -2460,6 +2520,19 @@
       case 'upgrade': await act({ type: 'upgrade' }); return;
       case 'audit': await act({ type: 'audit', cert: b.dataset.k }); return;
       case 'branch': await act({ type: 'branch', d: b.dataset.d }); return;
+      case 'siteopen':
+        ui.secs.site = true; ui.secs.hq = false; ui.secs.lab = false;
+        renderAll(true);
+        document.querySelector('[data-sec="site"]')?.scrollIntoView({ block: 'start' });
+        return;
+      case 'site': {
+        const { op, mode } = b.dataset, price = Number(b.dataset.price || 0), start = Number(b.dataset.start || 0);
+        const key = [op, price, start].join(':');
+        if (op !== 'mode' && ui.confirm !== key) { ui.confirm = key; break; }
+        ui.confirm = '';
+        await act({ type: 'site', op, mode, price, start });
+        return;
+      }
       case 'labopen':
         ui.secs.lab = true; ui.secs.hq = false;
         renderAll(true);
@@ -2487,7 +2560,7 @@
         const data = { type: 'lab', op, id: p?.id, phase: p?.phase };
         if (op === 'start') Object.assign(data, { name: u.name, field: u.field, size: u.size, share: u.share, parent: u.parent, serial: v });
         if (op === 'incident') { data.id = l.customers.incident?.id; data.choice = v; }
-        if (op === 'rack') data.index = v;
+        if (op === 'rack') { data.index = l.racks; data.price = v; }
         if (op === 'share') data.share = v;
         if (op === 'choice') data.choice = v;
         if (op === 'save') data.replace = v;
@@ -2503,9 +2576,10 @@
       }
       case 'rzai': {
         const level = Number(b.dataset.level);
-        if (ui.confirm !== 'ai' + level) { ui.confirm = 'ai' + level; break; }
+        const price = Number(b.dataset.price), key = 'ai' + level + ':' + price;
+        if (ui.confirm !== key) { ui.confirm = key; break; }
         ui.confirm = '';
-        await act({ type: 'rzai', level });
+        await act({ type: 'rzai', level, price });
         return;
       }
       case 'rzbuild': await act({ type: 'rzbuild' }); return;

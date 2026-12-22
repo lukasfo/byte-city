@@ -60,6 +60,10 @@ test('Labor: GPUs, Einnahmen, Pause und offene Entscheidungen nach Neustart', ()
   advance(W, .2); assert.equal(lab().project.done, old);
   send('rack', { index: 0 });
   assert.throws(() => send('rack', { index: 0 }), GameError);
+  assert.equal(trainingPower(C, 0), 0);
+  C.rz = JSON.parse(JSON.stringify(C.rz));
+  advance(W, 24);
+  assert.ok(Math.abs(lab().project.done - old) < .001);
   assert.equal(trainingPower(C, 0), 250);
   send('share', { id: 1, phase: 0, share: 75 });
   advance(W, 9);
