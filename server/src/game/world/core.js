@@ -3,7 +3,7 @@ import { compute, rackCapital, mirrorCost } from './compute.js';
 // Teil der Spiellogik, zusammengeführt in world.js.
 import {
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
+  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, PLANS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -472,7 +472,14 @@ export function prodEff(P) {
   }
   return e;
 }
-const feeOf = (P, cu) => Math.round((prodMarket(P.k, cu) * (P.pct || 100) * (1 + prodEff(P).fee)) / 100);
+// Preispakete: große Kunden nehmen Profi, kleine Basis. null = ein Preis für alle
+export const planOf = (P, cu) => (!P.plans ? null : (cu.scale || 1) >= PLANS.from ? 'pro' : 'basis');
+// Wie teuer sich der Preis für den Kunden anfühlt (in Prozent vom Üblichen)
+export function pctFeel(P, cu) {
+  const k = planOf(P, cu);
+  return P.pct * (!k ? 1 : k === 'basis' ? PLANS.basis.feel : Math.max(1, PLANS.pro.feel - PLANS.pro.per * (P.feats?.length || 0)));
+}
+const feeOf = (P, cu) => Math.round((prodMarket(P.k, cu) * (P.pct || 100) * (P.plans ? PLANS[planOf(P, cu)].price : 1) * (1 + prodEff(P).fee)) / 100);
 export const prodFee = (C, cu) => feeOf(C.prod, cu);
 // s = nur Nutzer dieses Produkts (1 oder 2), ohne s alle Nutzer der Firma
 export const subsOf = (W, coId, s) => Object.entries(W.subs || {}).filter(([, x]) => x.co === coId && (s == null || (x.s || 1) === s));

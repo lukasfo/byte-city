@@ -1833,10 +1833,20 @@
       ${wishes.length ? wishes.map((f) => `<div class="row small" style="margin-top:4px"><span>${f.icon} ${esc(f.name)}${P.jobFeat?.name === f.name ? ' <span class="ok">(kommt mit dem nächsten Update)</span>' : f.need ? ` <span class="mute">(braucht ${esc(f.need)})</span>` : ''}</span><span class="tag hot">⭐ ${f.wish}</span></div>`).join('') : `<div class="mute small">${P.launched ? 'Noch keine Wünsche. Die kommen, sobald Kunden damit arbeiten oder es sich anschauen.' : 'Kommen nach dem Start.'}</div>`}</div>`;
     if (P.revs.length) h += `<div class="card"><b>💬 Bewertungen</b>${P.revs.map((r) => `<div class="small" style="margin-top:6px">${starTxt(r.s).replace(/ [\d,]+<\/span>$/, '</span>')} <i>„${esc(r.text)}“</i><span class="mute"> · ${esc(r.c)}</span></div>`).join('')}</div>`;
     // Preis
-    const pct = (ui.prodPctSlot === P.slot ? ui.prodPct : null) ?? P.pct;
+    const pct = (ui.prodPctSlot === P.slot ? ui.prodPct : null) ?? P.pct, PL = K.PLANS;
     h += `<div class="card"><b>💶 Abo-Preis</b><div class="mute small">Marktpreis rund ${eur(P.market)} pro Kunde und Tag, große Kunden zahlen mehr. Manche Funktionen machen einen höheren Preis möglich.</div>
       <div class="bidrow"><input type="range" min="60" max="150" step="5" value="${pct}" data-prodpct="${P.market}" data-slot="${P.slot}" aria-label="Abo-Preis"><output>${pct} % · rund ${eur((P.market * pct) / 100)} pro Kunde und Tag</output></div>
-      ${ui.prodPctSlot === P.slot && ui.prodPct != null && ui.prodPct !== P.pct ? `<button class="btn small" data-act="prodprice" data-slot="${P.slot}">Preis übernehmen</button>` : ''}</div>`;
+      ${ui.prodPctSlot === P.slot && ui.prodPct != null && ui.prodPct !== P.pct ? `<button class="btn small" data-act="prodprice" data-slot="${P.slot}">Preis übernehmen</button>` : ''}
+      <div class="chips" style="margin-top:8px"><button class="chip" data-act="prodplans" data-v="0" data-slot="${P.slot}" aria-pressed="${!P.plans}">Ein Preis für alle</button><button class="chip" data-act="prodplans" data-v="1" data-slot="${P.slot}" aria-pressed="${P.plans}" ${P.plansOk || P.plans ? '' : 'disabled'}>Basis und Profi</button></div>
+      <div class="mute small">${P.plans ? `Kleine Kunden zahlen für Basis rund ${eur((P.market * P.pct * PL.basis.price) / 100)}, größere für Profi rund ${eur((P.market * P.pct * PL.pro.price) / 100)}, je nach Größe auch mehr. ${P.users ? `${P.proN} von ${P.users} Nutzern haben Profi. ` : ''}Je mehr Funktionen drin sind, desto eher ist Profi sein Geld wert.`
+    : P.plansOk ? `Mit zwei Paketen zahlen kleine Kunden weniger und größere mehr. Lohnt sich, wenn viele größere dabei sind: Hier sind es ${P.bigN} von ${P.targets}.` : `Zwei Pakete gehen ab ${PL.min} eingebauten Funktionen.`}</div></div>`;
+    // Werbung
+    if (P.launched) {
+      const A = P.ad && K.CAMPAIGNS[P.ad.k];
+      h += `<div class="card"><b>📣 Werbung</b>${A ? `<div class="small" style="margin-top:4px">${A.icon} <b>${esc(A.name)}</b> läuft noch ${dur(Math.max(0, P.ad.until - now()))}. Neue Nutzer seit dem Start: ${P.ad.got}</div>`
+        : `<div class="mute small">Bringt für ein paar Tage mehr Interessenten, am besten vor der Hochsaison. Mit vielen offenen Fehlern sind neue Nutzer aber schnell wieder weg.${P.adWait ? ` Wieder möglich in ${dur(P.adWait)}.` : ''}</div>
+        ${P.adWait ? '' : Object.entries(K.CAMPAIGNS).map(([k, x]) => `<div class="row" style="margin-top:8px;flex-wrap:nowrap;gap:8px"><div style="flex:1"><div class="small">${x.icon} <b>${esc(x.name)}</b></div><div class="mute small">${esc(x.text)}</div></div><button class="btn sec small" style="white-space:nowrap" data-act="prodad" data-k="${k}" data-slot="${P.slot}" ${me().cash < x.price ? 'disabled title="So viel ist nicht auf dem Konto"' : ''}>${eur(x.price)}</button></div>`).join('')}`}</div>`;
+    }
     // Verkaufen
     if (P.launched && !P.offer) h += `<div class="card"><b>💰 Produkt verkaufen</b><div class="mute small">Du kannst dich nach Käufern umhören. Was sie bieten, hängt am Gewinn, an den Bewertungen, am freien Markt und daran, wie lange das Produkt schon läuft. Ein schwaches Produkt will vielleicht niemand.</div>
       <button class="btn sec small" style="margin-top:6px" data-act="prodoffer" data-slot="${P.slot}" ${P.offerWait ? 'disabled' : ''}>${P.offerWait ? `Wieder in ${dur(P.offerWait)}` : 'Käufer suchen'}</button></div>`;
@@ -1896,7 +1906,7 @@
     geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
     ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], team: ['🎉', 'Teamevents'], vert: ['🤝', 'Kundenpflege und Abwerben'],
     amt: ['🏛️', 'Stadtverwaltung (Ausgleich)'], zins: ['🏦', 'Überziehungszinsen'], kred: ['🏦', 'Kredit aufgenommen'], tilg: ['🏦', 'Kredit getilgt'], steuer: ['🏛️', 'Gewerbesteuer'], foerd: ['🏛️', 'Wirtschaftsförderung'],
-    hack: ['🕶️', 'Hackerangriffe'], strafe: ['🚓', 'Strafen'], soft: ['📱', 'Software-Abos', 1], host: ['🗄️', 'Hosting', 1], exit: ['💰', 'Produktverkauf'], fremd: ['🧩', 'Partnerfirmen (ausgelagert)'],
+    hack: ['🕶️', 'Hackerangriffe'], strafe: ['🚓', 'Strafen'], soft: ['📱', 'Software-Abos', 1], host: ['🗄️', 'Hosting', 1], exit: ['💰', 'Produktverkauf'], werb: ['📣', 'Werbung'], fremd: ['🧩', 'Partnerfirmen (ausgelagert)'],
   };
     const keur = (v) => (Math.abs(v) < 1000 ? `${nf.format(Math.round(v))} €` : Math.abs(v) < 1e6 ? `${nf.format(Math.round(v / 100) / 10)} Tsd.` : `${nf.format(Math.round(v / 1e5) / 10)} Mio.`);
   const sgn = (v) => (v > 0 ? `+${eur(v)}` : v < 0 ? `−${eur(-v)}` : eur(0));
@@ -2684,6 +2694,8 @@
       case 'gorooms': openTab('firm'); ui.secs.rooms = true; break;
       case 'prodtempo': await act({ type: 'prodTempo', tempo: b.dataset.k, slot }, true); return;
       case 'prodprice': await act({ type: 'prodPrice', slot, pct: ui.prodPct ?? (slot === 2 ? me().soft?.prod2 : me().soft?.prod)?.pct }); ui.prodPct = null; return;
+      case 'prodplans': await act({ type: 'prodPlans', on: b.dataset.v === '1', slot }); return;
+      case 'prodad': await act({ type: 'prodAd', k: b.dataset.k, slot }); return;
       case 'prodon': await act({ type: 'prodAssign', employeeId: id, on: true, slot }, true); return;
       case 'prodoff': await act({ type: 'prodAssign', employeeId: id, on: false, slot }, true); return;
       case 'certify': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'certify', employeeId: id, cert: b.dataset.k || sel?.value }); return; }

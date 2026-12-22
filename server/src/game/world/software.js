@@ -10,12 +10,12 @@ import { modelBonus } from './compute.js';
 // Zweites Produkt (Software-Zentrale, ab Firmenstufe 6): C.prod2, Entwickler daran pid = -2, Nutzer in W.subs mit s: 2.
 //   Die ganze Produktlogik läuft über twin(C): ein Stellvertreter der Firma, bei dem prod auf prod2 zeigt.
 import * as AW from '../awards.js';
-import { careFactor, REVIEW, ARCH_PACE, SOFT, SOFT_DISTRICT, PRODUCTS, PROD, TEMPO, PROD_NAMES, DISTRICTS, PROD_PEAK, MONTHS, SPEEDS, ROOMS, FEATURES } from '../data.js';
+import { PLANS, CAMPAIGNS, CAMPAIGN_COOL, careFactor, REVIEW, ARCH_PACE, SOFT, SOFT_DISTRICT, PRODUCTS, PROD, TEMPO, PROD_NAMES, DISTRICTS, PROD_PEAK, MONTHS, SPEEDS, ROOMS, FEATURES } from '../data.js';
 import { PROD_TEXT } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, clamp, own, cleanName, eur, nextId, freePlotList, chron, clog, worldLog, pop, customer, hasCert, adm, softLvl,
-  prodTarget, prodMarket, prodFee, subsOf, seasonFor, monthOf, autoFree, onTicketHold, holdsTicket, contractsOf, featDef, featList, prodEff
+  prodTarget, prodMarket, prodFee, subsOf, seasonFor, monthOf, autoFree, onTicketHold, holdsTicket, contractsOf, planOf, pctFeel, featDef, featList, prodEff
 } from './core.js';
 import { moodOf } from './market.js';
 import { staffWork, workPace } from './company.js';
@@ -197,7 +197,7 @@ function spiceRel(C) {
   const dev = C.staff.find((e) => e.role === 'dev');
   return dev || !t.includes('{n}') ? ` ${fill(t, { n: dev?.name || 'Jemand' })}` : '';
 }
-const whoText = (k) => ({ kanzlei: 'Kanzleien', termin: 'Praxen und Studios', schule: 'Schulen', handwerk: 'Handwerksbetriebe', gastro: 'Gastronomie und Hotels' }[k] || 'die Stadt');
+const whoText = (k) => ({ kanzlei: 'Kanzleien', termin: 'Praxen und Studios', schule: 'Schulen', handwerk: 'Handwerksbetriebe', gastro: 'Gastronomie und Hotels', produktion: 'Fabriken und Logistik', kurse: 'Fahrschulen, Museen und Studios' }[k] || 'die Stadt');
 
 // Arbeit am Produkt: erst Fehlermeldungen (Sicherheitslücken zuerst), dann die laufende Version
 function stepProduct(C, W, h) {
@@ -268,6 +268,11 @@ function stepProduct(C, W, h) {
       if (work && autoFree(e, W) && !onTicketHold(e, C, W) && !holdsTicket(e, W)) { e.pid = pidOf(C); e.auto = true; }
       else if (!work && onProduct(e, C) && e.auto) { e.pid = 0; e.auto = false; }
     }
+  }
+  if (P.ad && W.t >= P.ad.until) {
+    const got = P.ad.got, A = CAMPAIGNS[P.ad.k];
+    P.ad = null; P.adNext = W.t + CAMPAIGN_COOL;
+    clog(C, W, `${A.icon} ${A.name}: Die Werbung für ${P.name} ist vorbei. ${got ? `In der Zeit ${got === 1 ? 'kam ein neuer Nutzer' : `kamen ${got} neue Nutzer`} dazu.` : 'Neue Nutzer kamen in der Zeit keine dazu.'}`, got ? 'ok' : '');
   }
   // Software altert: neue Browser, Updates und Schnittstellen bringen nach und nach neue Fehler
   if (P.launched) P.bugs += PROD.age * h;
@@ -418,7 +423,7 @@ function sellProduct(W, C) {
   for (const e of C.staff) if (onProduct(e, C)) { e.pid = 0; e.auto = false; }
   const subs = mySubs(W, C);
   if (buyer && !buyer.prod) {
-    buyer.prod = { ...P, offer: null, custom: null, reps: [], tempo: 'normal' };
+    buyer.prod = { ...P, ad: null, plans: false, offer: null, custom: null, reps: [], tempo: 'normal' };
     if (softLvl(buyer) < 2) { const plot = devPlot(W, buyer); buyer.soft = { lvl: 2, build: null, ...(plot ? { x: plot.x, y: plot.y, d: plot.d } : {}) }; }
     for (const [, x] of subs) { x.co = buyer.id; delete x.s; }
     worldLog(W, `💰 ${C.name} verkauft ${P.name} an ${buyer.name}. Die Nutzer bekommen einen neuen Ansprechpartner.`, 'prodsale');
@@ -455,10 +460,12 @@ function dropProduct(W, C) {
 
 // ---------- Nutzer: abonnieren, zahlen, melden Fehler, kündigen ----------
 
+// Laufende Werbung: mehr Interesse, je nach Art besonders bei kleinen oder großen Kunden
+const adBoost = (P, cu, W) => { const A = P.ad?.until > W.t && CAMPAIGNS[P.ad.k]; return A ? A.boost * ((isBig(cu) ? A.big : A.small) || 1) : 1; };
 function appeal(W, C, cu, stats) {
   const P = C.prod, st = stats.get(P);
   if ((W.subCool?.[`${cu.id}:${C.id}`] || 0) > W.t) return 0;
-  const priceF = clamp(1.6 - P.pct / 100, 0.1, 1.2);
+  const priceF = clamp(1.6 - pctFeel(P, cu) / 100, 0.1, 1.2);
   const repF = 0.6 + C.rep / (C.rep + 800);
   const featF = 0.8 + 0.2 * P.feat, eff = prodEff(P);
   const effF = (1 + eff.app) * (1 + (isBig(cu) ? eff.big : eff.small));
@@ -471,7 +478,7 @@ function appeal(W, C, cu, stats) {
   const viral = P.viral?.until > W.t && P.viral.d === cu.d ? 4 : 1;
   const cap = st.users >= PROD.maxShare * Math.max(1, st.targets) ? 0.1 : 1;
   const bugF = P.bugs > 55 ? 0.6 : 1; // Wenn es brennt, spricht sich das herum
-  return priceF * repF * featF * effF * starF * fan * hype * ownF * buzz * season * viral * cap * bugF;
+  return priceF * adBoost(P, cu, W) * repF * featF * effF * starF * fan * hype * ownF * buzz * season * viral * cap * bugF;
 }
 
 function stepSubs(W, h) {
@@ -491,12 +498,12 @@ function stepSubs(W, h) {
   for (const cu of W.customers) {
     const x = W.subs[cu.id];
     if (x) {
-      const C = firmOf(W, x), P = C.prod, fee = prodFee(C, cu), eff = prodEff(P);
+      const C = firmOf(W, x), P = C.prod, fee = prodFee(C, cu), eff = prodEff(P), feel = pctFeel(P, cu);
       // Abo und Hosting
       book(C, 'soft', (fee / 24) * h); C.earned += (fee / 24) * h;
       book(C, 'host', -(hostCost(C, cu) / 24) * h);
       // Zufriedenheit pendelt sich ein: Funktionen gut, Fehler und hoher Preis schlecht
-      const target = 66 + (P.feat - 1) * 3 + eff.sat - P.bugs * 0.35 - Math.max(0, P.pct - 100) * 0.4 + Math.max(0, 100 - P.pct) * 0.1 + (W.contracts[cu.id]?.co === C.id ? 4 : 0)
+      const target = 66 + (P.feat - 1) * 3 + eff.sat - P.bugs * 0.35 - Math.max(0, feel - 100) * 0.4 + Math.max(0, 100 - feel) * 0.1 + (W.contracts[cu.id]?.co === C.id ? 4 : 0)
         - Math.min(PROD.repsMax, P.reps.length * PROD.repsSat);
       x.sat = clamp(x.sat + (target - x.sat) * Math.min(1, 0.03 * h), 0, 100);
       // Fehlermeldungen: je mehr versteckte Fehler, desto öfter
@@ -544,6 +551,7 @@ function stepSubs(W, h) {
     W.subs[cu.id] = { ...subRec(C, 70), since: W.t };
     stats.get(C.prod).users++;
     if (C.prod.fans) delete C.prod.fans[cu.id];
+    if (C.prod.ad) C.prod.ad.got++;
     AW.note(C, 'appNew');
     if (!C.bot) { const line = pick(PROD_TEXT.userLines); clog(C, W, `📱 ${fill(pick(PROD_TEXT.users), { c: cu.name, p: C.prod.name })} (+${eur(prodFee(C, cu))} pro Tag)${line ? ` ${line}` : ''}`, 'ok'); }
     pop(W, cu.x, cu.y, 'star', C.prod.name, C, !!C.bot);
@@ -673,6 +681,26 @@ export function softAct(W, F, a) {
       P.pct = clamp(pct, 60, 150);
       return null;
     }
+    // Ein Preis für alle oder die Pakete Basis und Profi
+    case 'prodPlans': {
+      if (!P) throw new GameError('Du hast noch kein eigenes Produkt.');
+      if (a.on && P.feats.length < PLANS.min) throw new GameError(`Für zwei Pakete braucht ${P.name} mindestens ${PLANS.min} eingebaute Funktionen, sonst hat das Profi-Paket nichts zu bieten.`);
+      P.plans = !!a.on;
+      return P.plans ? `${P.name} gibt es jetzt als Basis und Profi` : `${P.name} hat wieder einen Preis für alle`;
+    }
+    case 'prodAd': {
+      if (!P?.launched) throw new GameError('Werben kannst du erst für ein veröffentlichtes Produkt.');
+      const A = own(CAMPAIGNS, a.k);
+      if (!A) throw new GameError('Diese Werbung gibt es nicht.');
+      if (P.ad) throw new GameError('Es läuft schon eine Werbung für dieses Produkt.');
+      if (W.t < (P.adNext || 0)) throw new GameError(`Gerade erst geworben. In ${Math.ceil(P.adNext - W.t)} Spielstunden lohnt es sich wieder.`);
+      if (C.cash < A.price) throw new GameError(`${A.name} kostet ${eur(A.price)}. So viel ist nicht auf dem Konto.`);
+      book(C, 'werb', -A.price);
+      P.ad = { k: a.k, until: W.t + A.hours, got: 0 };
+      clog(C, W, `${A.icon} Werbung für ${P.name} läuft: ${A.name} (${eur(A.price)}, ${A.hours} Spielstunden).`, 'ok');
+      if (a.k === 'messe') worldLog(W, `📣 ${C.name} zeigt ${P.name} auf der Messe. Es gibt Kugelschreiber.`, 'hype');
+      return `${A.name} gestartet`;
+    }
     case 'prodAssign': {
       if (!P) throw new GameError('Du hast noch kein eigenes Produkt.');
       const e = C.staff.find((x) => x.id === Number(a.employeeId));
@@ -766,6 +794,9 @@ function prodView(W, C) {
       users: n, targets: targets.length, mood: avg == null ? null : moodOf(avg), bugs: bugText(P, n), reps: repText(P.reps.length), repN: P.reps.length,
       sec: sec ? { due: sec.public ? null : sec.due } : null, income, host: Math.round(hostOf(W, C) * 10) / 10, market, interest,
       viral: P.viral?.until > W.t ? DISTRICTS[P.viral.d]?.name || null : null, rivals: rivals(P.k),
+      plans: !!P.plans, plansOk: P.feats.length >= PLANS.min, bigN: targets.filter((cu) => (cu.scale || 1) >= PLANS.from).length,
+      proN: P.plans ? subs.filter(([cid]) => { const cu = customer(W, Number(cid)); return cu && planOf(P, cu) === 'pro'; }).length : 0,
+      ad: P.ad ? { k: P.ad.k, until: P.ad.until, got: P.ad.got } : null, adWait: !P.ad && P.adNext > W.t ? Math.ceil(P.adNext - W.t) : 0,
       own: contractsOf(W, C.id).filter(([cid]) => W.subs?.[cid]?.co === C.id).length,
       stars: starsOf(P), revs: P.revs || [],
       feats: (P.feats || []).map((f) => { const d = featDef(P.k, f); return { k: f, name: d.name, icon: d.icon }; }),
