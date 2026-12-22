@@ -261,7 +261,7 @@ export function act(W, companyId, a) {
       if (C[A.has] && !re) throw new GameError(`Deine Firma ist schon ${A.name} zertifiziert.`);
       if (C[A.run]) throw new GameError('Das Audit läuft schon.');
       if (C.lvl < A.lvl) throw new GameError(`Das Audit für ${A.name} gibt es ab Stufe ${A.lvl}.`);
-      if (!fcStaffOk(C, A)) throw new GameError(`Für das Audit braucht jemand im Team das ${fcStaffName(A)}.`);
+      if (!fcStaffOk(C, A)) throw new GameError(`Für das Audit braucht jemand im Team das Zertifikat ${fcStaffName(A)}.`);
       if (A.needFc && !fcOn(C, A.needFc)) throw new GameError(`Für das Audit muss deine Firma ${FIRM_CERTS[A.needFc].name} zertifiziert sein.`);
       const price = re ? Math.round(A.price * SURVEIL.redo) : A.price, hours = re ? Math.round(A.hours / 2) : A.hours;
       if (C.cash < price) throw new GameError(`${re ? 'Die Nachprüfung' : 'Das Audit'} kostet ${eur(price)}.`);

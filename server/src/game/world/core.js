@@ -3,7 +3,7 @@ import { compute } from './compute.js';
 // Teil der Spiellogik, zusammengeführt in world.js.
 import {
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CAREFUL, REVIEW, PACE_TRAIN, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
+  CAREFUL, REVIEW, PACE_TRAIN, GREEN, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -346,14 +346,14 @@ export const kritisOf = (cu) => {
 // Mitarbeiterzertifikat für ein Firmenzertifikat: eines aus der Liste reicht
 const staffList = (A) => [].concat(A.staff || []);
 export const fcStaffOk = (C, A) => !A.staff || staffList(A).some((k) => hasCert(C, k));
-export const fcStaffName = (A) => staffList(A).map((k) => CERTS[k].name).join(' oder das ');
+export const fcStaffName = (A) => staffList(A).map((k) => CERTS[k].name).join(' oder ');
 export const fcOn = (C, k) => { const A = FIRM_CERTS[k]; return !!C?.[A.has] && !C.fcHold?.[k] && fcStaffOk(C, A) && (!A.needFc || fcOn(C, A.needFc)); };
 // Warum ein vorhandenes Firmenzertifikat ruht (leer, wenn es gilt oder gar nicht vorhanden ist)
 export const fcWhy = (C, k) => {
   const A = FIRM_CERTS[k];
   if (!C?.[A.has] || fcOn(C, k)) return '';
   if (C.fcHold?.[k]) return `Dein ${A.name} ruht, weil das Überwachungsaudit Mängel gefunden hat. Eine Nachprüfung im Bereich Firma holt es zurück.`;
-  if (!fcStaffOk(C, A)) return `Dein ${A.name} ruht, weil niemand im Team mehr das ${fcStaffName(A)} hat.`;
+  if (!fcStaffOk(C, A)) return `Dein ${A.name} ruht, weil niemand im Team mehr das Zertifikat ${fcStaffName(A)} hat.`;
   return `Dein ${A.name} ruht, solange dein ${FIRM_CERTS[A.needFc].name} nicht gilt.`;
 };
 // Branche des Kunden, die ein Firmenzertifikat verlangt oder bevorzugt (siehe NICHES)
@@ -361,7 +361,7 @@ export const nicheOf = (cu) => {
   if (!cu) return null;
   if (cu.corp != null) return CORPS[cu.corp]?.niche || null;
   const n = String(cu.name || '').toLowerCase();
-  return Object.keys(NICHES).find((k) => NICHES[k].kinds.includes(cu.kind) && NICHES[k].re.test(n)) || null;
+  return Object.keys(NICHES).find((k) => (!NICHES[k].kinds || NICHES[k].kinds.includes(cu.kind)) && NICHES[k].re.test(n)) || null;
 };
 // Sperre: Branchenkunde verlangt ein Firmenzertifikat, das die Firma nicht (gültig) hat. Konzerne verlangen es nie.
 export const nicheLock = (C, cu) => {
@@ -410,7 +410,9 @@ export const rzReady = (C) => !!C?.rz && !C.rz.until;
 export const salesOffice = (C) => C?.salesOffice || 0;
 export const salesSeats = (C) => SALES_OFFICE[salesOffice(C)]?.seats || 0;
 export const salesRent = (C) => SALES_OFFICE[salesOffice(C)]?.rent || 0;
-export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + (C.branches?.length || 0) * BRANCH.rent + (SOFT[softLvl(C)]?.rent || 0) + (rzReady(C) ? RZ.rent : 0) + compute(C).cost;
+// Laufende Kosten des Rechenzentrums, mit Green IT günstiger
+export const rzRent = (C) => (rzReady(C) ? Math.round(RZ.rent * (fcOn(C, 'green') ? GREEN.rz : 1)) : 0);
+export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + (C.branches?.length || 0) * BRANCH.rent + (SOFT[softLvl(C)]?.rent || 0) + rzRent(C) + compute(C).cost;
 // Wahrzeichen einer Firma (bleiben für immer auf der Karte)
 export const landmarksOf = (W, C) => (W.landmarks || []).filter((L) => L.co === C.id);
 export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max + (SOFT[softLvl(C)]?.max || 0) + salesSeats(C);

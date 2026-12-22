@@ -51,7 +51,7 @@ export const TARGETS = [
   ['firm.fin', 'firm', 'Firma > Finanzen: Einnahmen, Ausgaben, Verlauf'],
   ['firm.hq', 'firm', 'Firma > Firmensitz und Ausbau: nächste Firmenstufe, Gebäude, Filialen'],
   ['firm.rooms', 'firm', 'Firma > Räume: Serverraum, Schulungsraum usw. bauen'],
-  ['firm.iso', 'firm', 'Firma > Firmenzertifikate: ISO 9001, ISO 27001, TISAX und Datenschutz-geprüft per Audit'],
+  ['firm.iso', 'firm', 'Firma > Firmenzertifikate: ISO 9001, ISO 27001, TISAX, Datenschutz-geprüft, BSI IT-Grundschutz und Green IT per Audit'],
   ['firm.badges', 'firm', 'Firma > Abzeichen und Titel'],
   ['firm.look', 'firm', 'Firma > Profil: Logo, Farbe, Slogan, Firmenname'],
   ['firm.chron', 'firm', 'Firma > Firmenchronik'],
