@@ -26,7 +26,8 @@ export const skillFor = (m, field) => m?.field === field ? m : m?.skills?.[field
 // Auch bei sehr hohen Stufen bleibt jeder weitere Fortschritt wirksam.
 export const experience = skill => Math.log2(skill.rank || 1);
 export const learnedFields = m => [m.field, ...Object.keys(m.skills || {})];
-export const trainingPower = (C, share) => C.rz?.outage ? 0 : (hardware(C).requests / 1000 * share / 100 + (C.rz?.lab?.racks || 0) * 250) * (1 + modelBonus(C, 'research'));
+export const trainingFactor = C => (1 + modelBonus(C, 'research')) * (C.rz?.lab?.perk?.kind === 'training' ? 1.3 : 1);
+export const trainingPower = (C, share) => C.rz?.outage ? 0 : (hardware(C).requests / 1000 * share / 100 + (C.rz?.lab?.racks || 0) * 250) * trainingFactor(C);
 export const rackCapital = C => C.rz?.lab?.rackCapital || 0;
 
 export const mirrorCost = C => Math.round((RZ.price + hardware(C).capital + rackCapital(C)) * .6);
@@ -61,6 +62,7 @@ function service(C, base, share) {
       if (l.channel === 'team') volume *= .8;
     }
   }
+  if (l?.perk?.kind === 'energy') cost *= .75;
   if (z?.mirror) { price *= 1.12; cost *= 1.10; }
   if (z?.outage) volume = 0;
   else if (z?.mode === 'safe') volume *= .985;
@@ -77,5 +79,5 @@ export function compute(C) {
 export function computeView(C) {
   const base = hardware(C), next = stages[base.level + 1], share = allocation(C);
   return { current: compute(C), next: next && !C.rz?.mirrorBuild && !C.rz?.outage ? service(C, next, share) : null, max: stages.length - 1, build: C.rz?.aiBuild || null,
-    power: C.rz?.outage ? 0 : base.requests / 1000, researchFactor: 1 + modelBonus(C, 'research'), dedicated: trainingPower(C, 0), share, full: service(C, base, 0).revenue };
+    power: C.rz?.outage ? 0 : base.requests / 1000, researchFactor: trainingFactor(C), dedicated: trainingPower(C, 0), share, full: service(C, base, 0).revenue };
 }

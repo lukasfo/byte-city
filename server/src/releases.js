@@ -16,9 +16,9 @@
 
 export const RELEASES = [
   {
-    version: '1.7.4',
-    date: '2026-12-21',
-    title: 'Kleine Verbesserungen',
+    version: '1.8.0',
+    date: '2026-12-22',
+    title: 'Dein KI-Labor, Rechenzentren und Ausbildung',
     features: [
       { title: 'Mittelstandspartner', text: 'Neues Siegel ab Stufe 2, nur für kleine Firmen: Kleine Kunden wie Bäckereien, Handwerker und Praxen wählen dich damit lieber und bleiben dir eher treu. Wächst deine Firma über acht eigene Leute hinaus, ist das Siegel weg.' },
       { title: 'Ausbildungsbetrieb und Azubis', text: 'Mit dem neuen Firmenzertifikat Ausbildungsbetrieb bildest du Azubis aus. Sie kosten wenig und können anfangs kaum etwas, lernen aber viel schneller und bleiben nach der Ausbildung als Fachkraft bei dir. Ideal, wenn das Geld knapp ist.' },
@@ -28,7 +28,10 @@ export const RELEASES = [
       { title: 'Mehr Leistung für die Forschung', text: 'Plane Zeit für den Aufbau deiner Trainingsracks ein. Gute Großmodelle bringen dir bei Firmenkunden höhere Lizenzgebühren ein.' },
       { title: 'Ein Modell, viele Talente', text: 'Trainiere dein Modell in allen Fachrichtungen weiter und entscheide selbst, wo du in die Tiefe gehst. Jedes Fach hat eigene Lernstufen ohne feste Obergrenze. Bei manchen Kunden braucht deine KI mehrere Fähigkeiten zusammen.' },
       { title: 'Dein eigenes KI-Labor', text: 'Baue im Rechenzentrum einen GPU-Cluster auf, gib deinem Modell einen Namen und entscheide, worauf es sich spezialisiert. Im Labor löst du knifflige Forschungsfragen und siehst, wie deine Kunden mit dem Ergebnis zurechtkommen.' },
-      { title: 'Vom Prototyp zum Nachfolger', text: 'Teste deine Modelle bei wechselnden Pilotkunden, setze sie im eigenen Betrieb ein oder verkaufe Firmenlizenzen. Auf der Stadtkarte wächst dein Rechenzentrum mit jedem Ausbau.' },
+      { title: 'Neue Modellversionen', text: 'Wähle ein Modell als Basis für die nächste Generation. Selbst wenn du das Hauptfach wechselst, übernimmt die neue Version alle Fächer und Lernstufen. Das Original bleibt in deiner Bibliothek.' },
+      { title: 'KI im Praxiseinsatz', text: 'Entscheide dich zwischen einem Soforttest und einem längeren Auftrag mit zwei Fachgebieten. Für das doppelte Honorar musst du genug Rechenzeit für den Kunden freihalten.' },
+      { title: 'Anfragen aus dem Betrieb', text: 'Eine Werkstatt bietet nachts freie Rechner an, ein Großmarkt hat Platz im Kühlhaus. Welche Angebote du bekommst, hängt auch von den Fähigkeiten deiner KI ab.' },
+      { title: 'Vom Prototyp zum Einsatz', text: 'Teste deine Modelle bei wechselnden Pilotkunden, setze sie im eigenen Betrieb ein oder verkaufe Firmenlizenzen. Auf der Stadtkarte wächst dein Rechenzentrum mit jedem Ausbau.' },
       { title: 'Drei neue Firmenstufen', text: 'Mit genug Ruf und Firmenwert steigst du vom Digitalkonzern über Technologiekonzern und Global Player bis zum Tech-Imperium auf. Jede Stufe bringt ein Abzeichen und erhöht die Budgetgrenze für automatische Angebote. Auch dein Kreditrahmen und die Geldstrafe für entdeckte Hackerangriffe steigen.' },
     ],
     fixes: [

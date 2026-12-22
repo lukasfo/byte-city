@@ -48,6 +48,7 @@ function fixtures() {
   }
   save();
   send({ op: 'save', id: 2, phase: 3 }); save();
+  send({ op: 'contract', id: 1, slot: 0 }); save();
   return states;
 }
 
@@ -150,6 +151,14 @@ test('Labor im Browser: Eingabe, Start, Entscheidungen, Modellwechsel und schmal
         }
         m = states[6]; renderAll();
         click('[data-key=page][data-v=models]');
+        click('[data-op=follow]');
+        click('[data-key=field][data-v=research]');
+        check(pane.textContent.includes('Neue Version von Isar & Co. · Gen. 2'), 'Basis beim Fachwechsel');
+        const nextName = document.getElementById('labname');
+        nextName.value = 'Isar 2'; nextName.dispatchEvent(new Event('input',{bubbles:true}));
+        click('[data-op=start]'); click('[data-op=start]'); await Promise.resolve();
+        check(actions.at(-1).parent === 1 && actions.at(-1).field === 'research', 'Neue Version mit anderem Hauptfach');
+        click('[data-key=page][data-v=models]');
         click('[data-op=studyplan]');
         check(pane.querySelectorAll('.lab-fields button').length === 12, 'Fachauswahl');
         click('[data-key=field][data-v=vision]');
@@ -164,6 +173,12 @@ test('Labor im Browser: Eingabe, Start, Entscheidungen, Modellwechsel und schmal
         click('[data-op=save]'); await Promise.resolve();
         m = states[14]; renderAll();
         check(pane.querySelectorAll('.lab-profile span').length === 2, 'Zwei Fächer im gleichen Modell');
+        click('[data-key=page][data-v=pilot]');
+        click('[data-op=contract]'); click('[data-op=contract]'); await Promise.resolve();
+        const job = actions.at(-1);
+        check(job.op === 'contract' && job.id === 1 && job.slot === 0, 'Einsatz zusagen');
+        m = states[15]; renderAll();
+        check(pane.textContent.includes('0 von 48 Std.') && !pane.querySelector('[data-op=pilot]'), 'Einsatz läuft');
         for (const width of [280,405]) for (const state of states) {
           pane.style.width = width + 'px'; m = state; renderAll();
           for (const key of ['research','hardware','customers','models','pilot','journal']) {

@@ -1,7 +1,7 @@
 // Ein Ausfall betrifft nur das eigene Hosting und die KI. Die Werkstatt arbeitet auch offline.
 import { book } from '../finance.js';
 import { GameError, chron, clog, eur, pick, ri, rzReady } from './core.js';
-import { mirrorCost, hardware, allocation, compute } from './compute.js';
+import { mirrorCost, hardware, allocation, compute, activeModel } from './compute.js';
 
 const modes = {
   safe: { label: 'Schonbetrieb', risk: .45, text: 'Weniger Störungen, dafür 1,5 % weniger KI-Umsatz.' },
@@ -9,6 +9,7 @@ const modes = {
   peak: { label: 'Volllast', risk: 2, text: '4 % mehr KI-Umsatz, 8 % höhere Energiekosten und häufigere Störungen.' },
 };
 const hours = 96;
+const demand = (C, W) => C.rz.lab?.boostUntil > W.t && !!activeModel(C);
 // In Byte City besteht ein Monat aus sieben Spieltagen.
 const dayOfMonth = t => Math.floor(t / 24) % 7;
 const causes = [
@@ -72,11 +73,11 @@ export function stepSite(C, W, h) {
     return;
   }
   // Ein Lastbudget statt eines Zufallswurfs pro Tick. Wechsel setzen das Budget nicht zurück.
-  const training = allocation(C) >= 50, rush = z.lab?.boostUntil > W.t;
+  const training = allocation(C) >= 50, rush = demand(C, W);
   // Stunden statt ganzer Tage streuen. Der Mittelwert bleibt bei 18 Tagen unter normaler Last.
   z.budget ??= ri(7 * 24, 29 * 24);
   const demo = z.budget === 0;
-  const rate = modes[z.mode || 'normal'].risk * (training || rush ? 1.35 : 1);
+  const rate = modes[z.mode || 'normal'].risk * (training || rush ? 1.35 : 1) * (z.lab?.perk?.kind === 'stability' ? .5 : 1);
   z.budget -= h * rate;
   if (z.budget > 0) return;
   const [last, previous] = z.history || [];
@@ -102,7 +103,7 @@ export function siteView(C, W) {
     uptime: elapsed > 0 ? Math.max(0, 1 - (z.lostHours || 0) / elapsed) : 1,
     hourly: x ? compute({ ...C, rz: { ...z, outage: null } }).revenue / 24 : 0,
     history: z.history || [], outage: x || null,
-    load: z.lab?.boostUntil > W.t ? 'Kundenansturm' : allocation(C) >= 50 ? 'Intensives Training' : '',
+    load: demand(C, W) ? 'Kundenansturm' : allocation(C) >= 50 ? 'Intensives Training' : '',
   };
 }
 export function siteAction(C, W, a) {

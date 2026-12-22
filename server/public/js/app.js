@@ -1484,6 +1484,7 @@
     const sub = text => '<div class="small mute" style="margin:5px 0">' + esc(text) + '</div>';
     const power = share => ai.dedicated + ai.power * share / 100 * ai.researchFactor;
     const shares = (share, live) => {
+      if (m.rz.site?.outage) return sub('Die GPUs stehen nach der Störung wieder bereit.');
       const rate = power(share);
       let h = '<b>GPU-Anteil fürs Training</b><div class="chips">';
       for (const n of D.shares) h += `<button class="chip" data-act="${live ? 'labdo' : 'labopt'}" data-op="share" data-key="share" data-v="${n}" aria-pressed="${n === share}">${n} %</button>`;
@@ -1492,7 +1493,7 @@
     };
     const model = v => `<div class="row"><b>${esc(v.name)}</b><span class="tag">Gen. ${v.generation}</span></div>`
       + sub(D.fields[v.field][0] + ' · ' + D.sizes[v.size][0] + (v.parent ? ' · Basis: ' + v.parent : '') + ' · ' + eur(v.spent))
-      + v.hints.map(s => '<div class="small">• ' + esc(s) + '</div>').join('')
+      + sub('Einschätzung im Hauptfach') + v.hints.map(s => '<div class="small">• ' + esc(s) + '</div>').join('')
       + '<div class="lab-quote small">' + esc(v.note) + '</div>' + sub(v.praise + ' gelöst · ' + v.complaints + ' Rückfragen');
     const icons = {
       vision: 'M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
@@ -1519,13 +1520,14 @@
       <div class="lab-gpu" style="--train:${ai.share}%"><b>${ai.current.level}<small>GPU</small></b></div>
       <div><small class="lab-caption">${m.rz.site?.outage ? 'OFFLINE' : 'IM BETRIEB'}</small><strong>${esc(active?.name || 'Basismodell')}</strong><small>${esc(D.channels[l.channel][0])} · ${ai.share} % fürs Training</small></div></div>
       <div class="lab-stats"><div><small>Anfragen / Tag</small><b>${number(ai.current.requests)}</b></div><div><small>Vor Steuern / Tag</small><b>${sgn(ai.current.revenue - ai.current.cost)}</b></div></div>
-      ${customers.boost ? '<small>Zusätzliche Nachfrage für ' + dur(Math.max(0, customers.boost - t)) + '</small>' : ''}</div>`;
-    h += chips('page', { research: [p?.event ? 'Entscheidung!' : p?.ready ? 'Ergebnis!' : 'Forschung'], hardware: ['GPUs'], models: ['Modelle · ' + l.models.length], customers: [incident ? 'Kunden!' : 'Kunden'], pilot: ['Pilottest'], journal: ['Laborbuch'] }, u.page);
+      ${customers.boost && active ? '<small>Zusätzliche Nachfrage für ' + dur(Math.max(0, customers.boost - t)) + '</small>' : ''}
+      ${customers.perk ? '<small>' + esc(customers.perk.text) + ' · ' + dur(Math.max(0, customers.perk.until - t)) + '</small>' : ''}</div>`;
+    h += chips('page', { research: [p?.event ? 'Entscheidung!' : p?.ready ? 'Ergebnis!' : 'Forschung'], hardware: ['GPUs'], models: ['Modelle · ' + l.models.length], customers: [incident ? 'Kunden!' : 'Kunden'], pilot: [l.contract.model ? 'Einsatz läuft' : 'Aufträge'], journal: ['Laborbuch'] }, u.page);
     if (m.rz.site?.outage) h += card('<b class="ko">Rechenzentrum offline</b>' + sub('Training und KI-Umsatz pausieren. Die Modellbibliothek bleibt verfügbar.') + '<button class="btn small" data-act="siteopen">Störung ansehen</button>');
     if (u.page === 'customers') {
       if (incident && !m.rz.site?.outage) h += card('<span class="tag hot">Deine Entscheidung</span><h3>' + esc(incident.title) + '</h3>' + sub(incident.text)
         + confirm('incident', 0, incident.paid + ' …', eur(incident.price) + ' bezahlen', m.cash < incident.price)
-        + sub(eur(incident.price) + ' für 48 Stunden mehr Nachfrage bei eigenen Modellen.')
+        + sub(incident.effect + ' · 48 Spielstunden für ' + eur(incident.price))
         + button('incident', incident.free, 1, false, true) + sub('Kostenlos · +35 Ruf'));
       if (!customers.feed.length) return h + card('<b>Wer nutzt deine KI?</b>' + sub('Sobald ein eigenes Modell läuft, erhältst du alle acht Spielstunden einen Bericht aus dem Kundenalltag. Passende Lösungen bringen Ruf.'));
       return h + customers.feed.map(x => card(`<div class="row"><b>${esc(x.client)}</b><span class="tag ${x.ok ? 'ok' : 'hot'}">${x.ok ? 'Gelöst' : 'Rückfrage'}</span></div>`
@@ -1544,22 +1546,47 @@
     }
     if (u.page === 'journal') return h + card('<b>Letzte Versuche und Entscheidungen</b>' + (l.journal.map(j => sub(gt(j.t)) + '<div class="small">' + esc(j.text) + '</div>').join('') || sub('Dein erster Eintrag entsteht beim Start der Forschung.')));
     if (u.page === 'pilot') {
-      const x = l.pilot;
-      return h + card(`<div class="row"><b>${esc(x.client)}</b><span class="tag">${l.wins} gewonnen</span></div>`
+      const x = l.pilot, c = l.contract;
+      const list = fields => fields.map(f => D.fields[f][0]).join(' + ');
+      if (c.model) {
+        const stop = m.rz.site?.outage ? 'Störung' : l.active !== c.model ? 'Anderes Modell aktiv' : '';
+        h += card('<b>' + esc(c.client + ' · ' + c.name) + '</b>' + sub(c.brief)
+          + '<div class="bar"><i style="width:' + Math.min(100, 100 * c.done / c.target) + '%"></i></div>'
+          + sub(number(Math.floor(c.done * 10) / 10) + ' von ' + c.target + ' Std. Kundenarbeit · noch ' + (c.until > t ? dur(c.until - t) : '0 Min.') + ' Zeit')
+          + sub(stop ? 'Pausiert · ' + stop : Math.round(100 * c.rate) + ' % der GPU-Leistung für Kunden')
+          + (c.atRisk ? '<b class="ko">Bei diesem Tempo verpasst du die Frist.</b>' : '')
+          + sub('Bei Erfolg ' + eur(c.fee) + ' und ' + c.rep + ' Ruf.'));
+      }
+      if (x.result) return h + (c.slot === x.slot ? '' : card('<b>Diese Runde</b>' + sub(x.result)))
+        + sub('Nächste Angebote in ' + dur(Math.max(0, x.until - t)) + ' · ' + l.wins + ' gewonnen');
+      if (!c.model) {
+        h += sub('Wähle einen Auftrag pro Runde. Die Angebote wechseln in ' + dur(Math.max(0, x.until - t)) + '.');
+        h += card('<b>Praxiseinsatz · ' + esc(c.client) + '</b>' + sub(c.brief) + sub(list(c.fields))
+          + sub(c.target + ' Stunden Kundenarbeit in ' + c.hours + ' Spielstunden ab Start. Training teilt die Leistung. Bei Störungen und Modellwechsel läuft die Frist weiter.')
+          + sub('Bei Erfolg ' + eur(c.fee) + ' und ' + c.rep + ' Ruf. Bei Fristablauf entfällt das Honorar.')
+          + (ai.share >= 50 ? sub('Dein Trainingsanteil ist aktuell zu hoch, um die Frist bei gleichbleibendem Betrieb zu schaffen.') : '')
+          + (!active ? sub('Aktiviere ein eigenes Modell.') : c.missing.length ? sub('Dem aktiven Modell fehlt noch ' + list(c.missing) + '.')
+            : m.rz.site?.outage ? sub('Nach der Reparatur verfügbar.') : confirm('contract', x.slot, 'Praxiseinsatz annehmen …', 'Mit ' + active.name + ' starten')));
+      }
+      return h + card(`<b>Soforttest</b><div class="row"><b>${esc(x.client)}</b><span class="tag">${l.wins} gewonnen</span></div>`
         + sub(x.brief) + sub((active?.courses[x.field].rank ? 'Passendes Fach · ' : 'Vorteil für ') + D.fields[x.field][0] + ' · Wechsel in ' + dur(Math.max(0, x.until - t)))
-        + (x.result ? '<b>' + esc(x.result) + '</b>' : m.rz.site?.outage ? sub('Pilottest nach der Störung verfügbar.') : active ? sub('Ein Versuch mit dem aktiven Modell. Bei Erfolg erhältst du ' + eur(x.fee) + ' und ' + x.rep + ' Ruf.')
-          + confirm('pilot', x.slot, 'Am Praxistest teilnehmen …', 'Mit ' + active.name + ' antreten') : sub('Aktiviere zuerst ein eigenes Modell.')));
+        + (m.rz.site?.outage ? sub('Soforttest nach der Störung verfügbar.') : active ? sub('Ein Versuch mit dem aktiven Modell. Bei Erfolg erhältst du ' + eur(x.fee) + ' und ' + x.rep + ' Ruf.')
+          + confirm('pilot', x.slot, 'Am Soforttest teilnehmen …', 'Mit ' + active.name + ' antreten') : sub('Aktiviere zuerst ein eigenes Modell.')));
     }
     if (u.page === 'models') {
       const channel = u.channel || l.channel, blocked = l.switchAt > t;
       h += card('<b>Einsatz wählen</b>' + chips('channel', D.channels, channel) + sub(D.channels[channel][1])
         + sub(blocked ? 'Nächster Wechsel in ' + dur(l.switchAt - t) : 'Ein Wechsel bindet dich für 12 Spielstunden. Nur ein Modell ist gleichzeitig aktiv.'));
       if (!l.models.length) return h + card('Deine Bibliothek ist leer. Starte unter Forschung deinen ersten Versuch.');
+      h += card('<b>Weitertrainieren oder neue Version?</b>' + sub('Weitertrainieren ergänzt oder vertieft Fächer im selben Modell. Eine neue Version übernimmt alle Lernstufen und bekommt einen eigenen Namen und Bibliotheksplatz.')
+        + sub('Belegt sind ' + l.models.length + ' von ' + D.archive + ' Plätzen.')
+        + (incident ? sub('Beim Modellwechsel verfällt die offene Kundenanfrage.') : '')
+        + (l.contract.model ? sub('Nur ' + l.contract.name + ' kann den laufenden Praxiseinsatz abschließen. Die Frist läuft beim Wechsel weiter.') : ''));
       for (const v of l.models) {
         const same = l.active === v.id && l.channel === channel;
         h += card(model(v) + profile(v) + (known(v).length > 1 ? sub('Alle erlernten Fächer wirken gemeinsam.') : sub(D.fields[v.field][1])) + (same ? '<span class="tag ok">Aktiv</span>' : button('switch', 'Für ' + D.channels[channel][0] + ' einsetzen', v.id, blocked))
           + button('studyplan', 'Weitertrainieren', v.id, !!p)
-          + button('follow', 'Nachfolger entwickeln', v.id, !!p, true));
+          + button('follow', 'Neue Modellversion erstellen', v.id, !!p, true));
       }
       return h + (active ? button('switch', 'Zum Basismodell zurück', 0, blocked, true) : '');
     }
@@ -1583,9 +1610,13 @@
         + button('studyplan', latest.name + ' weitertrainieren', latest.id)
         + (l.models.length > 1 ? button('studyplan', 'Anderes Modell wählen', 0, false, true) : ''));
       const [title, price, work] = D.sizes[u.size], rate = power(u.share), parent = l.models.find(v => v.id === u.parent);
-      h += card('<b>Neues Forschungsprojekt</b>' + (parent ? sub('Baut auf ' + parent.name + ' auf. Die Erfahrungen fließen ins Training ein.') + button('follow', 'Ohne Vorgänger starten', 0, false, true) : '')
+      if (u.parent && !parent) return h + card('Die gewählte Basis ist nicht mehr verfügbar.' + button('studyplan', 'Zu den Modellen'));
+      h += card((parent ? '<b>Neue Version von ' + esc(parent.name) + ' · Gen. ' + (parent.generation + 1) + '</b>'
+        + profile(parent) + sub('Alle Lernstufen bleiben erhalten, auch bei einem neuen Hauptfach. Größe und Training beeinflussen die neuen Stärken. Die Basis bleibt in der Bibliothek.')
+        + button('follow', 'Ohne Vorgänger starten', 0, false, true) : '<b>Neues Modell · Gen. 1</b>')
+        + (l.models.length >= D.archive ? sub('Bibliothek voll. Beim Speichern musst du ein anderes inaktives Modell ersetzen. Weitertrainieren braucht keinen Platz.') : '')
         + `<label class="field">Modellname<input id="labname" type="text" maxlength="32" autocomplete="off" placeholder="z. B. Isar 1" value="${esc(u.name)}"></label>`
-        + '<b>Forschungsrichtung</b>' + fieldTiles() + sub(D.fields[u.field][1])
+        + '<b>Hauptfach</b>' + fieldTiles(parent?.courses) + sub(D.fields[u.field][1])
         + '<div class="small">' + esc(D.fields[u.field][2]) + '</div>');
       h += card('<b>Modellgröße</b>' + chips('size', D.sizes, u.size) + sub(D.sizes[u.size][3]) + shares(u.share, false)
         + `<div class="row"><b>${esc(title)} · ${eur(price)}</b><span class="small">${rate ? 'ca. ' + dur(work / rate) : 'Keine GPUs'}</span></div>`
@@ -1601,14 +1632,14 @@
         + sub('Du übernimmst das Ergebnis direkt in ' + p.name + '. Alle anderen Fächer bleiben erhalten.')
         + button('save', 'Weiterbildung übernehmen'));
       else if (l.models.length < D.archive) h += button('save', 'In die Bibliothek übernehmen');
-      else h += card('<b>Bibliothek voll</b>' + sub('Welches inaktive Modell darf dauerhaft ersetzt werden?') + l.models.filter(v => v.id !== l.active).map(v => confirm('save', v.id, v.name + ' ersetzen …', v.name + ' endgültig ersetzen')).join(''));
+      else h += card('<b>Bibliothek voll</b>' + sub('Basis und Modelle im Einsatz bleiben geschützt. Welches andere Modell möchtest du dauerhaft ersetzen?') + l.models.filter(v => v.id !== l.active && v.id !== p.parentId && v.id !== l.contract.model).map(v => confirm('save', v.id, v.name + ' ersetzen …', v.name + ' endgültig ersetzen')).join(''));
     } else {
       h += card(`<div class="row"><b>${esc(p.name)}</b><span class="tag">${Math.floor(p.progress * 100)} %</span></div>
         <div class="lab-step">${['Training', 'Feinschliff', 'Praxistest'].map((name, i) => '<span class="' + (i === p.phase ? 'on' : '') + '">' + name + '</span>').join('')}</div>
-        <div class="bar"><i style="width:${p.progress * 100}%"></i></div>` + sub(D.fields[p.field][0] + (p.target ? ' · Zielstufe ' + p.rank : '') + ' · ' + ['Grundtraining', 'Feinabstimmung', 'Praxistest'][p.phase] + ' · ' + eur(p.spent) + ' investiert'));
+        <div class="bar"><i style="width:${p.progress * 100}%"></i></div>` + sub(D.fields[p.field][0] + (p.target ? ' · Zielstufe ' + p.rank : '') + ' · ' + [p.target ? 'Weiterbildung' : 'Grundtraining', 'Feinabstimmung', 'Praxistest'][p.phase] + ' · ' + eur(p.spent) + ' investiert'));
       if (p.event) {
         h += card('<b>' + esc(p.event.title) + '</b>' + sub(p.event.text) + p.event.choices.map((o, i) =>
-          '<div style="margin-top:8px">' + button('choice', o.label, i, m.cash < o.price) + sub((o.price ? eur(o.price) : 'Kostenlos') + (o.extra ? ' · +' + o.extra + ' % Trainingsaufwand' : ' · kein Zeitaufschlag')) + '</div>').join('') + sub('Die Forschung wartet. Deine Kunden nutzen die volle Leistung.'));
+          '<div style="margin-top:8px">' + button('choice', o.label, i, m.cash < o.price) + sub((o.price ? eur(o.price) : 'Kostenlos') + (o.extra ? ' · +' + o.extra + ' % Trainingsaufwand' : ' · kein Zeitaufschlag')) + '</div>').join('') + sub(m.rz.site?.outage ? 'Die Forschung wartet auf deine Entscheidung und die Reparatur.' : 'Die Forschung wartet. Deine Kunden nutzen die volle Leistung.'));
       } else h += card(shares(p.share, true) + (p.rate ? sub('Noch ' + dur(p.remaining / p.rate) + (p.phase < 2 ? ' bis zur nächsten Entscheidung.' : ' bis zum Ergebnis.')) : ''));
     }
     return h + confirm('cancel', p.id, 'Projekt verwerfen …', 'Ohne Erstattung verwerfen');
@@ -2580,7 +2611,6 @@
         return;
       case 'labopt': {
         const u = ui.lab, k = b.dataset.key, v = b.dataset.v;
-        if (k === 'field' && u.field !== v) u.parent = 0;
         if (['field', 'page', 'channel', 'size', 'share'].includes(k)) u[k] = k === 'share' ? Number(v) : v;
         break;
       }
@@ -2600,7 +2630,7 @@
           break;
         }
         const key = 'lab:' + op + ':' + v;
-        if (['start', 'study', 'rack', 'cancel', 'pilot'].includes(op) || (op === 'incident' && !v) || (op === 'save' && v)) {
+        if (['start', 'study', 'rack', 'cancel', 'pilot', 'contract'].includes(op) || (op === 'incident' && !v) || (op === 'save' && v)) {
           if (ui.confirm !== key) { ui.confirm = key; break; }
         }
         ui.confirm = '';
@@ -2617,7 +2647,7 @@
         if (op === 'choice') data.choice = v;
         if (op === 'save') data.replace = v;
         if (op === 'switch') { data.id = v; data.channel = v ? u.channel || l.channel : 'api'; }
-        if (op === 'pilot') { data.id = l.active; data.slot = v; }
+        if (op === 'pilot' || op === 'contract') { data.id = l.active; data.slot = v; }
         if (await act(data)) {
           if (op === 'start') { u.name = ''; u.parent = 0; }
           if (op === 'study') u.study = 0;
