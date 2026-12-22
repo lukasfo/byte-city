@@ -2,7 +2,7 @@ import { modelBonus } from './compute.js';
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
+import { SOFTCARE_MORE, ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
 import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -18,7 +18,9 @@ import { specBid } from './spec.js';
 // ---------- Managed Services ----------
 // Laufende Zusatzdienste für Kunden (W.managed[kundenId][dienst] = { co, fee, sat, since }). Unabhängig vom Wartungsvertrag:
 // Ein Kunde kann einzelne Dienste auch bei einer anderen Firma buchen.
-export const msFee = (cu, s) => Math.max(3, Math.round(MANAGED[s].fee * msSize(cu, s)));
+export const msFee = (cu, s) => Math.max(3, Math.round(MANAGED[s].fee * msSize(cu, s) * (MANAGED[s].soft ? 1 + SOFTCARE_MORE * Math.max(0, (cu.sw?.k.length || 1) - 1) : 1)));
+// Software-Pflege gibt es nur dort, wo die Firma selbst etwas gebaut hat
+export const msFits = (C, cu, s) => !MANAGED[s].soft || (!!cu.sw && cu.sw.co === C.id);
 export const msBy = (W, coId) => Object.entries(W.managed || {}).flatMap(([cid, m]) => Object.entries(m).filter(([, x]) => x.co === coId).map(([s, x]) => [Number(cid), s, x]));
 const SECURITY = ['av', 'firewall', 'backup', 'awareness', 'patch'];
 export const tkRecent = (W, cu) => (cu.tk || 0) * Math.exp(-(W.t - (cu.tkT ?? W.t)) / 168); // Tickets der letzten Zeit, klingt nach etwa einer Woche ab
@@ -46,6 +48,7 @@ export function msBlock(C, W, cu, s) {
   const M = own(MANAGED, s);
   if (!M) return 'Diesen Dienst gibt es nicht.';
   if (M.lvl > C.lvl) return `${M.name} schaltest du mit Stufe ${M.lvl} frei.`;
+  if (!msFits(C, cu, s)) return `${M.name} gibt es nur für Software, die du bei diesem Kunden gebaut hast.`;
   if (M.rz && !rzReady(C)) return `Dafür brauchst du ein eigenes ${RZ.name} (Bereich Firma).`;
   if (DISTRICTS[cu.d].lvl > C.lvl) return `Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`;
   const kl = certLock(C, cu);
@@ -91,7 +94,7 @@ export function msResolve(W, O) {
 // Wirkung der Dienste auf den Kunden
 export function msHas(W, cid, s) { return !!W.managed?.[cid]?.[s]; }
 export function msDisrupt(W, cid) { return (msHas(W, cid, 'patch') ? 0.45 : 1) * (msHas(W, cid, 'network') ? 0.75 : 1) * (msHas(W, cid, 'workplace') ? 0.8 : 1); }
-export function msSatBonus(W, cid) { return (msHas(W, cid, 'helpdesk') ? 0.25 : 0) + (msHas(W, cid, 'docu') ? 0.08 : 0) + (msHas(W, cid, 'm365') ? 0.1 : 0) + (msHas(W, cid, 'workplace') ? 0.25 : 0) + (msHas(W, cid, 'print') ? 0.06 : 0); }
+export function msSatBonus(W, cid) { return (msHas(W, cid, 'helpdesk') ? 0.25 : 0) + (msHas(W, cid, 'docu') ? 0.08 : 0) + (msHas(W, cid, 'm365') ? 0.1 : 0) + (msHas(W, cid, 'workplace') ? 0.25 : 0) + (msHas(W, cid, 'print') ? 0.06 : 0) + (msHas(W, cid, 'softcare') ? 0.08 : 0); }
 // Cyberangriff auf einen Kunden: Schutzdienste wehren ihn ab, ein Backup begrenzt den Schaden
 export function cyberAttack(W, cu) {
   const cid = cu.id, ct = W.contracts[cid], H = ct && W.companies[ct.co];
@@ -192,7 +195,14 @@ export function newTender(W, cu, s, opener, starter) {
   }
   // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
   const ct = W.contracts[cu.id], H = ct && W.companies[ct.co];
-  if (opener && starter) {
+  // Folgeauftrag (siehe pflege.js): Wer die erste Software gebaut hat, wird zuerst gefragt, wenn der Kunde zufrieden ist und die Firma es kann
+  if (starter === 'follow' && opener && (!(ct?.co === opener.id ? ct.sat >= DIRECT_SAT : cu.sw?.ok) || lockReason(opener, W, T) || opener.cash < -2000 || tooBusy(W, opener, sv, cu, opener.id))) opener = null;
+  if (opener && starter === 'follow') {
+    T.direct = opener.id; T.follow = true; T.end = W.t + ri(8, 14);
+    if (!opener.bot) clog(opener, W, `🔁 ${cu.name} ist mit deiner Software zufrieden und will mehr: ${sv.name}. Du wirst als Erster gefragt.`, 'ask');
+    pop(W, cu.x, cu.y, 'bid', 'Folgeauftrag', opener, true);
+    adm(W, 'direkt', `Folgeauftrag ${cu.name} bei ${opener.name}: ${sv.name}, Budget ${eur(T.bud)}`, opener.id);
+  } else if (opener && starter) {
     // Nachbarschafts-Anfrage: Solange eine Firma auf Stufe 1 ist, fragen Kunden aus der Gegend ab und zu direkt an
     T.direct = opener.id; T.starter = true; T.end = W.t + ri(10, 16);
     clog(opener, W, `🏠 ${cu.name} braucht Hilfe bei einer kleinen Sache und fragt direkt bei dir an: ${sv.name}. Bei einem fairen Preis ist der Auftrag so gut wie sicher.${spice(FLAVOR.starter, 0.5)}`, 'ask');
@@ -365,10 +375,10 @@ const fairPct = (sat) => 100 + Math.max(0, sat - DIRECT_SAT) / 3;
 // Direktanfrage am Fristende: fairer Preis wird fast immer angenommen, sonst fragt der Kunde alle
 function resolveDirect(W, T) {
   const cu = customer(W, T.c), H = W.companies[T.direct], ct = W.contracts[T.c], b = H && T.bids[H.id];
-  const sat = ct && ct.co === H?.id ? ct.sat : T.tip || T.opening || T.starter ? TIP_SAT : 0, fair = fairPct(sat);
+  const sat = ct && ct.co === H?.id ? ct.sat : T.tip || T.opening || T.starter || T.follow ? TIP_SAT : 0, fair = fairPct(sat);
   const seen = b && seenPct(cu, T, b);
   const yes = b && (T.quick ? b.pct <= fair + 10 : sat >= DIRECT_SAT - 10 && rnd() < (seen <= fair ? 0.95 : clamp(0.95 - (seen - fair) / 12, 0.05, 0.9)));
-  const what = T.opening ? 'Eröffnungs-Anfrage' : T.starter ? 'Nachbarschafts-Anfrage' : T.tip ? 'Empfehlung' : 'Direktanfrage';
+  const what = T.opening ? 'Eröffnungs-Anfrage' : T.starter ? 'Nachbarschafts-Anfrage' : T.tip ? 'Empfehlung' : T.follow ? 'Folgeauftrag' : 'Direktanfrage';
   if (H) adm(W, T.opening || T.starter ? 'start' : 'direkt', `${what} ${cu.name} bei ${H.name}: ${!b ? 'kein Angebot abgegeben, geht in die offene Börse' : yes ? `angenommen (${b.pct} %, fair bis ${Math.round(fair)} %)` : `abgelehnt, zu teuer (${b.pct} %, fair bis ${Math.round(fair)} %), geht in die offene Börse`}`, H.id);
   if (yes && T.opening) (H.openStat ||= { sent: 0, won: 0 }).won++;
   if (yes) { T.bids = { [H.id]: b }; T.direct = null; T.wasDirect = H.id; return resolveTender(W, T); }

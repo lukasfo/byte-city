@@ -26,7 +26,7 @@ import { tempOffers, tempMax } from './temp.js';
 import { azubiOffers, azubiMax } from './azubi.js';
 import { SPEC, SPECS } from '../data.js';
 import {
-  msFee, msBy, msInterest, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, pkgKey, CARE, careText,
+  msFee, msBy, msInterest, msFits, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, pkgKey, CARE, careText,
   fairText
 } from './market.js';
 import { REACTIONS, creditRoom, pushOf, bridgeLeft, bridgeUntil } from './boss.js';
@@ -35,6 +35,7 @@ import { awardHelpers, goalHelpers } from './sim.js';
 import { softView, subOf, verText, starsOf, hostTotal } from './software.js';
 import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js';
 import { salesTrips, salesLoad } from './sales.js';
+import { softwareOf } from './pflege.js';
 import { onsiteTrips, onsiteOf, onsiteJob } from './onsite.js';
 
 // ---------- Ansicht für einen Spieler ----------
@@ -91,7 +92,8 @@ export function view(W, companyId, names = {}) {
         care: ct && mine ? { text: careText(W, ct), ready: ct.careAt == null || ct.careAt + CARE_COOL <= W.t, hint: ct.hint && !W.managed?.[cu.id]?.[ct.hint] ? ct.hint : null } : null,
         // Managed Services: was der Kunde gebucht hat (eigene mit Preis und Stimmung), dazu für eigene oder abwerbbare Kunden ein Eindruck vom Bedarf
         ms: Object.entries(W.managed?.[cu.id] || {}).map(([s, x]) => ({ s, co: x.co, mine: !!C && x.co === C.id, fee: C && x.co === C.id ? x.fee : null, mood: C && x.co === C.id ? moodOf(x.sat) : null })),
-        msOffer: C && ct && (mine || poachable) ? Object.keys(MANAGED).filter((s) => MANAGED[s].lvl <= C.lvl && W.managed?.[cu.id]?.[s]?.co !== C.id).map((s) => {
+        sw: softwareOf(W, cu),
+        msOffer: C && ct && (mine || poachable) ? Object.keys(MANAGED).filter((s) => MANAGED[s].lvl <= C.lvl && msFits(C, cu, s) && W.managed?.[cu.id]?.[s]?.co !== C.id).map((s) => {
           const pend = (W.msOffers || []).find((O) => O.c === cu.id && O.s === s && O.co === C.id);
           return { s, interest: interestText(msInterest(W, cu, s)), fee: msFee(cu, s), pending: pend ? pend.pct : null, block: pend ? '' : msBlock(C, W, cu, s) };
         }) : null,
@@ -110,7 +112,7 @@ export function view(W, companyId, names = {}) {
       };
     }),
     tenders: W.tenders.filter((T) => !T.direct || T.direct === companyId).map((T) => ({
-      direct: !!T.direct, corp: !!T.corp, pub: !!T.pub, lm: T.lm || SERVICES[T.s].lm ? T.s : null, kritis: kritisOf(customer(W, T.c)) ? KRITIS.sectors[kritisOf(customer(W, T.c))].name : null, niche: nicheOf(customer(W, T.c)), big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && (T.opening || T.starter) ? fairText(TIP_SAT) : T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : T.direct && T.tip ? fairText(TIP_SAT) : null, opening: !!(T.direct && T.opening), starter: !!(T.direct && T.starter), quick: !!(T.direct && T.quick), tip: T.direct && T.tip ? customer(W, T.tip)?.name || null : null,
+      direct: !!T.direct, corp: !!T.corp, pub: !!T.pub, lm: T.lm || SERVICES[T.s].lm ? T.s : null, kritis: kritisOf(customer(W, T.c)) ? KRITIS.sectors[kritisOf(customer(W, T.c))].name : null, niche: nicheOf(customer(W, T.c)), big: T.big ? { title: T.big.title, icon: T.big.icon, n: T.big.n, names: T.big.cs.map((id) => customer(W, id)?.name).filter(Boolean) } : null, fair: T.direct && (T.opening || T.starter) ? fairText(TIP_SAT) : T.direct && W.contracts[T.c] ? fairText(W.contracts[T.c].sat) : T.direct && (T.tip || T.follow) ? fairText(TIP_SAT) : null, follow: !!(T.direct && T.follow), opening: !!(T.direct && T.opening), starter: !!(T.direct && T.starter), quick: !!(T.direct && T.quick), tip: T.direct && T.tip ? customer(W, T.tip)?.name || null : null,
       id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, groups: T.groups || null, market: T.market || null, incumbent: T.incumbent || null,
       // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
       buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),

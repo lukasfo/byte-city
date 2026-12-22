@@ -788,8 +788,9 @@
   const MS_INT = { hot: ['🔥', 'hat großes Interesse'], maybe: ['🙂', 'könnte sich das vorstellen'], low: ['🤷', 'sieht eher keinen Bedarf'] };
   function msBox(c) {
     const M = K.MANAGED || {}, booked = c.ms || [], offers = c.msOffer || [];
-    if (!booked.length && !offers.length) return '';
-    let h = '<div class="msbox"><div class="small"><b>Managed Services</b></div><div class="chips">';
+    const sw = c.sw?.k.length ? `<div class="msbox small"><b>Software</b> · <span class="mute">${c.sw.k.map((k) => esc(svc(k)?.name || k)).join(', ')} (${c.sw.co === me()?.id ? 'von dir' : `von ${esc(firm(c.sw.co)?.name || 'der Konkurrenz')}`})</span></div>` : '';
+    if (!booked.length && !offers.length) return sw;
+    let h = `${sw}<div class="msbox"><div class="small"><b>Managed Services</b></div><div class="chips">`;
     // Handy: viele eigene Dienste zu einer Zeile zusammenfassen, Antippen klappt die Liste auf
     const mine = booked.filter((x) => x.mine && M[x.s]);
     const fold = narrow() && mine.length >= 3 && !ui.msFold?.[c.id];
@@ -842,6 +843,7 @@
       : T.opening ? `<div class="small" style="margin-top:6px">🎉 Ihr seid neu in der Stadt und der Kunde will euch ausprobieren, deshalb fragt er erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : T.starter ? `<div class="small" style="margin-top:6px">🏠 Ein Kunde aus der Gegend fragt erst nur bei dir an. Solange deine Firma auf Stufe 1 ist, kommen solche kleinen Aufträge regelmäßig. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : T.tip ? `<div class="small" style="margin-top:6px">💬 ${esc(T.tip)} hat dich empfohlen, deshalb fragt der Kunde erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
+      : T.follow ? `<div class="small" style="margin-top:6px">🔁 Folgeauftrag: Du hast hier schon Software gebaut, deshalb fragt der Kunde erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
     if (T.lock) body += `<div class="mute small" style="margin-top:8px">${esc(T.lock)}${/Zertifikat|zertifiziert|kritischen Infrastruktur/.test(T.lock) ? ` ${hbLink('Welche Zertifikate gibt es?')}` : ''}</div>`;
     else if (isC) {

@@ -20,6 +20,7 @@ function forgetCustomer(W, cu) {
   W.tickets = (W.tickets || []).filter((t) => t.c !== cu.id);
   W.msOffers = (W.msOffers || []).filter((O) => O.c !== cu.id);
   if (W.managed) delete W.managed[cu.id];
+  delete cu.sw;
   delete W.contracts[cu.id]; delete W.busyUntil[cu.id];
 }
 // Neuer Betrieb an einer Stelle (Nachmieter oder nach Umzug)
