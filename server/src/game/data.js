@@ -626,7 +626,17 @@ export const CERTS = {
   tel1: { name: 'Telefonie-Spezialist', icon: '☎️', roles: ['tech', 'admin'], cost: 500, hours: 10, topics: ['telefon', 'headsets', 'video'], ms: [] },
   secdev: { name: 'Sichere Entwicklung', icon: '🔒', roles: ['dev'], cost: 900, hours: 14, topics: ['web', 'webshop', 'flow', 'api', 'app', 'portal', 'newsletter', 'oldprog', 'booking', 'barrierefrei', 'dbmove', 'schulapp', 'dashboard', 'intranet', 'maschinen'], ms: [] },
   schule: { name: 'Schul-IT-Spezialist', icon: '🏫', roles: ['tech', 'admin'], cost: 800, hours: 14, topics: ['tafeln', 'schulnetz', 'mdm', 'kurstafel'], ms: ['network'] },
+  kasse1: { name: 'Kassen- und Zahlungssysteme', icon: '🧾', roles: ['tech', 'admin'], cost: 700, hours: 12, topics: ['kasse', 'stadionkasse', 'zooticket', 'parkticket', 'ticketscan', 'checkin'], ms: ['helpdesk'] },
+  vid1: { name: 'Video- und Zutrittstechnik', icon: '📹', roles: ['tech', 'sec', 'admin'], cost: 800, hours: 14, topics: ['video', 'kamera', 'gehegecam', 'zaun', 'videowand'], ms: ['network'] },
+  mdm1: { name: 'Mobile-Geräte-Spezialist', icon: '📱', roles: ['admin', 'tech'], cost: 700, hours: 12, topics: ['mdm', 'os', 'rollout'], ms: ['patch'] },
+  // Trainer-Schein: für Kundenschulungen (Leistungen mit kurs: true)
+  trainer: { name: 'Trainer-Schein', icon: '🎓', roles: ['berater', 'sec', 'tech'], cost: 600, hours: 10, topics: ['kurs365', 'kursphish', 'kursdsgvo', 'kursdatev', 'kursazubi', 'kurstafel', 'kurski'], ms: ['awareness'] },
+  // Vertriebs-Profi: Vertriebler überzeugen bei Kundenbesuchen besser (wirkt wie SALES_CERT Stufen mehr)
+  salespro: { name: 'Vertriebs-Profi', icon: '💼', roles: ['sales'], cost: 700, hours: 12, topics: [], ms: [], about: 'Bei Kundenbesuchen überzeugt dein Vertriebler besser, mehr Kunden nehmen sein Angebot an' },
+  // Software-Architekt: baut auf Sichere Entwicklung auf; große Software-Aufträge, eigenes Produkt schneller (ARCH_PACE)
+  arch: { name: 'Software-Architekt', icon: '🏗️', roles: ['dev'], cost: 1300, hours: 18, need: 'secdev', topics: ['portal', 'api', 'app', 'intranet', 'dashboard', 'maschinen', 'dbmove', 'oldprog'], ms: [], about: 'Große Software-Aufträge gelingen besser, und am eigenen Produkt geht es schneller voran' },
 };
+export const SALES_CERT = 2, ARCH_PACE = 1.15;
 // Firmenzertifikate: bekommt die ganze Firma über ein Audit (Bereich Firma). has/run = Felder im Firmenzustand.
 // staff = Mitarbeiterzertifikat, ohne das die Firma das Zertifikat nicht bekommt und es ruht.
 export const FIRM_CERTS = {

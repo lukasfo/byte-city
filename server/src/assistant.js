@@ -116,7 +116,7 @@ function lexikonText() {
     return `- ${s.name}: ${x.join('; ')}`;
   });
   const managed = Object.values(MANAGED).map((m) => `- ${m.name} (ab Stufe ${m.lvl}, betreut von ${roleNames(m.roles)}): ${m.text}`);
-  const certs = Object.entries(CERTS).map(([, c]) => `- ${c.name} (für ${roleNames(c.roles)}${c.need ? `, setzt ${CERTS[c.need]?.name} voraus` : ''}): hilft bei ${svcNames(c.topics) || 'Software-Aufträgen'}${c.gate ? `; ohne geht nicht: ${svcNames(c.gate)}` : ''}${c.ms?.length ? `; passt zu ${c.ms.map((m) => MANAGED[m]?.name).filter(Boolean).join(', ')}` : ''}.`);
+  const certs = Object.entries(CERTS).map(([, c]) => `- ${c.name} (für ${roleNames(c.roles)}${c.need ? `, setzt ${CERTS[c.need]?.name} voraus` : ''}): ${c.about ? `${c.about}${c.topics.length ? `; hilft bei ${svcNames(c.topics)}` : ''}` : `hilft bei ${svcNames(c.topics) || 'Software-Aufträgen'}`}${c.gate ? `; ohne geht nicht: ${svcNames(c.gate)}` : ''}${c.ms?.length ? `; passt zu ${c.ms.map((m) => MANAGED[m]?.name).filter(Boolean).join(', ')}` : ''}.`);
   return [
     'Stadtteile:', ...districts,
     '', 'Projektarten (Firmenstufe, passende Rollen, Voraussetzungen, passende Managed Services):', ...services,
