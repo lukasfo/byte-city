@@ -13,6 +13,7 @@ import {
 import { freeLot } from './customers.js';
 import { newTicket } from './company.js';
 import { msFee } from './market.js';
+import { noteSoftware } from './pflege.js';
 import { bridgeText } from './boss.js';
 
 // Neue Wartungsverträge nach einem Projekt: Anteil vom üblichen Preis, je nach Angebot (gegrenzt)
@@ -165,6 +166,7 @@ export function finishProject(C, W, P) {
   // Übersehenes Zusatzproblem: meldet sich manchmal nach der Abgabe als Ticket
   if (P.flaw && rnd() < 0.5) { newTicket(W, C, cu, P.flaw); const ct = W.contracts[P.c]; if (ct?.co === C.id) ct.sat = Math.max(0, ct.sat - 6); }
   msFromProject(C, W, cu, sv, PK.ms);
+  if (sv.soft) noteSoftware(C, W, cu, P);
   if (sv.lm) buildLandmark(C, W, P.s);
   clog(C, W, `Fertig: ${sv.name}${P.pkg && P.pkg !== 'premium' ? ` (${PK.name})` : ''} für ${cu.name}. Restzahlung ${eur(rest)}${P.late ? ' (der Kunde behält wegen der Verspätung etwas ein)' : ''}, der Ruf steigt${P.late ? ' nur ein bisschen' : ''}.${spice(FLAVOR.done, 0.55)}`, 'ok');
 }

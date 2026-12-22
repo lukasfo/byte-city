@@ -598,7 +598,19 @@ export const MANAGED = {
     text: 'Die Server des Kunden laufen in deinem Rechenzentrum. Bringt jeden Tag gutes Geld, braucht ein eigenes Rechenzentrum.', need: { office: 0.6, factory: 0.65, townhouse: 0.4, house: 0.35, school: 0.35, shop: 0.15, workshop: 0.15 } },
   sla: { name: 'Notfall-SLA 24/7', icon: '🚑', lvl: 4, fee: 30, per: 'site', load: 0.4, roles: ['admin', 'sec', 'desk'],
     text: 'Garantierte Reaktionszeit, auch nachts. Notfälle erledigt dein Team dann von selbst.', need: { factory: 0.75, office: 0.6, house: 0.5, townhouse: 0.35, school: 0.3 } },
+  // Nur für Kunden, bei denen die Firma selbst Software gebaut hat (siehe world/pflege.js). Jede weitere Software macht die Pflege teurer.
+  softcare: { name: 'Software-Pflege', icon: '🧑‍💻', lvl: 1, fee: 20, per: 'site', load: 0.15, roles: ['dev'], soft: true,
+    text: 'Updates, kleine Änderungen und Fehlerbehebung für Software, die du dort gebaut hast. Der Kunde kommt eher mit dem nächsten Wunsch zu dir.', need: { workshop: 0.6, shop: 0.7, farm: 0.55, house: 0.65, townhouse: 0.7, school: 0.65, office: 0.75, factory: 0.75 } },
 };
+export const SOFTCARE_MORE = 0.5; // Aufschlag auf die Pflege je weiterer Software beim selben Kunden
+// Folgeaufträge: worauf ein Kunde nach einer fertigen Software als Nächstes kommt
+export const FOLLOW = {
+  web: ['webshop', 'booking', 'newsletter', 'barrierefrei', 'schulapp'], newsletter: ['webshop', 'booking'], booking: ['app', 'newsletter'], webshop: ['app', 'newsletter'],
+  oldprog: ['dbmove', 'web'], dbmove: ['dashboard', 'api'], flow: ['intranet', 'api'], api: ['dashboard', 'portal'], intranet: ['portal', 'dashboard'],
+  barrierefrei: ['flow'], schulapp: ['intranet'], app: ['portal'], dashboard: ['maschinen', 'portal'], portal: ['app'], maschinen: ['dashboard'],
+};
+// gap = Spielstunden, bis der Kunde darüber nachdenkt, chance = wie oft daraus etwas wird, care = mit Software-Pflege vom selben Anbieter
+export const FOLLOW_UP = { gap: [96, 216], chance: 0.5, care: 0.85 };
 
 // Zertifikate: bekommt eine Person aus dem Team über eine Schulung. Geht die Person, ist das Zertifikat weg.
 // Zertifikate. topics = Projekte, bei denen es hilft (schneller, Kunden schätzen es), ms = passende Managed Services,
@@ -624,7 +636,7 @@ export const CERTS = {
   datev2: { name: 'DATEV-Experte', icon: '🧾', roles: ['admin', 'berater'], cost: 1300, hours: 18, need: 'datev', topics: ['datev', 'archiv', 'dsgvo', 'kursdatev'], ms: ['docu'] },
   praxis: { name: 'Praxis-IT-Spezialist', icon: '💳', roles: ['admin', 'tech'], cost: 800, hours: 14, topics: ['praxis', 'kasse'], ms: ['backup', 'helpdesk'] },
   tel1: { name: 'Telefonie-Spezialist', icon: '☎️', roles: ['tech', 'admin'], cost: 500, hours: 10, topics: ['telefon', 'headsets', 'video'], ms: [] },
-  secdev: { name: 'Sichere Entwicklung', icon: '🔒', roles: ['dev'], cost: 900, hours: 14, topics: ['web', 'webshop', 'flow', 'api', 'app', 'portal', 'newsletter', 'oldprog', 'booking', 'barrierefrei', 'dbmove', 'schulapp', 'dashboard', 'intranet', 'maschinen'], ms: [] },
+  secdev: { name: 'Sichere Entwicklung', icon: '🔒', roles: ['dev'], cost: 900, hours: 14, topics: ['web', 'webshop', 'flow', 'api', 'app', 'portal', 'newsletter', 'oldprog', 'booking', 'barrierefrei', 'dbmove', 'schulapp', 'dashboard', 'intranet', 'maschinen'], ms: ['softcare'] },
   schule: { name: 'Schul-IT-Spezialist', icon: '🏫', roles: ['tech', 'admin'], cost: 800, hours: 14, topics: ['tafeln', 'schulnetz', 'mdm', 'kurstafel'], ms: ['network'] },
   kasse1: { name: 'Kassen- und Zahlungssysteme', icon: '🧾', roles: ['tech', 'admin'], cost: 700, hours: 12, topics: ['kasse', 'stadionkasse', 'zooticket', 'parkticket', 'ticketscan', 'checkin'], ms: ['helpdesk'] },
   vid1: { name: 'Video- und Zutrittstechnik', icon: '📹', roles: ['tech', 'sec', 'admin'], cost: 800, hours: 14, topics: ['video', 'kamera', 'gehegecam', 'zaun', 'videowand'], ms: ['network'] },

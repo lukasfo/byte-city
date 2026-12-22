@@ -31,6 +31,7 @@ import { stepHackCases } from './hack.js';
 import { stepPaper } from './paper.js';
 import { stepTax } from './tax.js';
 import { stepSales, hasSales, stamp } from './sales.js';
+import { stepFollow } from './pflege.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
 function newBigJob(W) {
@@ -494,6 +495,7 @@ function stepWorld(W, h) {
     if (sea?.tender) { rate *= sea.tender; if (!s && rnd() < 0.6) { const hit = cu.services.filter((x) => sea.services.includes(x)); if (hit.length) s = pick(hit); } }
     if (rnd() < rate * h) newTender(W, cu, s && rnd() < 0.5 ? s : undefined);
   }
+  stepFollow(W); // Folgeaufträge nach fertiger Software
   // Automatische Angebote und Fristende
   for (const T of [...W.tenders]) {
     for (const C of Object.values(W.companies)) {

@@ -20,6 +20,7 @@ export const RELEASES = [
     date: '2026-12-22',
     title: 'Dein KI-Labor, Rechenzentren und Ausbildung',
     features: [
+      { title: 'Software-Pflege und Folgeaufträge', text: 'Nach einem Software-Auftrag kannst du dem Kunden die Pflege als laufenden Dienst anbieten. Zufriedene Kunden kommen später mit dem nächsten Wunsch zuerst zu dir: Aus der Webseite wird ein Shop, aus dem Shop eine App.' },
       { title: 'Mittelstandspartner', text: 'Neues Siegel ab Stufe 2, nur für kleine Firmen: Kleine Kunden wie Bäckereien, Handwerker und Praxen wählen dich damit lieber und bleiben dir eher treu. Wächst deine Firma über acht eigene Leute hinaus, ist das Siegel weg.' },
       { title: 'Ausbildungsbetrieb und Azubis', text: 'Mit dem neuen Firmenzertifikat Ausbildungsbetrieb bildest du Azubis aus. Sie kosten wenig und können anfangs kaum etwas, lernen aber viel schneller und bleiben nach der Ausbildung als Fachkraft bei dir. Ideal, wenn das Geld knapp ist.' },
       { title: 'BSI IT-Grundschutz und Green IT', text: 'Zwei neue Firmenzertifikate ab Stufe 3: Mit BSI IT-Grundschutz wählen dich Schulen, das Rathaus und städtische Betriebe lieber. Green IT macht dein Rechenzentrum günstiger, und nachhaltige Betriebe wie Bioläden und Solarfirmen bevorzugen dich.' },

@@ -121,6 +121,8 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 
 ## Softwaresparte
 - Ab Stufe 1 eine Softwarebude (Firma, Firmensitz und Ausbau), dann Entwickler einstellen und Software-Aufträge (Webseiten, Shops, Apps) annehmen. Gibt es eine Softwarebude in der Stadt, fragen Kunden ab und zu Software an.
+- Software-Pflege (Managed Service, unter Kunden anbieten): nur für Kunden mit Wartungsvertrag bei dir, bei denen du zuletzt Software gebaut hast, und mit einem Entwickler im Team. Preis wächst mit der Zahl der gebauten Programme. Macht Kunden etwas zufriedener und Folgeaufträge häufiger. Baut eine andere Firma dort neue Software, endet die Pflege.
+- Folgeaufträge: Einige Spieltage nach einer fertigen Software will der Kunde oft etwas, das darauf aufbaut (Webseite, dann Shop, dann App). Wer zuletzt gebaut hat, wird zuerst gefragt, wenn der Kunde zufrieden ist und die Firma Stufe und Leute dafür hat. Verspätete oder zu teure Arbeit gefährdet das.
 - Ab Stufe 3 Entwicklerhaus im Technologiepark mit eigenem Produkt im Abo, auch für Kunden der Konkurrenz. Versionen, Funktionen, Preis und Tempo steuert man im Bereich Software. Software altert, Fehlermeldungen drücken die Zufriedenheit, Hosting kostet laufend (mit Serverraum günstiger). Das Produkt kann man später verkaufen oder einstellen.
 
 ## Hackerangriffe

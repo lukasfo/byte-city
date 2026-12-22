@@ -12,7 +12,7 @@ import {
   TICKET_HOLD, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill
 } from './core.js';
 import { freeLot } from './customers.js';
-import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
+import { msInterest, msFits, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
 import { hire, certLoss, leave } from './staff.js';
 import { REACTIONS, decide, LOAN_FEE, creditRoom, bridgeLeft, bridgeText, payLoan } from './boss.js';
 import { ticketFit } from './company.js';
@@ -486,7 +486,7 @@ export function act(W, companyId, a) {
       pop(W, cu.x, cu.y, 'done', k.name, C, true);
       let extra = '';
       if (a.kind === 'talk') { // Im Jahresgespräch erwähnt der Kunde, was ihn gerade umtreibt
-        const s = Object.keys(MANAGED).filter((x) => MANAGED[x].lvl <= C.lvl && !W.managed?.[cu.id]?.[x]).sort((x, y) => msInterest(W, cu, y) - msInterest(W, cu, x))[0];
+        const s = Object.keys(MANAGED).filter((x) => MANAGED[x].lvl <= C.lvl && msFits(C, cu, x) && !W.managed?.[cu.id]?.[x]).sort((x, y) => msInterest(W, cu, y) - msInterest(W, cu, x))[0];
         if (s && msInterest(W, cu, s) >= 0.38) { extra = ` Nebenbei fällt das Thema ${MANAGED[s].name}. Da scheint Interesse zu sein.`; ct.hint = s; }
       }
       return `${k.name} bei ${cu.name}${cost ? ` (${eur(cost)})` : ''}. ${careLine(C, a.kind)}${extra}`;
