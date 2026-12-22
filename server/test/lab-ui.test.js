@@ -105,7 +105,16 @@ test('Labor im Browser: Eingabe, Start, Entscheidungen, Modellwechsel und schmal
           await Promise.resolve();
         }
         check(actions.map(x => x.op).join() === 'start,choice,choice,save,switch','Aktionen');
-        m = states[6]; renderAll();
+        m = structuredClone(states[6]);
+        for (const mode of m.rz.site.modes) {
+          m.rz.site.mode = mode.id;
+          renderAll();
+          const board = pane.querySelector('.site-board'), card = board.nextElementSibling;
+          const active = card.querySelector('[aria-pressed=true]');
+          check(active.textContent === mode.label, 'Betriebsart markiert');
+          check([...card.querySelectorAll('p')].some(p => p.textContent === mode.label + ' · ' + mode.text), 'Beschreibung ' + mode.label);
+          check(card.getBoundingClientRect().top > board.getBoundingClientRect().bottom, 'Abstand unter der Standortübersicht');
+        }
         click('[data-key=page][data-v=hardware]');
         click('[data-op=rack]'); click('[data-op=rack]'); await Promise.resolve();
         check(actions.at(-1).index === 0 && actions.at(-1).price === 15000000, 'Rackpreis');

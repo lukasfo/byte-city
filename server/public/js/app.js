@@ -1645,7 +1645,7 @@
       const wait = s.switchAt > t;
       h += card('<div class="row"><b>Betriebsart</b>' + (s.load ? '<span class="tag hot">' + esc(s.load) + '</span>' : '') + '</div>'
         + '<div class="chips">' + s.modes.map(v => `<button class="chip" data-act="site" data-op="mode" data-mode="${v.id}" aria-pressed="${v.id === s.mode}" ${wait || v.id === s.mode ? 'disabled' : ''}>${esc(v.label)}</button>`).join('') + '</div>'
-        + s.modes.map(v => sub((v.id === s.mode ? 'Aktiv · ' : '') + v.label + ' · ' + v.text)).join('')
+        + s.modes.map(v => sub(v.label + ' · ' + v.text)).join('')
         + sub(wait ? 'Wechsel möglich in ' + dur(s.switchAt - t) : 'Jede Umstellung gilt mindestens einen Spieltag.'));
     }
     if (s.mirror) h += card('<b>Ausweichstandort aktiv</b>' + sub('Bei Störungen übernimmt die Reserve in einer Stunde. KI-Umsatz +12 %, Strom und Kühlung +10 %. GPU- und Rackpreise enthalten die Reserve.'));
