@@ -640,6 +640,14 @@ export const MANAGED = {
   softcare: { name: 'Software-Pflege', icon: '🧑‍💻', lvl: 1, fee: 20, per: 'site', load: 0.15, roles: ['dev'], soft: true,
     text: 'Updates, kleine Änderungen und Fehlerbehebung für Software, die du dort gebaut hast. Der Kunde kommt eher mit dem nächsten Wunsch zu dir.', need: { workshop: 0.6, shop: 0.7, farm: 0.55, house: 0.65, townhouse: 0.7, school: 0.65, office: 0.75, factory: 0.75 } },
 };
+// Komplettangebot „Alles aus einer Hand“ (world/komplett.js): min = so viele Dienste müssen noch bei anderen laufen, sat = nötige Zufriedenheit mit der eigenen
+// Firma, pcts = wählbare Preise in % vom Üblichen, think = Bedenkzeit und cool = Pause danach in Spielstunden, part = Chance, dass nur ein Teil wechselt.
+// Umstieg: je perTicket Dienste ein Ticket mit work Stunden pro Dienst, Frist moveDue. badge = ab so vielen Diensten Komplettkunde,
+// Gegenhalten: hours = Frist, cut = Rabatt des bisherigen Anbieters, match / talk = Abzug auf die Wechselchance bei Rabatt bzw. Besuch (anteilig nach Diensten),
+// talkSat = Zufriedenheit durch den Besuch, talkDays / talkMin = Kosten in Tageseinnahmen bzw. mindestens, bot = wie oft Computer-Firmen Rabatt geben.
+// bonus = Zufriedenheit steigt schneller, keep = Vorsprung bei Vergleichsangeboten, poach = Faktor auf die Chance beim Abwerben.
+export const FULL = { min: 2, sat: 65, pcts: [90, 95, 100], think: [20, 28], cool: 168, part: 0.2, perTicket: 3, work: 1.5, moveDue: 48, badge: 4, bonus: 0.15, keep: 0.08, poach: 0.5,
+  hours: 16, cut: 0.1, match: 0.2, talk: 0.12, talkSat: 10, talkDays: 2, talkMin: 200, bot: 0.5 };
 export const SOFTCARE_MORE = 0.5; // Aufschlag auf die Pflege je weiterer Software beim selben Kunden
 // Folgeaufträge: worauf ein Kunde nach einer fertigen Software als Nächstes kommt
 export const FOLLOW = {

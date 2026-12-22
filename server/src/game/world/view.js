@@ -36,6 +36,7 @@ import { softView, subOf, verText, starsOf, hostTotal } from './software.js';
 import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js';
 import { salesTrips, salesLoad } from './sales.js';
 import { softwareOf } from './pflege.js';
+import { fullView } from './komplett.js';
 import { onsiteTrips, onsiteOf, onsiteJob } from './onsite.js';
 
 // ---------- Ansicht für einen Spieler ----------
@@ -92,7 +93,7 @@ export function view(W, companyId, names = {}) {
         care: ct && mine ? { text: careText(W, ct), ready: ct.careAt == null || ct.careAt + CARE_COOL <= W.t, hint: ct.hint && !W.managed?.[cu.id]?.[ct.hint] ? ct.hint : null } : null,
         // Managed Services: was der Kunde gebucht hat (eigene mit Preis und Stimmung), dazu für eigene oder abwerbbare Kunden ein Eindruck vom Bedarf
         ms: Object.entries(W.managed?.[cu.id] || {}).map(([s, x]) => ({ s, co: x.co, mine: !!C && x.co === C.id, fee: C && x.co === C.id ? x.fee : null, mood: C && x.co === C.id ? moodOf(x.sat) : null })),
-        sw: softwareOf(W, cu),
+        sw: softwareOf(W, cu), full: fullView(W, C, cu),
         msOffer: C && ct && (mine || poachable) ? Object.keys(MANAGED).filter((s) => MANAGED[s].lvl <= C.lvl && msFits(C, cu, s) && W.managed?.[cu.id]?.[s]?.co !== C.id).map((s) => {
           const pend = (W.msOffers || []).find((O) => O.c === cu.id && O.s === s && O.co === C.id);
           return { s, interest: interestText(msInterest(W, cu, s)), fee: msFee(cu, s), pending: pend ? pend.pct : null, block: pend ? '' : msBlock(C, W, cu, s) };

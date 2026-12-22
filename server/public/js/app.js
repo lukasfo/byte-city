@@ -660,7 +660,7 @@
     let h = ds.length ? ds.map((D) => `<div class="card hl"><div>${esc(D.text)}</div>
       <div class="mute small" style="margin-top:4px">⏳ noch ${dur(D.until - t)}</div>
       <div class="row" style="margin-top:10px;justify-content:flex-start">${D.options.map(([k, label]) => `<button class="btn${k === 'no' ? ' sec' : ''} small" data-act="decide" data-id="${D.id}" data-c="${k}">${esc(label)}</button>`).join('')}</div></div>`).join('')
-      : empty('☕', 'Gerade ist nichts zu entscheiden. Ab und zu wollen Mitarbeiter mehr Gehalt, in Projekten taucht etwas Unerwartetes auf oder es brennt irgendwo.');
+      : empty('☕', 'Gerade ist nichts zu entscheiden. Ab und zu wollen Mitarbeiter mehr Gehalt, in Projekten taucht etwas Unerwartetes auf, die Konkurrenz will dir einen Kunden abnehmen oder es brennt irgendwo.');
     h += bankBox(me());
     const auto = me().log.filter((l) => l.kind === 'auto').slice(0, 12);
     h += sec('bossauto', '🤖 Zuletzt automatisch passiert', `<div class="log">${auto.map((l) => `<p class="auto"><time>${gt(l.t)}</time>${esc(l.text)}</p>`).join('') || '<p class="mute">Noch nichts.</p>'}</div>`);
@@ -784,13 +784,28 @@
     if (!c.care.ready && narrow()) return `<div class="msbox small"><b>Kundenpflege</b> · <span class="mute">${c.care.text ? `${esc(c.care.text)} ` : ''}Du warst gerade erst da.</span></div>`;
     return `<div class="msbox"><div class="small"><b>Kundenpflege</b>${c.care.text ? ` · <span class="mute">${esc(c.care.text)}</span>` : ''}</div><div class="chips">${btns}</div>${c.care.ready ? '' : '<div class="small mute" style="margin-top:4px">Du warst gerade erst da.</div>'}</div>`;
   }
+  // Alles aus einer Hand: alle Dienste, die noch bei anderen laufen, auf einmal anbieten
+  const FULL_MOOD = { hot: ['😊', 'ist sehr aufgeschlossen'], maybe: ['🙂', 'kann sich das vorstellen'], low: ['😐', 'zögert noch'] };
+  function fullBox(c) {
+    const F = c.full;
+    if (!F) return '';
+    if (F.badge) return '<div class="msbox small"><b>👑 Komplettkunde</b> · <span class="mute">Alles bei dir. Wird schneller zufrieden und lässt sich schwerer abwerben.</span></div>';
+    const head = `<div class="msbox"><div class="small"><b>🤝 Alles aus einer Hand</b></div><div class="small" style="margin-top:4px">${F.n} ${F.n === 1 ? 'Dienst läuft' : 'Dienste laufen'} noch bei ${esc(andList(F.firms))}.`;
+    if (F.until != null) return `${head} Dein Angebot liegt auf dem Tisch, ${F.wait ? 'und die Konkurrenz darf noch gegenhalten. Die Antwort kommt bald' : 'der Kunde überlegt noch'} (${F.wait ? 'höchstens ' : ''}${dur(Math.max(0, F.until - now()))}).</div></div>`;
+    if (F.block) return `${head} Biete dem Kunden an, alles auf einmal zu dir zu holen.</div><div class="small mute" style="margin-top:4px">🔒 ${esc(F.block)}</div></div>`;
+    const pct = ui.fullPct?.[c.id] ?? 95, o = F.opts.find((x) => x.pct === pct) || F.opts[0];
+    return `${head} Biete dem Kunden an, alles auf einmal zu dir zu holen.</div>
+      <div class="chips" style="margin-top:6px">${F.opts.map((x) => `<button class="chip" data-act="fullpct" data-c="${c.id}" data-v="${x.pct}" aria-pressed="${x === o}">${x.pct === 100 ? 'Normaler Preis' : `${100 - x.pct} % Rabatt`}</button>`).join('')}</div>
+      <div class="small" style="margin-top:6px">${FULL_MOOD[o.mood][0]} Der Kunde ${FULL_MOOD[o.mood][1]}. Das wären <b class="ok">+${eur(o.fee)} pro Tag</b>, dazu kommt einmal Arbeit für den Umstieg.</div>
+      <button class="btn small" style="margin-top:6px" data-act="fulloffer" data-c="${c.id}" data-v="${o.pct}">Komplettangebot machen</button></div>`;
+  }
   // Managed Services: gebuchte Dienste als Chips, dazu Angebote mit grobem Interesse-Eindruck
   const MS_INT = { hot: ['🔥', 'hat großes Interesse'], maybe: ['🙂', 'könnte sich das vorstellen'], low: ['🤷', 'sieht eher keinen Bedarf'] };
   function msBox(c) {
     const M = K.MANAGED || {}, booked = c.ms || [], offers = c.msOffer || [];
     const sw = c.sw?.k.length ? `<div class="msbox small"><b>Software</b> · <span class="mute">${c.sw.k.map((k) => esc(svc(k)?.name || k)).join(', ')} (${c.sw.co === me()?.id ? 'von dir' : `von ${esc(firm(c.sw.co)?.name || 'der Konkurrenz')}`})</span></div>` : '';
     if (!booked.length && !offers.length) return sw;
-    let h = `${sw}<div class="msbox"><div class="small"><b>Managed Services</b></div><div class="chips">`;
+    let h = `${sw}${fullBox(c)}<div class="msbox"><div class="small"><b>Managed Services</b></div><div class="chips">`;
     // Handy: viele eigene Dienste zu einer Zeile zusammenfassen, Antippen klappt die Liste auf
     const mine = booked.filter((x) => x.mine && M[x.s]);
     const fold = narrow() && mine.length >= 3 && !ui.msFold?.[c.id];
@@ -1385,7 +1400,7 @@
       const pct = ui.feeDraft?.[c.id] ?? c.pricePct, o = ui.open[`c${c.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="c${c.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${c.mood.icon}</span>
-        <span><b>${esc(c.name)}</b><span class="sub">${esc(c.mood.text)}${c.shop && c.mood.icon !== '😟' && c.mood.icon !== '😠' ? ', aber' : ','} ${esc(c.priceFeel)}${c.shop ? ` <span class="${c.shop === 'soon' ? 'ko' : 'warn'}" title="${c.shop === 'soon' ? 'Holt wohl bald Vergleichsangebote ein' : 'Könnte sich nach günstigeren Angeboten umschauen'}">⚠️</span>` : ''}${c.care?.text && !c.care.text.startsWith('Ihr') ? ' · 💤' : ''}</span></span>
+        <span><b>${esc(c.name)}${c.full?.badge ? ' <span title="Komplettkunde">👑</span>' : ''}</b><span class="sub">${esc(c.mood.text)}${c.shop && c.mood.icon !== '😟' && c.mood.icon !== '😠' ? ', aber' : ','} ${esc(c.priceFeel)}${c.shop ? ` <span class="${c.shop === 'soon' ? 'ko' : 'warn'}" title="${c.shop === 'soon' ? 'Holt wohl bald Vergleichsangebote ein' : 'Könnte sich nach günstigeren Angeboten umschauen'}">⚠️</span>` : ''}${c.care?.text && !c.care.text.startsWith('Ihr') ? ' · 💤' : ''}</span></span>
         <span class="price">+${eur(daily(c))}<small>pro Tag${c.ms.some((x) => x.mine) ? ` · ${c.ms.filter((x) => x.mine).map((x) => K.MANAGED[x.s]?.icon).join('')}` : ''}</small></span></button>
         ${o ? `<div class="tbody">${shopNote(c)}${personaLine(c)}${c.quote ? `<div class="small quote">${esc(c.quote)}</div>` : ''}
         <div class="bidrow"><input type="range" min="70" max="150" step="5" value="${pct}" data-fee-c="${c.id}" data-fee="${c.market}" aria-label="Wartungspreis pro Tag">
@@ -2716,6 +2731,8 @@
       case 'care': await act({ type: 'care', customerId: Number(b.dataset.c), kind: b.dataset.k }); return;
       case 'msfold': { ui.msFold ||= {}; const c = b.dataset.c; ui.msFold[c] = !ui.msFold[c]; if (!$('inspector').hidden) inspector(); break; }
       case 'mssel': { ui.msSel ||= {}; const c = b.dataset.c; ui.msSel[c] = ui.msSel[c] === b.dataset.s ? null : b.dataset.s; if (!$('inspector').hidden) inspector(); break; }
+      case 'fullpct': (ui.fullPct ||= {})[b.dataset.c] = Number(b.dataset.v); if (!$('inspector').hidden) inspector(); break;
+      case 'fulloffer': await act({ type: 'fullOffer', customerId: Number(b.dataset.c), pct: Number(b.dataset.v) }); return;
       case 'offerservice': { const c = Number(b.dataset.c), s = b.dataset.s, k = `${c}:${s}`; await act({ type: 'offerService', customerId: c, service: s, pct: ui.msDraft?.[k] ?? 100 }); if (ui.msDraft) delete ui.msDraft[k]; return; }
       case 'endservice': { const k = `ms${b.dataset.c}:${b.dataset.s}`; if (ui.confirm === k) { ui.confirm = ''; await act({ type: 'endService', customerId: Number(b.dataset.c), service: b.dataset.s }); return; } ui.confirm = k; if (!$('inspector').hidden) inspector(); break; }
       case 'poach': await act({ type: 'poach', customerId: Number(b.dataset.c) }); return;

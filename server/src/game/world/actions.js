@@ -4,7 +4,7 @@ import { computeView } from './compute.js';
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { FULL, CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -21,6 +21,7 @@ import { hackAct } from './hack.js';
 import { specOf, specNext } from './spec.js';
 import { rentTemp, endTemp } from './temp.js';
 import { hireAzubi } from './azubi.js';
+import { fullOffer } from './komplett.js';
 
 // Schulung erst, wenn sich die echte Stufe gezeigt hat
 const SKILL_UNKNOWN = (e) => `Eine Schulung für ${e.name} geht erst, wenn sich nach der Einarbeitung die echte Stufe gezeigt hat.`;
@@ -359,7 +360,7 @@ export function act(W, companyId, a) {
       if (C.cash < cost) throw new GameError(`Ein Abwerbe-Angebot kostet ${eur(cost)} (Rabatt für den Kunden).`);
       book(C, 'vert', -cost);
       W.poachCooldown[key] = W.t + 12;
-      const chance = 0.3 + 0.5 * (C.rep / (C.rep + H.rep + 1));
+      const chance = (0.3 + 0.5 * (C.rep / (C.rep + H.rep + 1))) * (ct.full ? FULL.poach : 1); // Komplettkunden hängen an ihrer Firma
       if (rnd() < chance) {
         W.contracts[cid] = { co: C.id, fee: Math.round(ct.fee * 0.9), sat: 70, since: W.t };
         W.lastWinner[cid] = C.id;
@@ -472,6 +473,7 @@ export function act(W, companyId, a) {
       pop(W, cu.x, cu.y, 'bid', MANAGED[s].name, C, true);
       return `Angebot für ${MANAGED[s].name} an ${cu.name} geschickt. Der Kunde überlegt ein paar Stunden.`;
     }
+    case 'fullOffer': return fullOffer(C, W, a);
     case 'care': {
       const cu = customer(W, Number(a.customerId)), ct = cu && W.contracts[cu.id], k = own(CARE, a.kind);
       if (!ct || ct.co !== C.id) throw new GameError('Das ist nicht dein Wartungskunde.');

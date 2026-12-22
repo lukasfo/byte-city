@@ -70,7 +70,7 @@ const openFeats = (P) => featList(P.k).filter(([f]) => !P.feats?.includes(f));
 const featName = (P, f) => featDef(P.k, f)?.name || f;
 const wishN = (P, f) => P.wishes?.[f]?.length || 0;
 // Frist für Chefsachen wie in boss.js: mindestens etwa 12 echte Stunden
-const deadline = (W, hours) => W.t + Math.max(hours, Math.min(72, (12 * 3600) / (SPEEDS[W.speed]?.secPerHour || 3600)));
+export const deadline = (W, hours) => W.t + Math.max(hours, Math.min(72, (12 * 3600) / (SPEEDS[W.speed]?.secPerHour || 3600)));
 const targetsOf = (W, C) => W.customers.filter((cu) => prodTarget(C.prod.k, cu) && DISTRICTS[cu.d].lvl <= C.lvl);
 
 // ---------- Bauen ----------
