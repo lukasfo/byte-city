@@ -49,7 +49,8 @@ export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 
 // Nachfrage in der Stadt (Faktor auf die Anfragen): wächst mit den aktiven Firmen, damit für alle genug Aufträge da sind.
 // Aktiv ist, wer in den letzten days echten Tagen gespielt hat; Computer-Firmen zählen immer mit. Inaktive Firmen
 // treiben die Nachfrage nicht weiter hoch, sie sinkt durch sie aber auch nie unter floor (zählt alle Firmen).
-export const DEMAND = { days: 3, base: 0.4, firm: 0.15, max: 6, floor: { base: 0.6, firm: 0.1, max: 3 } };
+// scale hebt die Gesamtmenge an: Direktanfragen zufriedener Stammkunden sollen die offene Börse nicht leer laufen lassen.
+export const DEMAND = { scale: 1.2, days: 3, base: 0.4, firm: 0.15, max: 6, floor: { base: 0.6, firm: 0.1, max: 3 } };
 // Wann zuletzt jemand für die Firma gespielt hat
 export const lastVisit = (F) => Math.max(F.seen?.t ?? 0, F.lastAct ?? 0);
 export const firmActive = (W, F) => !!F.bot || W.t - lastVisit(F) <= (DEMAND.days * 86400) / SPEEDS[W.speed].secPerHour;
