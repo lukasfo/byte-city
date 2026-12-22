@@ -3,12 +3,12 @@ import { computeView } from './compute.js';
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { CHATTY, chatty, bondCost, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill
+  TICKET_HOLD, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill
 } from './core.js';
 import { freeLot } from './customers.js';
 import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
@@ -263,6 +263,7 @@ export function act(W, companyId, a) {
       if (C.lvl < A.lvl) throw new GameError(`Das Audit für ${A.name} gibt es ab Stufe ${A.lvl}.`);
       if (!fcStaffOk(C, A)) throw new GameError(`Für das Audit braucht jemand im Team das Zertifikat ${fcStaffName(A)}.`);
       if (A.needFc && !fcOn(C, A.needFc)) throw new GameError(`Für das Audit muss deine Firma ${FIRM_CERTS[A.needFc].name} zertifiziert sein.`);
+      if (A.small && seated(C).length > MSP.staff) throw new GameError(`${A.name} gibt es nur für kleine Firmen mit höchstens ${MSP.staff} eigenen Leuten.`);
       const price = re ? Math.round(A.price * SURVEIL.redo) : A.price, hours = re ? Math.round(A.hours / 2) : A.hours;
       if (C.cash < price) throw new GameError(`${re ? 'Die Nachprüfung' : 'Das Audit'} kostet ${eur(price)}.`);
       book(C, 'schul', -price); C[A.run] = { end: W.t + hours, paid: price, ...(re ? { re: true } : {}) };

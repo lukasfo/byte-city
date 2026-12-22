@@ -7,7 +7,7 @@ import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../text
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, clamp, own, eur, DIRECT_SAT, CARE_GRACE, CARE_DROP, CARE_MIN, special, WORK_FACTOR, nextId, chron, clog,
-  worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, certLock, nicheOf, nichePref, nicheKeep, certPower, certMs, kursGroups, stageOf,
+  worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, certLock, nicheOf, nichePref, nicheKeep, mspPref, mspKeep, certPower, certMs, kursGroups, stageOf,
   eventFor, lockReason, certUnlock, noteCertMiss, marketFee, adm, softLvl, realPlayer, TEST_BLOCK, rzReady, landmarksOf, salesOffice
 } from './core.js';
 import { planStaff } from './staff.js';
@@ -312,11 +312,11 @@ function score(W, C, T) {
   // Kunden entscheiden nicht ganz rational: etwas Zufall gibt auch Außenseitern eine Chance
   // Spezialisierung: im eigenen Schwerpunkt etwas überzeugender
   // Branchenkunden (z. B. Autoindustrie) ziehen Firmen mit dem passenden Firmenzertifikat etwas vor
-  let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + specBid(C, T.s) + nichePref(C, cu) + rnd() * 0.08;
+  let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + specBid(C, T.s) + nichePref(C, cu) + mspPref(C, cu) + rnd() * 0.08;
   // Neue Gesichter und kleinere Firmen: Kunden geben ihnen gern eine Chance (der größere Bonus zählt, nicht beide)
   total += Math.max(newbieBonus(C), C.bot ? 0 : catchUpOf(C));
   if (T.wasDirect === C.id) total += 0.04; // kennt den Kunden schon
-  if (T.incumbent === C.id) { const ct = W.contracts[T.c]; total += 0.06 + ((ct?.sat ?? 50) - 50) / 250 + nicheKeep(C, cu); } // Bestandskunde: Zufriedenheit zählt, Branchenkunden bleiben zertifizierten Firmen eher treu
+  if (T.incumbent === C.id) { const ct = W.contracts[T.c]; total += 0.06 + ((ct?.sat ?? 50) - 50) / 250 + nicheKeep(C, cu) + mspKeep(C, cu); } // Bestandskunde: Zufriedenheit zählt, Branchenkunden bleiben zertifizierten Firmen eher treu
   return { id: C.id, p, q, r, z, total };
 }
 
