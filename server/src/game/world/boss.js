@@ -11,6 +11,7 @@ import {
 import { msBy, msHas } from './market.js';
 import { leave } from './staff.js';
 import { decideProd } from './software.js';
+import { decideCounter } from './komplett.js';
 
 // ---------- Chefsachen: Entscheidungen mit Frist ----------
 // Diese Dinge erledigt keine Richtlinie. Wer nicht rechtzeitig entscheidet, bekommt die Standard-Antwort.
@@ -86,6 +87,8 @@ export function decide(C, W, D, choice, auto) {
   const e = D.e && C.staff.find((x) => x.id === D.e);
   if (D.kind === 'prodwish') {
     try { decideProd(C, W, D, choice, auto); } catch (err) { C.decisions.push(D); throw err; }
+  } else if (D.kind === 'counter') {
+    try { decideCounter(C, W, D, choice, auto); } catch (err) { C.decisions.push(D); throw err; }
   } else if (D.kind === 'raise' && e) {
     if (choice === 'yes') { e.sal += D.amount; e.mot = Math.min(100, e.mot + 20); clog(C, W, `${e.name} freut sich über die Gehaltserhöhung.`, 'ok'); }
     else { e.mot = Math.max(0, e.mot - 25); clog(C, W, `${pre}${e.name} bekommt keine Gehaltserhöhung und ist ziemlich enttäuscht.`, 'ko'); }

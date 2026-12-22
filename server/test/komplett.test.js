@@ -122,3 +122,84 @@ test('Verliert die Firma den Vertrag während der Bedenkzeit, erledigt sich das 
   assert.ok(Object.values(W.managed[cu.id]).every((x) => x.co === R.id));
   assert.ok(C.log.some((l) => /hat sich erledigt/.test(l.text)));
 });
+
+// ---------- Gegenhalten ----------
+const chef = (R) => R.decisions?.find((D) => D.kind === 'counter');
+
+test('Der bisherige Anbieter bekommt eine Chefsache, der Kunde wartet die Frist ab', () => {
+  const { W, C, R, cu } = setup();
+  offer(W, C, cu);
+  const D = chef(R), O = W.fullOffers[0];
+  assert.match(D.text, /Rivale|alles aus einer Hand/);
+  assert.ok(!/%/.test(D.text), 'der Preis der Konkurrenz bleibt geheim');
+  assert.ok(O.at > D.until && O.wait.includes(R.id));
+  assert.ok(view(W, C.id).customers.find((c) => c.id === cu.id).full.wait);
+  assert.equal(chef(C), undefined);
+});
+
+test('Rabatt gilt sofort und senkt die Chance stärker als ein Besuch, danach geht es schneller', () => {
+  const run = (choice) => {
+    const { W, C, R, cu } = setup();
+    offer(W, C, cu);
+    const O = W.fullOffers[0], p = fullChance(W, C, cu, O.pct, O), fee = W.managed[cu.id].patch.fee, cash = R.cash = 5000;
+    act(W, R.id, { type: 'decide', id: chef(R).id, choice });
+    assert.equal(chef(R), undefined);
+    assert.ok(O.at <= W.t + 6 && !O.wait.length);
+    return { drop: p - fullChance(W, C, cu, O.pct, O), fee: W.managed[cu.id].patch.fee / fee, paid: cash - R.cash };
+  };
+  const match = run('match'), talk = run('talk'), no = run('no');
+  assert.ok(match.fee < 0.95 && match.paid === 0);
+  assert.ok(talk.fee === 1 && talk.paid >= FULL.talkMin);
+  assert.ok(match.drop > talk.drop && talk.drop > 0 && no.drop === 0);
+});
+
+test('Besuch ohne Geld geht nicht, die Chefsache bleibt offen', () => {
+  const { W, C, R, cu } = setup();
+  offer(W, C, cu); R.cash = 10;
+  assert.throws(() => act(W, R.id, { type: 'decide', id: chef(R).id, choice: 'talk' }), /fehlt/);
+  assert.ok(chef(R));
+});
+
+test('Keine Antwort: Frist läuft ab, dann entscheidet der Kunde', () => {
+  const { W, C, R, cu } = setup();
+  offer(W, C, cu);
+  const O = W.fullOffers[0];
+  advance(W, O.at - W.t + 1);
+  assert.equal(chef(R), undefined);
+  assert.ok(!W.fullOffers.length);
+  assert.ok(R.log.some((l) => /Keine Entscheidung getroffen/.test(l.text)));
+  assert.deepEqual(finiteNumbers(view(W, R.id)), []);
+});
+
+test('Angebot weg, bevor geantwortet wurde: nichts wird berechnet', () => {
+  const { W, C, R, cu } = setup();
+  offer(W, C, cu); W.fullOffers = [];
+  const cash = R.cash, fee = W.managed[cu.id].patch.fee;
+  act(W, R.id, { type: 'decide', id: chef(R).id, choice: 'talk' });
+  assert.equal(R.cash, cash); assert.equal(W.managed[cu.id].patch.fee, fee);
+});
+
+test('Zwei Anbieter: jeder wird gefragt und hält nur für seinen Anteil dagegen', () => {
+  const { W, C, R, cu } = setup();
+  const Q = addCompany(W, { userId: 502, name: 'Dritte' }); Q.created = 0;
+  W.managed[cu.id].av.co = Q.id;
+  offer(W, C, cu);
+  const O = W.fullOffers[0];
+  assert.deepEqual([...O.wait].sort(), [R.id, Q.id].sort());
+  const p = fullChance(W, C, cu, O.pct, O);
+  act(W, Q.id, { type: 'decide', id: chef(Q).id, choice: 'match' });
+  assert.ok(p - fullChance(W, C, cu, O.pct, O) < FULL.match, 'nur ein Dienst von vier');
+  assert.deepEqual(O.wait, [R.id]);
+  assert.ok(O.at > W.t + 6, 'Rivale darf noch');
+});
+
+test('Computer-Firmen halten manchmal von selbst dagegen', () => {
+  let n = 0;
+  for (let i = 0; i < 40; i++) {
+    const { W, C, R, cu } = setup();
+    R.bot = true; offer(W, C, cu);
+    assert.ok(!W.fullOffers[0].wait);
+    if (W.fullOffers[0].counter) n++;
+  }
+  assert.ok(n > 5 && n < 35, `${n} von 40`);
+});

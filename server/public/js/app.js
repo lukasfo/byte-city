@@ -660,7 +660,7 @@
     let h = ds.length ? ds.map((D) => `<div class="card hl"><div>${esc(D.text)}</div>
       <div class="mute small" style="margin-top:4px">⏳ noch ${dur(D.until - t)}</div>
       <div class="row" style="margin-top:10px;justify-content:flex-start">${D.options.map(([k, label]) => `<button class="btn${k === 'no' ? ' sec' : ''} small" data-act="decide" data-id="${D.id}" data-c="${k}">${esc(label)}</button>`).join('')}</div></div>`).join('')
-      : empty('☕', 'Gerade ist nichts zu entscheiden. Ab und zu wollen Mitarbeiter mehr Gehalt, in Projekten taucht etwas Unerwartetes auf oder es brennt irgendwo.');
+      : empty('☕', 'Gerade ist nichts zu entscheiden. Ab und zu wollen Mitarbeiter mehr Gehalt, in Projekten taucht etwas Unerwartetes auf, die Konkurrenz will dir einen Kunden abnehmen oder es brennt irgendwo.');
     h += bankBox(me());
     const auto = me().log.filter((l) => l.kind === 'auto').slice(0, 12);
     h += sec('bossauto', '🤖 Zuletzt automatisch passiert', `<div class="log">${auto.map((l) => `<p class="auto"><time>${gt(l.t)}</time>${esc(l.text)}</p>`).join('') || '<p class="mute">Noch nichts.</p>'}</div>`);
@@ -791,7 +791,7 @@
     if (!F) return '';
     if (F.badge) return '<div class="msbox small"><b>👑 Komplettkunde</b> · <span class="mute">Alles bei dir. Wird schneller zufrieden und lässt sich schwerer abwerben.</span></div>';
     const head = `<div class="msbox"><div class="small"><b>🤝 Alles aus einer Hand</b></div><div class="small" style="margin-top:4px">${F.n} ${F.n === 1 ? 'Dienst läuft' : 'Dienste laufen'} noch bei ${esc(andList(F.firms))}.`;
-    if (F.until != null) return `${head} Dein Angebot liegt auf dem Tisch, der Kunde überlegt noch (${dur(Math.max(0, F.until - now()))}).</div></div>`;
+    if (F.until != null) return `${head} Dein Angebot liegt auf dem Tisch, ${F.wait ? 'und die Konkurrenz darf noch gegenhalten. Die Antwort kommt bald' : 'der Kunde überlegt noch'} (${F.wait ? 'höchstens ' : ''}${dur(Math.max(0, F.until - now()))}).</div></div>`;
     if (F.block) return `${head} Biete dem Kunden an, alles auf einmal zu dir zu holen.</div><div class="small mute" style="margin-top:4px">🔒 ${esc(F.block)}</div></div>`;
     const pct = ui.fullPct?.[c.id] ?? 95, o = F.opts.find((x) => x.pct === pct) || F.opts[0];
     return `${head} Biete dem Kunden an, alles auf einmal zu dir zu holen.</div>

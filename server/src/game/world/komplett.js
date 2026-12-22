@@ -1,11 +1,14 @@
 // Komplettangebot „Alles aus einer Hand“: Einem zufriedenen Wartungskunden alle Dienste, die noch bei anderen Firmen laufen,
 // auf einmal anbieten. Und der Komplettkunde: Wer alles bei einer Firma hat, wird schneller zufrieden und bleibt eher.
 //   W.fullOffers = [{ id, c, co, pct, at }]  laufende Angebote, at = wann der Kunde sich entscheidet
+//     wait = Firmen, die noch gegenhalten können, counter = { firma: 'match' | 'talk' } wie sie reagiert haben
 //   W.fullCool = { 'kunde:firma': bis }      Pause nach einer Antwort
 //   Tickets mit move = Umstieg: Arbeit, die nach der Übernahme anfällt
 import { FULL, MANAGED, ROLES } from '../data.js';
-import { GameError, rnd, ri, clamp, eur, nextId, clog, news, pop, customer, realPlayer, rzReady, TEST_BLOCK, PROTECT_HOURS, sz } from './core.js';
-import { msFee, msFits } from './market.js';
+import { GameError, rnd, ri, clamp, eur, nextId, clog, news, pop, customer, realPlayer, trip, rzReady, TEST_BLOCK, PROTECT_HOURS, sz } from './core.js';
+import { msFee, msFits, moodOf } from './market.js';
+import { book } from '../finance.js';
+import { deadline } from './software.js';
 
 const dienste = (n) => (n === 1 ? 'einen Dienst' : `${n} Dienste`);
 // Dienste dieses Kunden, die noch bei anderen Firmen laufen. Software-Pflege bleibt bei dem, der die Software gebaut hat.
@@ -42,12 +45,14 @@ export function fullBlock(C, W, cu) {
 }
 
 // Wie wahrscheinlich der Kunde mit allem wechselt (verdeckt): Vertrauen in die neue Firma, Preis, Zufriedenheit mit den alten Diensten
-export function fullChance(W, C, cu, pct) {
+export function fullChance(W, C, cu, pct, O) {
   const ct = W.contracts[cu.id], list = foreignMs(W, C, cu);
   if (!ct || !list.length) return 0;
   const avg = list.reduce((a, [, x]) => a + x.sat, 0) / list.length;
   const now = list.reduce((a, [, x]) => a + x.fee, 0), then = list.reduce((a, [s]) => a + (msFee(cu, s) * pct) / 100, 0), save = 1 - then / Math.max(1, now);
-  return clamp(0.4 + (ct.sat - FULL.sat) / 100 + clamp(save, -0.2, 0.2) * (cu.persona === 'sparfuchs' ? 2 : 1.3) - (avg - 60) / 150 - (cu.persona === 'misstrauisch' ? 0.1 : 0), 0.05, 0.9);
+  // Wer gegenhält, bremst den Wechsel, je nachdem, wie viele der Dienste bei ihm laufen
+  const held = Object.entries(O?.counter || {}).reduce((a, [id, k]) => a + (FULL[k] * list.filter(([, x]) => x.co === Number(id)).length) / list.length, 0);
+  return clamp(0.4 - held + (ct.sat - FULL.sat) / 100 + clamp(save, -0.2, 0.2) * (cu.persona === 'sparfuchs' ? 2 : 1.3) - (avg - 60) / 150 - (cu.persona === 'misstrauisch' ? 0.1 : 0), 0.05, 0.9);
 }
 const moodFor = (p) => (p >= 0.6 ? 'hot' : p >= 0.35 ? 'maybe' : 'low');
 
@@ -60,10 +65,48 @@ export function fullOffer(C, W, a) {
   const list = foreignMs(W, C, cu);
   const O = { id: nextId(W), c: cu.id, co: C.id, pct, at: W.t + ri(...FULL.think) };
   (W.fullOffers ||= []).push(O);
-  clog(C, W, `🤝 Du bietest ${cu.name} alles aus einer Hand an: ${dienste(list.length)} von ${holders(W, list).map((H) => H.name).join(' und ')} sollen zu dir. Der Kunde überlegt etwa einen Spieltag.`);
-  for (const H of holders(W, list)) if (!H.bot) clog(H, W, `${C.name} will dir ${dienste(list.filter(([, x]) => x.co === H.id).length)} bei ${cu.name} abnehmen und hat dem Kunden alles aus einer Hand angeboten.`, 'ko');
+  for (const H of holders(W, list)) askHolder(W, C, H, cu, O, list.filter(([, x]) => x.co === H.id));
+  const names = holders(W, list).map((H) => H.name).join(' und ');
+  clog(C, W, `🤝 Du bietest ${cu.name} alles aus einer Hand an: ${dienste(list.length)} von ${names} sollen zu dir. ${O.wait ? `Der Kunde hört sich noch an, was ${names} dazu sagt, und entscheidet dann.` : 'Der Kunde überlegt etwa einen Spieltag.'}`);
   pop(W, cu.x, cu.y, 'bid', 'Alles aus einer Hand', C, true);
   return `Komplettangebot an ${cu.name} geschickt`;
+}
+
+// ---------- Gegenhalten ----------
+// Der bisherige Anbieter darf einmal reagieren. Spieler bekommen eine Chefsache, Computer-Firmen geben manchmal gleich Rabatt.
+function askHolder(W, C, H, cu, O, own) {
+  if (H.bot) { if (rnd() < FULL.bot) counter(W, H, O, 'match'); return; }
+  const sum = own.reduce((a, [, x]) => a + x.fee, 0), mood = moodOf(own.reduce((a, [, x]) => a + x.sat, 0) / own.length);
+  const cost = Math.max(FULL.talkMin, Math.round((sum * FULL.talkDays) / 50) * 50), less = Math.max(1, Math.round(sum * FULL.cut));
+  const D = { id: nextId(W), kind: 'counter', o: O.id, c: cu.id, cost, until: deadline(W, FULL.hours), def: 'no',
+    text: `${C.name} will dir bei ${cu.name} ${dienste(own.length)} abnehmen (zusammen ${eur(sum)} pro Tag) und bietet dem Kunden alles aus einer Hand an. Mit deinen Diensten ist er bisher ${mood.text.replace(/^wirkt etwas unruhig$/, 'nur halb glücklich').replace(/^ist kurz davor zu kündigen$/, 'gar nicht glücklich')}. Hältst du dagegen?`,
+    options: [['match', `Rabatt geben (${eur(less)} weniger pro Tag)`], ['talk', `Persönlich vorbeifahren (einmal ${eur(cost)})`], ['no', 'Nichts tun']] };
+  (H.decisions ||= []).push(D);
+  (O.wait ||= []).push(H.id);
+  O.at = Math.max(O.at, D.until + 1); // der Kunde wartet, bis die Frist um ist
+  clog(H, W, `Chefsache: ${D.text}`, 'ask');
+}
+function counter(W, H, O, k) {
+  const cu = customer(W, O.c), own = Object.values(W.managed?.[O.c] || {}).filter((x) => x.co === H.id);
+  if (k === 'match') for (const x of own) x.fee = Math.max(1, Math.round(x.fee * (1 - FULL.cut)));
+  else for (const x of own) x.sat = Math.min(100, x.sat + FULL.talkSat);
+  (O.counter ||= {})[H.id] = k;
+  if (k === 'talk') trip(W, H, cu, 'visit');
+}
+// Antwort auf die Chefsache (aus decide in boss.js)
+export function decideCounter(H, W, D, choice, auto) {
+  const O = (W.fullOffers || []).find((x) => x.id === D.o), cu = customer(W, D.c);
+  if (!O || !cu || !W.companies[O.co]) { clog(H, W, 'Das Angebot der Konkurrenz hat sich erledigt.'); return; }
+  if (choice === 'talk') {
+    if (H.cash < D.cost) throw new GameError(`Für den Besuch fehlt gerade das Geld (${eur(D.cost)}).`);
+    book(H, 'vert', -D.cost);
+  }
+  if (choice !== 'no') counter(W, H, O, choice);
+  clog(H, W, choice === 'match' ? `Du kommst ${cu.name} beim Preis entgegen. Der Rabatt gilt ab sofort, jetzt entscheidet der Kunde.`
+    : choice === 'talk' ? `Du warst persönlich bei ${cu.name}. So etwas merkt man sich dort, jetzt entscheidet der Kunde.`
+      : `${auto ? 'Keine Entscheidung getroffen: ' : ''}Du hältst bei ${cu.name} nicht dagegen. Jetzt entscheidet der Kunde allein.`, choice === 'no' ? undefined : 'ok');
+  O.wait = O.wait.filter((id) => id !== H.id);
+  if (!O.wait.length) O.at = Math.min(O.at, W.t + ri(3, 6)); // alle haben geantwortet, dann geht es schneller
 }
 
 // Übernahme: Dienste wechseln, der Umstieg macht dem Team Arbeit
@@ -90,10 +133,11 @@ function resolveFull(W, O) {
   const list = foreignMs(W, C, cu).filter(([s]) => !lack(C, s));
   if (W.contracts[cu.id]?.co !== C.id || !list.length) { clog(C, W, `Dein Komplettangebot bei ${cu.name} hat sich erledigt.`); return; }
   (W.fullCool ||= {})[`${cu.id}:${C.id}`] = W.t + FULL.cool;
-  const p = fullChance(W, C, cu, O.pct), r = rnd();
+  const p = fullChance(W, C, cu, O.pct, O), r = rnd();
+  const held = Object.entries(O.counter || {}).map(([id, k]) => W.companies[id] && `${W.companies[id].name} hat ${k === 'match' ? 'beim Preis nachgegeben' : 'persönlich vorbeigeschaut'}`).filter(Boolean).join(' und ');
   const from = holders(W, list).map((H) => H.name).join(' und ');
   if (r >= p + FULL.part) {
-    clog(C, W, `${cu.name} bleibt mit seinen Diensten bei ${from}. ${p < 0.35 ? 'Dort läuft es dem Kunden zu gut, um zu wechseln.' : 'Der Umstieg war dem Kunden dann doch zu viel Aufwand.'}`, 'ko');
+    clog(C, W, `${cu.name} bleibt mit seinen Diensten bei ${from}. ${held ? `${held}, das hat den Kunden überzeugt.` : p < 0.35 ? 'Dort läuft es dem Kunden zu gut, um zu wechseln.' : 'Der Umstieg war dem Kunden dann doch zu viel Aufwand.'}`, 'ko');
     for (const H of holders(W, list)) if (!H.bot) clog(H, W, `${cu.name} hat das Komplettangebot von ${C.name} abgelehnt und bleibt bei dir.`, 'ok');
     return;
   }
@@ -139,7 +183,7 @@ export function fullView(W, C, cu) {
   if (list.length < FULL.min && !badge && !O) return null;
   const block = badge ? '' : fullBlock(C, W, cu);
   return {
-    badge, n: list.length, firms: holders(W, list).map((H) => H.name), until: O ? O.at : null, block: O ? '' : block,
+    badge, n: list.length, firms: holders(W, list).map((H) => H.name), until: O ? O.at : null, wait: !!O?.wait?.length, block: O ? '' : block,
     opts: badge || O || block ? null : FULL.pcts.map((pct) => ({ pct, fee: list.reduce((a, [s]) => a + Math.max(3, Math.round((msFee(cu, s) * pct) / 100)), 0), mood: moodFor(fullChance(W, C, cu, pct)) })),
   };
 }
