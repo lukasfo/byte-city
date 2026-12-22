@@ -395,7 +395,21 @@ export const PRODUCTS = {
     text: 'Aufträge, Arbeitszeiten und Fotos von der Baustelle aufs Handy, für Werkstätten und Höfe. Viele kleine Kunden, die genau auf den Preis schauen.' },
   gastro: { name: 'Kasse und Reservierung', icon: '🍽️', who: { kind: ['shop'], name: ['gasthof', 'hotel', 'seeterrassen', 'brauerei', 'kurhaus', 'camping'] }, fee: 65, months: [4, 5, 6, 7, 8],
     text: 'Kasse, Reservierung und Lager in einem, für Läden, Cafés und Gastronomie. Im Sommer brummt es, im Winter ist es ruhiger.' },
+  produktion: { name: 'Lager und Produktion', icon: '🏭', who: { kind: ['factory'], name: ['logistik', 'spedition', 'großhandel', 'kühlhaus', 'baustoffe', 'getränke', 'sensorik', 'drohnenwerk', 'batteriewerk', 'stadtwerke', 'gewerbehof'] }, fee: 95,
+    text: 'Aufträge, Maschinen und Lagerplätze im Blick, für Fabriken und Logistik. Wenige, aber große Kunden, die viel zahlen und viel erwarten.' },
+  kurse: { name: 'Kurs- und Ticketbuchung', icon: '🎟️', who: { name: ['fahrschule', 'musikschule', 'tanzschule', 'segelschule', 'museum', 'kino', 'konzerthaus', 'theater', 'galerie', 'yoga', 'fitness', 'strandbad', 'bootsverleih', 'reiterhof', 'coworking', 'bücherei', 'reisebüro', 'ferienhof', 'weingut', 'brauerei', 'pferdepension', 'kurhaus', 'hotel'] }, fee: 80, months: [0, 8, 9],
+    text: 'Plätze, Kurse und Eintrittskarten online verkaufen, für Fahrschulen, Museen, Weinproben und alles, wo man sich anmeldet. Im Januar und nach dem Sommer melden sich die meisten an.' },
 };
+// Preispakete: from = ab dieser Größe nimmt ein Kunde das Profi-Paket, price = Faktor auf den Abo-Preis, feel = wie teuer es sich anfühlt.
+// Profi fühlt sich mit jeder eingebauten Funktion günstiger an (per), min = so viele Funktionen braucht es, bevor zwei Pakete Sinn ergeben.
+export const PLANS = { min: 2, from: 2, basis: { name: 'Basis', price: 0.8, feel: 0.85 }, pro: { name: 'Profi', price: 1.3, feel: 1.2, per: 0.04 } };
+// Werbung für ein eigenes Produkt: boost = mehr Interesse, small / big = zusätzlich bei kleinen bzw. großen Kunden. Danach cool Spielstunden Pause.
+export const CAMPAIGNS = {
+  netz: { name: 'Anzeigen im Netz', icon: '🌐', price: 1500, hours: 48, boost: 1.5, text: 'Günstig und schnell geschaltet. Erreicht alle ein bisschen.' },
+  bote: { name: 'Seite im Byte-City-Boten', icon: '📰', price: 3500, hours: 72, boost: 1.6, small: 1.4, text: 'Liest jeder beim Frühstück. Wirkt besonders bei kleinen Betrieben.' },
+  messe: { name: 'Stand auf der Messe', icon: '📣', price: 9000, hours: 72, boost: 1.5, big: 2, text: 'Teuer, aber hier schauen die großen Firmen vorbei.' },
+};
+export const CAMPAIGN_COOL = 168;
 // Arbeit in Stunden (eine Person Stufe 3 schafft rund 1 Stunde pro Spielstunde), host = Hosting als Anteil vom Abopreis (mit Serverraum günstiger),
 // age = neue verdeckte Fehler pro Spielstunde (Software altert), repsSat = Zufriedenheit weniger je offener Fehlermeldung (höchstens repsMax),
 // exitDays = Kaufpreis in Tagen Gewinn, exitYoung = Faktor direkt nach 1.0 (steigt bis exitMature Spielstunden auf 1),
@@ -473,9 +487,29 @@ export const FEATURES = {
     lieferdienst: { name: 'Anbindung an Lieferdienste', icon: '🛵', work: 80, need: 'api', text: 'Bestellungen der Lieferdienste landen direkt in der Kasse.', eff: { app: 0.3, fee: 0.05 } },
     happyhour: { name: 'Happy-Hour-Automatik', icon: '🍹', work: 25, text: 'Preise ändern sich um fünf von selbst. Prost.', eff: { viral: 1.4 } },
   },
+  produktion: {
+    lagerplatz: { name: 'Lagerplätze finden', icon: '📦', work: 40, text: 'Nie wieder „das lag doch gestern noch hier“.', eff: { sat: 5 } },
+    etiketten: { name: 'Etiketten und Scanner', icon: '🏷️', work: 50, text: 'Einmal scannen, alles gebucht. Kleben muss man noch selbst.', eff: { app: 0.2, sat: 2 } },
+    maschinen: { name: 'Maschinen live im Blick', icon: '⚙️', work: 100, need: 'api', text: 'Zeigt, welche Maschine läuft und welche nur so tut.', eff: { big: 0.4, fee: 0.1, bugs: 6 } },
+    schichtplan: { name: 'Schichtplan', icon: '🔄', work: 60, text: 'Wer wann arbeitet, ohne Zettel an der Pausentür.', eff: { sat: 4, big: 0.15 } },
+    qualitaet: { name: 'Prüfprotokolle', icon: '✅', work: 60, text: 'Jede Prüfung ist nachweisbar. Das wollen auch die Kunden der Kunden sehen.', eff: { big: 0.25, loyal: 0.85 } },
+    nachschub: { name: 'Nachschub automatisch bestellen', icon: '🔁', work: 80, need: 'api', text: 'Das Lager meldet selbst, was fehlt.', eff: { fee: 0.1, app: 0.2 } },
+    wartung: { name: 'Wartung rechtzeitig planen', icon: '🔧', work: 70, text: 'Die Maschine meldet sich, bevor sie stehen bleibt.', eff: { app: 0.25, sat: 3 } },
+    lkw: { name: 'Zeitfenster an der Rampe', icon: '🚚', work: 50, text: 'Schluss mit zehn Lastwagen um sieben Uhr früh.', eff: { sat: 4, small: 0.1 } },
+  },
+  kurse: {
+    warteliste: { name: 'Warteliste mit Nachrücken', icon: '⏳', work: 40, text: 'Wird ein Platz frei, rückt der Nächste nach.', eff: { sat: 4, loyal: 0.85 } },
+    gutschein: { name: 'Gutscheine verschenken', icon: '🎁', work: 35, text: 'Rettet Geburtstage in letzter Minute.', eff: { app: 0.15, viral: 1.3 } },
+    qrticket: { name: 'Eintritt per QR-Code', icon: '📱', work: 50, text: 'Handy hinhalten, reingehen. Wenn der Akku noch reicht.', eff: { app: 0.25, bugs: 4 } },
+    dauerkarte: { name: 'Dauerkarten und Zehnerkarten', icon: '💳', work: 50, text: 'Wer eine Karte hat, kommt auch wieder.', eff: { fee: 0.08, loyal: 0.85 } },
+    saalplan: { name: 'Plätze im Saalplan wählen', icon: '🪑', work: 80, text: 'Reihe sieben, Mitte, ohne Säule davor.', eff: { big: 0.4 } },
+    trainer: { name: 'Kursleiter und Räume planen', icon: '👥', work: 60, text: 'Zwei Kurse im selben Raum passieren jetzt nur noch absichtlich.', eff: { sat: 4, big: 0.15 } },
+    erinnerung: { name: 'Erinnerung vor dem Termin', icon: '💬', work: 30, text: 'Weniger leere Plätze, weniger Ausreden.', eff: { sat: 3, small: 0.15 } },
+    bewertung: { name: 'Bewertungen sammeln', icon: '⭐', work: 35, text: 'Wer Spaß hatte, erzählt es weiter.', eff: { viral: 1.6 } },
+  },
 };
 // Saisonspitzen (Monate 0 = Januar): dann ist auf den Servern viel los, ohne Serverraum drohen Ausfälle
-export const PROD_PEAK = { kanzlei: [0, 1, 2], termin: [0, 1, 10, 11], schule: [8], handwerk: [3, 4], gastro: [5, 6, 7] };
+export const PROD_PEAK = { kanzlei: [0, 1, 2], termin: [0, 1, 10, 11], schule: [8], handwerk: [3, 4], gastro: [5, 6, 7], produktion: [10, 11], kurse: [0, 8] };
 export const PROD_NAMES = ['Klickwerk', 'Wolkenkuckuck', 'FixFertig', 'Taktgeber', 'Blitzblank', 'Einfach.App', 'Zackzack', 'Kompass'];
 
 // Teamevents: einmal pro Spielwoche, Kosten pro Person, Motivation für alle
