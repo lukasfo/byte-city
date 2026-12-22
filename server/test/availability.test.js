@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { act, addCompany, advance, catalog, view, testAction, GameError } from '../src/game/world.js';
-import { disruptSite, siteView } from '../src/game/world/availability.js';
+import { disruptSite, siteView, stepSite } from '../src/game/world/availability.js';
 import { compute, computeView, mirrorCost, trainingPower } from '../src/game/world/compute.js';
 import { value } from '../src/game/world/core.js';
 import { stepLab } from '../src/game/world/lab.js';
@@ -142,6 +142,38 @@ test('Lastprofil bleibt gebunden und liefert keine versteckten Ausfallzeitpunkte
   assert.ok(compute(C).revenue < 250000);
   assert.equal(C.rz.budget, budget);
   assert.doesNotMatch(JSON.stringify(view(W, C.id).me.rz.site), /budget|risk|shieldUntil/);
+});
+
+test('Technische Störungen vermeiden einen dritten gleichen Monatstag und dieselbe Ursache in Serie', () => {
+  const { W, C } = setup();
+  const z = C.rz;
+  z.mode = 'peak';
+  z.history = [1, 0].map(month => ({ t: month * 168 + 5 * 24 + 3, title: 'Stromversorgung' }));
+  W.t = 2 * 168 + 5 * 24 + 17;
+  z.budget = .01;
+  stepSite(C, W, .1);
+  assert.equal(z.outage, undefined);
+  assert.ok(z.budget >= 48 && z.budget <= 144);
+  C.rz = JSON.parse(JSON.stringify(z));
+  for (let i = 0; i < 73 && !C.rz.outage; i++) {
+    W.t++;
+    stepSite(C, W, 1);
+  }
+  assert.notEqual(Math.floor(C.rz.outage.start / 24) % 7, 5);
+  assert.notEqual(C.rz.outage.title, 'Stromversorgung');
+});
+
+test('Demo und Mitbewerber können auch am gleichen Monatstag eine Störung auslösen', () => {
+  for (const demo of [true, false]) {
+    const { W, C } = setup();
+    C.rz.history = [{ t: 168 }, { t: 0 }];
+    W.t = 336;
+    if (demo) {
+      testAction(W, C, { type: 'event', step: 'outage' }, true);
+      stepSite(C, W, .1);
+    } else assert.equal(disruptSite(C, W), true);
+    assert.equal(C.rz.outage.start, W.t);
+  }
 });
 
 test('Firmenkunden belohnen präzise, zuverlässige Großmodelle. Die API erhält keinen Größenbonus.', () => {

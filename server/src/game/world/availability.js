@@ -9,6 +9,8 @@ const modes = {
   peak: { label: 'Volllast', risk: 2, text: '4 % mehr KI-Umsatz, 8 % höhere Energiekosten und häufigere Störungen.' },
 };
 const hours = 96;
+// In Byte City besteht ein Monat aus sieben Spieltagen.
+const dayOfMonth = t => Math.floor(t / 24) % 7;
 const causes = [
   ['Kühlkreislauf', 'Eine Pumpe läuft trocken. Das Team schaltet die betroffene Halle ab, bevor die Chips überhitzen.'],
   ['Stromversorgung', 'Beim Wechsel auf Notstrom bleibt ein Schütz hängen. Der Techniker muss die Verteilung von Hand freigeben.'],
@@ -71,11 +73,23 @@ export function stepSite(C, W, h) {
   }
   // Ein Lastbudget statt eines Zufallswurfs pro Tick. Wechsel setzen das Budget nicht zurück.
   const training = allocation(C) >= 50, rush = z.lab?.boostUntil > W.t;
-  z.budget ??= ri(12, 24) * 24;
-  z.budget -= h * modes[z.mode || 'normal'].risk * (training || rush ? 1.35 : 1);
+  // Stunden statt ganzer Tage streuen. Der Mittelwert bleibt bei 18 Tagen unter normaler Last.
+  z.budget ??= ri(7 * 24, 29 * 24);
+  const demo = z.budget === 0;
+  const rate = modes[z.mode || 'normal'].risk * (training || rush ? 1.35 : 1);
+  z.budget -= h * rate;
   if (z.budget > 0) return;
+  const [last, previous] = z.history || [];
+  const day = dayOfMonth(W.t);
+  if (!demo && previous && dayOfMonth(last.t) === day && dayOfMonth(previous.t) === day) {
+    // Keinen dritten automatischen Ausfall am gleichen Monatstag erzwingen.
+    z.budget = ri(24, 72) * rate;
+    return;
+  }
   delete z.budget;
-  begin(C, W, pick(rush ? crowds : training ? heat : causes), ri(8, 16));
+  const pool = rush ? crowds : training ? heat : causes;
+  const repeat = previous && last.title === previous.title;
+  begin(C, W, pick(repeat ? pool.filter(([title]) => title !== last.title) : pool), ri(8, 16));
 }
 
 export function siteView(C, W) {
