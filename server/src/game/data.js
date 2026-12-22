@@ -656,6 +656,10 @@ export const FIRM_CERTS = {
   // Green IT: weniger laufende Kosten für das Rechenzentrum (GREEN.rz), nachhaltige Kunden ziehen zertifizierte Firmen vor
   green: { name: 'Green IT', icon: '🌱', price: 7000, hours: 16, lvl: 3, has: 'green', run: 'auditG',
     text: 'Firmenzertifikat für sparsame, nachhaltige IT. Dein Rechenzentrum kostet weniger, und Bioläden, Hofläden und Solarfirmen wählen dich lieber.' },
+  // Mittelstandspartner: nur für kleine Firmen (höchstens MSP.staff eigene Leute). Kleine Kunden (Größe bis MSP.size)
+  // ziehen sie vor. Wächst die Firma darüber hinaus, ist das Siegel weg.
+  msp: { name: 'Mittelstandspartner', icon: '🤝', price: 2500, hours: 8, lvl: 2, has: 'msp', run: 'auditM', small: true,
+    text: 'Siegel für kleine IT-Firmen. Kleine Kunden wie Bäckereien, Handwerker und Praxen wählen dich lieber und bleiben dir eher treu. Gilt nur, solange deine Firma klein ist.' },
 };
 // Branchen, die bestimmte Firmenzertifikate verlangen oder bevorzugen. Erkannt wird der Kunde am Namen (re) und an der
 // Gebäudeart (kinds); Konzerne mit corp: true bevorzugen zertifizierte Firmen nur (pref), statt sie zu verlangen.
@@ -673,6 +677,7 @@ export const NICHES = {
     must: false, budget: 1, fee: 1, pref: 0.05, keep: 0.04 },
 };
 export const GREEN = { rz: 0.8 };
+export const MSP = { staff: 8, size: 1.5, pref: 0.07, keep: 0.05 };
 // Überwachungsaudit: Wer ein Firmenzertifikat hat, wird regelmäßig wieder geprüft (every Spielstunden, kostet share vom
 // Preis, dauert hours). Durchgefallen ist man bei zu vielen verspäteten Tickets (late, ab minTk erledigten Tickets),
 // zu vielen Schäden bei Kunden (incidents) oder, bei Sicherheits-Zertifikaten (sec), einem aufgeflogenen Hackerangriff.

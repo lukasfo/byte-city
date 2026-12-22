@@ -3,7 +3,7 @@ import { compute } from './compute.js';
 // Teil der Spiellogik, zusammengeführt in world.js.
 import {
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CAREFUL, REVIEW, PACE_TRAIN, GREEN, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
+  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -347,13 +347,14 @@ export const kritisOf = (cu) => {
 const staffList = (A) => [].concat(A.staff || []);
 export const fcStaffOk = (C, A) => !A.staff || staffList(A).some((k) => hasCert(C, k));
 export const fcStaffName = (A) => staffList(A).map((k) => CERTS[k].name).join(' oder ');
-export const fcOn = (C, k) => { const A = FIRM_CERTS[k]; return !!C?.[A.has] && !C.fcHold?.[k] && fcStaffOk(C, A) && (!A.needFc || fcOn(C, A.needFc)); };
+export const fcOn = (C, k) => { const A = FIRM_CERTS[k]; return !!C?.[A.has] && !C.fcHold?.[k] && fcStaffOk(C, A) && (!A.needFc || fcOn(C, A.needFc)) && (!A.small || seated(C).length <= MSP.staff); };
 // Warum ein vorhandenes Firmenzertifikat ruht (leer, wenn es gilt oder gar nicht vorhanden ist)
 export const fcWhy = (C, k) => {
   const A = FIRM_CERTS[k];
   if (!C?.[A.has] || fcOn(C, k)) return '';
   if (C.fcHold?.[k]) return `Dein ${A.name} ruht, weil das Überwachungsaudit Mängel gefunden hat. Eine Nachprüfung im Bereich Firma holt es zurück.`;
   if (!fcStaffOk(C, A)) return `Dein ${A.name} ruht, weil niemand im Team mehr das Zertifikat ${fcStaffName(A)} hat.`;
+  if (A.small && seated(C).length > MSP.staff) return `Dein ${A.name} ruht, weil deine Firma mehr als ${MSP.staff} eigene Leute hat.`;
   return `Dein ${A.name} ruht, solange dein ${FIRM_CERTS[A.needFc].name} nicht gilt.`;
 };
 // Branche des Kunden, die ein Firmenzertifikat verlangt oder bevorzugt (siehe NICHES)
@@ -374,6 +375,10 @@ export const nicheLock = (C, cu) => {
 // Kleiner Vorteil bei Angeboten für Branchenkunden, wenn das passende Firmenzertifikat gilt
 export const nichePref = (C, cu) => { const k = nicheOf(cu); return k && fcOn(C, NICHES[k].cert) ? NICHES[k].pref : 0; };
 // Branchenkunde bleibt einer zertifizierten Firma eher treu (Vorteil bei der Verlängerung)
+// Mittelstandspartner: kleine Kunden ziehen kleine, zertifizierte Firmen vor
+const mspFits = (C, cu) => !!cu && cu.corp == null && sz(cu) <= MSP.size && fcOn(C, 'msp');
+export const mspPref = (C, cu) => (mspFits(C, cu) ? MSP.pref : 0);
+export const mspKeep = (C, cu) => (mspFits(C, cu) ? MSP.keep : 0);
 export const nicheKeep = (C, cu) => { const k = nicheOf(cu); return k && fcOn(C, NICHES[k].cert) ? NICHES[k].keep || 0 : 0; };
 // Alle Sperren durch fehlende Firmenzertifikate (kritische Infrastruktur, Branchen)
 export const certLock = (C, cu) => kritisLock(C, cu) || nicheLock(C, cu);

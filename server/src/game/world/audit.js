@@ -1,9 +1,9 @@
 // Überwachungsaudit für Firmenzertifikate: Ein Zertifikat wird regelmäßig wieder geprüft. Wer seitdem viele Tickets zu
 // spät erledigt, Kunden Schaden zugefügt oder (bei Sicherheits-Zertifikaten) beim Hacken erwischt wurde, fällt durch.
 // Dann ruht das Zertifikat, bis eine Nachprüfung bestanden ist (Aktion „audit“ wie beim ersten Audit).
-import { FIRM_CERTS, SURVEIL } from '../data.js';
+import { FIRM_CERTS, SURVEIL, MSP } from '../data.js';
 import { book } from '../finance.js';
-import { eur, clog, chron, news, pop, fcOn } from './core.js';
+import { eur, clog, chron, news, pop, fcOn, seated } from './core.js';
 
 // Stand der Zähler, gegen den das nächste Überwachungsaudit rechnet
 const snap = (C) => ({ done: C.tk?.done || 0, late: C.tk?.late || 0, inc: C.incN || 0, bust: C.bustN || 0 });
@@ -31,6 +31,14 @@ export function findings(C, k) {
 
 // Fällige Überwachungsaudits starten (läuft automatisch, kostet einen Teil des Preises)
 export function stepSurveil(C, W) {
+  // Mittelstandspartner: Wer zu groß geworden ist, gibt das Siegel ab
+  const M = FIRM_CERTS.msp;
+  if (M && C[M.has] && seated(C).length > MSP.staff) {
+    C[M.has] = false; C[M.run] = null;
+    if (C.fcDue) delete C.fcDue.msp;
+    if (C.fcHold) delete C.fcHold.msp;
+    if (!C.bot) clog(C, W, `${M.icon} Deine Firma ist gewachsen: Mit mehr als ${MSP.staff} eigenen Leuten bist du kein ${M.name} mehr. Das Siegel ist weg, dafür spielst du jetzt bei den Großen mit.`);
+  }
   for (const [k, A] of Object.entries(FIRM_CERTS)) {
     if (!C[A.has] || C[A.run] || C.fcHold?.[k]) continue;
     if (C.fcDue?.[k] == null) { (C.fcDue ||= {})[k] = W.t + SURVEIL.first; (C.fcSnap ||= {})[k] = snap(C); continue; }
