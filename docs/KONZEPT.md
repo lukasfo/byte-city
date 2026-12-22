@@ -285,7 +285,7 @@ Pro Welt gibt es vier Konzerne als riesige Kunden (Bau über 3×3 Kacheln, kind 
 
 ### Große Karte und Nachfrage
 
-Die Karte hat jetzt 80×64 Kacheln mit elf Stadtteilen und einem See (seit 1.5.9 rechts Altstadt und Ausflugsgebiet, mit Platz für große Freizeitkunden). Die Nachfrage verteilt sich auf alle Kunden, die Gesamtmenge hängt an der Zahl der Firmen (Faktor bis 3). Simulation (60 Tage, 30 Läufe, eine Spielerfirma gegen drei Computer-Firmen): Ausgewogen etwa 145k Firmenwert, Neuling etwa 113k. Der Aufstieg geht schneller (Stufe 4 meist um Tag 50), weil es mehr Kunden ohne Wartungsvertrag gibt. Bei mehr Spielern verteilt sich das wieder.
+Die Karte hat jetzt 80×64 Kacheln mit elf Stadtteilen und einem See (seit 1.5.9 rechts Altstadt und Ausflugsgebiet, mit Platz für große Freizeitkunden). Die Nachfrage verteilt sich auf alle Kunden, die Gesamtmenge hängt an der Zahl der aktiven Firmen (seit 1.8.0 Faktor bis 6, siehe `DEMAND` in world/core.js; aktiv ist, wer in den letzten drei echten Tagen gespielt hat). Untergrenze ist die frühere Rechnung über alle Firmen mit Faktor bis 3. Simulation (60 Tage, 30 Läufe, eine Spielerfirma gegen drei Computer-Firmen): Ausgewogen etwa 145k Firmenwert, Neuling etwa 113k. Der Aufstieg geht schneller (Stufe 4 meist um Tag 50), weil es mehr Kunden ohne Wartungsvertrag gibt. Bei mehr Spielern verteilt sich das wieder.
 
 ### Hausbank und Notverwaltung
 
@@ -500,7 +500,7 @@ Grundsätze:
 - **Arbeit ist der größte Kostenblock.** Gehälter liegen bei etwa 220 € + 80 € je Stufe pro Tag, Projekte brauchen 2,8-mal so viel Arbeit wie früher. Wer sehr billig anbietet, verdient pro Auftrag kaum etwas und braucht volle Auslastung.
 - **Kunden merken kleine Preisunterschiede kaum** (abnehmender Ertrag beim Preis, keine Strafe für billige Angebote). Team, Ruf und freie Kapazität zählen spürbar mit.
 - **Etwas Zufall und Neulingsbonus:** Kunden entscheiden nicht ganz rational, und Firmen mit weniger als 3 fertigen Projekten bekommen einen kleinen Bonus. So kommt jeder an die ersten Aufträge.
-- **Mehr Firmen, mehr Nachfrage:** Ab 5 Firmen schreiben Kunden etwas öfter aus (bis 1,8-fach).
+- **Mehr Firmen, mehr Nachfrage:** Je mehr Firmen aktiv gespielt werden, desto öfter schreiben Kunden aus (siehe „Große Karte und Nachfrage“).
 - **Verspätung kostet echt:** Der Kunde behält 15 % ein, der Ruf leidet stärker, der Wartungskunde startet unzufrieden.
 - **Minus kostet Zinsen:** 1 % pro Spieltag auf den negativen Kontostand. Notverwaltung bleibt, die Firma geht nicht unter.
 - **Gehaltswünsche** kommen höchstens alle 5 Spieltage pro Person und nur, wenn jemand für seine Stufe nicht schon gut verdient.

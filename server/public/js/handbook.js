@@ -120,6 +120,7 @@ window.BCHandbook = [
     'Die Hausbank gibt Kredite, solange du kreditwürdig bist. Wird es richtig knapp, springt sie mit einer Überbrückung ein. Danach gibt sie zwei Spieltage lang keine neuen Gehälter frei, du kannst also niemanden einstellen. Zahlst du die Überbrückung unter Chefsachen, „Hausbank“ vorher zurück, geht es sofort wieder. Nach den zwei Tagen läuft der Rest wie ein normaler Kredit weiter. Springt die Bank erneut ein, beginnt die Frist von vorn. Normale Kredite sperren das Einstellen nicht. Bleibt das Konto lange im Minus, kommt die Notverwaltung: Leute müssen gehen, aber die Firma bleibt bestehen.',
   ]],
   ['🏙️', 'Die Stadt', [
+    'Je mehr Firmen in der Stadt aktiv gespielt werden, desto mehr Aufträge schreiben die Kunden aus.',
     'Weltereignisse wie Ransomware-Wellen, Förderprogramme oder Lieferengpässe verändern für ein paar Tage die Nachfrage. Dazu kommen Saisonzeiten: Kanzleien haben im Winter Jahresabschluss, Schulen bauen in den Sommerferien um.',
     'Jeden Morgen erscheint der Byte-City-Bote, die Zeitung der Stadt. Du findest ihn unter „Neues“, „Zeitung“. Er bringt die wichtigsten Nachrichten des Vortags: Aufstiege, Großaufträge, Ereignisse, neue Software, Pleiten und den Polizeibericht. Dazu steht im Kasten „Lage in der Stadt“, was gerade los ist. Die Ausgaben der letzten sieben Tage kannst du durchblättern.',
     'Kunden wachsen, ziehen um, fusionieren oder gehen pleite. Wird in der Stadt viel gearbeitet, entstehen Neubaugebiete mit neuen Betrieben.',
