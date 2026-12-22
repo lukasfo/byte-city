@@ -2,7 +2,7 @@ import { modelBonus } from './compute.js';
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { SOFTCARE_MORE, ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
+import { FULL, SOFTCARE_MORE, ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
 import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -94,7 +94,7 @@ export function msResolve(W, O) {
 // Wirkung der Dienste auf den Kunden
 export function msHas(W, cid, s) { return !!W.managed?.[cid]?.[s]; }
 export function msDisrupt(W, cid) { return (msHas(W, cid, 'patch') ? 0.45 : 1) * (msHas(W, cid, 'network') ? 0.75 : 1) * (msHas(W, cid, 'workplace') ? 0.8 : 1); }
-export function msSatBonus(W, cid) { return (msHas(W, cid, 'helpdesk') ? 0.25 : 0) + (msHas(W, cid, 'docu') ? 0.08 : 0) + (msHas(W, cid, 'm365') ? 0.1 : 0) + (msHas(W, cid, 'workplace') ? 0.25 : 0) + (msHas(W, cid, 'print') ? 0.06 : 0) + (msHas(W, cid, 'softcare') ? 0.08 : 0); }
+export function msSatBonus(W, cid) { return (msHas(W, cid, 'helpdesk') ? 0.25 : 0) + (msHas(W, cid, 'docu') ? 0.08 : 0) + (msHas(W, cid, 'm365') ? 0.1 : 0) + (msHas(W, cid, 'workplace') ? 0.25 : 0) + (msHas(W, cid, 'print') ? 0.06 : 0) + (msHas(W, cid, 'softcare') ? 0.08 : 0) + (W.contracts[cid]?.full ? FULL.bonus : 0); }
 // Cyberangriff auf einen Kunden: Schutzdienste wehren ihn ab, ein Backup begrenzt den Schaden
 export function cyberAttack(W, cu) {
   const cid = cu.id, ct = W.contracts[cid], H = ct && W.companies[ct.co];
@@ -326,7 +326,7 @@ function score(W, C, T) {
   // Neue Gesichter und kleinere Firmen: Kunden geben ihnen gern eine Chance (der größere Bonus zählt, nicht beide)
   total += Math.max(newbieBonus(C), C.bot ? 0 : catchUpOf(C));
   if (T.wasDirect === C.id) total += 0.04; // kennt den Kunden schon
-  if (T.incumbent === C.id) { const ct = W.contracts[T.c]; total += 0.06 + ((ct?.sat ?? 50) - 50) / 250 + nicheKeep(C, cu) + mspKeep(C, cu); } // Bestandskunde: Zufriedenheit zählt, Branchenkunden bleiben zertifizierten Firmen eher treu
+  if (T.incumbent === C.id) { const ct = W.contracts[T.c]; total += 0.06 + ((ct?.sat ?? 50) - 50) / 250 + nicheKeep(C, cu) + mspKeep(C, cu) + (ct?.full ? FULL.keep : 0); } // Bestandskunde: Zufriedenheit zählt, Branchenkunden bleiben zertifizierten Firmen eher treu
   return { id: C.id, p, q, r, z, total };
 }
 

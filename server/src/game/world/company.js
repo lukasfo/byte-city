@@ -235,7 +235,7 @@ export const TICKET_RATE = 0.022;
 // Kunden ohne Helpdesk-Flatrate zahlen jedes erledigte Ticket nach Aufwand. Hat es zu lange gedauert, gibt es Kulanz:
 // einmal ungeduldig = halber Preis, danach kostenlos.
 export const TICKET_HOUR = 12;
-export const ticketBill = (W, t) => (msHas(W, t.c, 'helpdesk') || t.late >= 2 ? 0 : Math.max(5, Math.round((t.work * TICKET_HOUR * (t.late ? 0.5 : 1)) / 5) * 5));
+export const ticketBill = (W, t) => (t.move || msHas(W, t.c, 'helpdesk') || t.late >= 2 ? 0 : Math.max(5, Math.round((t.work * TICKET_HOUR * (t.late ? 0.5 : 1)) / 5) * 5));
 export function patience(W, cu) {
   let p = PATIENCE[cu.d] / (0.8 + 0.2 * sz(cu));
   if (cu.persona === 'ungeduldig') p *= 0.6;

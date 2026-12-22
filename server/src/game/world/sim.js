@@ -32,6 +32,7 @@ import { stepPaper } from './paper.js';
 import { stepTax } from './tax.js';
 import { stepSales, hasSales, stamp } from './sales.js';
 import { stepFollow } from './pflege.js';
+import { stepFull } from './komplett.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
 function newBigJob(W) {
@@ -436,6 +437,7 @@ function stepWorld(W, h) {
   for (const C of Object.values(W.companies)) if (C.rz) stepSite(C, W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
   if (W.msOffers?.length) { const due = W.msOffers.filter((O) => O.at <= W.t); W.msOffers = W.msOffers.filter((O) => O.at > W.t); due.forEach((O) => msResolve(W, O)); }
+  stepFull(W); // Komplettangebote und Komplettkunden
   // Aufgeflogene Hackerangriffe: Die Polizei kommt
   stepHackCases(W);
   stepSales(W, h);

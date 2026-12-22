@@ -49,6 +49,7 @@ window.BCHandbook = [
     'Ist der Preis hoch oder der Kunde unzufrieden, holt er irgendwann Vergleichsangebote ein. Dann darf die ganze Stadt bieten.',
     'Kundenpflege hilft: Wer sich lange nicht meldet, kann den Kunden nicht mehr ganz glücklich halten. Ein Besuch, ein Gespräch oder eine kleine Aufmerksamkeit wirken Wunder.',
     'Zu jedem Kunden kannst du Managed Services anbieten, zum Beispiel Backup, Firewall oder Helpdesk. Ob er annimmt, hängt vom Preis und seinem Bedarf ab. Mit jemandem im Vertrieb geht das auch automatisch, siehe Firma, Vertrieb.',
+    'Alles aus einer Hand: Liegt der Wartungsvertrag bei dir, laufen aber noch mehrere Dienste bei anderen Firmen, kannst du sie dem Kunden auf einmal anbieten. Er muss zufrieden mit dir sein, und du brauchst für jeden Dienst die passenden Leute. Der Kunde überlegt etwa einen Spieltag und wechselt dann ganz, nur mit einem Teil oder gar nicht. Ein Rabatt hilft, gute Arbeit der Konkurrenz spricht dagegen. Nach dem Wechsel hat dein Team mit dem Umstieg zu tun: Bleiben diese Tickets liegen, wird der Kunde ungeduldig. Wer mindestens vier Dienste und die Wartung bei dir hat und nichts bei anderen, ist Komplettkunde 👑. Er wird schneller zufrieden und lässt sich schwerer abwerben.',
     'Unter „Unzufrieden bei der Konkurrenz“ stehen Kunden anderer Firmen, die nicht glücklich wirken. Du kannst versuchen, sie abzuwerben. Das kostet dich einen Rabatt, und ob es klappt, weiß man vorher nie.',
   ]],
   ['🎫', 'Tickets und Servicedesk', [
