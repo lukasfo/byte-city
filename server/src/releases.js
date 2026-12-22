@@ -20,6 +20,7 @@ export const RELEASES = [
     date: '2026-12-22',
     title: 'Dein KI-Labor, Rechenzentren und Ausbildung',
     features: [
+      { title: 'Zwei Produkte, ein Team', text: 'Hast du zwei eigene Produkte, kannst du sie verknüpfen. Zufriedene Nutzer nehmen das zweite als Zusatzmodul dazu, zahlen dafür extra und bleiben dir eher treu.' },
       { title: 'Mehr Möglichkeiten für dein eigenes Produkt', text: 'Zwei neue Produktideen: eine Software für Lager und Produktion und eine Kurs- und Ticketbuchung. Biete dein Produkt als Basis und Profi an, und wirb dafür im Netz, im Byte-City-Boten oder auf der Messe.' },
       { title: 'Software-Pflege und Folgeaufträge', text: 'Nach einem Software-Auftrag kannst du dem Kunden die Pflege als laufenden Dienst anbieten. Zufriedene Kunden kommen später mit dem nächsten Wunsch zuerst zu dir: Aus der Webseite wird ein Shop, aus dem Shop eine App.' },
       { title: 'Mittelstandspartner', text: 'Neues Siegel ab Stufe 2, nur für kleine Firmen: Kleine Kunden wie Bäckereien, Handwerker und Praxen wählen dich damit lieber und bleiben dir eher treu. Wächst deine Firma über acht eigene Leute hinaus, ist das Siegel weg.' },

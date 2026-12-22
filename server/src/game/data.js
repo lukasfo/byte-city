@@ -410,6 +410,10 @@ export const CAMPAIGNS = {
   messe: { name: 'Stand auf der Messe', icon: '📣', price: 9000, hours: 72, boost: 1.5, big: 2, text: 'Teuer, aber hier schauen die großen Firmen vorbei.' },
 };
 export const CAMPAIGN_COOL = 168;
+// Zwei eigene Produkte verknüpfen: need = Funktion, die beide brauchen, work = Arbeitsstunden, bugs = neue versteckte Fehler je Produkt.
+// Danach nehmen zufriedene Nutzer (ab sat) das andere Produkt als Zusatzmodul dazu, mit der Chance rate pro Spielstunde. Preis: fit × Abo-Preis,
+// wenn es zur Branche passt, sonst part × Abo-Preis (sie nutzen nur Teile davon). loyal = Faktor auf Kündigen und Wechseln.
+export const LINK = { need: 'api', work: 120, bugs: 8, sat: 60, rate: 0.004, fit: 0.8, part: 0.4, loyal: 0.5 };
 // Arbeit in Stunden (eine Person Stufe 3 schafft rund 1 Stunde pro Spielstunde), host = Hosting als Anteil vom Abopreis (mit Serverraum günstiger),
 // age = neue verdeckte Fehler pro Spielstunde (Software altert), repsSat = Zufriedenheit weniger je offener Fehlermeldung (höchstens repsMax),
 // exitDays = Kaufpreis in Tagen Gewinn, exitYoung = Faktor direkt nach 1.0 (steigt bis exitMature Spielstunden auf 1),

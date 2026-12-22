@@ -750,7 +750,7 @@
       if (c.poachable) h += poachButton(c);
       h += careBox(c) + msBox(c);
     } else h += '<div class="mute small" style="margin-top:8px">Noch kein Wartungsvertrag. Wer hier einen Auftrag erledigt, bekommt ihn.</div>';
-    if (c.app) h += `<div class="small" style="margin-top:8px">📱 Nutzt <b>${esc(c.app.name)}</b> von <b style="color:${c.app.color}">${esc(c.app.firm)}</b>${c.app.stars != null ? ` · ${starTxt(c.app.stars)}` : ''}${c.app.mood ? ` · ${c.app.mood.icon} ${esc(c.app.mood.text)}` : ''}</div>`;
+    if (c.app) h += `<div class="small" style="margin-top:8px">📱 Nutzt <b>${esc(c.app.name)}</b>${c.app.mod ? ` und <b>${esc(c.app.mod)}</b>` : ''} von <b style="color:${c.app.color}">${esc(c.app.firm)}</b>${c.app.stars != null ? ` · ${starTxt(c.app.stars)}` : ''}${c.app.mood ? ` · ${c.app.mood.icon} ${esc(c.app.mood.text)}` : ''}</div>`;
     const open = S.tenders.find((T) => T.c === c.id);
     if (open) h += `<button class="btn small wide" style="margin-top:10px" data-act="opentender" data-t="${open.id}">📋 Offene Anfrage: ${esc(svc(open.s).name)}</button>`;
     return `${h}</div>`;
@@ -1806,7 +1806,7 @@
     // Arbeit: Sonderwunsch, laufende Version oder neue planen
     if (P.custom) h += `<div class="small" style="margin-top:8px"><b>⭐ Sonderwunsch: ${P.custom.icon} ${esc(P.custom.name)}</b> für ${esc(P.custom.c)}${P.custom.all ? ', danach für alle' : ''} · ${eur(P.custom.bonus)} · fertig bis ${gt(P.custom.due)}</div><div class="bar"><i style="width:${P.custom.prog * 100}%"></i></div>`;
     if (P.job) {
-      const what = P.job.kind === 'v1' ? 'Erste Version 1.0' : P.job.kind === 'minor' ? `Fehlerbehebung ${P.job.next}` : `Version ${P.job.next}: ${P.jobFeat ? `${P.jobFeat.icon} ${esc(P.jobFeat.name)}` : 'neue Funktionen'}`;
+      const what = P.job.kind === 'v1' ? 'Erste Version 1.0' : P.job.kind === 'link' ? 'Produkte verknüpfen' : P.job.kind === 'minor' ? `Fehlerbehebung ${P.job.next}` : `Version ${P.job.next}: ${P.jobFeat ? `${P.jobFeat.icon} ${esc(P.jobFeat.name)}` : 'neue Funktionen'}`;
       h += `<div class="small" style="margin-top:8px"><b>🛠️ ${what}</b> · ${P.job.hours ? `noch rund ${dur(P.job.hours)}` : '<span class="ko">niemand arbeitet daran</span>'}</div><div class="bar"><i style="width:${P.job.prog * 100}%"></i></div>`;
     } else if (P.launched) {
       h += `<div class="row" style="margin-top:8px;gap:6px;justify-content:flex-start"><button class="btn sec small" data-act="prodver" data-k="minor" data-slot="${P.slot}" title="Räumt Fehler auf">🧹 Fehler beheben (${K.PROD.minor} h)</button>
@@ -1869,6 +1869,13 @@
     // Zwei Produkte (Software-Zentrale): oben umschalten, welches gerade gezeigt wird
     const prods = [s.prod, s.prod2].filter(Boolean), cur = prods.find((p) => p.slot === ui.prodSlot) || prods[0];
     if (prods.length > 1) h += `<div class="chips" style="margin-bottom:8px">${prods.map((p) => `<button class="chip" data-act="prodslot" data-slot="${p.slot}" aria-pressed="${p === cur}">${p.icon} ${esc(p.name)}</button>`).join('')}</div>`;
+    if (s.link) {
+      const L = s.link, busy = !L.block && cur.job;
+      h += `<div class="card"><div class="row"><b>🔗 Produkte verknüpfen</b>${L.on ? '<span class="tag ok">verknüpft</span>' : ''}</div>${L.on
+        ? `<div class="small" style="margin-top:4px">${L.n ? `${L.n} ${L.n === 1 ? 'Kunde nutzt' : 'Kunden nutzen'} beide Produkte, das bringt zusätzlich <b class="ok">${eur(L.income)} pro Tag</b>.` : 'Noch nutzt niemand beide. Zufriedene Nutzer nehmen das andere Produkt nach und nach dazu.'}</div>`
+        : `<div class="mute small">Arbeiten deine Produkte zusammen, nehmen zufriedene Nutzer das andere als Zusatzmodul dazu und bleiben dir eher treu.</div>${L.block ? `<div class="small" style="margin-top:4px">🔒 ${esc(L.block)}</div>`
+          : `<button class="btn small" style="margin-top:6px" data-act="prodlink" data-slot="${cur.slot}" ${busy ? 'disabled' : ''}>Verknüpfen (${L.work} h Arbeit)</button>${busy ? `<div class="mute small">An ${esc(cur.name)} läuft noch eine Version. Danach geht es.</div>` : ''}`}`}</div>`;
+    }
     if (cur) h += prodCard(m, cur);
     if (s.ideas) {
       const pick = ui.prodPick && s.ideas.find((i) => i.k === ui.prodPick);
@@ -2694,6 +2701,7 @@
       case 'gorooms': openTab('firm'); ui.secs.rooms = true; break;
       case 'prodtempo': await act({ type: 'prodTempo', tempo: b.dataset.k, slot }, true); return;
       case 'prodprice': await act({ type: 'prodPrice', slot, pct: ui.prodPct ?? (slot === 2 ? me().soft?.prod2 : me().soft?.prod)?.pct }); ui.prodPct = null; return;
+      case 'prodlink': await act({ type: 'prodLink', slot }); return;
       case 'prodplans': await act({ type: 'prodPlans', on: b.dataset.v === '1', slot }); return;
       case 'prodad': await act({ type: 'prodAd', k: b.dataset.k, slot }); return;
       case 'prodon': await act({ type: 'prodAssign', employeeId: id, on: true, slot }, true); return;
