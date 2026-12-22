@@ -155,6 +155,8 @@ Rechenzentrum und Ausfallschutz (Firma)
 
 KI-Labor (Firma)
 - Das KI-Labor öffnet sich erst nach dem ersten GPU-Ausbau im fertigen Rechenzentrum. Bestehende Ausbauten bleiben erhalten. Es gibt ein Basismodell, auch ohne Forschung.
+- Um ein neues Fach zu lernen, unter Modelle auf Weitertrainieren gehen, das Fach wählen und nach dem Praxistest übernehmen. Es braucht keinen neuen Namen und keinen freien Platz. Alle gelernten Fächer wirken gemeinsam. Für einen unabhängigen Entwicklungszweig einen Nachfolger starten.
+- Bei hohen Lernstufen lohnt sich der Vergleich mit einem anderen Fach. Auch ohne feste Obergrenze bringt eine einzelne Vertiefung später weniger zusätzlichen Nutzen. Die Lernstufe zeigt die bisherige Ausbildung und garantiert keinen Sieg beim Pilotkunden.
 - Eigenschaften sind absichtlich verborgen. Nur Eindrücke aus Praxistest und Kundenreaktionen nennen. Nachfolger profitieren vom Vorgänger, können trotzdem schlechter abschneiden.
 - Bei wenig Umsatz Training reduzieren, die aktuelle Vertriebsform prüfen und gegebenenfalls das Basismodell wieder aktivieren. Eigene Trainingsracks entlasten die GPUs im Kundenbetrieb.
 - Pilotkunde und Kundenalltag sind getrennt. Das Laborbuch zeigt den Verlauf, die Modellbibliothek erlaubt die Auswahl eines anderen Modells. Bei einer offenen Forschungsentscheidung wartet das Labor ohne Umsatzverlust.

@@ -1,7 +1,7 @@
 // Kleine Geschichten aus dem Betrieb. Nur der konkrete Auftrag und die Reaktion
 // des Kunden gehen an den Browser. Testdimension und Würfelwurf bleiben hier.
 import { rnd } from './core.js';
-import { activeModel } from './compute.js';
+import { activeModel, learnedFields, skillFor } from './compute.js';
 
 const cases = {
   desk: [
@@ -66,6 +66,17 @@ const cases = {
   ],
 };
 
+// Für diese Aufträge braucht das Modell beide Fachgebiete.
+const combined = [
+  ['code', 'vision', 'Werkzeugbau', 'Aus einem Foto vom Prüfstand soll ein Test für die neue Steuerung entstehen.', 'Das erste Testprogramm findet eine vertauschte Leitung am Prüfstand.', 'Der Test besteht immer. Die KI hat die grüne Kontrollleuchte als Startknopf erkannt.'],
+  ['forecast', 'logistics', 'Stadtbäckerei', 'Wie viel Mehl brauchen die Filialen am verregneten Festwochenende?', 'Der Lieferwagen hält zuerst bei der Filiale neben der überdachten Bühne.', 'Die KI rechnet mit Sonne. Zwei Filialen tauschen am Abend Mehl gegen Regenponchos.'],
+  ['voice', 'translate', 'Fundbüro', 'Ein Anrufer beschreibt seinen Koffer in drei Sprachen.', 'Die KI versteht den Dialekt und übersetzt die Gravur. Der Koffer ist schon unterwegs.', 'Die Beschreibung stimmt fast. Aus dem Koffer mit Rollen wird eine Tasche voller Brötchen.'],
+  ['shield', 'desk', 'Musikschule', 'Zwischen den Supporttickets steckt eine gefälschte Bitte um Kontofreigabe.', 'Die KI markiert die falsche Anfrage und lässt den echten Unterricht weiterlaufen.', 'Die KI sperrt das Konto des Schlagzeuglehrers. Der hatte nur sein Kennwort vergessen.'],
+  ['research', 'tutor', 'Schülerlabor', 'Eine Klasse will wissen, weshalb sich zwei Messreihen widersprechen.', 'Ein Versuch mit vertauschten Sensoren erklärt den Fehler. Die Klasse kommt selbst darauf.', 'Nach drei Erklärungen weiß die Klasse alles über Sensoren und nichts über den Fehler.'],
+  ['edge', 'plan', 'Filmstudio', 'Das neue Intro soll vor der Premiere fertig sein, ohne die Stromgrenze zu reißen.', 'Alle Szenen sind rechtzeitig fertig. Das Licht im Kinosaal bleibt an.', 'Das Team muss die Schlussszene während des Einlasses nachrechnen.'],
+  ['vision', 'translate', 'Museum', 'Ein handgeschriebener Frachtbrief aus dem Ausland kommt ins Archiv.', 'Die übersetzte Randnotiz verrät den früheren Besitzer des Gemäldes.', 'Der Stempel erscheint als Unterschrift in der Übersetzung.'],
+  ['code', 'shield', 'Verkehrsverbund', 'Die Fahrkarten-App soll vor dem Ferienstart auf Fehler bei der Anmeldung geprüft werden.', 'Das Team bekommt einen reproduzierbaren Testfall und korrigiert die App vor dem Ansturm.', 'Die Prüfung übersieht die Jahreskarten. Der Support verbringt die Mittagspause am Telefon.'],
+];
 // Entscheidung, teure Antwort, günstige Antwort, Nachwirkung der beiden Optionen
 const incidents = [
   ['Plötzlich viral', 'Ein Clip deiner KI geht durch die Stadt. Ein Veranstalter will die ganze Nacht Kapazität.', 'Zusatzserver mieten', 'Stammkunden vorlassen', 'Der Stream hält. Neue Kunden fragen nach Lizenzen.', 'Die Stammkunden loben die kurzen Wartezeiten.'],
@@ -111,14 +122,21 @@ export function stepCustomers(C, W, h, record) {
     record(C, W, m.name + ' · Erster Betriebstag: ' + traitNote(m));
   }
   if (W.t >= (l.nextCase || 0)) {
-    const n = l.samples || 0, index = n % 3;
-    const [client, task, good, bad] = cases[m.field][index];
+    const n = m.samples || 0, fields = learnedFields(m);
+    const pairs = fields.length > 1 && n % 4 === 3 ? combined.filter(([a, b]) => skillFor(m, a) && skillFor(m, b)) : [];
+    const pair = pairs.length ? pairs[(m.pairs || 0) % pairs.length] : null;
+    const single = n - (m.pairs || 0);
+    const field = pair ? pair[0] : fields[single % fields.length];
+    const index = Math.floor(single / fields.length) % 3;
+    const [client, task, good, bad] = pair ? pair.slice(2) : cases[field][index];
     const key = ['quality', 'speed', 'trust'][index];
-    const score = m[key] + (quirks[m.quirk][0] === key ? 12 : -3);
+    const first = skillFor(m, field)[key];
+    const score = (pair ? (first + skillFor(m, pair[1])[key]) / 2 : first) + (quirks[m.quirk][0] === key ? 12 : -3);
     const ok = rnd() * 100 < score;
-    (l.feed ||= []).unshift({ t: W.t, model: m.name, client, task, ok, text: ok ? good : bad });
+    (l.feed ||= []).unshift({ t: W.t, model: m.name, fields: pair ? pair.slice(0, 2) : [field], client, task, ok, text: ok ? good : bad });
     l.feed.length = Math.min(12, l.feed.length);
-    l.samples = n + 1;
+    m.samples = n + 1;
+    if (pair) m.pairs = (m.pairs || 0) + 1;
     l.nextCase = W.t + 8;
     if (ok) { C.rep += 3; m.praise = (m.praise || 0) + 1; }
     else m.complaints = (m.complaints || 0) + 1;

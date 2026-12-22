@@ -558,6 +558,11 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
 .lab-pages .chip[aria-pressed=true],.lab-fields .chip[aria-pressed=true]{color:white;background:#176458;border-color:#176458}
 .lab-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lab-fields .chip{text-align:left;padding:7px;display:flex;align-items:center;gap:7px}
+.lab-fields .chip small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:3px}
+.lab-profile{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+[data-sec=lab] .tag:has(+ [data-op=studyplan]){margin-right:6px}
+.lab-profile span{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:4px 7px;font-size:12px;background:var(--soft)}
+.lab-profile b{background:#176458;color:white;min-width:19px;border-radius:6px;text-align:center;padding:1px 4px}
 .lab-fields svg{flex:none;width:19px;height:19px;color:light-dark(#187466,#70e2bd)}
 .lab-fields .chip[aria-pressed=true] svg{color:#9dfada}
 .lab-split{display:flex;gap:3px;margin:10px 0 4px;height:8px}

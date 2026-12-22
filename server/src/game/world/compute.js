@@ -21,6 +21,11 @@ export const activeModel = C => {
   const l = C.rz?.lab;
   return l?.active ? l.models.find(m => m.id === l.active) : null;
 };
+// Alte Modelle haben nur ihr Hauptfach. Zusatzfächer haben eigene, verdeckte Testwerte.
+export const skillFor = (m, field) => m?.field === field ? m : m?.skills?.[field];
+// Auch bei sehr hohen Stufen bleibt jeder weitere Fortschritt wirksam.
+export const experience = skill => Math.log2(skill.rank || 1);
+export const learnedFields = m => [m.field, ...Object.keys(m.skills || {})];
 export const trainingPower = (C, share) => C.rz?.outage ? 0 : (hardware(C).requests / 1000 * share / 100 + (C.rz?.lab?.racks || 0) * 250) * (1 + modelBonus(C, 'research'));
 export const rackCapital = C => C.rz?.lab?.rackCapital || 0;
 
@@ -30,9 +35,10 @@ export const equipmentPrice = (C, price) => C.rz?.mirror ? Math.round(price * 1.
 // Grobe Leistungsklassen, keine Rückrechnung der eigentlichen Modellwerte aus dem Umsatz.
 const band = v => v >= 75 ? 2 : v >= 54 ? 1 : 0;
 export function modelBonus(C, field) {
-  const m = activeModel(C);
-  if (C.rz?.outage || !m || m.field !== field) return 0;
-  return (.05 + .025 * band(m.quality) + .025 * band(m.trust)) * (C.rz.lab.channel === 'team' ? 2 : 1);
+  const skill = skillFor(activeModel(C), field);
+  if (C.rz?.outage || !skill) return 0;
+  const depth = experience(skill);
+  return (.05 + .025 * band(skill.quality) + .025 * band(skill.trust) + .25 * depth / (depth + 12)) * (C.rz.lab.channel === 'team' ? 2 : 1);
 }
 function service(C, base, share) {
   const l = C.rz?.lab, m = activeModel(C);

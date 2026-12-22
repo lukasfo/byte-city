@@ -57,7 +57,7 @@ export function stepSite(C, W, h) {
     delete z.mirrorBuild;
     z.mirror = true;
     chron(C, W, '🗄️', 'Ausweichstandort in Betrieb');
-    note(C, W, 'Der erste Umschalttest war erfolgreich. Beide Standorte sind synchron. Kunden bezahlen für die höhere Verfügbarkeit.', 'ok');
+    note(C, W, 'Der erste Umschalttest war erfolgreich. Beide Standorte sind synchron. Bei einer Störung übernimmt die Reserve automatisch.', 'ok');
     if (x && x.until > W.t + 1) { x.until = W.t + 1; x.mirrored = true; }
   }
   if (x) {

@@ -41,6 +41,13 @@ function fixtures() {
   advance(W, 17);
   act(W, C.id, { type: 'site', op: 'mirror', price: view(W, C.id).me.rz.site.price }); save();
   testAction(W, C, { type: 'skip' }); advance(W, .1); save();
+  send({ op: 'study', target: 1, serial: 1, field: 'vision', rank: 0, share: 50 }); save();
+  for (let phase = 0; phase <= 2; phase++) {
+    testAction(W, C, { type: 'skip' }); advance(W, .1);
+    if (phase < 2) send({ op: 'choice', id: 2, phase, choice: 1 });
+  }
+  save();
+  send({ op: 'save', id: 2, phase: 3 }); save();
   return states;
 }
 
@@ -62,11 +69,25 @@ test('Betriebsansicht zeigt die Ursache, Restzeit und Reserve nur im passenden Z
   const render = Function('K', 'ui', 'now', 'm', renderCode + '\nreturn sitePanel(m);');
   const results = fixtures().map(m => render(catalog, {}, () => m.time, m));
   assert.doesNotMatch(results.join(''), /undefined|NaN/);
-  assert.match(results[7], /Nach dem Ausbau/);
+  assert.match(results[7], /Aufbau von Trainingsrack 1 · noch 24 Std./);
+  assert.match(results[7], /disabled data-op="mirror"/);
+  assert.match(results[8], /data-act="site" data-op="mirror"/);
+  assert.match(results[9], /Störung im Rechenzentrum · noch/);
   assert.match(results[9], /Notdienst rufen/);
   assert.match(results[10], /synchronisiert/);
+  for (const i of [0, 11]) {
+    assert.match(results[i], /Strom und Kühlung kosten 10 % mehr/);
+    assert.doesNotMatch(results[i], /12\s*%/);
+  }
   assert.match(results[11], /Ausweichstandort aktiv/);
   assert.doesNotMatch(results[11], /Reserve einrichten/);
+  const m = fixtures()[7];
+  m.rz.ai.build = { start: m.time, until: m.time + 50.5 };
+  m.cash = 0;
+  const html = render(catalog, {}, () => m.time, m);
+  assert.match(html, /GPU-Ausbau auf Stufe 7 · noch 50 Std. 30 Min./);
+  assert.match(html, /Aufbau von Trainingsrack 1/);
+  assert.match(html, /Noch .* sparen/);
 });
 
 const chrome = ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => existsSync(p) && (p !== '/usr/bin/chromium' || existsSync('/usr/lib/chromium/chromium')));
@@ -127,6 +148,22 @@ test('Labor im Browser: Eingabe, Start, Entscheidungen, Modellwechsel und schmal
           const last = actions.at(-1);
           check(last.type === 'site' && last.op === op && last.price > 0, 'Aktion ' + op);
         }
+        m = states[6]; renderAll();
+        click('[data-key=page][data-v=models]');
+        click('[data-op=studyplan]');
+        check(pane.querySelectorAll('.lab-fields button').length === 12, 'Fachauswahl');
+        click('[data-key=field][data-v=vision]');
+        click('[data-key=share][data-v="50"]');
+        pane.style.width = '280px';
+        check(pane.scrollWidth <= pane.clientWidth + 1, 'Überlauf Weiterbildung');
+        click('[data-op=study]'); click('[data-op=study]'); await Promise.resolve();
+        const study = actions.at(-1);
+        check(study.op === 'study' && study.target === 1 && study.rank === 0 && study.field === 'vision' && study.share === 50, 'Weiterbildung');
+        m = states[13]; renderAll();
+        check(pane.textContent.includes('Weiterbildung übernehmen'), 'Abschluss');
+        click('[data-op=save]'); await Promise.resolve();
+        m = states[14]; renderAll();
+        check(pane.querySelectorAll('.lab-profile span').length === 2, 'Zwei Fächer im gleichen Modell');
         for (const width of [280,405]) for (const state of states) {
           pane.style.width = width + 'px'; m = state; renderAll();
           for (const key of ['research','hardware','customers','models','pilot','journal']) {
