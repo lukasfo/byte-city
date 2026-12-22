@@ -1405,18 +1405,18 @@
   function hbLink(text) { return `<button class="linkbtn small hblink" data-act="hb" data-k="certs" title="Im Handbuch nachlesen, wer welches Zertifikat machen kann">🎓 ${esc(text)}</button>`; }
   function fcertSection(m) {
     return Object.entries(K.FIRM_CERTS).map(([k, A]) => {
-      const i = m.fcerts?.[k] || {}, sl = [].concat(A.staff || []), staffCert = sl.map((x) => K.CERTS[x]?.name || x).join(' oder das '), staffOk = !sl.length || sl.some((x) => m.certs.includes(x));
+      const i = m.fcerts?.[k] || {}, sl = [].concat(A.staff || []), staffCert = sl.map((x) => K.CERTS[x]?.name || x).join(' oder '), staffOk = !sl.length || sl.some((x) => m.certs.includes(x));
       const sectors = k === K.KRITIS.cert ? `<div class="small" style="margin-top:4px">${Object.values(K.KRITIS.sectors).map((x) => `${x.icon} ${esc(x.name)}`).join(' · ')}</div>` : '';
       let h = `<div class="card"><div class="row"><b>${A.icon} ${esc(A.name)}</b>${i.audit ? '<span class="tag">Audit läuft</span>' : i.active ? '<span class="tag ok">✓ zertifiziert</span>' : i.has ? '<span class="tag ko">ruht</span>' : i.audit ? '<span class="tag">Audit läuft</span>' : `<span>${eur(A.price)}</span>`}</div>
         <div class="mute small">${esc(A.text)}</div>${sectors}`;
       if (i.audit) h += `<div class="small" style="margin-top:6px">⏳ ${i.audit.surv ? 'Überwachungsaudit läuft' : i.audit.redo || i.audit.re ? 'Nachprüfung läuft' : 'Die Auditoren sind im Haus'}, noch ${dur(Math.max(0, i.audit.end - now()))}.</div>`;
       else if (i.hold) {
-        const p = Math.round(A.price * (K.SURVEIL?.redo ?? 0.5)), why = !staffOk ? `Für die Nachprüfung braucht jemand im Team das ${hbLink(staffCert)}.` : '';
+        const p = Math.round(A.price * (K.SURVEIL?.redo ?? 0.5)), why = !staffOk ? `Für die Nachprüfung braucht jemand im Team das Zertifikat ${hbLink(staffCert)}.` : '';
         h += `<div class="small ko" style="margin-top:6px">Ruht: Beim Überwachungsaudit gab es zu viele Mängel. Mit einer bestandenen Nachprüfung gilt es wieder.</div>${why ? `<div class="small mute">${why}</div>` : ''}<button class="btn sec small" style="margin-top:6px" data-act="audit" data-k="${k}" ${why || m.cash < p ? 'disabled' : ''}>Nachprüfung beauftragen (${eur(p)})</button>`;
-      } else if (i.has && !i.active) h += `<div class="small ko" style="margin-top:6px">${esc(i.why || `Ruht, bis wieder jemand im Team das ${staffCert} hat.`)}</div>`;
+      } else if (i.has && !i.active) h += `<div class="small ko" style="margin-top:6px">${esc(i.why || `Ruht, bis wieder jemand im Team das Zertifikat ${staffCert} hat.`)}</div>`;
       else if (i.has && i.due) h += `<div class="small mute" style="margin-top:6px">Bis zum nächsten Überwachungsaudit: ${dur(Math.max(0, i.due - now()))}. Die Auditoren schauen vor allem auf pünktliche Tickets und Ärger bei Kunden.</div>`;
       else if (!i.has) {
-        const why = m.lvl < A.lvl ? `Ab Stufe ${A.lvl}.` : !staffOk ? `Dafür braucht jemand im Team das ${hbLink(staffCert)}. Wer das machen kann, steht im Handbuch.` : A.needFc && !m.fcerts?.[A.needFc]?.active ? `Dafür muss deine Firma erst ${esc(K.FIRM_CERTS[A.needFc]?.name || A.needFc)} zertifiziert sein.` : '';
+        const why = m.lvl < A.lvl ? `Ab Stufe ${A.lvl}.` : !staffOk ? `Dafür braucht jemand im Team das Zertifikat ${hbLink(staffCert)}. Wer das machen kann, steht im Handbuch.` : A.needFc && !m.fcerts?.[A.needFc]?.active ? `Dafür muss deine Firma erst ${esc(K.FIRM_CERTS[A.needFc]?.name || A.needFc)} zertifiziert sein.` : '';
         h += `${why ? `<div class="small mute" style="margin-top:6px">${why}</div>` : ''}<button class="btn sec small" style="margin-top:6px" data-act="audit" data-k="${k}" ${why || m.cash < A.price ? 'disabled' : ''}>Audit beauftragen</button>`;
       }
       return `${h}</div>`;

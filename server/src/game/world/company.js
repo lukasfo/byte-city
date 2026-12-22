@@ -187,7 +187,7 @@ export function stepCompany(C, W, h) {
     if (au.surv) { finishSurveil(C, W, k); continue; }
     if (!fcStaffOk(C, A)) {
       book(C, 'schul', Math.round((au.paid ?? A.price) / 2)); C[A.run] = null;
-      if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das ${fcStaffName(A)}. Die Hälfte der Kosten kommt zurück.`, 'ko');
+      if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das Zertifikat ${fcStaffName(A)}. Die Hälfte der Kosten kommt zurück.`, 'ko');
     } else if (!au.redo && rnd() < 0.25) {
       au.redo = true; au.end = W.t + 12;
       if (!C.bot) clog(C, W, `Die Auditoren für ${A.name} haben ein paar Mängel gefunden.${spice(AUDIT_FINDINGS, 0.7)} Nachprüfung in 12 Spielstunden, ohne Zusatzkosten.`, 'ask');

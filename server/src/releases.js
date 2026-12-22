@@ -20,6 +20,7 @@ export const RELEASES = [
     date: '2026-12-21',
     title: 'Kleine Verbesserungen',
     features: [
+      { title: 'BSI IT-Grundschutz und Green IT', text: 'Zwei neue Firmenzertifikate ab Stufe 3: Mit BSI IT-Grundschutz wählen dich Schulen, das Rathaus und städtische Betriebe lieber. Green IT macht dein Rechenzentrum günstiger, und nachhaltige Betriebe wie Bioläden und Solarfirmen bevorzugen dich.' },
       { title: 'Sechs neue Zertifikate für dein Team', text: 'Neu sind Kassen- und Zahlungssysteme, Video- und Zutrittstechnik, Mobile-Geräte-Spezialist und der Trainer-Schein für Kundenschulungen. Vertriebler können jetzt den Vertriebs-Profi machen und überzeugen damit mehr Kunden. Für Entwickler gibt es nach Sichere Entwicklung den Software-Architekten: Große Software-Aufträge gelingen besser, und am eigenen Produkt geht es schneller voran.' },
       { title: 'Dein eigenes KI-Labor', text: 'Baue im Rechenzentrum einen GPU-Cluster auf, gib deinem Modell einen Namen und entscheide, worauf es sich spezialisiert. Im Labor löst du knifflige Forschungsfragen und siehst, wie deine Kunden mit dem Ergebnis zurechtkommen.' },
       { title: 'Vom Prototyp zum Nachfolger', text: 'Teste deine Modelle bei wechselnden Pilotkunden, setze sie im eigenen Betrieb ein oder verkaufe Firmenlizenzen. Auf der Stadtkarte wächst dein Rechenzentrum mit jedem Ausbau.' },

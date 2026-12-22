@@ -650,6 +650,12 @@ export const FIRM_CERTS = {
   // staff als Liste: eines der Mitarbeiterzertifikate reicht
   dsgvo: { name: 'Datenschutz-geprüft', icon: '🔐', price: 6000, hours: 16, lvl: 2, staff: ['datev2', 'praxis'], has: 'dsgvo', run: 'auditD',
     text: 'Firmenzertifikat für Datenschutz. Arztpraxen, Kanzleien, Notariate und Steuerberater wählen dich lieber und bleiben dir eher treu.' },
+  // BSI IT-Grundschutz: Schulen, Rathaus und städtische Betriebe ziehen zertifizierte Firmen vor (keine Pflicht)
+  bsi: { name: 'BSI IT-Grundschutz', icon: '🏛️', price: 9000, hours: 20, lvl: 3, staff: 'secbase', has: 'bsi', run: 'auditB', sec: true,
+    text: 'Firmenzertifikat nach dem Standard der Behörden. Schulen, das Rathaus und städtische Betriebe wählen dich lieber und bleiben dir eher treu.' },
+  // Green IT: weniger laufende Kosten für das Rechenzentrum (GREEN.rz), nachhaltige Kunden ziehen zertifizierte Firmen vor
+  green: { name: 'Green IT', icon: '🌱', price: 7000, hours: 16, lvl: 3, has: 'green', run: 'auditG',
+    text: 'Firmenzertifikat für sparsame, nachhaltige IT. Dein Rechenzentrum kostet weniger, und Bioläden, Hofläden und Solarfirmen wählen dich lieber.' },
 };
 // Branchen, die bestimmte Firmenzertifikate verlangen oder bevorzugen. Erkannt wird der Kunde am Namen (re) und an der
 // Gebäudeart (kinds); Konzerne mit corp: true bevorzugen zertifizierte Firmen nur (pref), statt sie zu verlangen.
@@ -660,7 +666,13 @@ export const NICHES = {
   // keep = zusätzlicher Vorteil, wenn die zertifizierte Firma den Kunden schon betreut (bleibt eher treu)
   datenschutz: { name: 'Praxen und Kanzleien', icon: '🔐', cert: 'dsgvo', re: /arztpraxis|zahnarzt|augenzentrum|physiotherapie|tierarzt|kanzlei|notariat|steuerber|rechtsanw/,
     kinds: ['house', 'townhouse'], must: false, budget: 1, fee: 1, pref: 0.06, keep: 0.06 },
+  // ohne kinds: jede Gebäudeart, nur der Name zählt
+  public: { name: 'Öffentliche Hand', icon: '🏛️', cert: 'bsi', re: /^(grundschule|realschule|gymnasium)|stadtbücherei|stadtwerke|wasserwerk|rathaus|hochschulinstitut/,
+    must: false, budget: 1, fee: 1, pref: 0.06, keep: 0.05 },
+  green: { name: 'Nachhaltige Betriebe', icon: '🌱', cert: 'green', re: /bio(?!tech)|hofladen|unverpackt|solar|batteriewerk|ladestrom/,
+    must: false, budget: 1, fee: 1, pref: 0.05, keep: 0.04 },
 };
+export const GREEN = { rz: 0.8 };
 // Überwachungsaudit: Wer ein Firmenzertifikat hat, wird regelmäßig wieder geprüft (every Spielstunden, kostet share vom
 // Preis, dauert hours). Durchgefallen ist man bei zu vielen verspäteten Tickets (late, ab minTk erledigten Tickets),
 // zu vielen Schäden bei Kunden (incidents) oder, bei Sicherheits-Zertifikaten (sec), einem aufgeflogenen Hackerangriff.

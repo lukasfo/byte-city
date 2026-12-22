@@ -17,7 +17,7 @@ import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
   autoBidCap, poachMot, customer, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
-  currentEvent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf, rzReady, hqRent, extrasRent, hasIso, fcOn, fcWhy, nicheOf, salesOffice, salesSeats, salesRent
+  currentEvent, rzRent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf, rzReady, hqRent, extrasRent, hasIso, fcOn, fcWhy, nicheOf, salesOffice, salesSeats, salesRent
 } from './core.js';
 import { corpClient } from './staff.js';
 import { specNext } from './spec.js';
@@ -230,7 +230,7 @@ export function financeView(W, companyId) {
       wart: mc.reduce((a, [, ct]) => a + ct.fee, 0), wartN: mc.length,
       ms: ms.reduce((a, [, , x]) => a + x.fee, 0), msN: ms.length,
       geh: payroll(C), gehN: C.staff.length,
-      miete: hqRent(C), extras: extrasRent(C), vtb: salesRent(C), rz: rzReady(C) ? RZ.rent : 0, filiale: br * BRANCH.rent, filialeN: br,
+      miete: hqRent(C), extras: extrasRent(C), vtb: salesRent(C), rz: rzRent(C), filiale: br * BRANCH.rent, filialeN: br,
       soft: prodIncome(W, C), softN: subsOf(W, C.id).length, softRent: SOFT[softLvl(C)]?.rent || 0, softName: SOFT[softLvl(C)]?.name || null,
       host: Math.round(hostTotal(W, C)),
     },
