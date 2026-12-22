@@ -31,6 +31,7 @@ export const RELEASES = [
       { title: 'Drei neue Firmenstufen', text: 'Mit genug Ruf und Firmenwert steigst du vom Digitalkonzern über Technologiekonzern und Global Player bis zum Tech-Imperium auf. Jede Stufe bringt ein Abzeichen und erhöht die Budgetgrenze für automatische Angebote. Auch dein Kreditrahmen und die Geldstrafe für entdeckte Hackerangriffe steigen.' },
     ],
     fixes: [
+      'Im Rechenzentrum sind die Betriebsarten leichter zu lesen und die Beschreibungen beginnen direkt mit dem jeweiligen Namen.',
       'Fertige Trainingsracks zählen jetzt zum Firmenwert.',
       'Leihkräfte der Zeitarbeit brauchen keinen Platz im Büro mehr. So hilft die Zeitarbeit auch dann, wenn dein Büro voll ist, und Leihkräfte blockieren keine Plätze für eigene Leute.',
     ],
