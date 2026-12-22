@@ -135,6 +135,7 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Beides steht in den Finanzen als eigene Zeile. Wer wächst, verliert irgendwann die Förderung und zahlt später Steuer, das ist so gewollt: Es bremst die Spitze und hilft beim Aufholen.
 
 ## Stadt und Ereignisse
+- Zahl der Aufträge: Sie wächst mit den aktiv gespielten Firmen in der Stadt, nicht mit der Zahl der Kunden. Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an, diese Aufträge sieht die Konkurrenz nicht. Wer wenige offene Anfragen sieht, sollte eigene Wartungskunden gewinnen und zufrieden halten.
 - Weltereignisse (Ransomware-Welle, Förderprogramm, Lieferengpass usw.) ändern ein paar Tage lang Nachfrage, Budgets, Materialkosten oder Laune. Saisonzeiten betreffen bestimmte Branchen (Kanzleien im Winter, Schulen in den Ferien).
 - Besondere Kunden: Konzerne, Stadion, Flughafen, Tierpark, Freizeitpark, Rathaus. Hohe Ansprüche, große Aufträge.
 - Computer-Firmen füllen die Stadt. Bietet eine junge Spielerfirma mit, halten sie sich meist zurück.

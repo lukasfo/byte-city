@@ -35,6 +35,7 @@ export const RELEASES = [
       { title: 'Drei neue Firmenstufen', text: 'Mit genug Ruf und Firmenwert steigst du vom Digitalkonzern über Technologiekonzern und Global Player bis zum Tech-Imperium auf. Jede Stufe bringt ein Abzeichen und erhöht die Budgetgrenze für automatische Angebote. Auch dein Kreditrahmen und die Geldstrafe für entdeckte Hackerangriffe steigen.' },
     ],
     fixes: [
+      'Kunden schreiben jetzt deutlich mehr Aufträge aus. Je mehr Firmen in der Stadt aktiv sind, desto mehr gibt es zu tun.',
       'Beim Ausweichstandort bleibt die Schaltfläche sichtbar und zeigt dir, welcher Ausbau oder welche Störung noch wie lange dauert.',
       'Technische Störungen im Rechenzentrum verteilen sich unregelmäßiger über die Spielmonate.',
       'Im Rechenzentrum sind die Betriebsarten leichter zu lesen und die Beschreibungen beginnen direkt mit dem jeweiligen Namen.',

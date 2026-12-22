@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { createRun, move, snapshot } from './locks.js';
 import { HACKS, HACK } from '../data.js';
 import { book } from '../finance.js';
-import { GameError, rnd, ri, clamp, own, eur, clog, news, pop, chron, adm, hasCert, hasIso, PROTECT_HOURS, contractsOf, realPlayer, TEST_BLOCK, value } from './core.js';
+import { GameError, rnd, ri, clamp, own, eur, clog, news, pop, chron, adm, hasCert, hasIso, PROTECT_HOURS, lastVisit, contractsOf, realPlayer, TEST_BLOCK, value } from './core.js';
 
 const present = (e, W) => !(e.sickUntil > W.t) && !(e.trainUntil > W.t) && !(e.busyUntil > W.t);
 
@@ -37,9 +37,6 @@ export function hackGuard(F, W) {
 
 // Grober Eindruck, wie gut eine Firma geschützt ist (nur mit eigener Security sichtbar)
 export const guardText = (g) => (g < 2 ? 'Sieht ziemlich offen aus' : g < 5 ? 'Ordentlich abgesichert' : g < 8 ? 'Gut geschützt' : 'Eine Festung');
-
-// Wann der Chef der anderen Firma zuletzt da war (Schutz für Spieler, die gerade nicht reinschauen)
-const lastVisit = (F) => Math.max(F.seen?.t ?? 0, F.lastAct ?? 0);
 
 // Warum ein Angriff gerade nicht geht ('' = geht)
 export function hackBlock(C, W, F) {

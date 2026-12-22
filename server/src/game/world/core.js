@@ -1,7 +1,7 @@
 import { compute, rackCapital, mirrorCost } from './compute.js';
 // Grundlagen: Welt anlegen, Firmen, Hilfsfunktionen, Sperren und Preise.
 // Teil der Spiellogik, zusammengeführt in world.js.
-import {
+import { SPEEDS,
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
   CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
 } from '../data.js';
@@ -46,6 +46,18 @@ export const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion (und beim
 // Besondere Kunden (Konzerne, Stadion): ziehen nicht um, gehen nicht pleite, keine Großaufträge
 export const special = (cu) => cu.corp != null || cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || cu.kind === 'zoo' || cu.kind === 'park';
 export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04, altstadt: 0.07, ausflug: 0.05 };
+// Nachfrage in der Stadt (Faktor auf die Anfragen): wächst mit den aktiven Firmen, damit für alle genug Aufträge da sind.
+// Aktiv ist, wer in den letzten days echten Tagen gespielt hat; Computer-Firmen zählen immer mit. Inaktive Firmen
+// treiben die Nachfrage nicht weiter hoch, sie sinkt durch sie aber auch nie unter floor (zählt alle Firmen).
+// scale hebt die Gesamtmenge an: Direktanfragen zufriedener Stammkunden sollen die offene Börse nicht leer laufen lassen.
+export const DEMAND = { scale: 1.2, days: 3, base: 0.4, firm: 0.15, max: 6, floor: { base: 0.6, firm: 0.1, max: 3 } };
+// Wann zuletzt jemand für die Firma gespielt hat
+export const lastVisit = (F) => Math.max(F.seen?.t ?? 0, F.lastAct ?? 0);
+export const firmActive = (W, F) => !!F.bot || W.t - lastVisit(F) <= (DEMAND.days * 86400) / SPEEDS[W.speed].secPerHour;
+export function cityDemand(W) {
+  const all = Object.values(W.companies), active = all.filter((F) => firmActive(W, F)).length, f = DEMAND.floor;
+  return Math.max(clamp(f.base + all.length * f.firm, 1, f.max), Math.min(DEMAND.base + active * DEMAND.firm, DEMAND.max));
+}
 // Balancing: Arbeitsaufwand je Projekt (vielfaches von SERVICES.work), Abzug bei Verspätung
 export const WORK_FACTOR = 3.4;
 export const LATE_CUT = 0.15;
