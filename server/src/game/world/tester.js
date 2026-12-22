@@ -21,6 +21,9 @@ function skip(C, W) {
   if (C.build && C.build.end > W.t) { C.build.end = W.t; n++; }
   if (C.soft?.build && C.soft.build.end > W.t) { C.soft.build.end = W.t; n++; }
   for (const br of C.branches || []) if (br.until > W.t) { br.until = W.t; n++; }
+  for (const build of [C.rz?.lab?.rackBuild, C.rz?.mirrorBuild]) {
+    if (build?.until > W.t) { build.until = W.t; n++; }
+  }
   const research = C.rz?.lab?.project;
   if (research && research.phase < 3 && research.event == null) { research.done = research.work; n++; }
   if (C.rz?.aiBuild?.until > W.t) { C.rz.aiBuild.until = W.t; n++; }
@@ -102,6 +105,10 @@ function demoAction(W, C, a) {
           if (W.tenders.some((T) => T.big)) throw new GameError('Es läuft schon ein Großauftrag.');
           W.nextBig = W.t; return 'Großauftrag kommt im nächsten Takt';
         case 'wave': W.nextWave = W.t; return 'Zero-Day-Welle kommt im nächsten Takt';
+        case 'outage':
+          if (!C.rz || C.rz.until || C.rz.outage) throw new GameError('Du brauchst ein laufendes Rechenzentrum.');
+          C.rz.budget = 0;
+          return 'Störung im Rechenzentrum im nächsten Takt';
         case 'hack': {
           const mine = W.customers.filter((cu) => W.contracts[cu.id]?.co === C.id);
           if (!mine.length) throw new GameError('Du hast noch keine Wartungskunden.');
@@ -121,7 +128,7 @@ function demoAction(W, C, a) {
     }
     case 'set': {
       // Werte direkt setzen statt nur erhöhen
-      if (a.cash != null && a.cash !== '') { const v = num(a.cash, -1e6, 1e8); book(C, 'amt', v - C.cash); }
+      if (a.cash != null && a.cash !== '') { const v = num(a.cash, -1e6, 10_000_000_000); book(C, 'amt', v - C.cash); }
       if (a.rep != null && a.rep !== '') C.rep = num(a.rep, 0, 1e5);
       if (a.lvl != null && a.lvl !== '') C.lvl = num(a.lvl, 1, LEVELS.length - 1);
       return `Kontostand ${eur(C.cash)}, Ruf ${Math.round(C.rep)}, Stufe ${C.lvl}`;

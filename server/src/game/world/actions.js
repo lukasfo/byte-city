@@ -1,3 +1,4 @@
+import { siteAction } from './availability.js';
 import { labAction } from './lab.js';
 import { computeView } from './compute.js';
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
@@ -286,13 +287,15 @@ export function act(W, companyId, a) {
       clog(C, W, `Die Bauarbeiten ${nb.zu} ${nb.name} haben begonnen (${eur(nb.price)}, ${nb.hours} Spielstunden). Bis dahin geht der Betrieb normal weiter.`, 'ok');
       return `Ausbau ${nb.zu} ${nb.name} gestartet`;
     }
+    case 'site': return siteAction(C, W, a);
     case 'lab': return labAction(C, W, a);
     case 'rzai': {
       if (!C.rz || C.rz.until) throw new GameError('Du brauchst ein fertiges Rechenzentrum.');
+      if (C.rz.mirrorBuild || C.rz.outage) throw new GameError('Warte, bis das Rechenzentrum wieder bereit ist.');
       if (C.rz.aiBuild) throw new GameError('Der Ausbau läuft bereits.');
       const { next } = computeView(C);
       if (!next) throw new GameError('Deine KI ist vollständig ausgebaut.');
-      if (a.level !== next.level) throw new GameError('Bitte prüfe die aktuelle Ausbaustufe.');
+      if (a.level !== next.level || (C.rz.mirror && a.price !== next.price)) throw new GameError('Bitte prüfe die aktuelle Ausbaustufe.');
       if (C.lvl < next.required) throw new GameError(`Dafür brauchst du Firmenstufe ${next.required}.`);
       if (C.cash < next.price) throw new GameError(`Der Ausbau kostet ${eur(next.price)}.`);
       book(C, 'ausb', -next.price);

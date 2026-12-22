@@ -2,7 +2,7 @@ import { trait, traitNote, customerView, customerChoice, stepCustomers } from '.
 // Nur labView und LAB dürfen zum Browser. Talent, Schwächen und Testgrenzen bleiben hier.
 import { GameError, cleanName, clog, chron, rnd, eur } from './core.js';
 import { book } from '../finance.js';
-import { trainingPower, activeModel } from './compute.js';
+import { trainingPower, activeModel, equipmentPrice } from './compute.js';
 
 const fields = {
   vision: ['Bildanalyse', 'Liest Belege und Kamerabilder. Bessere Bildprüfung bringt höhere Honorare bei Pilotprojekten.', 'Ein Scanner liest eine Acht als B. Was stand auf der Kiste?', 'Die Kameras erkennen jetzt auch die Etiketten, die um die Ecke geklebt wurden.'],
@@ -21,7 +21,7 @@ const fields = {
 const sizes = {
   small: ['Kompakt', 3000000, 9600, 'Schnelle Antworten, wenig Reserve für komplizierte Fälle.'],
   mid: ['Universal', 9000000, 30000, 'Ein Allrounder für gemischte Aufgaben.'],
-  large: ['Großmodell', 24000000, 90000, 'Stark bei komplexen Fällen, braucht viel Rechenzeit und Strom.'],
+  large: ['Großmodell', 24000000, 90000, 'Hoher Strombedarf. Präzise und verlässliche Großmodelle erzielen höhere Lizenzpreise.'],
 };
 const channels = {
   api: ['Öffentliche API', 'Viele Anfragen. Tempo und niedrige Kosten zählen.'],
@@ -29,7 +29,7 @@ const channels = {
   team: ['Eigene Firma', 'Ein Teil der Kapazität bleibt intern. Weniger Umsatz, doppelter Teambonus.'],
 };
 export const LAB = { fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.slice(0, 3)])), sizes, channels,
-  shares: [0, 25, 50, 75], racks: [15000000, 25000000, 40000000, 65000000, 100000000, 150000000], archive: 6 };
+  rackHours: [24, 48, 72, 96, 120, 144], shares: [0, 25, 50, 75], racks: [15000000, 25000000, 40000000, 65000000, 100000000, 150000000], archive: 6 };
 
 // text, Preis, zusätzliche Arbeit in %, Präzision, Tempo, Verlässlichkeit, Ergebnis
 const events = [
@@ -141,6 +141,7 @@ export function labView(C, W) {
   return {
     customers: customerView(l, W),
     active: l.active, channel: l.channel || 'api', switchAt: l.switchAt || 0, racks: l.racks || 0,
+    rackBuild: l.rackBuild || null, rackPrice: equipmentPrice(C, LAB.racks[l.racks || 0] || 0),
     serial: l.serial, wins: l.wins, journal: l.journal, models: l.models.map(summary),
     pilot: { slot, client, brief, field, until: (slot + 1) * 72, result: l.lastSlot === slot ? l.result : null },
     project: p ? { id: p.id, name: p.name, field: p.field, size: p.size, phase: p.phase, share: p.share, spent: p.spent,
@@ -154,6 +155,7 @@ export function labView(C, W) {
 export function labAction(C, W, a) {
   need(C.lvl >= 8 && C.rz && !C.rz.until && C.rz.aiLevel > 0, 'Du brauchst Firmenstufe 8 und einen aktiven KI-Cluster.');
   const l = C.rz.lab ||= newLab(), p = l.project;
+  if (C.rz.outage && ['pilot', 'start', 'incident'].includes(a.op)) throw new GameError('Dein Rechenzentrum ist gerade offline.');
   switch (a.op) {
     case 'incident': {
       need(l.incident && l.incident.id === a.id && [0, 1].includes(a.choice), 'Diese Anfrage ist schon erledigt.');
@@ -165,11 +167,13 @@ export function labAction(C, W, a) {
     case 'rack': {
       const n = l.racks || 0;
       need(n === a.index && LAB.racks[n], 'Prüfe den aktuellen GPU-Ausbau.');
-      charge(C, LAB.racks[n]);
-      l.racks = n + 1;
-      l.rackCapital = (l.rackCapital || 0) + LAB.racks[n];
-      record(C, W, 'Ein neues GPU-Rack ist online. Die Forschung hat jetzt eigene Kapazität.');
-      return 'GPU-Rack gekauft';
+      need(!l.rackBuild && !C.rz.mirrorBuild && !C.rz.outage, 'Der Rack-Ausbau ist gerade nicht möglich.');
+      const price = equipmentPrice(C, LAB.racks[n]);
+      need(!C.rz.mirror || a.price === price, 'Prüfe den aktuellen Rackpreis.');
+      charge(C, price);
+      l.rackBuild = { start: W.t, until: W.t + LAB.rackHours[n] };
+      record(C, W, 'Trainingsrack ' + (n + 1) + ' bestellt. Aufbau in ' + LAB.rackHours[n] + ' Spielstunden für ' + eur(price) + '.');
+      return 'Rack wird aufgebaut';
     }
     case 'start': {
       need(!p && a.serial === l.serial, 'Prüfe den Stand deines Labors.');
@@ -262,11 +266,23 @@ export function labAction(C, W, a) {
 export function stepLab(C, W, h) {
   const l = C.rz.lab;
   if (l.boostUntil && W.t >= l.boostUntil) delete l.boostUntil;
+  const build = l.rackBuild;
+  let before = 0, previousPower = 0;
+  if (build && W.t + 1e-8 >= build.until) {
+    before = Math.min(h, Math.max(0, build.until - (W.t - h)));
+    if (l.project) previousPower = trainingPower(C, l.project.share);
+    // Grundpreis speichern, die Reserve wird beim Firmenwert getrennt bewertet.
+    l.rackCapital = (l.rackCapital || 0) + LAB.racks[l.racks || 0];
+    l.racks = (l.racks || 0) + 1;
+    delete l.rackBuild;
+    record(C, W, 'Trainingsrack ' + l.racks + ' fertig. 250 zusätzliche Einheiten pro Stunde stehen im Betrieb bereit.');
+  }
+  if (C.rz.outage) return;
   stepCustomers(C, W, h, record);
   const p = l.project;
   if (!p || p.event != null || p.phase === 3) return;
   const target = p.work * checkpoint(p);
-  p.done = Math.min(target, p.done + h * trainingPower(C, p.share));
+  p.done = Math.min(target, p.done + before * previousPower + (h - before) * trainingPower(C, p.share));
   if (p.done < target) return;
   if (p.phase < 2) {
     let index = Math.floor(rnd() * events.length);

@@ -1,3 +1,4 @@
+import { stepSite } from './availability.js';
 import { modelBonus } from './compute.js';
 // Simulation der ganzen Welt: Großaufträge, Tickets, Verträge, Sonderkunden, Weltschritt und Takt.
 // Teil der Spiellogik, zusammengeführt in world.js.
@@ -180,6 +181,7 @@ function stepManaged(W, h, overloaded) {
     for (const [s, x] of Object.entries(m)) {
       const P = W.companies[x.co], M = MANAGED[s];
       if (!P || !cu) { delete m[s]; continue; }
+      if (s === 'rzhost' && P.rz?.outage) continue;
       book(P, 'ms', (x.fee / 24) * h); P.earned += (x.fee / 24) * h;
       // Überlastung schadet dem Dienst. Beim eigenen Wartungskunden zählt aber auch, wie zufrieden er insgesamt ist:
       // Ein rundum zufriedener Kunde kündigt nicht wegen eines Dienstes, solange keine Tickets liegen bleiben.
@@ -429,6 +431,8 @@ function stepWorld(W, h) {
   stepTax(W); // nach den Firmen: der Vortag ist in den Finanzen abgeschlossen
   stepSoftware(W, h);
   stepContracts(W, h);
+  // Erst nach der Abrechnung für KI und Hosting umschalten.
+  for (const C of Object.values(W.companies)) if (C.rz) stepSite(C, W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
   if (W.msOffers?.length) { const due = W.msOffers.filter((O) => O.at <= W.t); W.msOffers = W.msOffers.filter((O) => O.at > W.t); due.forEach((O) => msResolve(W, O)); }
   // Aufgeflogene Hackerangriffe: Die Polizei kommt

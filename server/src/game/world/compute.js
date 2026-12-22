@@ -1,3 +1,4 @@
+import { RZ } from '../data.js';
 // Eigene KI im Rechenzentrum. Alle Beträge gelten pro Spieltag.
 // Eine Leistungseinheit verarbeitet 1.000 Anfragen, der Absatz ist garantiert.
 const stages = [{ level: 0, requests: 0, revenue: 0, cost: 0, capital: 0 }];
@@ -20,19 +21,23 @@ export const activeModel = C => {
   const l = C.rz?.lab;
   return l?.active ? l.models.find(m => m.id === l.active) : null;
 };
-export const trainingPower = (C, share) => (hardware(C).requests / 1000 * share / 100 + (C.rz?.lab?.racks || 0) * 250) * (1 + modelBonus(C, 'research'));
+export const trainingPower = (C, share) => C.rz?.outage ? 0 : (hardware(C).requests / 1000 * share / 100 + (C.rz?.lab?.racks || 0) * 250) * (1 + modelBonus(C, 'research'));
 export const rackCapital = C => C.rz?.lab?.rackCapital || 0;
+
+export const mirrorCost = C => Math.round((RZ.price + hardware(C).capital + rackCapital(C)) * .6);
+export const equipmentPrice = (C, price) => C.rz?.mirror ? Math.round(price * 1.6) : price;
 
 // Grobe Leistungsklassen, keine Rückrechnung der eigentlichen Modellwerte aus dem Umsatz.
 const band = v => v >= 75 ? 2 : v >= 54 ? 1 : 0;
 export function modelBonus(C, field) {
   const m = activeModel(C);
-  if (!m || m.field !== field) return 0;
+  if (C.rz?.outage || !m || m.field !== field) return 0;
   return (.05 + .025 * band(m.quality) + .025 * band(m.trust)) * (C.rz.lab.channel === 'team' ? 2 : 1);
 }
 function service(C, base, share) {
   const l = C.rz?.lab, m = activeModel(C);
-  if (!l || (!m && !share)) return base;
+  const z = C.rz;
+  if (!base.level || (!l && !z?.mirror && !z?.outage && !z?.mode)) return base;
   let volume = 1 - share / 100, price = 1, cost = 1;
   if (m) {
     const speed = band(m.speed), quality = band(m.quality), trust = band(m.trust);
@@ -42,15 +47,21 @@ function service(C, base, share) {
     if (l.channel === 'business') {
       volume *= .65;
       price = (1.25 + .16 * quality + .22 * trust) * (1 + modelBonus(C, 'translate'));
+      // Große Modelle erzielen einen Aufpreis nur bei präzisen, verlässlichen Antworten.
+      if (m.size === 'large' && quality && trust) price *= 1 + .06 * (quality + trust);
     } else {
       volume *= .86 + .15 * speed;
       price = 1 + .055 * quality;
       if (l.channel === 'team') volume *= .8;
     }
   }
-  return { ...base, requests: Math.round(base.requests * volume), revenue: Math.round(base.revenue * volume * price), cost: Math.round(base.cost * cost) };
+  if (z?.mirror) { price *= 1.12; cost *= 1.10; }
+  if (z?.outage) volume = 0;
+  else if (z?.mode === 'safe') volume *= .985;
+  else if (z?.mode === 'peak') { volume *= 1.04; cost *= 1.08; }
+  return { ...base, price: equipmentPrice(C, base.price), requests: Math.round(base.requests * volume), revenue: Math.round(base.revenue * volume * price), cost: Math.round(base.cost * cost) };
 }
-function allocation(C) {
+export function allocation(C) {
   const p = C.rz?.lab?.project;
   return p && p.phase < 3 && p.event == null ? p.share : 0;
 }
@@ -59,6 +70,6 @@ export function compute(C) {
 }
 export function computeView(C) {
   const base = hardware(C), next = stages[base.level + 1], share = allocation(C);
-  return { current: compute(C), next: next ? service(C, next, share) : null, max: stages.length - 1, build: C.rz?.aiBuild || null,
-    power: base.requests / 1000, researchFactor: 1 + modelBonus(C, 'research'), dedicated: trainingPower(C, 0), share, full: service(C, base, 0).revenue };
+  return { current: compute(C), next: next && !C.rz?.mirrorBuild && !C.rz?.outage ? service(C, next, share) : null, max: stages.length - 1, build: C.rz?.aiBuild || null,
+    power: C.rz?.outage ? 0 : base.requests / 1000, researchFactor: 1 + modelBonus(C, 'research'), dedicated: trainingPower(C, 0), share, full: service(C, base, 0).revenue };
 }

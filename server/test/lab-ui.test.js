@@ -35,6 +35,12 @@ function fixtures() {
   }
   send({ op: 'save', id: 1, phase: 3 }); save();
   send({ op: 'switch', id: 1, channel: 'api' }); advance(W, 25); save();
+  send({ op: 'rack', index: 0 }); save();
+  testAction(W, C, { type: 'skip' }); advance(W, .1); save();
+  testAction(W, C, { type: 'event', step: 'outage' }, true); advance(W, .1); save();
+  advance(W, 17);
+  act(W, C.id, { type: 'site', op: 'mirror', price: view(W, C.id).me.rz.site.price }); save();
+  testAction(W, C, { type: 'skip' }); advance(W, .1); save();
   return states;
 }
 
@@ -52,6 +58,17 @@ test('Laboransicht: alle Register und Projektphasen mit echten Spieleransichten'
   }
 });
 
+test('Betriebsansicht zeigt die Ursache, Restzeit und Reserve nur im passenden Zustand', () => {
+  const render = Function('K', 'ui', 'now', 'm', renderCode + '\nreturn sitePanel(m);');
+  const results = fixtures().map(m => render(catalog, {}, () => m.time, m));
+  assert.doesNotMatch(results.join(''), /undefined|NaN/);
+  assert.match(results[7], /Nach dem Ausbau/);
+  assert.match(results[9], /Notdienst rufen/);
+  assert.match(results[10], /synchronisiert/);
+  assert.match(results[11], /Ausweichstandort aktiv/);
+  assert.doesNotMatch(results[11], /Reserve einrichten/);
+});
+
 const chrome = ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => existsSync(p) && (p !== '/usr/bin/chromium' || existsSync('/usr/lib/chromium/chromium')));
 test('Labor im Browser: Eingabe, Start, Entscheidungen, Modellwechsel und schmale Ansicht', { skip: !chrome }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'byte-city-labor-'));
@@ -63,13 +80,13 @@ test('Labor im Browser: Eingabe, Start, Entscheidungen, Modellwechsel und schmal
       const ui = {}, now = () => m.time, me = () => m, pane = document.querySelector('.in');
       ${renderCode}
       const actions = [];
-      function renderAll() { pane.innerHTML = labPanel(m); }
+      function renderAll() { pane.innerHTML = labPanel(m) + sitePanel(m); }
       async function act(data) { actions.push(data); return true; }
       document.addEventListener('input', e => { const t = e.target; ${part("    if (t.id === 'labname'", '\n')} });
       document.addEventListener('click', async e => {
         const b = e.target.closest('button'), a = b.dataset.act;
-        if (a !== 'labdo') ui.confirm = '';
-        switch(a) { ${part("      case 'labopt':", "      case 'rzai':")} }
+        if (!['site', 'labdo'].includes(a)) ui.confirm = '';
+        switch(a) { ${part("      case 'site':", "      case 'labopen':")} ${part("      case 'labopt':", "      case 'rzai':")} }
         renderAll();
       });
       const click = q => pane.querySelector(q).click();
@@ -88,6 +105,19 @@ test('Labor im Browser: Eingabe, Start, Entscheidungen, Modellwechsel und schmal
           await Promise.resolve();
         }
         check(actions.map(x => x.op).join() === 'start,choice,choice,save,switch','Aktionen');
+        m = states[6]; renderAll();
+        click('[data-key=page][data-v=hardware]');
+        click('[data-op=rack]'); click('[data-op=rack]'); await Promise.resolve();
+        check(actions.at(-1).index === 0 && actions.at(-1).price === 15000000, 'Rackpreis');
+        for (const [index, op] of [[8,'mirror'],[9,'rush']]) {
+          m = states[index]; renderAll();
+          const selector = '[data-op=' + op + ']';
+          const n = actions.length;
+          click(selector); check(actions.length === n, 'Bestätigung ' + op);
+          click(selector); await Promise.resolve();
+          const last = actions.at(-1);
+          check(last.type === 'site' && last.op === op && last.price > 0, 'Aktion ' + op);
+        }
         for (const width of [280,405]) for (const state of states) {
           pane.style.width = width + 'px'; m = state; renderAll();
           for (const key of ['research','hardware','customers','models','pilot','journal']) {
