@@ -2,7 +2,7 @@
 // Sie kümmern sich vor allem um die eigenen Wartungskunden, schauen aber auch bei unzufriedenen Kunden der
 // Konkurrenz vorbei. Ohne Vertrieb bietet die Automatik auch nicht auf Anfragen (siehe sim.js).
 // Teil der Spiellogik, zusammengeführt in world.js.
-import { MANAGED, CHATTY } from '../data.js';
+import { MANAGED, CHATTY, SALES_CERT } from '../data.js';
 import { rnd, ri, clamp, clog, pop, fx, baseFor, customer, contractsOf, marketFee, eur, PROTECT_HOURS } from './core.js';
 import { priceFeel } from './market.js';
 import { msBlock, msInterest, msBy } from './market.js';
@@ -157,7 +157,7 @@ function arrive(C, W, e) {
   }
   const pct = clamp(Math.round((C.pol.msPct ?? 100) / 5) * 5, 60, 160);
   (W.msPitch ||= {})[`${cu.id}:${C.id}`] = W.t;
-  (W.msOffers ||= []).push({ c: cu.id, s: b.s, co: C.id, pct, at: W.t + ri(3, 8), sales: e.skill });
+  (W.msOffers ||= []).push({ c: cu.id, s: b.s, co: C.id, pct, at: W.t + ri(3, 8), sales: e.skill + ((e.certs || []).includes('salespro') ? SALES_CERT : 0) }); // Vertriebs-Profi überzeugt besser
   pop(W, cu.x, cu.y, 'bid', MANAGED[b.s].name, C, true);
   if (!C.bot) stamp(C, 'salesOffers', W);
   if (!C.bot) clog(C, W, `Vertrieb: ${e.name} war bei ${cu.name} und hat ${MANAGED[b.s].name} angeboten (${pct} % vom üblichen Preis). Der Kunde überlegt ein paar Stunden.`, 'auto');
