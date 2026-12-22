@@ -1,5 +1,5 @@
 import { stepLab } from './lab.js';
-import { compute, modelBonus } from './compute.js';
+import { compute, modelBonus, hardware } from './compute.js';
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
@@ -86,10 +86,13 @@ export function stepCompany(C, W, h) {
   book(C, 'miete', -((dailyCost(C) - payroll(C) - ai.cost) / 24) * h);
   // Bei Fertigstellung mitten im Schritt nur die Restzeit zum neuen Tarif buchen.
   const build = C.rz?.aiBuild;
+  let gpuUpgrade = null;
   const after = build && W.t >= build.until ? Math.min(h, W.t - build.until) : 0;
   if (build && W.t >= build.until) {
+    const oldUnits = hardware(C).requests / 1000;
     C.rz.aiLevel = ai.level + 1;
     delete C.rz.aiBuild;
+    gpuUpgrade = { before: h - after, units: hardware(C).requests / 1000 - oldUnits };
     chron(C, W, '🗄️', `Eigene KI auf Stufe ${C.rz.aiLevel}`);
     clog(C, W, `Deine KI läuft jetzt auf Stufe ${C.rz.aiLevel}. Die neue Leistung wird ab sofort abgerechnet.`, 'ok');
   }
@@ -100,7 +103,7 @@ export function stepCompany(C, W, h) {
     book(C, 'kibetrieb', -(ai.cost * (h - after) + active.cost * after) / 24);
     C.earned += revenue;
   }
-  if (C.rz?.lab) stepLab(C, W, h);
+  if (C.rz?.lab) stepLab(C, W, h, gpuUpgrade);
   if (C.cash < 0) book(C, 'zins', -(-C.cash * 0.01 / 24) * h); // Überziehungszinsen: 1 % pro Spieltag im Minus
   stepBank(C, W, h);
   for (const P of [...C.projects]) {

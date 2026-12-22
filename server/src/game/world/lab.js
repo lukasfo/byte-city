@@ -1,8 +1,10 @@
+import { scenarios } from './lab-scenarios.js';
+import { pilotSlot, contractView, startContract, stepContract } from './lab-contracts.js';
 import { trait, traitNote, customerView, customerChoice, stepCustomers } from './lab-customers.js';
 // Nur labView und LAB dürfen zum Browser. Talent, Schwächen und Testgrenzen bleiben hier.
 import { GameError, cleanName, clog, chron, rnd, eur } from './core.js';
 import { book } from '../finance.js';
-import { trainingPower, activeModel, equipmentPrice, skillFor, learnedFields, experience } from './compute.js';
+import { trainingFactor, trainingPower, activeModel, equipmentPrice, skillFor, learnedFields, experience } from './compute.js';
 
 const fields = {
   vision: ['Bildanalyse', 'Liest Belege und Kamerabilder. Bessere Bildprüfung bringt höhere Honorare bei Pilotprojekten.', 'Ein Scanner liest eine Acht als B. Was stand auf der Kiste?', 'Die Kameras erkennen jetzt auch die Etiketten, die um die Ecke geklebt wurden.'],
@@ -105,7 +107,23 @@ const pilots = [
 const limit = n => Math.min(98, Math.max(12, n));
 const need = (condition, msg) => { if (!condition) throw new GameError(msg); };
 const has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
-const pilotSlot = W => Math.floor(W.t / 72);
+// Alte Spielstände verwenden die numerischen Ereignis-IDs. Neue Fachfälle haben eigene Schlüssel.
+const specific = Object.fromEntries(Object.entries(scenarios).flatMap(([field, entries]) =>
+  entries.map((event, i) => [field + i, event])));
+const eventFor = id => typeof id === 'string' ? specific[id] : events[id];
+const related = { 0: ['vision'], 4: ['plan', 'forecast'], 5: ['vision'], 9: ['voice', 'translate'], 15: ['vision'] };
+function nextEvent(l, p) {
+  const recent = l.recentEvents ||= [];
+  const subject = scenarios[p.field].map((_, i) => p.field + i);
+  const generic = events.map((_, i) => i).filter(i => !related[i] || related[i].includes(p.field));
+  const options = p.phase === 0 ? subject : generic.filter(i => i !== p.previous && !recent.includes(i));
+  const fresh = options.filter(i => !recent.includes(i));
+  const pool = fresh.length ? fresh : options.filter(i => i !== recent.find(v => options.includes(v)));
+  const id = pool[Math.floor(rnd() * pool.length)];
+  recent.unshift(id);
+  recent.length = Math.min(6, recent.length);
+  return id;
+}
 const newLab = () => ({ models: [], active: 0, serial: 0, wins: 0, journal: [] });
 function record(C, W, text) {
   const lab = C.rz.lab;
@@ -150,15 +168,17 @@ const checkpoint = p => p.phase === 0 ? .3 : p.phase === 1 ? .75 : 1;
 export function labView(C, W) {
   const l = C.rz.lab || newLab(), p = l.project, slot = pilotSlot(W);
   const [client, brief, , field] = pilots[slot % pilots.length];
-  const ev = p?.event != null ? events[p.event] : null;
+  const ev = p?.event != null ? eventFor(p.event) : null;
+  const rewards = pilotRewards(C, activeModel(C));
   return {
     customers: customerView(l, W),
     active: l.active, channel: l.channel || 'api', switchAt: l.switchAt || 0, racks: l.racks || 0,
     rackBuild: l.rackBuild || null, rackPrice: equipmentPrice(C, LAB.racks[l.racks || 0] || 0),
     serial: l.serial, wins: l.wins, journal: l.journal, models: l.models.map(m => ({ ...summary(m), courses: curriculum(m) })),
-    pilot: { slot, client, brief, field, ...pilotRewards(C, activeModel(C)), until: (slot + 1) * 72, result: l.lastSlot === slot ? l.result : null },
-    project: p ? { id: p.id, target: p.target || 0, rank: p.rank || 1, name: p.name, field: p.field, size: p.size, phase: p.phase, share: p.share, spent: p.spent,
-      progress: p.done / p.work, checkpoint: checkpoint(p), rate: trainingPower(C, p.share),
+    contract: contractView(C, W, rewards.fee, rewards.rep),
+    pilot: { slot, client, brief, field, ...rewards, until: (slot + 1) * 72, result: l.lastSlot === slot ? l.result : null },
+    project: p ? { id: p.id, parentId: p.parentId || 0, target: p.target || 0, rank: p.rank || 1, name: p.name, field: p.field, size: p.size, phase: p.phase, share: p.share, spent: p.spent,
+      progress: p.done / p.work, checkpoint: checkpoint(p), rate: ev || p.phase === 3 ? 0 : trainingPower(C, p.share),
       remaining: Math.max(0, p.work * checkpoint(p) - p.done),
       event: ev ? { title: ev[0], text: ev[1], choices: ev.slice(2).map(([label, price, extra]) => ({ label, price, extra })) } : null,
       ready: p.phase === 3 ? summary(p) : null } : null,
@@ -176,9 +196,10 @@ function pilotRewards(C, m) {
 export function labAction(C, W, a) {
   need(C.lvl >= 8 && C.rz && !C.rz.until && C.rz.aiLevel > 0, 'Du brauchst Firmenstufe 8 und einen aktiven KI-Cluster.');
   const l = C.rz.lab ||= newLab(), p = l.project;
-  if (C.rz.outage && ['pilot', 'start', 'study', 'incident'].includes(a.op)) throw new GameError('Dein Rechenzentrum ist gerade offline.');
+  if (C.rz.outage && ['pilot', 'contract', 'start', 'study', 'incident'].includes(a.op)) throw new GameError('Dein Rechenzentrum ist gerade offline.');
   switch (a.op) {
     case 'incident': {
+      need(activeModel(C), 'Aktiviere ein eigenes Modell für die Anfrage.');
       need(l.incident && l.incident.id === a.id && [0, 1].includes(a.choice), 'Diese Anfrage ist schon erledigt.');
       if (a.choice === 0) charge(C, l.incident.price);
       const text = customerChoice(C, W, a.choice === 0);
@@ -216,19 +237,31 @@ export function labAction(C, W, a) {
       need(has(fields, a.field) && has(sizes, a.size) && LAB.shares.includes(a.share), 'Prüfe die Forschungseinstellungen.');
       need(trainingPower(C, a.share) > 0, 'Reserviere Rechenleistung oder kaufe ein GPU-Rack.');
       const name = nameOf(a), parent = l.models.find(m => m.id === a.parent);
-      need(a.parent === 0 || parent?.field === a.field, 'Wähle ein passendes Vorgängermodell.');
+      need(a.parent === 0 || parent, 'Wähle ein passendes Vorgängermodell.');
       need(!l.models.some(m => m.name.toLowerCase() === name.toLowerCase()), 'Dieser Modellname ist bereits vergeben.');
       const [, price, work] = sizes[a.size];
       charge(C, price);
       const gen = parent ? parent.generation + 1 : 1;
       const base = { small: [44, 75, 48], mid: [60, 59, 57], large: [75, 42, 63] }[a.size];
-      const roll = (key, i) => limit(base[i] + Math.floor(rnd() * 25) - 12 + (parent ? Math.min(12, Math.round(parent[key] / 8)) : 0));
+      const prior = skillFor(parent, a.field);
+      const roll = (key, i) => {
+        const bonus = parent ? Math.min(12, Math.round((prior || parent)[key] / 8)) : 0;
+        const fresh = base[i] + Math.floor(rnd() * 25) - 12 + bonus;
+        return limit(prior ? Math.round((prior[key] + fresh) / 2) : fresh);
+      };
       l.project = { id: ++l.serial, quirk: trait(), name, generation: gen, parent: parent?.name || '', size: a.size, field: a.field,
         quality: roll('quality', 0), speed: roll('speed', 1), trust: roll('trust', 2),
         share: a.share, phase: 0, spent: price, work, done: 0, event: null };
-      // Der Nachfolger erhält eine unabhängige Kopie der bereits erlernten Zusatzfächer.
-      if (parent?.skills) l.project.skills = structuredClone(parent.skills);
-      if (parent?.rank) l.project.rank = parent.rank;
+      if (parent) {
+        // Beim Schwerpunktwechsel wandert das bisherige Hauptfach in die Zusatzfächer.
+        const skills = structuredClone(parent.skills || {});
+        const { field, rank = 1, quality, speed, trust } = parent;
+        skills[field] = { rank, quality, speed, trust };
+        l.project.rank = skills[a.field]?.rank || 1;
+        delete skills[a.field];
+        if (Object.keys(skills).length) l.project.skills = skills;
+        l.project.parentId = parent.id;
+      }
       record(C, W, name + ' startet. ' + fields[a.field][2]);
       return 'Forschung gestartet';
     }
@@ -238,16 +271,29 @@ export function labAction(C, W, a) {
       const model = l.models.find(m => m.id === a.id);
       need(model || (a.id === 0 && a.channel === 'api'), 'Modell nicht gefunden.');
       need(l.active !== a.id || (l.channel || 'api') !== a.channel, 'Bereits aktiv.');
+      if (l.active !== a.id && l.incident) {
+        record(C, W, 'Die offene Kundenanfrage endet mit dem Modellwechsel.');
+        delete l.incident;
+        l.nextIncident = W.t + 24;
+      }
       l.active = a.id; l.channel = a.channel; l.switchAt = W.t + 12;
       record(C, W, model ? model.name + ' ist im Einsatz. ' + fields[model.field][3] : 'Das Basismodell übernimmt wieder.');
       return 'Betrieb umgestellt';
     }
+    case 'contract':
     case 'pilot': {
       const slot = pilotSlot(W), m = activeModel(C);
       need(m && m.id === a.id && slot === a.slot && l.lastSlot !== slot, 'Für diesen Pilotversuch ist keine Bewerbung möglich.');
+      if (a.op === 'contract') {
+        const { fee, rep } = pilotRewards(C, m);
+        const result = startContract(C, W, m, fee, rep);
+        record(C, W, result);
+        return result;
+      }
       const [client, , key, field, threshold] = pilots[slot % pilots.length];
       const skill = skillFor(m, field);
-      const win = Math.max(m[key], skill ? skill[key] + 10 : 0) >= threshold;
+      // Allgemeinwissen hilft. Ein einziges starkes Hauptfach soll aber nicht jeden Test gewinnen.
+      const win = (skill ? skill[key] + 10 : m[key] - 12) >= threshold;
       l.lastSlot = slot;
       if (win) {
         const { fee, rep } = pilotRewards(C, m);
@@ -270,7 +316,7 @@ export function labAction(C, W, a) {
   }
   if (a.op === 'choice') {
     need(p.event != null && [0, 1].includes(a.choice), 'Keine offene Entscheidung.');
-    const [, price, extra, q, s, t, text] = events[p.event][a.choice + 2];
+    const [, price, extra, q, s, t, text] = eventFor(p.event)[a.choice + 2];
     if (price) charge(C, price);
     p.spent += price;
     const add = p.work * extra / 100;
@@ -299,7 +345,7 @@ export function labAction(C, W, a) {
     }
     if (l.models.length >= LAB.archive) {
       const old = l.models.find(m => m.id === a.replace);
-      need(old && old.id !== l.active, 'Wähle ein inaktives Modell zum Ersetzen.');
+      need(old && old.id !== l.active && old.id !== l.contract?.model && old.id !== p.parentId, 'Die Basis und Modelle im Einsatz bleiben geschützt.');
       l.models = l.models.filter(m => m !== old);
     }
     const { id, name, generation, parent, size, field, quality, speed, trust, spent, quirk } = p;
@@ -320,9 +366,13 @@ export function labAction(C, W, a) {
   throw new GameError('Unbekannte Laboraktion.');
 }
 
-export function stepLab(C, W, h) {
+export function stepLab(C, W, h, gpuUpgrade = null) {
   const l = C.rz.lab;
+  stepContract(C, W, h, record);
   if (l.boostUntil && W.t >= l.boostUntil) delete l.boostUntil;
+  const expires = l.perk?.until <= W.t;
+  const boostedHours = expires && l.perk.kind === 'training' ? Math.min(h, Math.max(0, l.perk.until - (W.t - h))) : 0;
+  if (expires) delete l.perk;
   const build = l.rackBuild;
   let before = 0, previousPower = 0;
   if (build && W.t + 1e-8 >= build.until) {
@@ -339,13 +389,16 @@ export function stepLab(C, W, h) {
   const p = l.project;
   if (!p || p.event != null || p.phase === 3) return;
   const target = p.work * checkpoint(p);
-  p.done = Math.min(target, p.done + before * previousPower + (h - before) * trainingPower(C, p.share));
+  // Alte Rack- und GPU-Leistung jeweils bis zum tatsächlichen Fertigstellungszeitpunkt.
+  const currentPower = trainingPower(C, p.share);
+  const production = hours => Math.min(before, hours) * previousPower + Math.max(0, hours - before) * currentPower
+    - (gpuUpgrade ? Math.min(gpuUpgrade.before, hours) * gpuUpgrade.units * p.share / 100 * trainingFactor(C) : 0);
+  const work = production(h) + .3 * production(boostedHours);
+  p.done = Math.min(target, p.done + Math.max(0, work));
   if (p.done < target) return;
   if (p.phase < 2) {
-    let index = Math.floor(rnd() * events.length);
-    if (index === p.previous) index = (index + 1) % events.length;
-    p.event = index;
-    record(C, W, p.name + ': ' + events[index][0] + '. Im KI-Labor wartet eine Entscheidung. Die GPUs sind wieder frei.');
+    p.event = nextEvent(l, p);
+    record(C, W, p.name + ' · ' + fields[p.field][0] + ' · ' + eventFor(p.event)[0] + '. Im KI-Labor wartet eine Entscheidung.');
   } else {
     if (p.target) {
       // Vor dem Bericht mit dem bisherigen Stand vergleichen. Kein Verlust bei der Übernahme.

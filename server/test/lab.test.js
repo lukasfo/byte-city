@@ -245,3 +245,141 @@ test('Ein Nachfolger erbt Zusatzfächer und entwickelt sie separat weiter', () =
   assert.equal(next.courses.forecast.rank, 2);
   assert.equal(old.courses.forecast.rank, 1);
 });
+
+test('Neue Generation übernimmt beim Hauptfachwechsel die Basis und alle Fächer genau einmal', () => {
+  const ctx = setup(), { run, send, lab } = ctx;
+  const { begin, complete, inspect } = studyTools(ctx);
+  let parent = 0;
+  for (let n = 1; n <= 5; n++) parent = run({ name: 'Modell ' + n, field: 'code', parent });
+  complete(begin(parent, 'code'));
+  complete(begin(parent, 'voice'));
+  send('switch', { id: parent, channel: 'business' });
+  const original = structuredClone(lab().models[0]);
+  const child = run({ name: 'Modell 6', parent, field: 'research', size: 'large' });
+  const next = inspect().models[0];
+  assert.equal(next.generation, 6);
+  assert.equal(next.parent, 'Modell 5');
+  assert.equal(next.field, 'research');
+  assert.equal(next.courses.research.rank, 1);
+  assert.equal(next.courses.code.rank, 2);
+  assert.equal(next.courses.voice.rank, 1);
+  assert.equal(lab().active, parent);
+  for (const key of Object.keys(original)) assert.deepEqual(lab().models[1][key], original[key]);
+  assert.ok(lab().models[1].hours > 0);
+  complete(begin(child, 'voice'));
+  assert.equal(lab().models[1].skills.voice.rank, 1);
+  assert.throws(() => run({ name: 'Modell 7', parent: child, field: 'voice', replace: child }), GameError);
+  send('save', { id: lab().project.id, phase: 3, replace: 1 });
+  const promoted = lab().models[0];
+  assert.equal(promoted.rank, 2);
+  assert.equal(promoted.generation, 7);
+  assert.deepEqual(Object.keys(promoted.skills).sort(), ['code', 'research']);
+  assert.doesNotMatch(JSON.stringify(inspect()), /"(quality|speed|trust|quirk|threshold|previous)":/);
+});
+
+function contractSetup() {
+  const ctx = setup(), { W, C, run, send } = ctx;
+  const { begin, complete, inspect } = studyTools(ctx);
+  const id = run({ field: 'code' });
+  send('switch', { id, channel: 'api' });
+  const offer = { id, slot: 0 };
+  assert.deepEqual(inspect().contract.missing, ['vision']);
+  assert.throws(() => send('contract', offer), GameError);
+  complete(begin(id, 'vision'));
+  assert.throws(() => send('contract', { id, slot: 1 }), GameError);
+  send('contract', offer);
+  assert.throws(() => send('contract', offer), GameError);
+  assert.throws(() => send('pilot', offer), GameError);
+  const step = h => { W.t += h; stepLab(C, W, h); };
+  return { ...ctx, id, step, inspect };
+}
+
+test('Praxiseinsatz zählt nur Kundenleistung und zahlt das vereinbarte Honorar einmal', () => {
+  const { C, lab, inspect, step, start, send } = contractSetup();
+  const { contract, pilot } = inspect();
+  assert.equal(contract.fee, pilot.fee * 2);
+  start({ name: 'Zweitmodell', share: 50 });
+  assert.equal(inspect().contract.atRisk, true);
+  step(12);
+  assert.equal(inspect().contract.done, 6);
+  send('cancel', { id: lab().project.id, phase: 0 });
+  assert.equal(inspect().contract.atRisk, false);
+  C.rz.aiLevel++;
+  const { cash, earned } = C;
+  step(41);
+  assert.equal(C.cash, cash);
+  step(1);
+  assert.equal(lab().contract, undefined);
+  assert.equal(lab().wins, 1);
+  assert.equal(C.cash, cash + contract.fee);
+  step(24);
+  assert.equal(C.earned, earned + contract.fee);
+});
+
+test('Die Frist läuft bei Ausfall und Modellwechsel weiter, Leistung nach Ablauf zählt nicht', () => {
+  const { C, lab, send, step, id, inspect } = contractSetup();
+  const cash = C.cash;
+  C.rz.outage = { start: 0, until: 13, title: 'Test' };
+  step(13);
+  delete C.rz.outage;
+  send('switch', { id: 0, channel: 'api' });
+  step(12);
+  assert.equal(lab().contract.done, 0);
+  send('switch', { id, channel: 'api' });
+  assert.equal(inspect().contract.atRisk, true);
+  step(50);
+  assert.equal(lab().contract, undefined);
+  assert.equal(lab().wins, 0);
+  assert.equal(C.cash, cash);
+  assert.match(lab().result, /Frist verpasst/);
+});
+
+test('Fachspezifische Kundenanfragen beschleunigen das Training oder senken den Verbrauch zeitweise', () => {
+  for (const field of ['code', 'edge']) {
+    const { run, W, C, lab, send } = setup();
+    send('switch', { id: run({ field }), channel: 'api' });
+    advance(W, 25);
+    send('incident', { id: lab().incident.id, choice: 1 });
+    W.t += 49; stepLab(C, W, .1);
+    const power = trainingPower(C, 50), cost = compute(C).cost;
+    send('incident', { id: lab().incident.id, choice: 0 });
+    if (field === 'edge') assert.equal(compute(C).cost, Math.round(cost * .75));
+    else assert.equal(trainingPower(C, 50), power * 1.3);
+    W.t += 48; stepLab(C, W, .1);
+    assert.equal(compute(C).cost, cost);
+    assert.equal(trainingPower(C, 50), power);
+    assert.ok(lab().incident);
+    send('switch', { id: 0, channel: 'api' });
+    assert.equal(lab().incident, undefined);
+  }
+});
+
+test('Nur fertige GPUs trainieren und ältere Entscheidungen bleiben spielbar', () => {
+  const { W, C, start, lab, send } = setup();
+  start({ field: 'code' });
+  C.rz.aiBuild = { start: W.t - 23.95, until: W.t + .05 };
+  advance(W, .1);
+  const p = lab().project;
+  assert.ok(Math.abs(p.done - (50 + 100.5) * .05) < 1e-6);
+  testAction(W, C, { type: 'skip' });
+  advance(W, .1);
+  assert.match(p.event, /^code[01]$/);
+  p.event = 0;
+  assert.equal(view(W, C.id).me.rz.lab.project.rate, 0);
+  send('choice', { id: p.id, phase: 0, choice: 1 });
+  assert.equal(p.phase, 1);
+});
+
+test('Im Soforttest zählt die Stärke im erlernten Fach, auch wenn das Hauptfach stärker ist', () => {
+  const ctx = setup(), { lab, run, send } = ctx;
+  const { begin, complete } = studyTools(ctx);
+  const id = run({ field: 'code' });
+  complete(begin(id, 'vision'));
+  send('switch', { id, channel: 'api' });
+  const model = lab().models[0];
+  model.quality = 98;
+  model.skills.vision.quality = 30;
+  send('pilot', { id, slot: 0 });
+  assert.equal(lab().wins, 0);
+  assert.throws(() => send('contract', { id, slot: 0 }), GameError);
+});
