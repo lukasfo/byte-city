@@ -19,6 +19,7 @@ import { softAct } from './software.js';
 import { hackAct } from './hack.js';
 import { specOf, specNext } from './spec.js';
 import { rentTemp, endTemp } from './temp.js';
+import { hireAzubi } from './azubi.js';
 
 // Schulung erst, wenn sich die echte Stufe gezeigt hat
 const SKILL_UNKNOWN = (e) => `Eine Schulung für ${e.name} geht erst, wenn sich nach der Einarbeitung die echte Stufe gezeigt hat.`;
@@ -67,6 +68,10 @@ export function act(W, companyId, a) {
       if (e.role === 'sales') throw new GameError(`${e.name} ist im Vertrieb und arbeitet nicht an Projekten.`);
       e.pid = P.id; e.auto = false; delete e.ticketHold;
       return null;
+    }
+    case 'azubi': {
+      const e = hireAzubi(C, W, a.offerId);
+      return `${e.name} beginnt die Ausbildung`;
     }
     case 'rent': {
       const e = rentTemp(C, W, a.offerId, a.days);
@@ -435,7 +440,7 @@ export function act(W, companyId, a) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
         if (e.plan) { book(F, 'schul', e.plan.cost); delete e.plan; }
         e.pid = 0; e.sal = offer; e.mot = 85; e.worked = 0; e.hiredAt = W.t; e.traitKnown = false; e.lowSince = null;
-        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.trainCare; delete e.trainReview; delete e.trainTempo; delete e.busyUntil; delete e.tour; delete e.salesNext; delete e.bond;
+        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.trainCare; delete e.trainReview; delete e.trainTempo; delete e.busyUntil; delete e.tour; delete e.salesNext; delete e.bond; delete e.azubi;
         C.staff.push(e);
         AW.note(C, 'poachE');
         clog(C, W, `${e.name} wechselt von ${F.name} zu dir (${eur(offer)} pro Tag). Was ${e.name} wirklich kann, zeigt sich in den nächsten Tagen.${spice(FLAVOR.poachYes, 0.5)}`, 'ok');

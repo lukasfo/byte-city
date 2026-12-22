@@ -1232,7 +1232,7 @@
       const o = ui.open[`e${e.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="e${e.id}" aria-expanded="${!!o}">
         <span class="sicon" aria-hidden="true">${e.founder ? '🧑‍💼' : e.trait && e.trait.good === false ? '😬' : '🧑‍🔧'}</span>
-        <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]}${e.temp ? ' · 🧰 Leihkraft' : ''} · ${status(e)}${e.plan ? ' · 📌' : ''}</span></span>
+        <span><b>${esc(e.name)}</b><span class="sub">${K.ROLES[e.role]}${e.temp ? ' · 🧰 Leihkraft' : ''}${e.azubi ? ` · 🎒 Azubi, noch ${dur(Math.max(0, e.azubi.until - t))}` : ''} · ${status(e)}${e.plan ? ' · 📌' : ''}</span></span>
         <span class="price" style="font-size:14px">${esc(e.motText.split(',')[0])}</span></button>
         ${o ? `<div class="tbody"><div class="small" style="margin-top:8px">${esc(e.skillText)}${e.trait ? ` · <b class="${e.trait.good ? 'ok' : 'ko'}">${esc(e.trait.name)}</b>: ${esc(e.trait.text)}` : ''}</div>
         ${e.certs.length || e.drills?.length ? `<div class="chips">${e.certs.map((k) => `<span class="tag ok">${K.CERTS[k].icon} ${esc(K.CERTS[k].name)}</span>`).join('')}${(e.drills || []).map((k) => `<span class="tag ok" title="${DRILLS[k][2]}">${DRILLS[k][0]} ${DRILLS[k][1]}</span>`).join('')}</div>` : ''}
@@ -1315,6 +1315,21 @@
       }).join('') || empty('🧰', 'Gerade hat die Zeitarbeitsfirma niemanden frei.');
       const next = Z.next ? `<p class="mute small">Neue Angebote gibt es in ${dur(Math.max(0, Z.next - t))}</p>` : '';
       h += sec('temp', '🧰 Zeitarbeit', intro + offers + next, false, Z.have ? `${Z.have} von ${Z.max}` : '');
+    }
+    // Azubis: nur als Ausbildungsbetrieb. Günstig, Stufe 1, lernen schnell und bleiben nach der Ausbildung
+    if (m.azubi) {
+      const Z = m.azubi, room = Z.have < Z.max;
+      const intro = `<p class="mute small" style="margin-top:0">Als Ausbildungsbetrieb bekommst du Bewerbungen von Schulabgängern. Azubis kosten wenig und können anfangs kaum etwas, lernen aber viel schneller als andere. Nach ${K.AZUBI?.days ?? 10} Spieltagen haben sie ausgelernt und bleiben als normale Fachkraft bei dir.</p>
+        <p class="small" style="margin:0 0 8px">${Z.have ? `Du bildest ${Z.have} von ${Z.max} möglichen Azubis aus.` : `Du kannst bis zu ${Z.max} Azubis gleichzeitig ausbilden${Z.max < 3 ? ', ab Stufe 4 drei' : ''}.`}</p>`;
+      const offers = Z.offers.map((a) => {
+        const why = !room ? 'Mehr Azubis kannst du gerade nicht betreuen.' : blocked ? 'Einstellen geht gerade nicht (siehe Bewerber).'
+          : !seatOk(a.role) ? (a.role === 'dev' && !m.soft?.lvl ? 'Entwickler brauchen eine Softwarebude.' : 'Dafür ist gerade kein Platz frei.') : '';
+        return `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
+        <div class="row" style="margin-top:6px"><span class="mute small">Ausbildungsgehalt ${eur(a.sal)} pro Tag</span>
+          <button class="btn small" data-act="azubi" data-o="${a.id}" ${why ? 'disabled' : ''}>Ausbilden</button></div>${why ? `<div class="small ko" style="margin-top:6px">${why}</div>` : ''}</div>`;
+      }).join('') || empty('🎒', 'Gerade gibt es keine Bewerbungen von Schulabgängern.');
+      const next = Z.next ? `<p class="mute small">Neue Bewerbungen gibt es in ${dur(Math.max(0, Z.next - t))}</p>` : '';
+      h += sec('azubi', '🎒 Azubis', intro + offers + next, false, Z.have ? `${Z.have} von ${Z.max}` : '');
     }
     if (m.lvl >= 2 || S.rumors.length) {
       const rum = '<p class="mute small" style="margin-top:0">Man hört so einiges über die Leute bei der Konkurrenz. Wer unzufrieden ist und ein gutes Angebot bekommt, wechselt vielleicht.</p>'
@@ -2380,6 +2395,7 @@
       case 'close-insp': ui.sel = null; ui.selFirm = null; ui.mapHl = null; inspector(); pushMap(); return;
       case 'teamfilter': ui.teamFilter = b.dataset.k; break;
       case 'tempdays': (ui.tempDays ||= {})[b.dataset.o] = Number(b.dataset.k); break;
+      case 'azubi': await act({ type: 'azubi', offerId: Number(b.dataset.o) }); return;
       case 'rent': { const o = b.dataset.o; await act({ type: 'rent', offerId: Number(o), days: ui.tempDays?.[o] ?? 2 }); return; }
       case 'expand': {
         const k = b.dataset.x, was = !!ui.open[k];
@@ -2698,7 +2714,7 @@
   // Der Assistent kann nichts im Spiel tun, er schlägt nur Menüs vor. Die Knöpfe dafür öffnet der Browser hier.
   const AI_GO = {
     boss: 'Chefsachen', 'boss.bank': 'Hausbank', tenders: 'Anfragen', projects: 'Projekte',
-    team: 'Team', 'team.apps': 'Bewerber', 'team.rumors': 'Flurfunk', 'team.teamevent': 'Teamevent', 'team.roles': 'Wer macht was?', 'team.certs': 'Weiterbildung', 'team.temp': 'Zeitarbeit', 'team.tickets': 'Tickets',
+    team: 'Team', 'team.apps': 'Bewerber', 'team.rumors': 'Flurfunk', 'team.teamevent': 'Teamevent', 'team.roles': 'Wer macht was?', 'team.certs': 'Weiterbildung', 'team.temp': 'Zeitarbeit', 'team.azubi': 'Azubis', 'team.tickets': 'Tickets',
     customers: 'Kunden', 'customers.prey': 'Unzufriedene Kunden der Konkurrenz', soft: 'Software',
     firm: 'Firma', 'firm.pol': 'Richtlinien', 'firm.sales': 'Vertrieb', 'firm.fin': 'Finanzen', 'firm.hq': 'Firmensitz und Ausbau', 'firm.rooms': 'Räume', 'firm.iso': 'Firmenzertifikate',
     'firm.badges': 'Abzeichen und Titel', 'firm.look': 'Firmenprofil', 'firm.chron': 'Firmenchronik', 'firm.years': 'Jahresberichte',

@@ -660,6 +660,9 @@ export const FIRM_CERTS = {
   // ziehen sie vor. Wächst die Firma darüber hinaus, ist das Siegel weg.
   msp: { name: 'Mittelstandspartner', icon: '🤝', price: 2500, hours: 8, lvl: 2, has: 'msp', run: 'auditM', small: true,
     text: 'Siegel für kleine IT-Firmen. Kleine Kunden wie Bäckereien, Handwerker und Praxen wählen dich lieber und bleiben dir eher treu. Gilt nur, solange deine Firma klein ist.' },
+  // Ausbildungsbetrieb: erlaubt Azubis (siehe AZUBI); das Audit braucht jemanden mit Trainer-Schein
+  ausb: { name: 'Ausbildungsbetrieb', icon: '🎒', price: 3000, hours: 12, lvl: 2, staff: 'trainer', has: 'ausb', run: 'auditA',
+    text: 'Deine Firma darf ausbilden. Azubis sind günstig und können anfangs wenig, lernen aber schnell und bleiben nach der Ausbildung als Fachkraft.' },
 };
 // Branchen, die bestimmte Firmenzertifikate verlangen oder bevorzugen. Erkannt wird der Kunde am Namen (re) und an der
 // Gebäudeart (kinds); Konzerne mit corp: true bevorzugen zertifizierte Firmen nur (pref), statt sie zu verlangen.
@@ -678,6 +681,11 @@ export const NICHES = {
 };
 export const GREEN = { rz: 0.8 };
 export const MSP = { staff: 8, size: 1.5, pref: 0.07, keep: 0.05 };
+// Azubis (mit Firmenzertifikat Ausbildungsbetrieb): Stufe skill, Gehalt sal × normales Grundgehalt, lernen xp-mal so schnell,
+// Ausbildung dauert days Spieltage, danach normales Gehalt für ihre Stufe. Höchstens max(Firmenstufe) gleichzeitig.
+// Angebote: offers Stück, neu alle refresh Spielstunden, Rollen aus roles (Entwickler nur mit Softwarebude).
+export const AZUBI = { skill: 1, sal: 0.45, xp: 2.5, days: 10, offers: 2, refresh: 72, roles: ['tech', 'admin', 'desk', 'sec', 'berater', 'dev'],
+  max: (lvl) => (lvl >= 4 ? 3 : 2) };
 // Überwachungsaudit: Wer ein Firmenzertifikat hat, wird regelmäßig wieder geprüft (every Spielstunden, kostet share vom
 // Preis, dauert hours). Durchgefallen ist man bei zu vielen verspäteten Tickets (late, ab minTk erledigten Tickets),
 // zu vielen Schäden bei Kunden (incidents) oder, bei Sicherheits-Zertifikaten (sec), einem aufgeflogenen Hackerangriff.

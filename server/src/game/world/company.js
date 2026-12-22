@@ -3,7 +3,7 @@ import { compute, modelBonus } from './compute.js';
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
-import { CAREFUL, REVIEW, PACE_TRAIN, careFactor, ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
+import { CAREFUL, REVIEW, PACE_TRAIN, AZUBI, careFactor, ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
 import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
@@ -16,6 +16,7 @@ import { pushOf, stepDecisions, creditRoom, stepBank, projectEvent } from './bos
 import { specWork, botSpec } from './spec.js';
 import { fcGranted, stepSurveil, finishSurveil } from './audit.js';
 import { stepTemp } from './temp.js';
+import { stepAzubis } from './azubi.js';
 
 // ---------- Simulation ----------
 
@@ -55,10 +56,10 @@ export function noteWorked(C, W, e, h) {
 export function staffWork(C, W, e, h, mentor, drain = 1) {
   e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1) * drain * (hasExtra(C, 'kantine') ? EXTRA.kantine : 1));
   YR.noteWork(C, e, h);
-  e.xp += h * (1 + modelBonus(C, 'tutor')) * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentor ? 1.3 : 1);
+  e.xp += h * (e.azubi ? AZUBI.xp : 1) * (1 + modelBonus(C, 'tutor')) * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentor ? 1.3 : 1);
   noteWorked(C, W, e, h);
   // Leihkräfte lernen bei dir nichts dazu
-  if (!e.temp && e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
+  if (!e.temp && e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; if (!e.azubi) e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (${e.azubi ? 'das Gehalt steigt nach der Ausbildung' : `Gehalt +${SAL_UP} € pro Tag`}).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
 }
 
 // Richtlinie „Automatisch Bewerber einstellen“: wen sie nehmen würde und, wenn niemanden, warum nicht.
@@ -118,7 +119,7 @@ export function stepCompany(C, W, h) {
     if (P.done >= P.work) finishProject(C, W, P);
   }
   if (C.pol.autoAssign && W.t >= (C.planAt || 0)) { C.planAt = W.t + 0.5; planStaff(C, W); }
-  if (!C.bot) stepTemp(C, W); // Leihkräfte: Laune halten, abgelaufene zurückgeben
+  if (!C.bot) { stepTemp(C, W); stepAzubis(C, W); } // Leihkräfte zurückgeben, Azubis auslernen lassen
   const wev = currentEvent(W);
   for (const e of [...C.staff]) {
     if (!e.pid) e.mot = Math.min(100, e.mot + (C.rooms.kueche ? 1.2 : 0.6) * h);
