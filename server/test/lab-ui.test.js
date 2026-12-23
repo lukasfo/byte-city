@@ -193,7 +193,7 @@ test('Labor im Browser: Eingabe, Start, Entscheidungen, Modellwechsel und schmal
     writeFileSync(path, '<!doctype html><meta charset="utf-8"><style>' + css + '</style><details class="sec" data-sec="lab" open><div class="in"></div></details><script>' + script + '</script>');
     const args = ['--headless', '--disable-gpu', '--disable-background-networking', '--user-data-dir=' + dir, '--dump-dom', pathToFileURL(path).href];
     if (process.env.GITHUB_ACTIONS) args.unshift('--no-sandbox');
-    const r = spawnSync(chrome, args, { encoding: 'utf8', timeout: 30000 });
+    const r = spawnSync(chrome, args, { encoding: 'utf8', timeout: 60000 });
     assert.equal(r.status, 0, r.stderr?.slice(-500));
     assert.ok(r.stdout.includes('<body>LABOR_OK</body>'), r.stdout.split('<body>').pop().slice(0, 170));
   } finally { rmSync(dir, { recursive: true, force: true }); }

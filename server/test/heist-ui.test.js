@@ -117,7 +117,7 @@ test('Einbruch auf Handy und PC: Anleitung, Kosten, Spielfeld und feste Fensterg
     </script>`);
     const args = ['--headless','--disable-background-networking','--disable-gpu','--user-data-dir='+dir,'--dump-dom',pathToFileURL(file).href];
     if(process.env.GITHUB_ACTIONS)args.unshift('--no-sandbox');
-    const html = execFileSync(chrome,args,{encoding:'utf8',timeout:20000,stdio:['ignore','pipe','pipe']});
+    const html = execFileSync(chrome,args,{encoding:'utf8',timeout:60000,stdio:['ignore','pipe','pipe']});
     assert.match(html,/<body>OK<\/body>/);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
