@@ -3220,8 +3220,9 @@ function pixelRatio() {
   const dpr = window.devicePixelRatio || 1;
   if (LOW) return Math.min(1, dpr);
   // In der Stadt sieht 1,5 kaum anders aus als volle Dichte und kostet viel weniger. Von weiter weg zählt jeder Bildpunkt,
-  // dort ist auch wenig zu zeichnen. Auf dem Handy erst jenseits der Stadt.
-  if (!TV) return Math.min(state.zoom < fitZoom * (matchMedia('(pointer: coarse)').matches ? .8 : 1.05) * (renderer.getPixelRatio() > 1.5 ? 1.15 : 1) ? 2 : 1.5, dpr);
+  // dort ist auch wenig zu zeichnen. Auf dem Handy erst weit draußen.
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (!TV) return Math.min((!touch && outside(20)) || state.zoom < fitZoom * (touch ? .8 : 1.05) * (renderer.getPixelRatio() > 1.5 ? 1.15 : 1) ? 2 : 1.5, dpr);
   const px = Math.max(1, (cv.clientWidth || 1) * (cv.clientHeight || 1));
   return Math.max(Math.min(1, dpr), Math.floor(Math.min(tvSS, Math.sqrt(8.3e6 / px)) * 4) / 4);
 }

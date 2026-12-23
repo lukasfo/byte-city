@@ -4,16 +4,16 @@
  * Horizont liegt, nah fein und fern grob. Überblick: docs/PLANET.md.
  */
 import * as THREE from 'three';
-import { R, GROUND, BALL, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, placer, norm, dirOf, toWorld, toPlanet, mapAt,
+import { R, GROUND, BALL, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, crag, CRAG, placer, norm, dirOf, toWorld, toPlanet, mapAt,
   faceDir, makeTile, selectTiles, behindHorizon } from './planet-gelaende.js';
 import { mid, tone, haze, HAZE } from './kugel.js';
 
-const EDGES = [0, .03]; // Geländewerte von Küste und Ende des Strands
+const EDGES = [0, .03, .42, .6]; // Geländewerte von Küste, Ende des Strands, Fels und Schnee
 const CACHE = 420, SPOTS = 9; // Kacheln im Speicher, Baumplätze je feinster Kachel und Richtung
 const rnd = (x, y, k) => { let h = (x * 374761393 + y * 668265263 + k * 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const pick = (l, r) => l[Math.floor(r * l.length) % l.length];
 const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
-const COL = { deep: '#3592d6', water: '#41b0ea', shore: '#7fd6f2', sand: '#e9d7a6', grass: '#97d158', grass2: '#8dcf55', wood: '#6fb446', dry: '#c9c56a', rock: '#a08d78', snow: '#e9f2ff' };
+const COL = { deep: '#3592d6', water: '#41b0ea', shore: '#7fd6f2', sand: '#e9d7a6', grass: '#97d158', grass2: '#8dcf55', wood: '#6fb446', dry: '#c9c56a', rock: '#ab9a86', cliff: '#82705f', snow: '#e9f2ff' };
 
 // G: was die Stadtkarte beisteuert – baum(kind, seed), grass(x, z), season(hex, art), snow(), low() und onIsland(x, z)
 export function createPlanet(still, moving, G) {
@@ -60,8 +60,10 @@ export function createPlanet(still, moving, G) {
     let c = v > .15 ? blend(C.grass, C.wood, smooth(.15, .4, v)) : blend(C.grass, C.grass2, smooth(0, -.4, v));
     c = blend(c, C.dry, smooth(.35, .1, lat) * smooth(.05, .5, noise(d[0] * 4 + 9, d[1] * 4, d[2] * 4)));
     const calm = nearRegion(d); if (calm) { const [x, z] = mapAt(toWorld(d)); c = blend(c, Math.hypot(x, z) < 200 ? rgb(G.season(G.grass(Math.round(x + mid.value.x), Math.round(z + mid.value.y)), 'ground')) : C.grass, calm); }
-    c = blend(c, C.rock, smooth(.36, .5, t));
-    return blend(c, C.snow, Math.max(cold, smooth(.56, .64, t)));
+    // Bergwiese, Fels und Schnee haben klare Kanten. Der Fels wechselt in Schichten zwischen hell und dunkel.
+    if (t > .6) return C.snow;
+    if (t > .42) c = blend(C.rock, C.cliff, clamp(.5 + noise(d[0] * 70, d[1] * 70, d[2] * 70) * .9 + Math.sin(t * 90) * .3, 0, 1)); else c = blend(c, C.dry, smooth(.34, .42, t) * .35);
+    return blend(c, C.snow, cold);
   }
   /* Wälder: aus der Nähe die Bäume der Stadtkarte, weiter weg einfache Kegel und Kugeln an denselben Plätzen. */
   let kinds = [], simple = [];
@@ -87,18 +89,19 @@ export function createPlanet(still, moving, G) {
       const w = toWorld(d), near = nearRegion(d);
       if (near > .02) { const [x, z] = mapAt(w); if (Math.hypot(x, z) > 200 ? near > .5 : G.onIsland(x + mid.value.x, z + mid.value.y, 2)) continue; }
       const cold = Math.abs(d[1]) > .7 || h > .3, T = pick((fine ? kinds : simple).filter((x) => (cold ? x.k === 'pine' : r(4) < .3 ? x.k === 'pine' : x.k !== 'pine')), r(5));
-      n.set(...w); q.setFromUnitVectors(up, n); const s = 1.1 + r(6) * .5, base = R + elevation(h) - .03;
+      n.set(...w); q.setFromUnitVectors(up, n); const s = 1.1 + r(6) * .5, base = R + elevation(h) + crag(d, h) * CRAG - .03;
       for (let k = 0; k < T.p.length; k += 3) { a.set(T.p[k] * s, T.p[k + 1] * s, T.p[k + 2] * s).applyQuaternion(q).addScaledVector(n, base); pos.push(a.x, a.y - BALL, a.z); }
       for (const c of T.c) col.push(c);
     }
     return pos.length ? mesh(pos, col, G.snow()) : null;
   }
   function buildTile(t) {
-    // Felder je Kachel: Was aus der Ferne stehen bleibt (Stufe 3 und 4), ist doppelt so fein. Die groben sind nur Platzhalter.
-    const N = (t.level === 3 || t.level === 4) && !G.low() ? 32 : 16, num = 2 ** t.level, W = N + 1, D = [], T = [], P = [], L = [], pos = [], col = [], low = 1 - Math.min(.05, t.size * .02 / R);
+    // Felder je Kachel: Was aus der Ferne stehen bleibt (Stufe 3 und 4), ist doppelt so fein, nah auch das Bergland. Die groben sind nur Platzhalter.
+    const high = () => { for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (terrain(faceDir(t.f, (t.x + i / 4) / 2 ** t.level, (t.y + j / 4) / 2 ** t.level)) > .34) return true; return false; };
+    const N = !G.low() && t.level > 2 && (t.level < 5 || high()) ? 32 : 16, num = 2 ** t.level, W = N + 1, D = [], T = [], P = [], L = [], pos = [], col = [], low = 1 - Math.min(.05, t.size * .02 / R);
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
-      const d = faceDir(t.f, (t.x + i / N) / num, (t.y + j / N) / num), v = terrain(d), w = toWorld(d), r = R + elevation(v), p = [], l = [];
-      at(w, r, p); at(w, r * low, l); D.push(d); T.push(v); P.push(p); L.push(l);
+      const d = faceDir(t.f, (t.x + i / N) / num, (t.y + j / N) / num), v = terrain(d), w = toWorld(d), rough = crag(d, v), r = R + elevation(v) + rough * CRAG, p = [], l = [];
+      at(w, r, p); at(w, r * low, l); D.push(d); T.push(v + rough * .05); P.push(p); L.push(l);
     }
     const put = (A, B, E, d) => { pos.push(...A.p, ...B.p, ...E.p); const c = tint((A.t + B.t + E.t) / 3, d); col.push(...c, ...c, ...c); };
     // Dreiecke genau an der Küste und am Rand des Strands zerschneiden, sonst wird die Linie zackig
@@ -173,7 +176,7 @@ export function createPlanet(still, moving, G) {
   return {
     stat, regions: REGIONS.map((r) => ({ ...r, dir: toWorld(dirOf(r.lat, r.lon)) })),
     // Neue Jahreszeit oder andere Kartengröße: alles neu bauen
-    reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(k === 'snow' || k === 'rock' ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFrames(); sky.position.set(mid.value.x, -BALL, mid.value.y); },
+    reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(k === 'snow' || k === 'rock' || k === 'cliff' ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFrames(); sky.position.set(mid.value.x, -BALL, mid.value.y); },
     // Licht der Tageszeit: Dunst am Horizont, Rand der Lufthülle, Helligkeit der Wolken
     light(air, day) { haze.value.set(air); bright = mix(.32, 1, day); cloudMat.color.setRGB(bright, bright, mix(.45, 1, day)); space.material.uniforms.uAir.value.set('#6fc0ff').multiplyScalar(mix(.35, 1, day)); },
     step(dt) { if (sky.visible) sky.rotation.y += dt * .006; },

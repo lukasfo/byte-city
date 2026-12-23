@@ -336,22 +336,21 @@ details.sec .card{margin-bottom:8px}
 .offline[hidden]{display:none}
 
 /* Anmeldung */
-#auth{min-height:100vh;display:grid;place-items:center;padding:20px;overflow:auto;height:100%;position:relative;isolation:isolate}
-/* Hintergrund der Anmeldung: Insel im Himmel, Wolken ziehen vorbei (nur transform, läuft auch auf dem Handy flüssig) */
+#auth{min-height:100vh;display:grid;align-items:center;justify-items:start;padding:20px 20px 20px max(20px,7vw);overflow:auto;height:100%;position:relative;isolation:isolate}
+/* Hintergrund der Anmeldung: Planet im Weltall. Das Standbild steht sofort da, js/login.js legt den bewegten Planeten darüber. */
 .authbg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
-  background:radial-gradient(circle at 82% 12%,light-dark(rgba(255,236,190,.95),rgba(255,170,110,.35)) 0,transparent 32%),
-    linear-gradient(180deg,light-dark(#8fcdf0,#1d2b4d) 0%,light-dark(#c4e5f6,#3b4878) 48%,light-dark(#fbe7c9,#d98a63) 100%)}
-.authbg .inselbox{position:absolute;left:50%;top:50%;width:min(92vw,112vh,1300px);transform:translate(-50%,-50%);z-index:1}
-.authbg .insel{display:block;width:100%;height:auto}
-.authbg .wolke{position:absolute;left:0;width:var(--w);height:auto;opacity:var(--o,.95);animation:ziehen var(--t) linear infinite;animation-delay:var(--d);transform:translate3d(-30vw,0,0);will-change:transform}
-.authbg .wolke.vorn{z-index:2}
-@keyframes ziehen{to{transform:translate3d(130vw,0,0)}}
-:root[data-theme=dark] .authbg .insel{filter:brightness(.8) saturate(.9)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .authbg .insel{filter:brightness(.8) saturate(.9)}}
+  background:radial-gradient(60vmax 42vmax at 88% 6%,rgba(64,120,255,.30),transparent 70%),radial-gradient(55vmax 45vmax at 8% 92%,rgba(150,60,220,.26),transparent 70%),
+    radial-gradient(45vmax 30vmax at 30% 18%,rgba(0,170,190,.14),transparent 70%),linear-gradient(160deg,#070b1f,#040512 55%,#0b0618)}
+.authbg .planetbox{position:absolute;left:67%;top:50%;width:min(118vh,82vw,1500px);aspect-ratio:1;transform:translate(-50%,-50%)}
+.authbg .planetbox img{display:block;width:100%;height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 86%,transparent);mask-image:radial-gradient(closest-side,#000 86%,transparent);transition:opacity 1.2s .2s}
+.authbg.live .planetbox img{opacity:0}
+.authbg .planetgl{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s}
+.authbg .planetgl.an{opacity:1}
 /* Karte ohne backdrop-filter: Unschärfe über bewegten Ebenen kostet jedes Bild neu und ruckelt */
 #auth .card{background:light-dark(rgba(255,255,255,.95),rgba(22,36,28,.95))}
 @media(max-width:900px){
-  #auth{align-items:start;padding-top:min(62vw,340px)}
-  .authbg .inselbox{top:8px;width:min(94vw,540px);transform:translateX(-50%)}
+  #auth{align-items:start;justify-items:center;padding:min(74vw,400px) 20px 20px}
+  .authbg .planetbox{left:50%;top:min(39vw,215px);width:min(112vw,620px)}
 }
 #auth[hidden],#game[hidden]{display:none}
 #auth .card{max-width:440px;width:100%;padding:28px;border-radius:28px;box-shadow:var(--shadow);border:0}
@@ -578,14 +577,7 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
 <body>
 <div id="auth" hidden>
   <div class="authbg" aria-hidden="true">
-    <svg width="0" height="0" style="position:absolute"><defs><g id="wolke">
-      <polygon points="8,40 20,26 38,30 44,16 62,10 78,18 90,14 104,26 114,40" fill="#fff"/>
-      <polygon points="8,40 114,40 100,46 20,46" fill="#e4ecf3"/>
-      <polygon points="44,16 62,10 60,28 38,30" fill="#f4f8fb"/>
-      <polygon points="78,18 90,14 104,26 86,30" fill="#eef3f8"/>
-    </g></defs></svg>
-    <div class="inselbox"><img class="insel" src="img/insel-1600.webp" srcset="img/insel-900.webp 900w, img/insel-1600.webp 1600w" sizes="94vw" alt="" decoding="async" fetchpriority="high"></div>
-    <svg class="wolke" style="--w:170px;top:9%;--t:95s;--d:-10s;--o:0.9" viewBox="0 0 120 50"><use href="#wolke"/></svg><svg class="wolke" style="--w:110px;top:22%;--t:130s;--d:-70s;--o:0.75" viewBox="0 0 120 50"><use href="#wolke"/></svg><svg class="wolke vorn" style="--w:220px;top:66%;--t:80s;--d:-35s;--o:0.95" viewBox="0 0 120 50"><use href="#wolke"/></svg><svg class="wolke" style="--w:140px;top:80%;--t:115s;--d:-90s;--o:0.85" viewBox="0 0 120 50"><use href="#wolke"/></svg><svg class="wolke vorn" style="--w:130px;top:40%;--t:105s;--d:-5s;--o:0.9" viewBox="0 0 120 50"><use href="#wolke"/></svg><svg class="wolke" style="--w:90px;top:4%;--t:150s;--d:-40s;--o:0.7" viewBox="0 0 120 50"><use href="#wolke"/></svg><svg class="wolke vorn" style="--w:160px;top:88%;--t:90s;--d:-60s;--o:0.9" viewBox="0 0 120 50"><use href="#wolke"/></svg><svg class="wolke" style="--w:120px;top:54%;--t:140s;--d:-110s;--o:0.8" viewBox="0 0 120 50"><use href="#wolke"/></svg>
+    <div class="planetbox"><img src="img/planet-1600.webp" srcset="img/planet-800.webp 800w, img/planet-1600.webp 1600w" sizes="(max-width:900px) 112vw, 82vw" alt="" decoding="async" fetchpriority="high"></div>
   </div>
   <div class="card">
     <img class="logo" src="img/logo.svg" alt="">
@@ -631,6 +623,7 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
 <script src="js/maploader.js"></script>
 <script src="js/handbook.js"></script>
 <script src="js/heist.js"></script>
+<script src="js/login.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

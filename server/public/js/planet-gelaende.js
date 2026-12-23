@@ -5,7 +5,7 @@
  */
 export const R = 400; // Radius in Kartenfeldern
 export const LAND = .16; // Geländewert, auf den Regionen eingeebnet werden
-export const MAX_H = 16; // kein Berg ist höher
+export const MAX_H = 20; // kein Berg ist höher
 
 // Alle Regionen des Planeten. Eine neue Region: Status auf „offen“ setzen und eine Karte dazu liefern.
 // „frei“ hält den Platz frei: Das Gelände ist dort schon eben und trocken, gebaut ist nichts.
@@ -59,7 +59,14 @@ export function nearRegion(d) {
   for (const s of spots) { const c = dot(d, s.d); if (c > .8) k = Math.max(k, 1 - smooth(s.rad * 1.3, s.rad * 1.7, Math.acos(Math.min(1, c)) * R)); }
   return k;
 }
-export const elevation = (t) => (t <= 0 ? 0 : Math.min(MAX_H, .5 * Math.min(1, t / .04) + Math.max(0, t - LAND) ** 1.5 * 34));
+export const elevation = (t) => (t <= 0 ? 0 : Math.min(MAX_H - 5, .5 * Math.min(1, t / .04) + Math.max(0, t - LAND) ** 1.5 * 34));
+// Felsen: Grate und Rinnen im Bergland, etwa -1 bis 1, im Flachland 0. t ist der Geländewert an dieser Stelle.
+export function crag(d, t) {
+  if (t < .32) return 0;
+  const ridge = (f, o) => 1 - 2.6 * Math.abs(noise(d[0] * f + o, d[1] * f - o, d[2] * f + o));
+  return smooth(.32, .5, t) * (ridge(19, 5.3) * .55 + ridge(48, 3.7) * .25 + ridge(110, 8.1) * .13 + ridge(260, 1.9) * .07);
+}
+export const CRAG = 4.5; // so viele Felder ragen die Grate höchstens heraus
 export const GROUND = R + elevation(LAND); // Höhe des Bodens in jeder Region
 
 /* ---------- Region auf der Kugel: Kartenfeld (x, y) nach Richtung ---------- */

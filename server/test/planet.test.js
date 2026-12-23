@@ -1,7 +1,7 @@
 // Planet: Regionen, Gelände, Auswahl der sichtbaren Kacheln und die Umrechnung zwischen flacher Karte und Kugel
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet } from '../public/js/planet-gelaende.js';
+import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet } from '../public/js/planet-gelaende.js';
 import { freshWorld } from './helpers.js';
 
 const rad = (r) => Math.hypot(r.w, r.h) / 2;
@@ -58,4 +58,14 @@ test('fehlt eine feine Kachel, bleibt die grobe stehen und alles Nötige im Spei
 test('doppelt fein unterteilte Kacheln dürfen größer stehen bleiben', () => {
   const root = makeTile(4, 0, 0, 0), size = root.size / 1.2, pick = () => selectTiles([root], [0, 0, 1], () => true, () => true, size).draw.length;
   assert.equal(pick(), 4); root.dense = 1.5; assert.equal(pick(), 1);
+});
+
+test('Felsen gibt es nur im Bergland, und kein Gipfel ragt über die erlaubte Höhe', () => {
+  let rocks = 0;
+  for (let lat = -88; lat < 90; lat += 2) for (let lon = -180; lon < 180; lon += 2) {
+    const d = dirOf(lat, lon), t = terrain(d), c = crag(d, t);
+    if (t < .32) assert.equal(c, 0); else if (c) rocks++;
+    assert.ok(elevation(t) + c * CRAG <= MAX_H, `${lat}, ${lon}`);
+  }
+  assert.ok(rocks > 100);
 });
