@@ -68,6 +68,7 @@ export function msBlock(C, W, cu, s) {
 export function msResolve(W, O) {
   const C = W.companies[O.co], cu = customer(W, O.c);
   if (!C || !cu) return;
+  if (!msFits(C, cu, O.s)) { clog(C, W, `Dein Angebot für ${MANAGED[O.s].name} bei ${cu.name} hat sich erledigt: Dort läuft jetzt Software von einer anderen Firma.`); return; }
   const ct = W.contracts[cu.id], cur = W.managed?.[cu.id]?.[O.s], M = MANAGED[O.s];
   const own = ct?.co === C.id, ratio = O.pct / 100, fee = Math.round((msFee(cu, O.s) * O.pct) / 100);
   const interest = msInterest(W, cu, O.s), sat = ct?.sat ?? 0;

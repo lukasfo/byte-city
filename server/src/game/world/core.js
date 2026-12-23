@@ -64,6 +64,9 @@ export const LATE_CUT = 0.15;
 // Gehälter: Grundgehalt + je Stufe. Arbeit soll der größte Kostenblock sein, sonst lohnt sich jeder Dumpingpreis.
 export const XP_PER_LEVEL = 16; // Arbeitsstunden je Stufe × Stufe: Erfahrung kommt, aber nicht über Nacht
 export const SAL_BASE = 210, SAL_STEP = 72, SAL_UP = 50;
+// Normales Gehalt für eine Stufe. Azubis bekommen es erst nach der Ausbildung oder wenn sie die Firma verlassen.
+export const normalSal = (skill) => Math.round((SAL_BASE + skill * SAL_STEP) / 10) * 10;
+export const fairSal = (e) => (e.azubi ? Math.max(e.sal, normalSal(e.skill)) : e.sal);
 export const WORLD_VERSION = 2;
 
 // ---------- Welt anlegen ----------
