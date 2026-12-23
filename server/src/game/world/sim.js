@@ -7,6 +7,7 @@ import * as GL from '../goals.js';
 import * as YR from '../year.js';
 import * as GR from '../growth.js';
 import {
+  JOBS,
   AREA_OF, ROLES, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
   STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP
 } from '../data.js';
@@ -15,7 +16,7 @@ import { generateCity, districtAt, seatsFor, customerName, freeAreas, roadTiles,
 import { book } from '../finance.js';
 import { stepOnsite } from './onsite.js';
 import {
-  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, chron, clog,
+  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
   worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, fcOn, seated, fcStaffOk, q9, contractsOf, value, monthOf,
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm, CORP_FEE, CORP_FEE_OLD, CORP_SAT, CORP_QUIT
 } from './core.js';
@@ -131,6 +132,23 @@ function stepTickets(W, h) {
     }
   }
   W.tickets = W.tickets.filter((t) => !t.done);
+}
+
+// Arbeitsmarkt nachfüllen: Jede Sparte hat immer ein paar Leute zur Auswahl. Fehlt jemand (eingestellt oder Bewerbung abgelaufen),
+// rückt im nächsten Takt jemand nach, auch beim Fachkräftemangel (dann weniger und mit höherem Gehalt, siehe applicant).
+// Alle weiteren kommen nach und nach dazu, immer in der Sparte, in der gerade am wenigsten stehen.
+function stepJobs(W, scarce) {
+  const roles = Object.keys(ROLES), count = (r) => W.apps.filter((a) => a.role === r).length;
+  for (const r of roles) while (count(r) < (scarce ? JOBS.scarce : JOBS.min)) W.apps.push(applicant(W, r));
+  stepAlumni(W);
+  if (W.t < W.nextApps || scarce) return;
+  W.nextApps = W.t + JOBS.every;
+  const size = Math.max(JOBS.size, JOBS.perFirm + Object.keys(W.companies).length);
+  const pool = devMarket(W) ? roles : roles.filter((r) => r !== 'dev'); // ohne Softwarebude in der Stadt reichen die paar Entwickler
+  for (let i = 0; i < JOBS.batch && W.apps.length < size; i++) {
+    const low = Math.min(...pool.map(count));
+    W.apps.push(applicant(W, pick(pool.filter((r) => count(r) === low))));
+  }
 }
 
 function stepContracts(W, h) {
@@ -519,17 +537,8 @@ function stepWorld(W, h) {
   }
   // Arbeitsmarkt
   W.apps = W.apps.filter((a) => a.until > W.t);
-  // Von jeder Sparte steht immer mindestens ein Bewerber auf der Liste. Fehlt eine Rolle (eingestellt oder Bewerbung abgelaufen),
-  // rückt im nächsten Takt jemand nach, auch bei Fachkräftemangel (dann nur mit höherem Gehalt, siehe applicant).
   delete W.roleGap; // Wartezeit aus 1.6.9, nicht mehr nötig
-  for (const r of Object.keys(ROLES)) if (!W.apps.some((a) => a.role === r)) W.apps.push(applicant(W, r));
-  stepAlumni(W);
-  if (W.t >= W.nextApps && ev?.apps !== 'stop') {
-    W.nextApps = W.t + 4;
-    const players = Object.keys(W.companies).length;
-    const n = ri(1, 2) + (players > 4 ? 1 : 0);
-    for (let i = 0; i < n && W.apps.length < 4 + players; i++) W.apps.push(applicant(W));
-  }
+  stepJobs(W, ev?.apps === 'stop');
   // Erfolge: Abzeichen und Wochentitel
   AW.step(W, awardHelpers);
   GR.step(W, growthHelpers);
