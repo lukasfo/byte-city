@@ -11,7 +11,6 @@ import * as store from './game/store.js';
 import { cleanupSessions } from './auth.js';
 import { logError } from './errlog.js';
 import { clientBuild } from './assets.js';
-import { planetMap } from './planet.js';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon' };
@@ -48,11 +47,9 @@ async function serveStatic(req, res) {
   let rel;
   if (url.pathname === '/tv') url.pathname = '/tv.html'; // Infoscreen
   if (url.pathname === '/admin') url.pathname = '/admin.html'; // Verwaltung
-  if (url.pathname === '/planet') url.pathname = '/planet.html'; // Konzept Planet, siehe docs/PLANET.md
   try { rel = decodeURIComponent(url.pathname); } catch { return json(res, 400, { error: 'Ungültiger Pfad' }); }
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(config.publicDir, rel));
-  if (!config.demo && path.basename(file).toLowerCase() === 'planet.html') return json(res, 404, { error: 'Nicht gefunden' }); // nur im Demo-Modus
   const root = path.normalize(config.publicDir + path.sep);
   if (!file.startsWith(root)) return json(res, 400, { error: 'Ungültiger Pfad' });
   try {
@@ -95,7 +92,6 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.url === '/api/health') return await health(res);
     if (req.url.startsWith('/api/')) return await handleApi(req, res);
-    if (config.demo && req.method === 'GET' && req.url === '/planet/karte.json') return json(res, 200, planetMap());
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Methode nicht erlaubt' });
     return await serveStatic(req, res);
   } catch (err) {

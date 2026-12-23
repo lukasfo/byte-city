@@ -1,10 +1,12 @@
-// Konzept Planet: Regionen, Gelände und die Auswahl der sichtbaren Kacheln
+// Planet: Regionen, Gelände, Auswahl der sichtbaren Kacheln und die Umrechnung zwischen flacher Karte und Kugel
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, R, LAND, MAX_LEVEL, dirOf, dot, terrain, placer, makeTile, selectTiles, behindHorizon } from '../public/js/planet-gelaende.js';
-import { planetMap } from '../src/planet.js';
+import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet } from '../public/js/planet-gelaende.js';
+import { freshWorld } from './helpers.js';
 
 const rad = (r) => Math.hypot(r.w, r.h) / 2;
+const roots = () => [0, 1, 2, 3, 4, 5].map((f) => makeTile(f, 0, 0, 0));
+const near = (a, b, eps = 1e-9) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < eps, `${a} statt ${b}`));
 
 test('Regionen liegen auf ebenem Land und überschneiden sich nicht', () => {
   for (const r of REGIONS) {
@@ -17,27 +19,38 @@ test('Regionen liegen auf ebenem Land und überschneiden sich nicht', () => {
   assert.equal(REGIONS.filter((r) => r.status === 'offen').length, 1);
 });
 
-test('die Beispielstadt passt in ihre Region und hat Kunden und Firmen zum Zeichnen', () => {
-  const { map, customers, firms } = planetMap();
-  assert.equal(map.w, REGIONS[0].w); assert.equal(map.h, REGIONS[0].h);
-  assert.ok(map.roads.length && map.water.length && map.districts.every((d) => d.style));
-  assert.ok(customers.length > 50 && customers.every((c) => c.name && c.kind));
-  assert.ok(firms.length && firms.every((f) => f.stage >= 1 && f.stage <= 5));
+test('die Karte des Spiels passt in ihre Region', () => {
+  const { W } = freshWorld();
+  assert.equal(W.map.w, REGIONS[0].w); assert.equal(W.map.h, REGIONS[0].h);
+});
+
+test('Kartenpunkte kommen auf der Kugel an und wieder zurück', () => {
+  near(dirAt(0, 0), [0, 1, 0]);
+  for (const p of [[3, -7], [-40, 32], [120, 260], [-600, 500]]) {
+    const d = dirAt(...p); near([Math.hypot(...d)], [1]); near(mapAt(d), p, 1e-6);
+    near(toWorld(toPlanet(d)), d);
+    assert.ok(Math.abs(Math.acos(d[1]) * BALL - Math.hypot(...p)) < 1e-6, 'Abstand zur Kartenmitte bleibt gleich');
+  }
+  near(toWorld(dirOf(REGIONS[0].lat, REGIONS[0].lon)), [0, 1, 0]);
+  const at = placer(REGIONS[0]); near(toWorld(at(80, 32)), dirAt(40 * BALL / R, 0)); // Osten der Region ist Osten der Karte
 });
 
 test('nur Kacheln vor dem Horizont, nah fein und fern grob', () => {
-  const roots = [0, 1, 2, 3, 4, 5].map((f) => makeTile(f, 0, 0, 0)), d = dirOf(40, 10), all = () => true;
-  const near = selectTiles(roots, d.map((v) => v * (R + 30)), all, all).draw, far = selectTiles(roots, d.map((v) => v * (R + 1000)), all, all).draw;
-  assert.ok(Math.max(...near.map((t) => t.level)) === MAX_LEVEL);
+  const axis = dirOf(40, 10), all = () => true, close = (t) => Math.acos(Math.min(1, dot(t.mid, axis))) < t.ang + .1;
+  const fine = selectTiles(roots(), axis, close, all, 10).draw, far = selectTiles(roots(), axis, all, all, 160).draw;
+  assert.ok(fine.every((t) => t.level === MAX_LEVEL));
   assert.ok(Math.max(...far.map((t) => t.level)) < MAX_LEVEL);
-  assert.ok(near.length < 400 && far.length < 200, `${near.length} / ${far.length}`);
-  for (const t of [...near, ...far]) assert.ok(Math.acos(dot(t.mid, d)) - t.ang < Math.PI / 2, 'Rückseite wird nicht gezeichnet');
-  assert.ok(behindHorizon(d.map((v) => v * (R + 1000)), dirOf(-40, -170), 0));
+  assert.ok(fine.length < 400 && far.length < 200, `${fine.length} / ${far.length}`);
+  for (const t of far) assert.ok(Math.acos(dot(t.mid, axis)) - t.ang < Math.PI / 2 + .3, 'Rückseite wird nicht gezeichnet');
+  assert.ok(behindHorizon(axis, dirOf(-40, -170), 0) && !behindHorizon(axis, axis, 0));
 });
 
-test('fehlt eine feine Kachel, bleibt die grobe stehen', () => {
-  const roots = [makeTile(4, 0, 0, 0)], cam = [0, 0, R + 60];
-  const s = selectTiles(roots, cam, () => true, (t) => t.level === 0);
-  assert.deepEqual(s.draw, roots);
+test('fehlt eine feine Kachel, bleibt die grobe stehen und alles Nötige im Speicher', () => {
+  const R0 = [makeTile(4, 0, 0, 0)], axis = [0, 0, 1];
+  const s = selectTiles(R0, axis, () => true, (t) => t.level === 0, 160);
+  assert.deepEqual(s.draw, R0);
   assert.ok(s.want.length && s.want.every((t) => t.level === 1));
+  const full = selectTiles(R0, axis, () => true, () => true, 100);
+  for (const t of full.draw) assert.ok(full.used.includes(t));
+  assert.ok(full.used.includes(R0[0]), 'auch die Eltern bleiben, sonst wird ständig neu gebaut');
 });
