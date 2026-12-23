@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-    <img src="docs/logo.svg" alt="Byte City" width="360">
+    <img src="docs/logo.svg" alt="Byte City" width="260">
   </picture>
 </h1>
 
