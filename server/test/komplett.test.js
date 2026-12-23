@@ -63,14 +63,18 @@ test('Software-Pflege der Konkurrenz zählt nicht mit', () => {
   assert.deepEqual(foreignMs(W, C, cu).map(([s]) => s), ['av', 'patch']);
 });
 
-test('Nur ein Angebot gleichzeitig, der bisherige Anbieter erfährt davon', () => {
+test('Mehrere Kunden gleichzeitig, je Kunde nur ein Angebot, der bisherige Anbieter erfährt davon', () => {
   const { W, C, R, cu } = setup();
   offer(W, C, cu);
   assert.match(fullBlock(C, W, cu), /überlegt/);
   assert.ok(R.log.some((l) => /abnehmen/.test(l.text)));
   const other = W.customers.find((c) => c.kind === 'townhouse' && c !== cu && c.corp == null);
   W.contracts[other.id] = { ...W.contracts[cu.id] }; W.managed[other.id] = structuredClone(W.managed[cu.id]);
-  assert.match(fullBlock(C, W, other), /läuft noch/);
+  assert.equal(fullBlock(C, W, other), '');
+  offer(W, C, other);
+  assert.throws(() => offer(W, C, other), /überlegt/);
+  assert.deepEqual(W.fullOffers.map((O) => O.c), [cu.id, other.id]);
+  assert.equal(R.decisions.filter((D) => D.kind === 'counter').length, 2);
   assert.ok(view(W, C.id).customers.find((c) => c.id === cu.id).full.until > W.t);
 });
 
@@ -86,10 +90,10 @@ test('Alles wechselt: Preis, Umstieg als Arbeit ohne Rechnung, Komplettkunde', (
   W.contracts[cu.id].full = true;
   assert.equal(view(W, C.id).customers.find((c) => c.id === cu.id).full.badge, true);
   assert.ok(R.log.some((l) => /jetzt bei/.test(l.text)));
-  // Umstieg läuft: kein weiteres Angebot
+  // Umstieg läuft: der nächste Kunde geht trotzdem
   const other = W.customers.find((c) => c.kind === 'townhouse' && c !== cu && c.corp == null);
   W.contracts[other.id] = { ...W.contracts[cu.id], full: undefined }; W.managed[other.id] = Object.fromEntries(S.map((s) => [s, { co: R.id, fee: 10, sat: 70, since: 0 }]));
-  assert.match(fullBlock(C, W, other), /Umstieg/);
+  assert.equal(fullBlock(C, W, other), '');
   advance(W, 60);
   assert.ok(!W.tickets.some((t) => t.move), 'Umstieg geschafft');
   assert.deepEqual(finiteNumbers(view(W, C.id)), []);
