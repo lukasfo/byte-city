@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 import { R, GROUND, BALL, LIFT, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, crag, CRAG, placer, norm, dirOf, toWorld, toPlanet, mapAt,
-  faceDir, makeTile, selectTiles, behindHorizon, sunAt } from './planet-gelaende.js';
+  faceDir, makeTile, selectTiles, behindHorizon, sunAt, portLift, atVillage } from './planet-gelaende.js';
+import { portOut } from './port-karte.js';
 import { mid, tone, haze, HAZE } from './kugel.js';
 import { LU, LIGHT } from './planet-licht.js';
 import { createSky } from './planet-himmel.js';
@@ -59,7 +60,10 @@ export function createPlanet(still, moving, G) {
   function edge(w) { const [x, z] = mapAt(w), [a, b] = G.size(); return { x: x + mid.value.x, z: z + mid.value.y, dist: Math.hypot(x, z), out: Math.max(Math.abs(x) - a / 2, Math.abs(z) - b / 2) }; }
   // Rund um die Stadt hebt sich das Gelände bis knapp unter ihren Wiesenrand und läuft erst weit draußen wieder aus.
   // Unter dem Spielfeld bleibt es tief, dort ist der See eingelassen.
-  function rise(w) { if (w[1] < .85) return 0; const e = edge(w); return (LIFT - .03) * smooth(0, 3, e.out) * (1 - smooth(110, 200, e.dist)); }
+  function rise(w, t, d) {
+    if (w[1] < .84) return 0; const e = edge(w), h = (LIFT - .03) * smooth(0, 3, e.out) * (1 - smooth(110, 200, e.dist)), p = portLift(d, t);
+    return p ? mix(h, p[1], p[0]) : h;
+  }
   let lawnC = new Map(); // Farbe der Stadtwiese je Feld, gilt für eine Jahreszeit
   function lawn(e) { const x = Math.round(e.x), z = Math.round(e.z), key = x * 4096 + z; let c = lawnC.get(key); if (!c) lawnC.set(key, c = rgb(G.season(G.grass(x, z), 'ground'))); return c; }
   function tint(t, d) {
@@ -97,13 +101,14 @@ export function createPlanet(still, moving, G) {
       const gx = t.x * per + i, gy = t.y * per + j, r = (k) => rnd(gx + t.f * 7919, gy, k), r3 = r(3); if (r3 > .76) continue; // dichter wird es nirgends
       const d = faceDir(t.f, (t.x + (i + .1 + r(1) * .8) / per) / num, (t.y + (j + .1 + r(2) * .8) / per) / num);
       // Am Stadtrand stehen die Bäume so dicht wie auf der Stadtwiese und werden nach draußen weniger
-      const w = toWorld(d), e = w[1] > .8 ? edge(w) : null, town = e ? 1 - smooth(6, 48, e.out) : 0;
+      const w = toWorld(d), e = w[1] > .8 ? edge(w) : null, town = e ? Math.max(1 - smooth(6, 48, e.out), 1 - smooth(4, 40, portOut(e.x, e.z))) : 0;
       if (r(7) > mix(thin, 1, town)) continue;
       if (r3 > Math.max(.06 + smooth(.1, .3, noise(d[0] * 9, d[1] * 9, d[2] * 9)) * .7, town * (.42 + noise(d[0] * 40, d[1] * 40, d[2] * 40) * .3))) continue;
+      if ((e && G.keepFree(e.x, e.z)) || atVillage(d)) continue;
       const h = terrain(d); if (h < .035 || h > .42 || Math.abs(d[1]) > .86) continue;
       if (e && e.dist < 200 ? G.onIsland(e.x, e.z, -.4) : nearRegion(d) > .5) continue;
       const pine = r(4) < Math.max(mix(.32, 1, smooth(.66, .86, Math.abs(d[1]))), smooth(.26, .34, h)), T = pick(pine ? needle : leaf, r(5));
-      n.set(...w); q.setFromUnitVectors(up, n); const s = 1.1 + r(6) * .5, base = R + elevation(h) + crag(d, h) * CRAG + rise(w) - .03;
+      n.set(...w); q.setFromUnitVectors(up, n); const s = 1.1 + r(6) * .5, base = R + elevation(h) + crag(d, h) * CRAG + rise(w, h, d) - .03;
       for (let k = 0; k < T.p.length; k += 3) { a.set(T.p[k] * s, T.p[k + 1] * s, T.p[k + 2] * s).applyQuaternion(q).addScaledVector(n, base); pos.push(a.x, a.y - BALL, a.z); }
       for (const c of T.c) col.push(c);
     }
@@ -114,7 +119,7 @@ export function createPlanet(still, moving, G) {
     const high = () => { for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (terrain(faceDir(t.f, (t.x + i / 4) / 2 ** t.level, (t.y + j / 4) / 2 ** t.level)) > .34) return true; return false; };
     const N = !G.low() && t.level > 2 && (t.level < 5 || high()) ? 32 : 16, num = 2 ** t.level, W = N + 1, D = [], T = [], P = [], L = [], pos = [], col = [], low = 1 - Math.min(.05, t.size * .02 / R);
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
-      const d = faceDir(t.f, (t.x + i / N) / num, (t.y + j / N) / num), v = terrain(d), w = toWorld(d), rough = crag(d, v), r = R + elevation(v) + rough * CRAG + rise(w), p = [], l = [];
+      const d = faceDir(t.f, (t.x + i / N) / num, (t.y + j / N) / num), v = terrain(d), w = toWorld(d), rough = crag(d, v), r = R + elevation(v) + rough * CRAG + rise(w, v, d), p = [], l = [];
       at(w, r, p); at(w, r * low, l); D.push(d); T.push(v + rough * .05); P.push(p); L.push(l);
     }
     const put = (A, B, E, d) => { pos.push(...A.p, ...B.p, ...E.p); const c = tint((A.t + B.t + E.t) / 3, d); col.push(...c, ...c, ...c); };
@@ -174,6 +179,7 @@ export function createPlanet(still, moving, G) {
   const FAR_TONE = new THREE.Color(1.04, 1.13, 1.32); // aus der Ferne neutraleres Licht, sonst wirken Meer und Schnee sandig
   return {
     stat, regions: REGIONS.map((r) => ({ ...r, dir: toWorld(dirOf(r.lat, r.lon)) })),
+    height: (d, w) => { const t = terrain(d); return R + elevation(t) + rise(w, t, d) - BALL; }, // Bodenhöhe auf der flachen Karte
     // Neue Jahreszeit oder andere Kartengröße: alles neu bauen
     reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(k === 'snow' || k === 'rock' || k === 'cliff' ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFrames(); },
     // Tageszeit: Dunst am Horizont und Stand der Sonne

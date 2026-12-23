@@ -12,6 +12,7 @@ export const PORT_RECTS = { // Stadtteile, zusammen lückenlos
 };
 export const PORT_DISTRICTS = Object.keys(PORT_RECTS);
 export const inPort = (x, y, m = 0) => x >= PORT.x0 - m && y >= PORT.y0 - m && x < PORT.x0 + PORT.w + m && y < PORT.y0 + PORT.h + m;
+export const portOut = (x, y) => Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w, PORT.y0 - y, y - PORT.y0 - PORT.h); // Felder außerhalb
 export function portDistrict(x, y) {
   if (!inPort(x, y)) return null;
   return x < 56 ? (y < 123 ? 'grachten' : 'moewenkai') : y < 120 ? 'speicher' : 'container';
@@ -58,6 +59,7 @@ export const COUNTRY = (() => {
   }
   return out.filter(([, y]) => y > 63.5 && y < 103.5);
 })();
+export const STOPS = [{ name: 'Unterbyte', y0: 74.6, y1: 82.6, at: 48.4 }, { name: 'Pingenau', y0: 89.4, y1: 97.2, at: 33 }]; // Dörfer an der Landstraße
 export function countryDist(x, y) { // Abstand zur Landstraße in Feldern
   let d = Infinity;
   for (let i = 0; i < COUNTRY.length - 1; i++) {

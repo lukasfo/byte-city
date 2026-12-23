@@ -1,7 +1,8 @@
 // Planet: Regionen, Gelände, Auswahl der sichtbaren Kacheln und die Umrechnung zwischen flacher Karte und Kugel
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt } from '../public/js/planet-gelaende.js';
+import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt, villages, atVillage } from '../public/js/planet-gelaende.js';
+import { COUNTRY, inPort, isPortRoad, portTiles } from '../public/js/port-karte.js';
 import { freshWorld } from './helpers.js';
 
 const rad = (r) => Math.hypot(r.w, r.h) / 2;
@@ -79,4 +80,23 @@ test('Sonne: über Byte City Tag und Nacht wie auf der Spieluhr', () => {
     for (let h = 0; h < 24; h += .1) { const a = sunAt(h, lean), b = sunAt(h + .1, lean); assert.ok(dot(a, b) > .999, 'wandert ohne Sprung'); }
   }
   assert.ok(sunAt(8)[0] > 0 && sunAt(17)[0] < 0, 'geht im Osten auf und im Westen unter');
+});
+
+const flat = (d) => { const [x, y] = mapAt(toWorld(d)); return [x + 39.5, y + 31.5]; }, sphere = (x, y) => toPlanet(dirAt(x - 39.5, y - 31.5));
+
+test('Dörfer stehen verstreut auf ebenem Land, nicht in Städten, im Hafen oder auf der Landstraße', () => {
+  const list = villages(); assert.ok(list.length > 60, `${list.length} Dörfer`);
+  assert.equal(new Set(list.map((v) => v.name)).size, list.length, 'jeder Name nur einmal');
+  list.forEach((v, i) => {
+    assert.ok(elevation(terrain(v.d)) > .49 && elevation(terrain(v.d)) < .6, v.name); assert.ok(atVillage(v.d));
+    const [x, y] = flat(v.d); assert.ok(!inPort(x, y, 6) && !(x > -8 && y > -8 && x < 88 && y < 72), v.name);
+    for (const w of list.slice(i + 1)) assert.ok(dot(v.d, w.d) < Math.cos(18 / R));
+  });
+  assert.ok(list.some((v) => Math.hypot(flat(v.d)[0] - 40, flat(v.d)[1] - 60) < 80), 'auch im Umland');
+});
+
+test('Port 443: Wasser in Kanälen und Hafen, festes Land unter der Landstraße', () => {
+  for (const [x, y] of portTiles('~')) if (y > 106) assert.ok(terrain(sphere(x, y)) < 0, `${x}, ${y} ist Wasser`);
+  for (const [x, y] of COUNTRY) assert.ok(terrain(sphere(x, y)) >= .05, `${x}, ${y} ist Land`);
+  assert.ok(isPortRoad(40, 104));
 });
