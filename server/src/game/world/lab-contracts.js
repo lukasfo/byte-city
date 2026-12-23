@@ -26,7 +26,7 @@ export function contractView(C, W, fee, rep) {
   const [client, first, second, brief] = assignments[slot % assignments.length];
   const fields = [first, second], m = activeModel(C);
   if (!run) return { client, brief, fields, missing: fields.filter(f => !skillFor(m, f)),
-    fee: fee * 2, rep: rep * 2, target, hours: 72 };
+    fee: Math.round(fee * 1.5), rep: rep * 2, target, hours: 72 };
   const rate = C.rz.outage || m?.id !== run.model ? 0 : 1 - allocation(C) / 100;
   const remaining = Math.max(0, run.until - W.t);
   return { client, brief, fields, fee: run.fee, rep: run.rep, target, slot, model: run.model, name: run.name,
