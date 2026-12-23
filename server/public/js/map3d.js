@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { mid, bend, hidden, setAxis, setShadow, ballInView, bendUniform, tone, haze, HAZE } from './kugel.js';
+import { LU, LIGHT, setLight, lightPoints, windowsOf, lightView } from './planet-licht.js';
 import { BALL, dirAt, mapAt, smooth } from './planet-gelaende.js';
 import { createPlanet } from './planet.js';
 
@@ -1441,12 +1442,12 @@ const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: tru
 // Gemeinsame Werte für Tageszeit und Jahreszeit: uLights = wie viele Fenster leuchten (0 = keins, 1 = alle), uSnow = Schnee auf Dächern
 const SKYU = { uLights: { value: 0 }, uSnow: { value: 0 }, uTime: { value: 0 } };
 mat.onBeforeCompile = (sh) => {
-  bendUniform(sh); Object.assign(sh.uniforms, SKYU, { uTone: tone, uHaze: haze });
+  bendUniform(sh); Object.assign(sh.uniforms, SKYU, LU, { uTone: tone, uHaze: haze });
   sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow; varying vec3 vWPos; varying float vEdge;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvGlow = glow; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvEdge = (viewMatrix * vec4(normalize(vec3(bcP.x - bcMid.x, bcP.y + ' + BALL.toFixed(4) + ', bcP.z - bcMid.y)), 0.0)).z;');
+    .replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow; varying vec3 vWPos; varying float vEdge; varying vec3 vDir;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvGlow = glow; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDir = normalize(vec3(bcP.x - bcMid.x, bcP.y + ' + BALL.toFixed(4) + ', bcP.z - bcMid.y)); vEdge = (viewMatrix * vec4(vDir, 0.0)).z;');
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uLights; uniform float uSnow; uniform float uTime; uniform vec3 uTone; uniform vec3 uHaze; varying float vEdge; varying float vGlow; varying vec3 vWPos;')
+    .replace('#include <common>', '#include <common>\nuniform float uLights; uniform float uSnow; uniform float uTime; uniform vec3 uTone; uniform vec3 uHaze; varying float vEdge; varying vec3 vDir; varying float vGlow; varying vec3 vWPos;\n' + LIGHT)
     // Schnee: nur auf nach oben zeigenden Flächen über dem Boden (Dächer, Baumkronen, Mauern), Straßen bleiben frei
     .replace('#include <color_fragment>', `#include <color_fragment>
       if (uSnow > 0.0 && !(vGlow > 0.994 && vGlow < 0.998)) { // Tiere (NOSNOW) bleiben frei
@@ -1457,8 +1458,8 @@ mat.onBeforeCompile = (sh) => {
     // Fenster und Laternen leuchten nachts (vGlow > 0); je später es ist, desto weniger Fenster sind noch hell
     // Serverschrank-Lämpchen (glow = 1) blinken immer, jedes in eigenem Takt; nachts heller
     .replace('#include <opaque_fragment>', `${HAZE}
-      if (vGlow > 0.998) { float ph = fract(sin(dot(floor(vWPos * 60.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); float on = step(0.35, fract(uTime * (0.6 + ph * 1.4) + ph)); outgoingLight = mix(outgoingLight, vec3(0.3, 0.62, 1.0) * (1.0 + uLights * 1.5), 0.35 + 0.65 * on); }
-      else if (vGlow > 0.0 && vGlow < 0.994 && vGlow <= uLights) outgoingLight = vGlow < 0.008 ? vec3(1.0, 0.93, 0.7) : vGlow < 0.02 ? vec3(1.0, 0.12, 0.08) : vGlow < 0.04 ? vec3(0.35, 0.65, 1.0) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
+      if (vGlow > 0.998) { float ph = fract(sin(dot(floor(vWPos * 60.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); float on = step(0.35, fract(uTime * (0.6 + ph * 1.4) + ph)); outgoingLight = mix(outgoingLight, vec3(0.3, 0.62, 1.0) * (1.0 + bcL.a * 1.5), 0.35 + 0.65 * on); }
+      else if (vGlow > 0.0 && vGlow < 0.994 && vGlow <= bcL.a) outgoingLight = vGlow < 0.008 ? vec3(1.0, 0.93, 0.7) : vGlow < 0.02 ? vec3(1.0, 0.12, 0.08) : vGlow < 0.04 ? vec3(0.35, 0.65, 1.0) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
       #include <opaque_fragment>`);
 };
 let staticGroup = null, dynGroup = null, labels = [], picks = [];
@@ -1520,9 +1521,16 @@ function build() {
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(staticGroup);
   staticGroup = new THREE.Group(); staticGroup.add(gm, sm, lampPools()); sceneS.add(staticGroup); dirty = true; detail = -1;
-  buildAnims();
+  winLights(0, S); buildAnims();
   stats.tris = (S.p.length + G.p.length) / 9;
   renderer.shadowMap.needsUpdate = true;
+}
+
+// Fenster und Laternen als Punkte für die Ferne: 0 = Füllbebauung, 1 = Kunden und Firmen
+const winPoints = [null, null];
+function winLights(k, S) {
+  const l = windowsOf(S.p, S.g, []); if (!k) for (const p of lampSpots) l.push(p[0], .3, p[2], 0);
+  dispose(winPoints[k]); scene.add(winPoints[k] = lightPoints(l));
 }
 
 /* ---------- Ausfransen: Straßen enden nicht alle auf einer Linie ----------
@@ -2917,6 +2925,7 @@ function buildDyn() {
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(dynGroup);
   dynGroup = new THREE.Group(); dynGroup.add(gm, sm, signMeshes()); sceneS.add(dynGroup); dirty = true; detail = -1;
+  winLights(1, S);
   stats.dynTris = (S.p.length + G.p.length) / 9; overlayDirty = true;
   renderer.shadowMap.needsUpdate = true;
 }
@@ -3293,7 +3302,7 @@ function place() {
   bend(state.tx, 0, state.tz, camT).addScaledVector(camU, -BALL * Math.cos(p) * far); globeC = -BALL * Math.cos(p) * (1 - far);
   cam.position.copy(camT).addScaledVector(DIR, 120); cam.up.copy(camN); cam.lookAt(camT);
   cam.near = 70 - BALL * (1 - Math.sin(p)); cam.far = 170 + BALL * Math.sin(p); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); setAxis(DIR);
-  skyMix = Math.round(Math.max(smooth(0, .45, far), smooth(120, 260, Math.hypot(x, z))) * 50) / 50;
+  skyMix = smooth(0, .45, far);
   sun.shadow.intensity = 1 - smooth(0, .5, far); // aus der Ferne wären es nur noch dunkle Punkte
 }
 const outside = (m = 4) => state.tx < -m || state.tz < -m || state.tx > W + m || state.tz > H + m;
@@ -3400,15 +3409,10 @@ function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arc
 function drawRegions(K) {
   for (const g of planet.regions) {
     const city = g.status === 'offen'; if (city && far <= FAR) continue;
-    octx.globalAlpha = city ? smooth(FAR, FAR + .2, far) : 1;
+    octx.globalAlpha = city ? smooth(FAR, FAR + .04, far) : 1;
     const [u, v] = mapAt(g.dir), [x, y0] = toScreen(mid.value.x + u, 0, mid.value.y + v); if (x < -200) continue;
     octx.font = `${city ? 800 : 700} ${(city ? 15 : 11) * K}px Nunito, system-ui, sans-serif`;
     if (!city) { octx.lineWidth = 3; octx.strokeStyle = 'rgba(255,255,255,.8)'; octx.fillStyle = '#4d6655'; octx.strokeText('noch unbebaut', x, y0); octx.fillText('noch unbebaut', x, y0); continue; }
-    const night = Math.min(1, SKYU.uLights.value * 1.5); // nachts schimmert die Stadt
-    if (night > .05) {
-      const r = 46 * cv.clientHeight * state.zoom / 70, l = octx.createRadialGradient(x, y0, 0, x, y0, r); l.addColorStop(0, `rgba(255,205,120,${.6 * night})`); l.addColorStop(.5, `rgba(255,180,90,${.28 * night})`); l.addColorStop(1, 'rgba(255,170,80,0)');
-      octx.fillStyle = l; octx.fillRect(x - r, y0 - r, 2 * r, 2 * r);
-    }
     const tw = octx.measureText(g.name).width, bw = tw + 26 * K, bh = 28 * K, y = y0 - 34 * K;
     octx.fillStyle = 'rgba(255,255,255,.95)'; rr(octx, x - bw / 2, y - bh / 2, bw, bh, bh / 2); octx.fill(); octx.lineWidth = 2.5; octx.strokeStyle = ringCol || '#ff7a1a'; octx.stroke();
     octx.beginPath(); octx.moveTo(x - 6 * K, y + bh / 2 - 1); octx.lineTo(x + 6 * K, y + bh / 2 - 1); octx.lineTo(x, y + bh / 2 + 7 * K); octx.closePath(); octx.fillStyle = ringCol || '#ff7a1a'; octx.fill();
@@ -3582,7 +3586,7 @@ const DAYK = [
   [21, { ...NIGHT, L: .8 }],
   [24, { ...NIGHT, L: .6 }],
 ];
-let lampSpots = [], lampMat = null, lights2 = null, skyKey = '', skyAt = 0, skyMix = 0, skyFar = 0; // skyMix: 0 Licht der Uhrzeit, 1 Tag und Nacht nach Ort auf dem Planeten
+let lampSpots = [], lampMat = null, lights2 = null, skyKey = '', skyAt = 0, skyMix = 0; // skyMix: wie stark Wolken und Lufthülle zu sehen sind
 const cA = new THREE.Color(), cB = new THREE.Color();
 const mixC = (a, b, k) => cA.set(a).lerp(cB.set(b), k).clone();
 function skyAtHour(h) {
@@ -3591,22 +3595,24 @@ function skyAtHour(h) {
   return { sun: mixC(A.sun, B.sun, k), si: A.si + (B.si - A.si) * k, sky: mixC(A.sky, B.sky, k), gnd: mixC(A.gnd, B.gnd, k), hi: A.hi + (B.hi - A.hi) * k,
     bg: A.bg.map((c, j) => '#' + mixC(c, B.bg[j], k).getHexString()), L: A.L + (B.L - A.L) * k };
 }
+// Licht zu einer Stunde samt Jahreszeit. Im Winter ist es kühler, sonst wirkt der Schnee sandig
+function lightAt(h) {
+  const S = skyAtHour(h), wk = SEASON === 'winter' ? SEASON_K : SEASON === 'bare' ? .35 : 0, dayK = Math.min(1, Math.max(0, (S.si - .5) / 1.25)) * wk;
+  if (wk) { S.sun.lerp(cB.set('#f4f6ff'), .6 * dayK); S.sky.lerp(cB.set('#eef3ff'), .6 * dayK); S.gnd.lerp(cB.set('#9aa6b8'), .5 * dayK); S.hi += .15 * dayK; }
+  return S;
+}
 function applySky(force) {
   if (!renderer) return;
-  const h = hourNow(), S = skyAtHour(h), k = skyMix; skyFar = k;
-  // Vom Planeten aus gesehen ist es überall Tag, die Nachtseite legt planet-himmel.js darüber
-  if (k > 0) { const D = skyAtHour(12); for (const c of ['sun', 'sky', 'gnd']) S[c].lerp(D[c], k); S.si += (D.si - S.si) * k; S.hi += (D.hi - S.hi) * k; S.bg = S.bg.map((c, j) => '#' + mixC(c, D.bg[j], k).getHexString()); }
-  const wk = SEASON === 'winter' ? SEASON_K : SEASON === 'bare' ? .35 : 0;
-  // Im Winter ist das Licht kühler, sonst wirkt der Schnee sandig
-  const dayK = Math.min(1, Math.max(0, (S.si - .5) / 1.25)) * wk;
-  if (wk) { S.sun.lerp(cB.set('#f4f6ff'), .6 * dayK); S.sky.lerp(cB.set('#eef3ff'), .6 * dayK); S.gnd.lerp(cB.set('#9aa6b8'), .5 * dayK); S.hi += .15 * dayK; }
-  const key = (Math.round(h * 20) / 20).toFixed(2) + SEASON + SEASON_K + k;
+  const h = hourNow(), S = lightAt(h), key = (Math.round(h * 20) / 20).toFixed(2) + SEASON + SEASON_K;
   if (!force && key === skyKey) return; skyKey = key;
   for (const [hm, sn] of [[hemi, sun], lights2]) { sn.color.copy(S.sun); sn.intensity = S.si; hm.color.copy(S.sky); hm.groundColor.copy(S.gnd); hm.intensity = S.hi; }
+  // Anderswo auf dem Planeten ist es früher oder später am Tag: dort gilt das Licht dieser Stunde
+  const lean = SEASON === 'summer' ? 8 : SEASON === 'winter' ? -8 : 0, up = SUNV[1] / Math.hypot(...SUNV);
+  setLight(h, lean, SEASON + SEASON_K, (t) => { const D = lightAt(t); return [...['r', 'g', 'b'].map((c) => D.sun[c] * D.si * up + D.sky[c] * D.hi), D.L]; });
   SKYU.uLights.value = S.L; SKYU.uSnow.value = SEASON === 'winter' ? SEASON_K : 0;
   if (lampMat) lampMat.opacity = Math.min(1, S.L * 1.6) * .4;
   if (haloMesh) haloMesh.material.opacity = Math.min(1, S.L * 1.6) * .9;
-  planet.light(S.bg[1], Math.min(1, Math.max(0, (S.si - .5) / 1.25)), h, SEASON === 'summer' ? 8 : SEASON === 'winter' ? -8 : 0);
+  planet.light(S.bg[1], h, lean);
   if (cv) cv.style.background = `linear-gradient(180deg,${S.bg[0]} 0%,${S.bg[1]} 55%,${S.bg[2]} 100%)`;
   dirty = true;
 }
@@ -3746,7 +3752,7 @@ function loop(now) {
   if (document.hidden || !view) { fpsT = now; frames = 0; slow = 0; return; } // unsichtbar: Bildrate neu messen
   if (now - last < frameGap(now)) return;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (now - skyAt > 400 || skyMix !== skyFar) { skyAt = now; applySky(); }
+  if (now - skyAt > 400) { skyAt = now; applySky(); }
   SKYU.uTime.value = (now / 1000) % 1000;
   if (cine) stepCine(now, dt);
   stepMovers(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt); stepRevier(dt);
@@ -3759,7 +3765,7 @@ function loop(now) {
     const px = cv.clientHeight * Math.min(1.5, renderer.getPixelRatio()) * state.zoom / 70, small = renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate;
     setDetail(small || DETAIL[1] * px > 1.2 ? 2 : DETAIL[0] * px > 1.2 ? 1 : 0); loading = dirty; if (small) dirty = true;
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sceneS, cam); still.tris = renderer.info.render.triangles; still.calls = renderer.info.render.calls; renderAO(); renderer.setRenderTarget(null); }
-  planet.sky(renderer, cam, skyMix, far, dt);
+  planet.sky(renderer, cam, skyMix, far, dt); lightView(cv.clientHeight * state.zoom / 70, renderer.getPixelRatio(), cam.far - cam.near);
   renderer.render(compScene, compCam);
   renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true;
   if (overlayDirty || pops.length) { overlayDirty = false; drawOverlay(now); }

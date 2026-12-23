@@ -25,8 +25,10 @@ THREE.ShaderChunk.project_vertex = `${flat}
 // Der Schatten wird flach berechnet und flach nachgeschlagen, sonst müsste er bei jeder Kamerabewegung neu gerechnet werden
 THREE.ShaderLib.depth.vertexShader = THREE.ShaderLib.depth.vertexShader.replace('#include <project_vertex>', flat);
 export const haze = { value: new THREE.Color('#cbe8f7') }; // Dunst am Horizont
-export const HAZE = 'outgoingLight = mix( outgoingLight * uTone, uHaze, 0.8 * pow( 1.0 - clamp( vEdge / 0.42, 0.0, 1.0 ), 2.0 ) );';
-export const tone = { value: new THREE.Color(1, 1, 1) }; // Lichtfarbe aus der Ferne, für Stadt und Gelände gleich
+// Ferne und Tageszeit am Ort, siehe planet-licht.js. Danach steht in bcL.a, wie viele Fenster hier hell sind.
+export const HAZE = `vec3 bcD = normalize( vDir ); vec4 bcL = bcLight( bcD );
+  outgoingLight = mix( outgoingLight * mix( vec3( 1.0 ), uTone, smoothstep( 0.0, 0.4, dot( bcD, uSunD ) ) ), uHaze, 0.8 * pow( 1.0 - clamp( vEdge / 0.42, 0.0, 1.0 ), 2.0 ) ) * bcL.rgb / uRef;`;
+export const tone = { value: new THREE.Color(1, 1, 1) }; // Lichtfarbe der Tagseite aus der Ferne, für Stadt und Gelände gleich
 export function bendUniform(sh) { sh.uniforms.bcMid = mid; }
 THREE.Material.prototype.onBeforeCompile = bendUniform;
 
