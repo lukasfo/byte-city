@@ -289,7 +289,7 @@
     document.title = n ? `(${n}) Byte City` : 'Byte City';
     const link = document.querySelector('link[rel="icon"]');
     if (!link) return;
-    if (!n) { link.type = 'image/svg+xml'; link.href = 'img/logo.svg'; return; }
+    if (!n) { link.type = 'image/svg+xml'; link.href = 'img/logo-klein.svg'; return; }
     const draw = () => {
       const c = document.createElement('canvas'); c.width = c.height = 64;
       const x = c.getContext('2d'); x.drawImage(iconImg, 0, 0, 64, 64);
@@ -297,7 +297,7 @@
       x.fillStyle = '#ffffff'; x.font = 'bold 20px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n > 9 ? '9+' : String(n), 48, 17);
       link.type = 'image/png'; link.href = c.toDataURL('image/png');
     };
-    if (iconImg?.complete) draw(); else { iconImg = new Image(); iconImg.onload = draw; iconImg.src = 'img/logo-180.png'; }
+    if (iconImg?.complete) draw(); else { iconImg = new Image(); iconImg.onload = draw; iconImg.src = 'img/logo-klein.svg'; }
   }
   // Jahresbericht: Rückblick ohne Zahlenwüste, ein paar Höhepunkte
   function yearReport(y, modal) {

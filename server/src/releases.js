@@ -23,6 +23,7 @@ export const RELEASES = [
       { title: 'Ein ganzer Planet', text: 'Zoome aus der Stadt heraus, bis du die ganze Kugel siehst, und drehe sie mit dem Finger oder der Maus frei in jede Richtung. Rund um Byte City gibt es jetzt Küsten, Wälder und Berge, und am Stadtrand gehen Straßen in Feldwege, Äcker und Wald über. Der Knopf „Alles“ zeigt die ganze Stadt, ein zweiter Druck den ganzen Planeten.' },
       { title: 'Tag und Nacht aus dem All', text: 'Von weit oben siehst du jetzt, wo gerade Tag und wo Nacht ist. Die Grenze wandert mit der Spieluhr, auf der dunklen Seite leuchten die Fenster und Laternen deiner Stadt, und Wolken ziehen über Land und Meer.' },
       { title: 'Neuer Anmeldebildschirm', text: 'Hinter der Anmeldung dreht sich jetzt ein Planet mit Wolken, leuchtenden Städten auf der Nachtseite und Datenleitungen von Stadt zu Stadt.' },
+      { title: 'Neues Logo', text: 'Byte City hat ein neues Logo: der Schriftzug vor dem Planeten, mit leuchtenden Fenstern in den Buchstaben. Du siehst es bei der Anmeldung, oben links im Spiel und im Browser-Tab.' },
       { title: 'Platz für später', text: 'Auf dem Planeten sind schon Flächen abgesteckt, auf denen noch nichts gebaut ist. Für deine Firma ändert sich nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
     ],
     fixes: [
