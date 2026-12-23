@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.8.3',
+    date: '2026-12-23',
+    title: 'Mehr Auswahl bei den Bewerbern',
+    features: [
+      { title: 'Mehr Bewerber, besser sortiert', text: 'Auf dem Arbeitsmarkt suchen jetzt deutlich mehr Leute eine Stelle, und keine Sparte kommt mehr zu kurz. Die Liste ist nach Sparten gruppiert: Tippe zum Beispiel auf Vertrieb, und du siehst nur die Leute, die du suchst.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.8.2',
     date: '2026-12-23',
     title: 'Mehr Kunden aus einer Hand',
