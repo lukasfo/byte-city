@@ -297,7 +297,7 @@ function contractSetup() {
 test('Praxiseinsatz zählt nur Kundenleistung und zahlt das vereinbarte Honorar einmal', () => {
   const { C, lab, inspect, step, start, send } = contractSetup();
   const { contract, pilot } = inspect();
-  assert.equal(contract.fee, pilot.fee * 2);
+  assert.equal(contract.fee, Math.round(pilot.fee * 1.5));
   start({ name: 'Zweitmodell', share: 50 });
   assert.equal(inspect().contract.atRisk, true);
   step(12);
