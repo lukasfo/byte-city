@@ -1308,16 +1308,23 @@
     const blocked = m.bridge ? `<div class="card small"><b>🏦 Gerade kannst du niemanden einstellen.</b> Die Hausbank musste mit einer Überbrückung einspringen. ${bridgeWait(m)}${m.cash >= m.bridge ? ` Sofort geht es, wenn du die Überbrückung zurückzahlst:<div style="margin-top:6px"><button class="btn small" data-act="repay" data-bridge="1">Überbrückung zurückzahlen (${eur(m.bridge)})</button></div>` : ''}</div>`
       : m.cash < 0 ? '<div class="card small"><b>Dein Konto ist im Minus.</b> Solange kannst du niemanden einstellen.</div>' : '';
     const canHire = (role) => !full && !blocked && seatOk(role);
+    // Bewerber je Sparte zum Aufklappen, wie bei der Teamliste. In der Zeile steht, ab welchem Gehalt es losgeht und ob Platz ist.
+    const ROLE_NOTE = { sales: '💼 Besucht Kunden, bietet Managed Services an und bietet automatisch auf Anfragen. Arbeitet nicht an Projekten oder Tickets.',
+      dev: m.soft?.lvl ? '' : '🔒 Entwickler brauchen einen Platz in einer Softwarebude (Bereich Firma, Firmensitz).' };
+    const appGroups = (row) => roleOrder.map((r) => {
+      const l = apps.filter((a) => a.role === r);
+      if (!l.length) return '';
+      const info = [`ab ${eur(Math.min(...l.map((a) => a.sal)))} pro Tag`, l.some((a) => a.back) ? '🪃 Bekannte dabei' : '', seatOk(r) ? '' : r === 'dev' && !m.soft?.lvl ? 'braucht eine Softwarebude' : 'kein Platz frei'].filter(Boolean);
+      return sec(`app-${r}`, `${esc(K.ROLES[r])} (${l.length})`, (ROLE_NOTE[r] ? `<p class="mute small" style="margin-top:0">${ROLE_NOTE[r]}</p>` : '') + l.map(row).join(''), false, info.join(' · '));
+    }).join('');
     const market = blocked + (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? `<div class="card small"><b>Im Büro ist kein Platz mehr.</b> ${m.salesSeatFree ? 'Im Vertriebsbüro ist noch Platz für den Vertrieb. ' : ''}Freie Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb. Für alle anderen Rollen bau deinen Firmensitz aus.</div>` : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
       + appCompare(apps.filter((a) => cmpIds.includes(a.id)), m, (a) => canHire(a.role))
-      + (apps.length ? apps.map((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
+      + (apps.length ? appGroups((a) => `<div class="card"><div class="row"><b>${esc(a.name)}</b><span class="tag">${K.ROLES[a.role]}</span></div>
         <div class="small">${a.back ? `🪃 Kennst du schon${a.back.skill ? `: Stufe ${a.cvMin}` : `, laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.back.trait ? ` · <b class="${a.back.trait.good ? 'ok' : 'ko'}">${esc(a.back.trait.name)}</b>` : ''}` : `Laut Lebenslauf Stufe ${a.cvMin} bis ${a.cvMax}`}${a.note ? ` · <i>${esc(a.note)}</i>` : ''}</div>
-        ${a.role === 'sales' ? '<div class="small mute" style="margin-top:4px">💼 Besucht Kunden, bietet Managed Services an und bietet automatisch auf Anfragen. Arbeitet nicht an Projekten oder Tickets.</div>' : ''}
-        ${a.role === 'dev' && !m.soft?.lvl ? '<div class="small mute" style="margin-top:4px">🔒 Entwickler brauchen einen Platz in einer Softwarebude (Bereich Firma, Firmensitz).</div>' : ''}
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
         <span class="row" style="gap:6px;flex-wrap:nowrap">${apps.length > 1 ? `<button class="chip" data-act="cmp" data-a="${a.id}" aria-pressed="${cmpIds.includes(a.id)}" title="Bis zu drei Bewerber nebeneinander ansehen">⚖️ Vergleichen</button>` : ''}
-        <button class="btn small" data-act="hire" data-a="${a.id}" ${canHire(a.role) ? '' : 'disabled'}>Einstellen</button></span></div>${hireCalc(m, a.sal)}</div>`).join('')
+        <button class="btn small" data-act="hire" data-a="${a.id}" ${canHire(a.role) ? '' : 'disabled'}>Einstellen</button></span></div>${hireCalc(m, a.sal)}</div>`)
         : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
     h += sec('apps', '📮 Bewerber', market, false, apps.length ? `${apps.length}` : '');
     // Zeitarbeit: Leihkräfte für ein paar Spieltage, teurer, aber sofort einsatzbereit
