@@ -1,12 +1,13 @@
 /*
- * Byte City – der Planet rund um die Stadt: Gelände, Wälder, freie Flächen, Wolken und Weltraum. map3d.js zeichnet die Stadt
+ * Byte City – der Planet rund um die Stadt: Gelände, Wälder, freie Flächen und Weltraum. map3d.js zeichnet die Stadt
  * und ruft vor jedem Bild der stillen Ebene update() auf. Gebaut und gezeichnet wird nur, was im Blickfeld und vor dem
  * Horizont liegt, nah fein und fern grob. Überblick: docs/PLANET.md.
  */
 import * as THREE from 'three';
 import { R, GROUND, BALL, LIFT, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, crag, CRAG, placer, norm, dirOf, toWorld, toPlanet, mapAt,
-  faceDir, makeTile, selectTiles, behindHorizon } from './planet-gelaende.js';
+  faceDir, makeTile, selectTiles, behindHorizon, sunAt } from './planet-gelaende.js';
 import { mid, tone, haze, HAZE } from './kugel.js';
+import { createSky } from './planet-himmel.js';
 
 const EDGES = [0, .03, .42, .6]; // Geländewerte von Küste, Ende des Strands, Fels und Schnee
 const CACHE = 420, SPOTS = 9; // Kacheln im Speicher, Baumplätze je feinster Kachel und Richtung
@@ -15,7 +16,7 @@ const pick = (l, r) => l[Math.floor(r * l.length) % l.length];
 const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
 const COL = { deep: '#3592d6', water: '#41b0ea', shore: '#7fd6f2', sand: '#e9d7a6', grass: '#97d158', grass2: '#8dcf55', wood: '#6fb446', dry: '#c9c56a', rock: '#ab9a86', cliff: '#82705f', snow: '#e9f2ff' };
 
-// G: was die Stadtkarte beisteuert – baum(kind, seed), grass(x, z), season(hex, art), snow(), low(), size() und onIsland(x, z)
+// G: was die Stadtkarte beisteuert – small (kleines Gerät), baum(kind, seed), grass(x, z), season(hex, art), snow(), low(), size() und onIsland(x, z)
 export function createPlanet(still, moving, G) {
   /* ---------- Farbe und Netze ---------- */
   const U = { uHaze: haze, uTone: tone };
@@ -151,32 +152,17 @@ export function createPlanet(still, moving, G) {
     });
   }
 
-  /* ---------- Wolken und Weltraum: nur aus der Ferne ---------- */
-  const sky = new THREE.Group(), cloudMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0 }); cloudMat.defines = { FLACH: '' };
-  {
-    const ico = new THREE.IcosahedronGeometry(1, 0).attributes.position.array, pos = [], col = [];
-    for (let i = 0; i < 30; i++) {
-      const d = dirOf(Math.asin(rnd(i, 1, 1) * 1.7 - .85) * 180 / Math.PI, rnd(i, 2, 1) * 360); n.set(...d); q.setFromUnitVectors(up, n);
-      for (let k = 0; k < 5; k++) {
-        const s = 4 + rnd(i, k, 3) * 6, ox = (k - 2) * 7, oz = (rnd(i, k, 4) - .5) * 9;
-        for (let v = 0; v < ico.length; v += 9) {
-          const light = .86 + .14 * clamp((ico[v + 1] + ico[v + 4] + ico[v + 7]) / 1.6, -1, 1);
-          for (let e = v; e < v + 9; e += 3) { a.set(ox + ico[e] * s * 1.3, ico[e + 1] * s * .55, oz + ico[e + 2] * s).applyQuaternion(q).addScaledVector(n, R + 26); pos.push(a.x, a.y, a.z); col.push(light, light, light + .02); }
-        }
-      }
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const m = new THREE.Mesh(g, cloudMat); m.frustumCulled = false; sky.add(m); sky.visible = false; moving.add(sky);
-  }
+  /* ---------- Himmel und Weltraum: nur aus der Ferne ---------- */
+  const sky = createSky(moving); let sun = sunAt(12), bright = 1;
   const space = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { uK: { value: 0 }, uHalf: { value: new THREE.Vector2() }, uC: { value: 0 }, uAir: { value: new THREE.Color('#6fc0ff') } },
+    depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { uK: { value: 0 }, uHalf: { value: new THREE.Vector2() }, uC: { value: 0 } },
     vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4( position.xy, 0.9999, 1.0 ); }',
-    fragmentShader: `uniform float uK; uniform vec2 uHalf; uniform float uC; uniform vec3 uAir; varying vec2 vP;
+    fragmentShader: `uniform float uK; uniform vec2 uHalf; uniform float uC; varying vec2 vP;
       void main() {
-        vec2 p = vP * uHalf; float d = max( 0.0, length( p - vec2( 0.0, uC ) ) - ${R.toFixed(1)} );
+        vec2 p = vP * uHalf;
         vec2 g = p / 26.0, c = floor( g ), h = fract( sin( vec2( dot( c, vec2( 12.9898, 78.233 ) ), dot( c, vec2( 39.346, 11.135 ) ) ) ) * 43758.5453 );
         float star = smoothstep( 0.05, 0.0, length( fract( g ) - 0.2 - h * 0.6 ) ) * step( 0.45, h.x ) * ( 0.3 + 0.7 * h.y );
-        vec3 col = vec3( 0.0033, 0.0075, 0.03 ) + star + uAir * ( 0.55 * exp( -d / 9.0 ) + 0.22 * exp( -d / 45.0 ) );
+        vec3 col = vec3( 0.0033, 0.0075, 0.03 ) + star * smoothstep( 0.0, 40.0, length( p - vec2( 0.0, uC ) ) - ${R.toFixed(1)} );
         gl_FragColor = vec4( col * uK, uK );
       }`,
   }));
@@ -184,14 +170,15 @@ export function createPlanet(still, moving, G) {
 
   /* ---------- Auswahl je Bild ---------- */
   const fr = new THREE.Frustum(), M4 = new THREE.Matrix4(), ball = new THREE.Sphere(), stat = { tiles: 0, built: 0 };
-  let bright = 1; const FAR_TONE = new THREE.Color(1.04, 1.13, 1.32); // aus der Ferne neutraleres Licht, sonst wirken Meer und Schnee sandig
+  const FAR_TONE = new THREE.Color(1.04, 1.13, 1.32); // aus der Ferne neutraleres Licht, sonst wirken Meer und Schnee sandig
   return {
     stat, regions: REGIONS.map((r) => ({ ...r, dir: toWorld(dirOf(r.lat, r.lon)) })),
     // Neue Jahreszeit oder andere Kartengröße: alles neu bauen
-    reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(k === 'snow' || k === 'rock' || k === 'cliff' ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFrames(); sky.position.set(mid.value.x, -BALL, mid.value.y); },
-    // Licht der Tageszeit: Dunst am Horizont, Rand der Lufthülle, Helligkeit der Wolken
-    light(air, day) { haze.value.set(air); bright = mix(.32, 1, day); cloudMat.color.setRGB(bright, bright, mix(.45, 1, day)); space.material.uniforms.uAir.value.set('#6fc0ff').multiplyScalar(mix(.35, 1, day)); },
-    step(dt) { if (sky.visible) sky.rotation.y += dt * .006; },
+    reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(k === 'snow' || k === 'rock' || k === 'cliff' ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFrames(); },
+    // Licht der Tageszeit: Dunst am Horizont, Helligkeit und Stand der Sonne
+    light(air, day, hour, lean) { haze.value.set(air); bright = mix(.32, 1, day); sun = sunAt(hour, lean); },
+    // Tag und Nacht, Wolken und Lufthülle, vor jedem Bild. k: wie stark (0 über der Stadt, dort gilt das Licht der Uhrzeit)
+    sky(renderer, cam, k, far, dt) { return sky.update(renderer, cam, sun, k, far, dt, G.low() || G.small); },
     // axis: Richtung zur Kamera, far: 0 Stadt bis 1 ganze Kugel, center: Höhe der Kugelmitte im Bild, ms: Zeit zum Bauen.
     // Gibt true zurück, solange noch etwas fehlt.
     update(cam, axis, far, center, ms) {
@@ -215,7 +202,6 @@ export function createPlanet(still, moving, G) {
       if (built.size > CACHE) [...built].filter((t) => t.level > 0 && t.used < turn).sort((p, o) => p.used - o.used).slice(0, built.size - CACHE).forEach(free);
       const u = space.material.uniforms; space.visible = far > 0; u.uK.value = smooth(0, .6, far); u.uHalf.value.set((cam.right - cam.left) / 2, viewH / 2); u.uC.value = center;
       tone.value.setRGB(1, 1, 1).lerp(FAR_TONE, far * smooth(.35, 1, bright));
-      cloudMat.opacity = smooth(.35, .8, far) * .92; sky.visible = cloudMat.opacity > 0;
       stat.tiles = s.draw.length; stat.built = built.size;
       return open;
     },

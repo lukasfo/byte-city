@@ -137,3 +137,12 @@ export function mapAt(d) {
 const { up: CU, east: CE, north: CN } = axes(REGIONS[0].lat, REGIONS[0].lon);
 export const toPlanet = (d) => [0, 1, 2].map((i) => CU[i] * d[1] + CE[i] * d[0] - CN[i] * d[2]);
 export const toWorld = (d) => [dot(d, CE), dot(d, CU), -dot(d, CN)];
+
+/* ---------- Sonne ----------
+   Richtung zur Sonne in der Welt für eine Uhrzeit in Byte City. Sie läuft um die Achse des Planeten, dort ist es also auch
+   auf der Kugel Tag oder Nacht wie auf der Spieluhr. lean: Grad, um die sie im Sommer höher und im Winter tiefer steht. */
+const RISE = 6, SET = 19.2;
+export function sunAt(hour, lean = 0) {
+  const len = SET - RISE, h = ((hour - RISE) % 24 + 24) % 24, a = h < len ? h / len * 180 - 90 : 90 + (h - len) / (24 - len) * 180;
+  return toWorld(dirOf(lean, REGIONS[0].lon - a));
+}
