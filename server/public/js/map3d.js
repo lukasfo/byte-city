@@ -89,12 +89,15 @@ function setSeason(m, d = 0) {
 const VIEW = [1, 1.02, 1], SUNV = [-30, 60, 42];
 // GLOW: Leuchtwert der nächsten Flächen (0 = leuchtet nie, sonst geht das Licht an, sobald die Nacht diesen Wert erreicht)
 // PAINT: was gerade gezeichnet wird ('leaf' Laub, 'pine' Nadelbaum), damit die Jahreszeit die Farbe anpassen kann
+// NOSNOW: fester Leuchtwert für Tiere. Er leuchtet nie, der Shader lässt dort aber den Schnee weg
 let GLOW = 0, PAINT = '';
+const NOSNOW = 254 / 255;
+function noSnow(fn) { const g = GLOW; GLOW = NOSNOW; fn(); GLOW = g; }
 class Mesher {
   constructor(cull, ground) { this.p = []; this.c = []; this.g = []; this.cull = !!cull; this.ground = !!ground; }
   tri(a, b, c, col) {
     // Beim Bau eines Kundenhauses: Dachflächen (für die Schüssel) und Fensterscheiben (für den Serverraum) merken, Laub zählt nicht
-    if (this.rec && !PAINT) { this.rec.push(a, b, c); if (GLOW >= .04 && GLOW < .998) this.win.push(a, b, c); }
+    if (this.rec && !PAINT && GLOW !== NOSNOW) { this.rec.push(a, b, c); if (GLOW >= .04 && GLOW < .998) this.win.push(a, b, c); }
     if (this.cull && !TV) { // Infoscreen: Kamera kreist, da braucht es alle Seiten
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -102,7 +105,7 @@ class Mesher {
     }
     this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     // Flache Flächen knapp über dem Boden (Rasen auf Grundstücken, Teiche, Becken) liegen unter der Schneegrenze des Shaders: die färbt die Jahreszeit hier
-    const flat = !PAINT && !this.ground && SEASON !== 'summer' && a[1] === b[1] && a[1] === c[1] && a[1] < .06;
+    const flat = !PAINT && GLOW !== NOSNOW && !this.ground && SEASON !== 'summer' && a[1] === b[1] && a[1] === c[1] && a[1] < .06;
     tmp.set(seasonCol(col, PAINT || (this.ground ? 'ground' : flat ? 'flat' : ''))); for (let i = 0; i < 3; i++) this.c.push(tmp.r, tmp.g, tmp.b);
     this.g.push(GLOW, GLOW, GLOW);
   }
@@ -580,7 +583,7 @@ const B = {
     for (let i = 0; i < 4; i++) F.box(-.36 + i * .16, 0, -.05 + .004, .1, .14, .01, '#6b4a33');
     for (let i = 0; i < 6; i++) { F.box(-.42 + i * .17, 0, .42, .015, .08, .015, '#ffffff'); F.box(.44, 0, -.0 + i * .08, .015, .08, .015, '#ffffff'); }
     F.box(0, .05, .42, .86, .012, .008, '#ffffff'); F.box(.44, .05, .2, .008, .012, .42, '#ffffff');
-    for (let i = 0; i < 2; i++) { const hx = -.2 + i * .3, hz = .2 + i * .05, col = pick(['#7a4f32', '#3b2a1e', '#e9e1cf'], r(i)); F.box(hx, .06, hz, .16, .07, .05, col); F.box(hx + .09, .1, hz, .05, .05, .04, col); for (const dx of [-.06, .06]) F.box(hx + dx, 0, hz, .02, .06, .03, col); }
+    for (let i = 0; i < 2; i++) { const hx = -.2 + i * .3, hz = .2 + i * .05, col = pick(['#7a4f32', '#3b2a1e', '#e9e1cf'], r(i)); noSnow(() => { F.box(hx, .06, hz, .16, .07, .05, col); F.box(hx + .09, .1, hz, .05, .05, .04, col); for (const dx of [-.06, .06]) F.box(hx + dx, 0, hz, .02, .06, .03, col); }); }
   },
   vineyard(F, r) { for (let i = 0; i < 6; i++) { F.box(-.4 + i * .16, 0, .05, .04, .1, .8, '#5aa63f'); F.box(-.4 + i * .16, 0, .05, .06, .006, .82, '#8b5e3c'); } { B.house(sub(F, -.28, -.3, .55), r, { wall: '#f7dfb8', roof: '#b8432f' }); } },
   sports(F, r) {
@@ -942,6 +945,7 @@ function buildAnims() {
   const inst = (geo, m, n) => { const im = new THREE.InstancedMesh(geo, m, Math.max(1, n)); im.count = n; im.frustumCulled = false; animGroup.add(im); return im; };
   for (const kind of ['turbine', 'mill']) { const list = anims.filter((a) => a.kind === kind); if (list.length) animGroup.userData[kind] = { im: inst(rotorGeo(kind), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), list.length), list }; }
   const sm = anims.filter((a) => a.kind === 'smoke');
+  for (const c of view.customers) if (c.kind === 'zoo') sm.push({ p: [c.x - 2, .47, c.y - .1], s: .6, r: .13 }); // der kleine Vulkan raucht
   if (sm.length) { const M = new Mesher(), F = frame(M, 0, 0); F.blob(0, 0, 0, 1, '#ffffff', 3, .8); animGroup.userData.smoke = { im: inst(M.mesh(mat).geometry, new THREE.MeshLambertMaterial({ color: '#f4f4f4', flatShading: true }), sm.length * 4), list: sm }; }
   // Glitzern: kleine helle Striche auf zufälligen Wasserfeldern
   const wt = [...water].map((k) => k.split(',').map(Number)).filter((_, i) => hxy(i, 3, 61) < .35).slice(0, 80);
@@ -960,16 +964,17 @@ function buildAnims() {
   // Vogelschwarm: ab und zu einer, quer über die Insel
   U0.birds = { im: inst(birdGeo(), new THREE.MeshLambertMaterial({ color: '#3d4350', side: THREE.DoubleSide, flatShading: true }), 7), next: performance.now() / 1000 + 20 + Math.random() * 30, fly: null };
   U0.birds.im.count = 0;
-  // Tierpark: der Dino stapft durch sein Gehege. Freizeitpark: der Achterbahnzug fährt seine Runden.
-  U0.dinos = []; U0.trains = [];
+  // Tierpark: der Dino stapft durch sein Gehege, die übrigen Tiere und die Besucher stecken in buildZooLife. Freizeitpark: der Achterbahnzug fährt seine Runden.
+  U0.dinos = []; U0.trains = []; U0.zoos = [];
   for (const c of view.customers) {
     if (c.kind === 'zoo') {
-      const g = new THREE.Group(), M = new Mesher(); dinoParts(frame(M, 0, 0), false); g.add(M.mesh(mat));
-      const legs = [-1, 1].map((sx) => { const L = new Mesher(); dinoLeg(frame(L, 0, 0), sx, -.16); const m = L.mesh(mat); m.position.y = .16; g.add(m); return m; });
+      const g = new THREE.Group(), M = new Mesher(); noSnow(() => dinoParts(frame(M, 0, 0), false)); g.add(M.mesh(mat));
+      const legs = [-1, 1].map((sx) => { const L = new Mesher(); noSnow(() => dinoLeg(frame(L, 0, 0), sx, -.16)); const m = L.mesh(mat); m.position.y = .16; g.add(m); return m; });
       g.scale.setScalar(1.15); animGroup.add(g);
       // Gehege in Weltkoordinaten (wie in zoo()), mit Abstand zum Zaun
       const box = { x0: c.x - 2.05, x1: c.x - .1, z0: c.y - 2.05, z1: c.y - .6 };
       U0.dinos.push({ g, legs, box, x: c.x - 1, z: c.y - .9, tx: c.x - 1, tz: c.y - .9, wait: 1, ph: 0, roar: 0 });
+      U0.zoos.push(buildZooLife(c, inst));
     }
     if (c.kind === 'park') {
       const { pts, ups, lift } = coasterTrack(c), len = [0];
@@ -1089,8 +1094,132 @@ function trackAt(T, s) {
   return { p: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], f: [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
     up: [ua[0] + (ub[0] - ua[0]) * u, ua[1] + (ub[1] - ua[1]) * u, ua[2] + (ub[2] - ua[2]) * u], lift: T.lift[i] };
 }
+// Tierpark, alles außer dem Dino: Elefanten, Giraffen, Pinguine und Besucher. Koordinaten relativ zur Mitte des Tierparks.
+// pen = erlaubter Bereich, avoid = Kreise [x, z, Radius], spots = besondere Stellen [x, z, Blickrichtung, was dort passiert]
+const PENS = {
+  elephant: { pen: [.88, -2.03, 2.02, -1.07], avoid: [[1.9, -1.95, .4]], spots: [[1.46, -1.95, Math.PI / 2, 'drink'], [1.9, -1.5, Math.PI, 'drink']], act: 'up' },
+  giraffe: { pen: [.78, -.2, 2.12, .92], avoid: [[2.05, -.1, .3]], spots: [[1.72, .0, 1.87, 'leaf'], [2.0, .24, 2.98, 'leaf']], act: 'graze' },
+  penguin: { pen: [-2.2, .68, -.9, 1.47], avoid: [], spots: [], act: 'flap' },
+};
+// Wege der Besucher: Punkte [x, z, Blickrichtungen auf Gehege oder Kasse] und Verbindungen
+const ZOO_WAY = [[0, 2.34], [0, 1.75], [-1.3, 1.78, Math.PI], [-2.1, 1.82, Math.PI], [1.0, 1.42, Math.PI], [2.0, 1.4, Math.PI], [.1, .95], [.4, .34], [-.6, .36, Math.PI], [-1.9, .35, Math.PI, 0],
+  [.4, -.6], [1.4, -.6, Math.PI, 0], [2.2, -.6, Math.PI, 0], [.4, -1.5, Math.PI / 2, -Math.PI / 2], [.4, -2.2, Math.PI / 2, -Math.PI / 2], [1.3, 2.32, Math.PI]];
+const ZOO_LINKS = ZOO_WAY.map(() => []);
+for (const [a, b] of [[0, 1], [0, 15], [1, 2], [2, 3], [1, 4], [4, 5], [1, 6], [6, 7], [7, 8], [8, 9], [7, 10], [10, 11], [11, 12], [10, 13], [13, 14]]) { ZOO_LINKS[a].push(b); ZOO_LINKS[b].push(a); }
+function buildZooLife(c, inst) {
+  const Z = { c, g: new THREE.Group(), elephants: [], giraffes: [], penguins: [], people: [], ball: new THREE.Sphere(new THREE.Vector3(c.x, 0, c.y), 3.7) };
+  Z.g.position.set(c.x, 0, c.y); animGroup.add(Z.g);
+  const part = (parent, fn, y = 0, z = 0) => { const M = new Mesher(); noSnow(() => fn(frame(M, 0, 0))); const m = M.mesh(mat); m.position.set(0, y, z); parent.add(m); return m; };
+  const walker = (kind, x, z, s, v, r) => ({ kind, x, z, s, v, r, tx: x, tz: z, a: Math.random() * 6.283, ph: Math.random() * 6, wait: Math.random() * 3, act: '', up: 0, k: 0, spot: null });
+  for (const [x, z, s] of ZOO_ELEPHANTS) {
+    const g = new THREE.Group(), w = walker('elephant', x, z, s, s < 1 ? .17 : .13, .24 * s); w.g = g; g.scale.setScalar(s); Z.g.add(g);
+    part(g, elephantBody); w.ears = part(g, elephantEars); w.trunk = part(g, elephantTrunk, .14, .23); w.legs = [0, 1].map((d) => part(g, (F) => elephantLegs(F, d, -.09), .09)); Z.elephants.push(w);
+  }
+  for (const [x, z] of ZOO_GIRAFFES) {
+    const g = new THREE.Group(), w = walker('giraffe', x, z, 1, .16, .17); w.g = g; Z.g.add(g);
+    part(g, giraffeBody); w.neck = part(g, giraffeNeck, .22, .09); w.legs = [0, 1].map((d) => part(g, (F) => giraffeLegs(F, d, -.16), .16)); Z.giraffes.push(w);
+  }
+  // Pinguine und Besucher: viele kleine Figuren, je Sorte ein Zeichenaufruf
+  const geo = (fn) => { const M = new Mesher(); noSnow(() => fn(frame(M, 0, 0))); return M.mesh(mat).geometry; };
+  for (let i = 0; i < 8; i++) { const w = walker('penguin', -2.1 + hxy(i, 1, 91) * 1.1, .72 + hxy(i, 2, 91) * .7, i > 5 ? .7 : 1.1, .1 + hxy(i, 3, 91) * .04, .04); w.lie = 0; Z.penguins.push(w); }
+  Z.pengIm = inst(geo(penguin), mat, Z.penguins.length);
+  for (let i = 0; i < 16; i++) {
+    const at = Math.floor(hxy(i, 1, 92) * ZOO_WAY.length), to = ZOO_LINKS[at][0], [x, z] = ZOO_WAY[at];
+    Z.people.push({ at, to, x, z, a: 0, off: (hxy(i, 2, 92) - .5) * .12, v: .14 + hxy(i, 3, 92) * .1, s: i % 4 === 3 ? .72 : 1, wait: hxy(i, 4, 92) * 6, look: null, ph: i });
+  }
+  Z.bodyIm = inst(geo((F) => F.box(0, 0, 0, .025, .045, .02, '#ffffff')), mat, Z.people.length); Z.headIm = inst(geo((F) => F.box(0, .045, 0, .018, .018, .018, '#ffffff')), mat, Z.people.length);
+  Z.people.forEach((p, i) => { Z.bodyIm.setColorAt(i, new THREE.Color(pick(P.shirt, hxy(i, 5, 92)))); Z.headIm.setColorAt(i, new THREE.Color(pick(P.skin, hxy(i, 6, 92)))); });
+  for (const im of [Z.pengIm, Z.bodyIm, Z.headIm]) Z.g.add(im);
+  return Z;
+}
+// Kürzester Abstand des Punkts p zur Strecke a-b
+function segDist(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(px - ax - dx * u, pz - az - dz * u);
+}
+// Neues Ziel: manchmal eine besondere Stelle, sonst irgendwo im Gehege. Der Weg dorthin muss frei sein
+function pickWalk(w, herd) {
+  const P0 = PENS[w.kind], [x0, z0, x1, z1] = P0.pen, lead = w.kind === 'elephant' && w.s < 1 ? herd[0] : null; // der kleine Elefant bleibt beim großen
+  for (let i = 0; i < 14; i++) {
+    const spot = !lead && i < 2 && P0.spots.length && Math.random() < .4 ? pick(P0.spots, Math.random()) : null;
+    const x = spot ? spot[0] : x0 + Math.random() * (x1 - x0), z = spot ? spot[1] : z0 + Math.random() * (z1 - z0);
+    if (lead && i < 8 && Math.hypot(x - lead.x, z - lead.z) > .65) continue;
+    if (Math.hypot(x - w.x, z - w.z) < .12 || P0.avoid.some(([ax, az, r]) => segDist(ax, az, w.x, w.z, x, z) < r)) continue;
+    // Nicht durch andere hindurch; wer schon dicht beieinander steht, darf sich nur nicht noch näher kommen
+    if (herd.some((o) => o !== w && segDist(o.x, o.z, w.x, w.z, x, z) < Math.min((o.r + w.r) * .85, Math.hypot(o.x - w.x, o.z - w.z) - .001))) continue;
+    w.tx = x; w.tz = z; w.spot = spot; return;
+  }
+  w.wait = 1; // gerade kein Weg frei
+}
+// Ein Schritt: drehen, gehen, am Ziel stehen bleiben und etwas tun. Gibt zurück, ob das Tier gerade geht
+function stepWalk(w, herd, dt, speed = w.v) {
+  if (w.up > 0) { w.up -= dt; return 0; }
+  if (w.wait > 0) { w.wait -= dt; if (w.spot) w.a += wrapAngle(w.spot[2] - w.a) * Math.min(1, dt * 2); if (w.wait <= 0) { w.act = ''; w.spot = null; pickWalk(w, herd); } return 0; }
+  const dx = w.tx - w.x, dz = w.tz - w.z, l = Math.hypot(dx, dz);
+  if (l < .02) { w.act = w.spot ? w.spot[3] : Math.random() < .45 ? PENS[w.kind].act : ''; w.wait = (w.act ? 3 : 1.5) + Math.random() * 4; return 0; }
+  const turn = wrapAngle(Math.atan2(dx, dz) - w.a); w.a += turn * Math.min(1, dt * 3);
+  if (Math.abs(turn) > .5) return 0;
+  // Steht ein anderes Tier im Weg: kurz warten und ein neues Ziel suchen
+  if (herd.some((o) => o !== w && Math.hypot(o.x - w.x, o.z - w.z) < o.r + w.r && (o.x - w.x) * dx + (o.z - w.z) * dz > 0)) { w.tx = w.x; w.tz = w.z; w.spot = null; w.wait = .5 + Math.random(); return 0; }
+  const v = Math.min(l, dt * speed); w.x += dx / l * v; w.z += dz / l * v; w.ph += v * 42 / w.s; return 1;
+}
+const zooFr = new THREE.Frustum(), zooM4 = new THREE.Matrix4();
+function stepZoos(list, t, dt) {
+  if (!list?.length) return;
+  zooFr.setFromProjectionMatrix(zooM4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  for (const Z of list) {
+    Z.g.visible = zooFr.intersectsSphere(Z.ball); if (!Z.g.visible) continue; // nicht im Bild: nichts rechnen
+    const ease = Math.min(1, dt * 4);
+    const place = (w, walk) => {
+      w.k += (walk - w.k) * Math.min(1, dt * 8); const sw = Math.sin(w.ph) * w.k;
+      w.g.position.set(w.x, .024 + Math.abs(sw) * .006, w.z); w.g.rotation.set(0, w.a, sw * .025);
+      w.legs[0].rotation.x = sw * .4; w.legs[1].rotation.x = -sw * .4;
+    };
+    for (const w of Z.elephants) {
+      place(w, stepWalk(w, Z.elephants, dt));
+      // Rüssel: pendelt, trinkt am Wasser (runter, dann zum Maul) oder reckt sich hoch
+      const want = w.up > 0 || w.act === 'up' ? -2.1 + Math.sin(t * 5) * .12 : w.act === 'drink' ? (Math.sin(t * 1.6) > 0 ? -.45 : .35) : Math.sin(t * 1.3 + w.s * 9) * .22 - .1;
+      w.trunk.rotation.x += (want - w.trunk.rotation.x) * ease;
+      w.ears.scale.x = 1 + .22 * Math.max(0, Math.sin(t * 2.1 + w.s * 5)); // Ohren wedeln
+    }
+    for (const w of Z.giraffes) {
+      place(w, stepWalk(w, Z.giraffes, dt));
+      const want = w.act === 'graze' ? 1.75 + Math.sin(t * 3) * .06 : w.act === 'leaf' ? .3 + Math.sin(t * 4) * .07 : Math.sin(w.ph) * .06 * w.k + Math.sin(t * .8 + w.r + w.v) * .04;
+      w.neck.rotation.x += (want - w.neck.rotation.x) * Math.min(1, dt * 2.2);
+    }
+    // Pinguine watscheln, im Becken schwimmen sie. Ist es zugefroren, rutschen sie auf dem Bauch darüber
+    const ice = SEASON === 'winter';
+    Z.penguins.forEach((w, i) => {
+      const wet = Math.abs(w.x + 1.55) < .53 && Math.abs(w.z - 1.1) < .28, walk = stepWalk(w, Z.penguins, dt, wet ? .34 : w.v);
+      if (wet && w.wait > .3) w.wait = .3; // im Becken wird nicht herumgestanden
+      w.lie += ((wet ? 1 : 0) - w.lie) * Math.min(1, dt * 6); w.k += (walk - w.k) * Math.min(1, dt * 8);
+      const flap = w.act === 'flap' && w.wait > 0 ? Math.abs(Math.sin(t * 9 + i)) * .012 : 0;
+      aO.position.set(w.x, .024 + flap + w.lie * (ice ? .026 : .012 + Math.sin(t * 3 + i) * .003), w.z);
+      aO.rotation.set(w.lie * 1.45, w.a, Math.sin(w.ph * 1.6) * .22 * w.k * (1 - w.lie), 'YXZ'); aO.scale.setScalar(w.s); aO.updateMatrix(); Z.pengIm.setMatrixAt(i, aO.matrix);
+    });
+    Z.pengIm.instanceMatrix.needsUpdate = true;
+    // Besucher schlendern über die Wege, bleiben an den Gehegen stehen und schauen
+    Z.people.forEach((p, i) => {
+      let walk = 0;
+      if (p.wait > 0) { p.wait -= dt; if (p.look != null) p.a += wrapAngle(p.look - p.a) * Math.min(1, dt * 5); }
+      else {
+        const [nx, nz] = ZOO_WAY[p.to], dx = nx + p.off - p.x, dz = nz + p.off - p.z, l = Math.hypot(dx, dz);
+        if (l < .02) {
+          const from = p.at, views = ZOO_WAY[p.to].slice(2), next = ZOO_LINKS[p.to].filter((n) => n !== from); p.at = p.to; p.to = next.length ? pick(next, Math.random()) : from;
+          p.look = views.length ? pick(views, Math.random()) : null; p.wait = views.length ? 2 + Math.random() * 7 : 0;
+        } else { const v = Math.min(l, dt * p.v); p.x += dx / l * v; p.z += dz / l * v; p.a += wrapAngle(Math.atan2(dx, dz) - p.a) * Math.min(1, dt * 8); p.ph += v * 60; walk = 1; }
+      }
+      aO.position.set(p.x, .012 + Math.abs(Math.sin(p.ph)) * .006 * walk, p.z); aO.rotation.set(0, p.a, Math.sin(p.ph) * .06 * walk, 'YXZ'); aO.scale.setScalar(p.s); aO.updateMatrix();
+      Z.bodyIm.setMatrixAt(i, aO.matrix); Z.headIm.setMatrixAt(i, aO.matrix);
+    });
+    Z.bodyIm.instanceMatrix.needsUpdate = Z.headIm.instanceMatrix.needsUpdate = true;
+  }
+}
 // Antippen des Tierparks: der Dino bleibt stehen, reckt den Kopf und brüllt (Ton kommt aus sound.js)
-function roarDino() { for (const d of animGroup?.userData.dinos || []) if (!(d.roar > 0)) d.roar = 1.8; }
+function roarDino() {
+  for (const d of animGroup?.userData.dinos || []) if (!(d.roar > 0)) d.roar = 1.8;
+  for (const Z of animGroup?.userData.zoos || []) for (const w of Z.elephants) w.up = 1.8; // die Elefanten antworten mit erhobenem Rüssel
+}
 const tvF = new THREE.Vector3(), tvU = new THREE.Vector3(), tvR = new THREE.Vector3(), tM4 = new THREE.Matrix4();
 function stepTrains(list, dt) {
   for (const T of list || []) {
@@ -1110,7 +1239,7 @@ const aO = new THREE.Object3D();
 function stepAnims(now) {
   if (!animGroup) return;
   const t = now / 1000, U = animGroup.userData, dt = Math.min(.1, t - (U.last || t)); U.last = t;
-  stepBoats(U, t, dt); stepBirds(U.birds, t); stepPlane(U.plane, dt); stepDinos(U.dinos, t, dt); stepTrains(U.trains, dt);
+  stepBoats(U, t, dt); stepBirds(U.birds, t); stepPlane(U.plane, dt); stepDinos(U.dinos, t, dt); stepZoos(U.zoos, t, dt); stepTrains(U.trains, dt);
   for (const kind of ['turbine', 'mill']) {
     const A = U[kind]; if (!A) continue;
     A.list.forEach((a, i) => { aO.position.set(a.p[0], a.p[1], a.p[2]); aO.rotation.set(0, a.rot, a.a - t * (kind === 'turbine' ? .9 : .35), 'YXZ'); aO.scale.setScalar(a.s); aO.updateMatrix(); A.im.setMatrixAt(i, aO.matrix); });
@@ -1292,7 +1421,7 @@ mat.onBeforeCompile = (sh) => {
     .replace('#include <common>', '#include <common>\nuniform float uLights; uniform float uSnow; uniform float uTime; varying float vGlow; varying vec3 vWPos;')
     // Schnee: nur auf nach oben zeigenden Flächen über dem Boden (Dächer, Baumkronen, Mauern), Straßen bleiben frei
     .replace('#include <color_fragment>', `#include <color_fragment>
-      if (uSnow > 0.0) {
+      if (uSnow > 0.0 && !(vGlow > 0.994 && vGlow < 0.998)) { // Tiere (NOSNOW) bleiben frei
         vec3 wn = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
         float sn = uSnow * smoothstep(0.45, 0.8, abs(wn.y)) * step(0.012, vWPos.y) * (0.85 + 0.15 * fract(sin(dot(floor(vWPos.xz * 9.0), vec2(12.9898, 78.233))) * 43758.5453));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 1.0), sn * 0.8);
@@ -1300,7 +1429,7 @@ mat.onBeforeCompile = (sh) => {
     // Fenster und Laternen leuchten nachts (vGlow > 0); je später es ist, desto weniger Fenster sind noch hell
     // Serverschrank-Lämpchen (glow = 1) blinken immer, jedes in eigenem Takt; nachts heller
     .replace('#include <opaque_fragment>', `if (vGlow > 0.998) { float ph = fract(sin(dot(floor(vWPos * 60.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); float on = step(0.35, fract(uTime * (0.6 + ph * 1.4) + ph)); outgoingLight = mix(outgoingLight, vec3(0.3, 0.62, 1.0) * (1.0 + uLights * 1.5), 0.35 + 0.65 * on); }
-      else if (vGlow > 0.0 && vGlow <= uLights) outgoingLight = vGlow < 0.008 ? vec3(1.0, 0.93, 0.7) : vGlow < 0.02 ? vec3(1.0, 0.12, 0.08) : vGlow < 0.04 ? vec3(0.35, 0.65, 1.0) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
+      else if (vGlow > 0.0 && vGlow < 0.994 && vGlow <= uLights) outgoingLight = vGlow < 0.008 ? vec3(1.0, 0.93, 0.7) : vGlow < 0.02 ? vec3(1.0, 0.12, 0.08) : vGlow < 0.04 ? vec3(0.35, 0.65, 1.0) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
       #include <opaque_fragment>`);
 };
 let staticGroup = null, dynGroup = null, labels = [], picks = [];
@@ -1488,7 +1617,7 @@ function lot(T, M, x, y, type, style, rr) {
     case 'pasture': {
       base(grass); for (let i = 0; i < 4; i++) { T.box(-.45 + i * .3, 0, .45, .02, .08, .02, '#fff'); T.box(-.45 + i * .3, 0, -.45, .02, .08, .02, '#fff'); }
       T.box(0, .05, .45, .92, .015, .01, '#fff'); T.box(0, .05, -.45, .92, .015, .01, '#fff');
-      for (let i = 0; i < 2; i++) { const sx = (rr(5 + i) - .5) * .5, sz = (rr(7 + i) - .5) * .5; T.box(sx, .04, sz, .12, .07, .07, '#f4f4f4'); T.box(sx + .07, .07, sz, .04, .04, .04, '#353b45'); }
+      for (let i = 0; i < 2; i++) { const sx = (rr(5 + i) - .5) * .5, sz = (rr(7 + i) - .5) * .5; noSnow(() => { T.box(sx, .04, sz, .12, .07, .07, '#f4f4f4'); T.box(sx + .07, .07, sz, .04, .04, .04, '#353b45'); }); }
       return;
     }
     case 'grove': base(grass); for (let i = 0; i < 4; i++) plantTree(M(x, y), tries((a) => a ? [(rr(300 + i * 10 + a) - .5) * .7, (rr(350 + i * 10 + a) - .5) * .7] : [(rr(10 + i) - .5) * .7, (rr(20 + i) - .5) * .7]), (k) => rr(40 + i * 5 + k), rr(50 + i) < (style === 'rural' ? .45 : .2) ? 'pine' : 'round'); return;
@@ -1801,7 +1930,7 @@ function stadium(M, c, r) {
 }
 
 /* ---------- Tierpark und Freizeitpark (5×5 Kacheln) ----------
-   Der Dino und der Achterbahnzug bewegen sich in der bewegten Ebene (buildAnims). Bei Grafik „niedrig“ stehen sie still. */
+   Die Tiere, die Besucher im Tierpark und der Achterbahnzug bewegen sich in der bewegten Ebene (buildAnims). Bei Grafik „niedrig“ stehen sie still. */
 // Dino in lokalen Koordinaten, Blick nach +z. legs = false: Beine nicht mitbauen (die bewegt die Animation selbst)
 function dinoParts(F, legs = true) {
   const g = '#5fae4e', g2 = '#4c9440', belly = '#cfe39a';
@@ -1815,6 +1944,27 @@ function dinoParts(F, legs = true) {
   if (legs) for (const sx of [-1, 1]) dinoLeg(F, sx);
 }
 function dinoLeg(F, sx, y0 = 0) { F.box(sx * .065, y0, -.02, .06, .16, .09, '#4c9440'); F.box(sx * .065, y0, .03, .065, .025, .06, '#3f7f36'); }
+// Elefant, Giraffe und Pinguin, Blick nach +z, Füße auf y = 0. Beine (je ein schräg gegenüberliegendes Paar), Rüssel, Ohren und
+// Hals sind eigene Teile; y0/z0 = Drehpunkt, damit die Animation sie um 0,0 bauen und selbst bewegen kann.
+const ZOO_ELEPHANTS = [[1.1, -1.4, 1], [1.5, -1.15, .7]], ZOO_GIRAFFES = [[1.2, .3], [1.8, .6]];
+function elephantBody(F) {
+  F.box(0, .08, 0, .14, .14, .26, '#9aa3ab'); F.box(0, .13, .16, .12, .12, .09, '#8a939b'); F.box(0, .1, -.137, .012, .08, .012, '#8a939b');
+  for (const sx of [-1, 1]) { F.box(sx * .06, .19, .185, .006, .014, .014, '#202428'); F.box(sx * .04, .125, .215, .014, .014, .05, '#f4efe2'); } // Augen, Stoßzähne
+}
+function elephantEars(F) { for (const sx of [-1, 1]) F.box(sx * .075, .14, .15, .015, .1, .08, '#a7afb6'); }
+function elephantTrunk(F, y0 = 0, z0 = 0) { F.box(0, y0 - .06, z0, .04, .075, .04, '#8a939b'); F.box(0, y0 - .11, z0 + .004, .03, .05, .03, '#8a939b'); }
+function elephantLegs(F, pair, y0 = 0) { for (const sz of [-1, 1]) F.box((pair ? sz : -sz) * .045, y0, sz * .08, .04, .09, .04, '#8a939b'); }
+function giraffeBody(F) { F.box(0, .16, 0, .1, .08, .18, '#f2c14e'); F.box(0, .2, .02, .102, .02, .06, '#b8742f'); F.box(0, .18, -.05, .102, .025, .04, '#b8742f'); F.box(0, .13, -.095, .01, .09, .01, '#b8742f'); }
+function giraffeNeck(F, y0 = 0, z0 = 0) {
+  const y = '#f2c14e', b = '#b8742f';
+  F.box(0, y0 - .03, z0, .045, .29, .045, y); F.box(0, y0 + .04, z0 + .005, .047, .03, .047, b); F.box(0, y0 + .13, z0 + .005, .047, .03, .047, b);
+  F.box(0, y0 + .24, z0 + .03, .06, .05, .1, y); for (const sx of [-1, 1]) { F.box(sx * .015, y0 + .29, z0 + .01, .01, .03, .01, b); F.box(sx * .031, y0 + .265, z0 + .04, .004, .012, .012, '#202428'); }
+}
+function giraffeLegs(F, pair, y0 = 0) { for (const sz of [-1, 1]) F.box((pair ? sz : -sz) * .035, y0, sz * .06, .022, .16, .022, '#f2c14e'); }
+function penguin(F) {
+  F.box(0, 0, 0, .035, .06, .03, '#262a31'); F.box(0, .006, .016, .022, .04, .004, '#ffffff'); F.box(0, .04, .018, .01, .006, .012, '#f2a531');
+  for (const sx of [-1, 1]) { F.box(sx * .02, .018, 0, .006, .03, .018, '#262a31'); F.box(sx * .009, 0, .014, .012, .005, .016, '#f2a531'); }
+}
 // Achterbahn: Bahnhof vorn, Kettenlift hoch, Steilkurve hinunter, hinten ein Looping, dann eine Kuppe und zurück.
 // Gebaut wie mit einem Stift, der fährt (gerade, Kurve, Looping). Liefert Punkte, „oben“-Richtung und Lift-Abschnitte in Weltkoordinaten.
 function coasterTrack(c) {
@@ -1876,33 +2026,24 @@ function zoo(M, c, r) {
   }
   F.cone(-2.0, .012, -.1, .3, .5, '#8c8478', 7); F.cyl(-2.0, .4, -.1, .07, .04, '#e8473f', 6, '#f2a531'); // kleiner Vulkan mit Glut
   sign(F, -.6, .14, .19, .5, '#2f7d3a');
-  if (LOW) dinoParts(frame(M, c.x - 1, c.y - .9, 0, 1));
+  if (LOW) noSnow(() => dinoParts(frame(M, c.x - 1, c.y - .9, 0, 1)));
   // Elefanten hinten rechts auf Sand
   pen(.55, -2.35, 2.35, -.75, sand);
   F.box(1.9, .024, -1.95, .55, .008, .4, '#58b8e6');
-  for (const [x, z, s] of [[1.1, -1.4, 1], [1.5, -1.15, .7]]) {
-    F.box(x, .08 * s, z, .14 * s, .14 * s, .26 * s, '#9aa3ab'); F.box(x, .13 * s, z + .16 * s, .12 * s, .12 * s, .09 * s, '#8a939b'); F.box(x, .03 * s, z + .23 * s, .04 * s, .11 * s, .04 * s, '#8a939b');
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) F.box(x + sx * .045 * s, 0, z + sz * .08 * s, .04 * s, .09 * s, .04 * s, '#8a939b');
-    for (const sx of [-1, 1]) F.box(x + sx * .075 * s, .14 * s, z + .15 * s, .015, .1 * s, .08 * s, '#a7afb6');
-  }
+  if (LOW) for (const [x, z, s] of ZOO_ELEPHANTS) { const E = frame(M, c.x + x, c.y + z, 0, s, .024); noSnow(() => { elephantBody(E); elephantEars(E); elephantTrunk(E, .14, .23); for (const d of [0, 1]) elephantLegs(E, d); }); }
   // Giraffen vorn rechts
   pen(.55, -.45, 2.35, 1.15, '#a7cf62');
-  for (const [x, z] of [[1.2, .3], [1.8, .6]]) {
-    const y = '#f2c14e', b = '#b8742f';
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) F.box(x + sx * .035, 0, z + sz * .06, .022, .16, .022, y);
-    F.box(x, .16, z, .1, .08, .18, y); F.box(x, .2, z + .02, .102, .02, .06, b); F.box(x, .22, z + .09, .045, .26, .045, y); F.box(x, .26, z + .095, .047, .03, .047, b);
-    F.box(x, .46, z + .12, .06, .05, .1, y); F.box(x, .51, z + .1, .01, .03, .01, b);
-  }
+  if (LOW) for (const [x, z] of ZOO_GIRAFFES) { const E = frame(M, c.x + x, c.y + z, 0, 1, .024); noSnow(() => { giraffeBody(E); giraffeNeck(E, .22, .09); for (const d of [0, 1]) giraffeLegs(E, d); }); }
   tree(F, 2.05, -.1, (k) => r(300 + k), 'round');
   // Pinguine vorn links
   pen(-2.35, .55, -.75, 1.6, '#dfe7ea');
   F.box(-1.55, .024, 1.1, 1.1, .006, .6, '#4fb3e8');
-  for (let i = 0; i < 6; i++) { const x = -2.15 + r(320 + i) * 1.25, z = .7 + r(330 + i) * .75; F.box(x, .024, z, .035, .06, .03, '#262a31'); F.box(x, .03, z + .016, .022, .04, .004, '#ffffff'); F.box(x, .06, z + .018, .01, .006, .012, '#f2a531'); }
+  if (LOW) for (let i = 0; i < 6; i++) noSnow(() => penguin(frame(M, c.x - 2.15 + r(320 + i) * 1.25, c.y + .7 + r(330 + i) * .75, 0, 1, .024)));
   // Eingang vorn mit Torbogen, Kasse und Besuchern auf den Wegen
   F.box(-.35, .012, 2.05, .2, .38, .2, '#6b8f3a'); F.box(.35, .012, 2.05, .2, .38, .2, '#6b8f3a'); F.box(0, .39, 2.05, .95, .12, .22, '#6b8f3a', '#5a7c2f');
   sign(F, 0, .41, 2.17, .7, '#2f7d3a');
   F.box(1.3, .012, 2.0, .45, .22, .3, '#f7e3bf'); F.gable(1.3, .23, 2.0, .52, .36, .12, '#c9663c');
-  for (let i = 0; i < 14; i++) { const x = (r(400 + i) - .5) * 4.2, z = r(420 + i) < .5 ? .35 + (r(430 + i) - .5) * .25 : 1.85 + (r(440 + i) - .5) * .3; F.box(x, .012, z, .025, .045, .02, pick(P.shirt, r(450 + i))); F.box(x, .057, z, .018, .018, .018, pick(P.skin, r(460 + i))); }
+  if (LOW) for (let i = 0; i < 14; i++) { const x = (r(400 + i) - .5) * 4.2, z = r(420 + i) < .5 ? .35 + (r(430 + i) - .5) * .25 : 1.85 + (r(440 + i) - .5) * .3; F.box(x, .012, z, .025, .045, .02, pick(P.shirt, r(450 + i))); F.box(x, .057, z, .018, .018, .018, pick(P.skin, r(460 + i))); }
 }
 function park(M, c, r) {
   const F = frame(M, c.x, c.y, 0, 1), pave = '#e9dcc3';
