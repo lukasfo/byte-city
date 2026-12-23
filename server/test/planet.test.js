@@ -1,7 +1,7 @@
 // Planet: Regionen, Gelände, Auswahl der sichtbaren Kacheln und die Umrechnung zwischen flacher Karte und Kugel
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet } from '../public/js/planet-gelaende.js';
+import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt } from '../public/js/planet-gelaende.js';
 import { freshWorld } from './helpers.js';
 
 const rad = (r) => Math.hypot(r.w, r.h) / 2;
@@ -68,4 +68,15 @@ test('Felsen gibt es nur im Bergland, und kein Gipfel ragt über die erlaubte H�
     assert.ok(elevation(t) + c * CRAG <= MAX_H, `${lat}, ${lon}`);
   }
   assert.ok(rocks > 100);
+});
+
+test('Sonne: über Byte City Tag und Nacht wie auf der Spieluhr', () => {
+  for (const lean of [-8, 0, 8]) {
+    const up = (h) => sunAt(h, lean)[1]; // Höhe der Sonne über der Kartenmitte
+    for (let h = 8; h <= 17; h += .5) assert.ok(up(h) > .15, `${h} Uhr ist Tag`);
+    for (let h = 21; h <= 28; h += .5) assert.ok(up(h) < -.15, `${h % 24} Uhr ist Nacht`);
+    assert.ok(up(12.6) > up(9) && up(0.6) < up(21));
+    for (let h = 0; h < 24; h += .1) { const a = sunAt(h, lean), b = sunAt(h + .1, lean); assert.ok(dot(a, b) > .999, 'wandert ohne Sprung'); }
+  }
+  assert.ok(sunAt(8)[0] > 0 && sunAt(17)[0] < 0, 'geht im Osten auf und im Westen unter');
 });

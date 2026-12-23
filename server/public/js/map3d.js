@@ -3293,6 +3293,7 @@ function place() {
   bend(state.tx, 0, state.tz, camT).addScaledVector(camU, -BALL * Math.cos(p) * far); globeC = -BALL * Math.cos(p) * (1 - far);
   cam.position.copy(camT).addScaledVector(DIR, 120); cam.up.copy(camN); cam.lookAt(camT);
   cam.near = 70 - BALL * (1 - Math.sin(p)); cam.far = 170 + BALL * Math.sin(p); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); setAxis(DIR);
+  skyMix = Math.round(Math.max(smooth(0, .45, far), smooth(120, 260, Math.hypot(x, z))) * 50) / 50;
   sun.shadow.intensity = 1 - smooth(0, .5, far); // aus der Ferne wären es nur noch dunkle Punkte
 }
 const outside = (m = 4) => state.tx < -m || state.tz < -m || state.tx > W + m || state.tz > H + m;
@@ -3581,7 +3582,7 @@ const DAYK = [
   [21, { ...NIGHT, L: .8 }],
   [24, { ...NIGHT, L: .6 }],
 ];
-let lampSpots = [], lampMat = null, lights2 = null, skyKey = '', skyAt = 0;
+let lampSpots = [], lampMat = null, lights2 = null, skyKey = '', skyAt = 0, skyMix = 0, skyFar = 0; // skyMix: 0 Licht der Uhrzeit, 1 Tag und Nacht nach Ort auf dem Planeten
 const cA = new THREE.Color(), cB = new THREE.Color();
 const mixC = (a, b, k) => cA.set(a).lerp(cB.set(b), k).clone();
 function skyAtHour(h) {
@@ -3592,17 +3593,20 @@ function skyAtHour(h) {
 }
 function applySky(force) {
   if (!renderer) return;
-  const h = hourNow(), S = skyAtHour(h), wk = SEASON === 'winter' ? SEASON_K : SEASON === 'bare' ? .35 : 0;
+  const h = hourNow(), S = skyAtHour(h), k = skyMix; skyFar = k;
+  // Vom Planeten aus gesehen ist es überall Tag, die Nachtseite legt planet-himmel.js darüber
+  if (k > 0) { const D = skyAtHour(12); for (const c of ['sun', 'sky', 'gnd']) S[c].lerp(D[c], k); S.si += (D.si - S.si) * k; S.hi += (D.hi - S.hi) * k; S.bg = S.bg.map((c, j) => '#' + mixC(c, D.bg[j], k).getHexString()); }
+  const wk = SEASON === 'winter' ? SEASON_K : SEASON === 'bare' ? .35 : 0;
   // Im Winter ist das Licht kühler, sonst wirkt der Schnee sandig
   const dayK = Math.min(1, Math.max(0, (S.si - .5) / 1.25)) * wk;
   if (wk) { S.sun.lerp(cB.set('#f4f6ff'), .6 * dayK); S.sky.lerp(cB.set('#eef3ff'), .6 * dayK); S.gnd.lerp(cB.set('#9aa6b8'), .5 * dayK); S.hi += .15 * dayK; }
-  const key = (Math.round(h * 20) / 20).toFixed(2) + SEASON + SEASON_K;
+  const key = (Math.round(h * 20) / 20).toFixed(2) + SEASON + SEASON_K + k;
   if (!force && key === skyKey) return; skyKey = key;
   for (const [hm, sn] of [[hemi, sun], lights2]) { sn.color.copy(S.sun); sn.intensity = S.si; hm.color.copy(S.sky); hm.groundColor.copy(S.gnd); hm.intensity = S.hi; }
   SKYU.uLights.value = S.L; SKYU.uSnow.value = SEASON === 'winter' ? SEASON_K : 0;
   if (lampMat) lampMat.opacity = Math.min(1, S.L * 1.6) * .4;
   if (haloMesh) haloMesh.material.opacity = Math.min(1, S.L * 1.6) * .9;
-  planet.light(S.bg[1], Math.min(1, Math.max(0, (S.si - .5) / 1.25)));
+  planet.light(S.bg[1], Math.min(1, Math.max(0, (S.si - .5) / 1.25)), h, SEASON === 'summer' ? 8 : SEASON === 'winter' ? -8 : 0);
   if (cv) cv.style.background = `linear-gradient(180deg,${S.bg[0]} 0%,${S.bg[1]} 55%,${S.bg[2]} 100%)`;
   dirty = true;
 }
@@ -3742,10 +3746,10 @@ function loop(now) {
   if (document.hidden || !view) { fpsT = now; frames = 0; slow = 0; return; } // unsichtbar: Bildrate neu messen
   if (now - last < frameGap(now)) return;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (now - skyAt > 400) { skyAt = now; applySky(); }
+  if (now - skyAt > 400 || skyMix !== skyFar) { skyAt = now; applySky(); }
   SKYU.uTime.value = (now / 1000) % 1000;
   if (cine) stepCine(now, dt);
-  stepMovers(dt); planet.step(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt); stepRevier(dt);
+  stepMovers(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt); stepRevier(dt);
   if (follow) stepFollow(now, dt);
   if (!TV && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
@@ -3755,6 +3759,7 @@ function loop(now) {
     const px = cv.clientHeight * Math.min(1.5, renderer.getPixelRatio()) * state.zoom / 70, small = renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate;
     setDetail(small || DETAIL[1] * px > 1.2 ? 2 : DETAIL[0] * px > 1.2 ? 1 : 0); loading = dirty; if (small) dirty = true;
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sceneS, cam); still.tris = renderer.info.render.triangles; still.calls = renderer.info.render.calls; renderAO(); renderer.setRenderTarget(null); }
+  planet.sky(renderer, cam, skyMix, far, dt);
   renderer.render(compScene, compCam);
   renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true;
   if (overlayDirty || pops.length) { overlayDirty = false; drawOverlay(now); }
@@ -3878,7 +3883,7 @@ function init(canvas, pickHandler, opts = {}) {
   catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   sceneS = new THREE.Scene(); scene = new THREE.Scene();
-  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland, size: () => [W, H] });
+  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland, small: matchMedia('(pointer: coarse)').matches, size: () => [W, H] });
   hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); sceneS.add(hemi);
   sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; sceneS.add(sun); sceneS.add(sun.target); setShadow(sun);
   // gleiches Licht für die bewegte Ebene, ohne Schatten
