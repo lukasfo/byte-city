@@ -2920,14 +2920,17 @@ function buildDyn() {
   stats.dynTris = (S.p.length + G.p.length) / 9; overlayDirty = true;
   renderer.shadowMap.needsUpdate = true;
 }
-// Gesperrte Stadtteile: leicht abgedunkelt
+// Gesperrte Stadtteile: leicht abgedunkelt, zum Kartenrand hin auslaufend, damit im Gras keine Kante entsteht
 let lockGroup = null;
 function buildLocks() {
   dispose(lockGroup);
   lockGroup = new THREE.Group();
-  const m = new THREE.MeshBasicMaterial({ color: '#28402c', transparent: true, opacity: .16, depthWrite: false });
+  const m = new THREE.MeshBasicMaterial({ color: '#28402c', vertexColors: true, transparent: true, opacity: .16, depthWrite: false });
   for (const d of districts) if (d.unlocked === false) {
-    const w = d.x1 - d.x0 + 1, h = d.y1 - d.y0 + 1, g = new THREE.PlaneGeometry(w, h, Math.ceil(w / 3), Math.ceil(h / 3)); g.rotateX(-Math.PI / 2);
+    const w = d.x1 - d.x0 + 1, h = d.y1 - d.y0 + 1, g = new THREE.PlaneGeometry(w, h, Math.ceil(w / 2), Math.ceil(h / 2)); g.rotateX(-Math.PI / 2);
+    const P = g.attributes.position, c = new Float32Array(P.count * 4).fill(1);
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i) + (d.x0 + d.x1) / 2 + .5, y = P.getZ(i) + (d.y0 + d.y1) / 2 + .5; c[i * 4 + 3] = Math.max(0, Math.min(1, Math.min(x, y, W - x, H - y) / 8)); }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 4));
     const p = new THREE.Mesh(g, m); p.position.set((d.x0 + d.x1) / 2, .9, (d.y0 + d.y1) / 2); p.renderOrder = 2; lockGroup.add(p);
   }
   sceneS.add(lockGroup); dirty = true;
