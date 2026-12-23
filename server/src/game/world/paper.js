@@ -1,10 +1,10 @@
-// Stadtzeitung „Byte-City-Bote“: Einmal pro Spieltag, kurz nach Mitternacht, erscheint eine Ausgabe mit den
+// Stadtzeitung „Funkelfurter Bote“: Einmal pro Spieltag, kurz nach Mitternacht, erscheint eine Ausgabe mit den
 // Stadtnachrichten des Vortags. Sie nimmt nur, was ohnehin im Stadt-Logbuch steht (W.log mit Art k),
 // sortiert nach Wichtigkeit und Rubrik und macht die wichtigste Meldung zur Schlagzeile.
 // Dazu ein kleiner Kasten „Lage in der Stadt“ mit laufendem Ereignis, Saisonzeiten und offenen Anfragen.
 import { currentEvent } from './core.js';
 
-export const PAPER = { name: 'Byte-City-Bote', keep: 7, max: 8, maxSmall: 2 };
+export const PAPER = { name: 'Funkelfurter Bote', keep: 7, max: 8, maxSmall: 2 };
 
 // Wie wichtig eine Art von Meldung ist (höher = weiter vorne) und in welche Rubrik sie gehört
 const KINDS = {

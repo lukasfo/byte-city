@@ -449,7 +449,7 @@ function sellProduct(W, C) {
     worldLog(W, `💰 ${C.name} verkauft ${P.name} an ${buyer.name}. Die Nutzer bekommen einen neuen Ansprechpartner.`, 'prodsale');
   } else {
     for (const [cid] of subs) delete W.subs[cid];
-    worldLog(W, `💰 ${C.name} verkauft ${P.name} an einen Konzern aus der Großstadt. Der stellt es in Byte City ein, die Nutzer suchen sich etwas Neues.`, 'prodsale');
+    worldLog(W, `💰 ${C.name} verkauft ${P.name} an einen Konzern aus der Großstadt. Der stellt es in Funkelfurt ein, die Nutzer suchen sich etwas Neues.`, 'prodsale');
   }
   chron(C, W, '💰', `${P.name} für ${eur(O.price)} verkauft`);
   adm(W, 'soft', `${C.name} verkauft ${P.name} für ${eur(O.price)} an ${buyer ? buyer.name : 'Großstadt-Konzern'}`, C.id);

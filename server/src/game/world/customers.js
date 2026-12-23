@@ -5,7 +5,7 @@ import { SERVICES, SCALE, DISTRICTS } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtAt, portLots, seatsFor, customerName, footR, MAP_W, MAP_H } from '../city.js';
 import { book } from '../finance.js';
-import { rnd, pick, eur, atPort, special, clog, news, pop, marketFee } from './core.js';
+import { rnd, pick, eur, atPort, portClosed, special, clog, news, pop, marketFee } from './core.js';
 import { msFee, newTender } from './market.js';
 
 // ---------- Kunden verändern sich: wachsen, ziehen um, fusionieren, gehen pleite ----------
@@ -106,7 +106,7 @@ function cuMove(W, cu, d) {
   pop(W, cu.x, cu.y, 'star', 'Neu hier', H || undefined);
   news(W, 'move', { c: cu.name, o: from, d: DISTRICTS[d].name, x: N.name });
   if (H && !H.bot) clog(H, W, `🚚 ${cu.name} zieht um, von ${from} in den Stadtteil ${DISTRICTS[d].name}. Neue Räume, neues Netz: Da kommt bestimmt bald eine Anfrage.`, 'ok');
-  if (!W.tenders.some((T) => T.c === cu.id)) { const s = ['netz', 'arbeitsplatz', 'telefon'].find((x) => cu.services.includes(x)) || cu.services[0]; newTender(W, cu, s); }
+  if (!portClosed(W, cu) && !W.tenders.some((T) => T.c === cu.id)) { const s = ['netz', 'arbeitsplatz', 'telefon'].find((x) => cu.services.includes(x)) || cu.services[0]; newTender(W, cu, s); }
   return true;
 }
 function cuMerge(W, a, b) {

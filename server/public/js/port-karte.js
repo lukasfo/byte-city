@@ -1,9 +1,9 @@
 /*
- * Byte City – Port 443, die Hafenstadt am Meer südlich von Byte City. Reine Daten und Rechnung ohne three.js: Der Server setzt
- * danach Kunden und Grundstücke, die Karte zeichnet danach. Felder zählen im selben Raster weiter wie in Byte City, die
+ * Byte City – Salzhaven, die Hafenstadt am Meer südlich von Funkelfurt. Reine Daten und Rechnung ohne three.js: Der Server setzt
+ * danach Kunden und Grundstücke, die Karte zeichnet danach. Felder zählen im selben Raster weiter wie in Funkelfurt, die
  * Hafenstadt liegt also einfach weiter unten (y ab 104). Dazwischen verläuft die Landstraße.
  */
-export const PORT = { name: 'Port 443', x0: 28, y0: 104, w: 48, h: 36 };
+export const PORT = { name: 'Salzhaven', x0: 28, y0: 104, w: 48, h: 36 };
 export const PORT_RECTS = { // Stadtteile, zusammen lückenlos
   grachten: { x0: 28, y0: 104, x1: 55, y1: 122 },
   speicher: { x0: 56, y0: 104, x1: 75, y1: 119 },
@@ -48,7 +48,7 @@ export const isPortWater = (x, y) => { const c = portAt(x, y); return c === '~' 
 export const portTiles = (chars) => { const out = []; G.forEach((row, y) => row.forEach((c, x) => { if (chars.includes(c)) out.push([x + PORT.x0, y + PORT.y0]); })); return out; };
 export const portText = () => G.map((r) => r.join('')).join('\n');
 
-/* ---------- Landstraße von Byte City zum Hafen: weiche Kurve durch Stützpunkte ---------- */
+/* ---------- Landstraße von Funkelfurt zum Hafen: weiche Kurve durch Stützpunkte ---------- */
 const KNOTS = [[40, 61], [40, 64], [41.5, 69], [48, 74.5], [48.5, 81], [40, 85.5], [33, 90], [33, 96], [39, 100], [40, 104], [40, 107]];
 export const GATES = [[40, 63], [40, 104]]; // letzte Straßenkachel auf jeder Seite
 export const COUNTRY = (() => {
@@ -59,7 +59,7 @@ export const COUNTRY = (() => {
   }
   return out.filter(([, y]) => y > 63.5 && y < 103.5);
 })();
-export const STOPS = [{ name: 'Unterbyte', y0: 74.6, y1: 82.6, at: 48.4 }, { name: 'Pingenau', y0: 89.4, y1: 97.2, at: 33 }]; // Dörfer an der Landstraße
+export const STOPS = [{ name: 'Kuckucksried', y0: 74.6, y1: 82.6, at: 48.4 }, { name: 'Krümelbach', y0: 89.4, y1: 97.2, at: 33 }]; // Dörfer an der Landstraße
 export function countryDist(x, y) { // Abstand zur Landstraße in Feldern
   let d = Infinity;
   for (let i = 0; i < COUNTRY.length - 1; i++) {

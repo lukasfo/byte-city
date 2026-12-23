@@ -166,7 +166,7 @@
   /* ---------- Sprüche nur für den Infoscreen (reine Unterhaltung, verraten nichts Privates) ---------- */
   // {f}/{g} zufällige Firmen, {top} Spitzenreiter, {last} Letzter der Rangliste, {c} Kunde, {d} Stadtteil, {n} Zufallszahl
   const TV_LINES = [
-    '📺 Live aus Byte City: Die Server laufen, die Kaffeemaschinen auch.',
+    '📺 Live aus Funkelfurt: Die Server laufen, die Kaffeemaschinen auch.',
     '☕ Kaffeeverbrauch der IT-Branche heute: {n} Tassen. Tendenz steigend.',
     '🖨️ Wetterbericht: Im ganzen Stadtgebiet leichte Druckerstaus, gegen Abend auflockernd.',
     '📡 Verkehrsfunk: Auf der Datenautobahn bei {d} stockender Verkehr. Grund ist ein Update.',
@@ -176,7 +176,7 @@
     '🔐 Erinnerung an alle: „Passwort123“ ist kein Passwort. Auch nicht mit Ausrufezeichen.',
     '📞 Die Hotline von {f} meldet: 40 % aller Anrufe lösen sich durch Neustart.',
     '🦆 Bei {f} gibt es jetzt eine Quietscheente zum Fehlererklären. Sie hört gut zu.',
-    '🎧 Radio Byte City spielt: „Highway to Shell“.',
+    '🎧 Radio Funkelfurt spielt: „Highway to Shell“.',
     '💾 Heute vor vielen Jahren: Die erste Diskette der Stadt war voll. Mit 1,44 MB.',
     '🧯 Brandschutzübung bei {f}: Alle draußen, nur der Server durfte drinbleiben.',
     '🤖 Die KI von {g} hat ein Gedicht geschrieben. Es reimt sich auf „Firewall“.',
@@ -186,7 +186,7 @@
     '🪟 Bei {c} wurde ein Update auf Freitag 16:55 Uhr gelegt. Mutig.',
     '👀 Gerücht: {f} und {g} grüßen sich beim Bäcker nicht mehr.',
     '🧩 Bei {c} heißt das WLAN jetzt „Virus-Gefahr“. Die Nachbarn sind beunruhigt.',
-    '📈 Byte-City-Index: IT-Aktien steigen, Druckerpatronen sind wieder teurer als Gold.',
+    '📈 Funkelfurter Index: IT-Aktien steigen, Druckerpatronen sind wieder teurer als Gold.',
     '🧹 Frühjahrsputz bei {f}: 14 kaputte Mäuse gefunden, 2 davon lebendig.',
     '🌧️ Achtung: In der Cloud ist heute mit Schauern zu rechnen.',
     '🚀 {top} soll ein Raketen-Emoji im Firmenchat haben. Sehr ambitioniert.',

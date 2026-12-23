@@ -1842,7 +1842,7 @@
     if (P.peak && !P.peak.room && (P.peak.now || P.peak.soon)) h += `<div class="card small" style="margin:8px 0 0;border-color:var(--bad)"><b>${P.peak.now ? '🔥 Hochsaison!' : '⚠️ Bald Hochsaison'}</b> Im ${esc(andList(P.peak.months))} wollen besonders viele gleichzeitig rein. Ohne Serverraum können deine Server in die Knie gehen, dann sind die Nutzer sauer.
       <div style="margin-top:6px"><button class="btn small" data-act="gorooms">Serverraum bauen (${eur(P.peak.price)})</button></div></div>`;
     if (P.offer) h += `<div class="card small" style="margin:8px 0 0"><b>💰 Kaufangebot: ${eur(P.offer.price)}</b> von ${P.offer.buyer ? esc(P.offer.buyer) : 'einem Konzern aus der Großstadt'}, gilt bis ${gt(P.offer.until)}.
-      <div class="mute">${P.offer.buyer ? `${esc(P.offer.buyer)} übernimmt dein Produkt samt Nutzern.` : 'Der Konzern stellt es in Byte City ein, die Nutzer müssen sich etwas Neues suchen.'} Danach kannst du ein neues Produkt anfangen, nur zwei Wochen lang nicht für dieselbe Zielgruppe.</div>
+      <div class="mute">${P.offer.buyer ? `${esc(P.offer.buyer)} übernimmt dein Produkt samt Nutzern.` : 'Der Konzern stellt es in Funkelfurt ein, die Nutzer müssen sich etwas Neues suchen.'} Danach kannst du ein neues Produkt anfangen, nur zwei Wochen lang nicht für dieselbe Zielgruppe.</div>
       ${ui.confirm === `sell${P.slot}`
     ? `<div class="card small" style="margin:8px 0 0"><b>Wirklich für ${eur(P.offer.price)} verkaufen?</b>
       <div class="mute">${esc(P.name)} gehört dann nicht mehr dir${P.users ? `, und die ${P.users === 1 ? 'Abo-Einnahme' : 'Abo-Einnahmen'} von zuletzt ${eur(P.income)} pro Tag ${P.users === 1 ? 'fällt' : 'fallen'} weg` : ''}. Das lässt sich nicht rückgängig machen.</div>
@@ -2329,7 +2329,7 @@
     return `<div class="paper"><div class="mast"><b>📰 ${esc(PK.name)}</b><span class="mute small">Ausgabe ${E.no} · ${gday(E.d * 24)}</span></div>
       <div class="row" style="margin:4px 0 10px">${i + 1 < P.length ? `<button class="linkbtn small" data-act="paper" data-v="${i + 1}">‹ Ältere Ausgabe</button>` : '<span></span>'}
         ${i > 0 ? `<button class="linkbtn small" data-act="paper" data-v="${i - 1}">Neuere Ausgabe ›</button>` : '<span></span>'}</div>
-      ${E.top ? `<div class="mute small">${rub(E.top.r)}</div><h3 class="head">${esc(E.top.text)}</h3>` : '<h3 class="head">Ein ruhiger Tag in Byte City.</h3><p class="small mute">Keine besonderen Vorkommnisse. Die Kaffeemaschinen der Stadt laufen trotzdem auf Hochtouren.</p>'}
+      ${E.top ? `<div class="mute small">${rub(E.top.r)}</div><h3 class="head">${esc(E.top.text)}</h3>` : '<h3 class="head">Ein ruhiger Tag in Funkelfurt.</h3><p class="small mute">Keine besonderen Vorkommnisse. Die Kaffeemaschinen der Stadt laufen trotzdem auf Hochtouren.</p>'}
       ${groups.map(([r, l]) => `<div class="rub">${rub(r)}</div>${l.map((x) => `<p class="small">${esc(x.text)}</p>`).join('')}`).join('')}
       ${E.more ? `<p class="mute small">Dazu ${E.more === 1 ? 'eine kleinere Meldung' : `${E.more} kleinere Meldungen`} unter 🏙️ Stadt.</p>` : ''}
       <div class="card small lage"><b>Lage in der Stadt</b>${lage.map((x) => `<div>${x}</div>`).join('')}</div></div>`;
@@ -2362,7 +2362,7 @@
   }
   function showIntro() {
     const m = me();
-    showModal(`<h2>Willkommen in Byte City! 👋</h2>
+    showModal(`<h2>Willkommen in Funkelfurt! 👋</h2>
       <p class="mute" style="margin:0">${esc(m.name)} startet klein: eine Garage im Dorf, du als Gründer und ein bisschen Startkapital. So geht's los:</p>
       <div class="steps">
         <div class="step"><span class="ic">📋</span><div><b>Aufträge an Land ziehen</b><div class="small mute">Unter Anfragen suchen Kunden ein Angebot für ihre IT-Aufträge. Biete verdeckt, aber nicht zu billig: Hardware und Gehälter kosten echtes Geld.</div></div></div>

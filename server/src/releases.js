@@ -20,13 +20,14 @@ export const RELEASES = [
     date: '2026-12-23',
     title: 'Byte City liegt jetzt auf einem Planeten',
     features: [
-      { title: 'Ein ganzer Planet', text: 'Zoome aus der Stadt heraus, bis du die ganze Kugel siehst, und drehe sie mit dem Finger oder der Maus frei in jede Richtung. Rund um Byte City gibt es jetzt Küsten, Wälder und Berge, und am Stadtrand gehen Straßen in Feldwege, Äcker und Wald über. Der Knopf „Alles“ zeigt die ganze Stadt, ein zweiter Druck den ganzen Planeten.' },
+      { title: 'Ein ganzer Planet', text: 'Zoome aus der Stadt heraus, bis du die ganze Kugel siehst, und drehe sie mit dem Finger oder der Maus frei in jede Richtung. Rund um deine Stadt gibt es jetzt Küsten, Wälder und Berge, und am Stadtrand gehen Straßen in Feldwege, Äcker und Wald über. Der Knopf „Alles“ zeigt die ganze Stadt, ein zweiter Druck den ganzen Planeten.' },
       { title: 'Tag und Nacht aus dem All', text: 'Von weit oben siehst du jetzt, wo gerade Tag und wo Nacht ist. Die Grenze wandert mit der Spieluhr, auf der dunklen Seite leuchten die Fenster und Laternen deiner Stadt, und Wolken ziehen über Land und Meer.' },
       { title: 'Neuer Anmeldebildschirm', text: 'Hinter der Anmeldung dreht sich jetzt ein Planet mit Wolken, leuchtenden Städten auf der Nachtseite und Datenleitungen von Stadt zu Stadt.' },
+      { title: 'Orte mit eigenen Namen', text: 'Das Spiel heißt weiter Byte City, deine Stadt darin heißt jetzt Funkelfurt. Auch die Hafenstadt und alle Dörfer auf dem Planeten haben eigene Namen, und die Zeitung erscheint als Funkelfurter Bote.' },
       { title: 'Neues Logo', text: 'Byte City hat ein neues Logo: der Schriftzug vor dem Planeten, mit leuchtenden Fenstern in den Buchstaben. Du siehst es bei der Anmeldung, oben links im Spiel und im Browser-Tab.' },
-      { title: 'Port 443, die Stadt am Meer', text: 'Südlich von Byte City liegt jetzt eine Hafenstadt mit Grachten, Speichern, Containerhafen, Leuchtturm und Riesenrad. Ab Firmenstufe 4 warten dort eigene Kunden auf dich, vom Käsekontor bis zum Containerterminal. Der Knopf ⚓ auf der Karte bringt dich hin.' },
+      { title: 'Salzhaven, die Stadt am Meer', text: 'Südlich von Funkelfurt liegt jetzt eine Hafenstadt mit Grachten, Speichern, Containerhafen, Leuchtturm und Riesenrad. Ab Firmenstufe 4 warten dort eigene Kunden auf dich, vom Käsekontor bis zum Containerterminal. Der Knopf ⚓ auf der Karte bringt dich hin.' },
       { title: 'Landstraße und Dörfer', text: 'Eine befahrene Landstraße verbindet beide Städte, auch deine Firmenwagen sind darauf unterwegs. Überall auf dem Planeten stehen jetzt kleine Dörfer mit Kirche, Höfen und Feldern.' },
-      { title: 'Platz für später', text: 'Auf dem Planeten sind schon Flächen abgesteckt, auf denen noch nichts gebaut ist. In Byte City ändert sich für deine Firma nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
+      { title: 'Platz für später', text: 'Auf dem Planeten sind schon Flächen abgesteckt, auf denen noch nichts gebaut ist. In Funkelfurt ändert sich für deine Firma nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
     ],
     fixes: [
       'Zufriedene Wartungskunden bleiben jetzt meistens bei dir, auch wenn eine andere Firma dort einen Auftrag erledigt. Komplettkunden behältst du dann mit allen Diensten, solange sie nicht unzufrieden sind.',

@@ -1,5 +1,5 @@
 /*
- * Byte City – Port 443 zeichnen: Kaimauern, Grachtenhäuser, Speicher, Fischerhütten, Containerhafen, Wahrzeichen und alles, was
+ * Byte City – Salzhaven zeichnen: Kaimauern, Grachtenhäuser, Speicher, Fischerhütten, Containerhafen, Wahrzeichen und alles, was
  * sich dort bewegt. Der Grundriss steht in port-karte.js. Werkzeug (Netze, Fenster, Farben) kommt als K aus map3d.js, gerechnet wird
  * wie in der Stadt flach in Kartenfeldern. Das Meer selbst ist das Gelände des Planeten, siehe shore() in planet-gelaende.js.
  */
@@ -189,7 +189,27 @@ export function createPort(K) {
   function crates(F, r) { for (let i = 0; i < 7; i++) { const h = .09 + r(i) * .05, x = -.32 + (i % 4) * .21, z = i < 4 ? -.2 : .12; F.box(x, 0, z, .15, h, .15, pick(['#c99a5b', '#b98257', '#a8714e'], r(10 + i))); if (r(20 + i) < .4) F.box(x + .01, h, z, .11, .08, .11, '#c99a5b'); } F.cyl(.36, 0, .2, .06, .11, '#7a5236', 8, '#c99a5b'); F.cyl(.28, 0, .33, .06, .11, '#7a5236', 8, '#c99a5b'); }
   function cutter(F, r) { const c = pick(['#2f6fd6', '#d9483b', '#3f8a6a', '#24406b'], r(1)); F.box(0, SEA - .02, 0, .26, .1, .62, c, '#c9a77c'); F.box(0, SEA, .35, .16, .09, .1, c, '#c9a77c'); F.box(0, SEA + .08, -.14, .17, .15, .18, '#ffffff', '#d9764a'); glow(.4, () => F.box(0, SEA + .15, -.048, .13, .05, .005, P.win)); F.cyl(0, SEA + .08, .1, .012, .42, '#c9a77c', 4); F.box(0, SEA + .34, .16, .012, .012, .24, '#c9a77c'); F.cyl(0, SEA + .23, -.14, .01, .16, '#8a929b', 4); }
 
-  /* ---------- Landstraße nach Byte City ---------- */
+  /* ---------- Landstraße nach Funkelfurt ---------- */
+  // Quer zur Straße ausgerichtet bauen: (nx, nz) zeigt von der Fahrbahn weg und wird zu +x. frame() kann nur in Vierteldrehungen.
+  function turned(S, [x, z, nx, nz]) {
+    const t = (p) => [x + p[0] * nx - p[2] * nz, p[1], z + p[0] * nz + p[2] * nx], M = { tri: (a, b, c, col) => S.tri(t(a), t(b), t(c), col), quad: (a, b, c, d, col) => S.quad(t(a), t(b), t(c), t(d), col) };
+    return { F: K.frame(M, 0, 0), t };
+  }
+  // Stelle neben der Landstraße auf Höhe y im Abstand o zur Mitte (s = Seite: 1 Osten, -1 Westen)
+  function beside(y, s, o) {
+    const i = Math.max(1, COUNTRY.findIndex((p) => p[1] >= y)), a = COUNTRY[i - 1], b = COUNTRY[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), k = (y - a[1]) / dz, nx = dz / l * s, nz = -dx / l * s;
+    return [a[0] + dx * k + nx * o, y + nz * o, nx, nz];
+  }
+  const WALK = .44; // Mitte des Gehwegs
+  function streetLamp(S, at) {
+    const { F, t } = turned(S, at); F.cyl(0, .02, 0, .012, .36, '#4a4f58', 5); F.box(-.05, .38, 0, .12, .02, .03, '#4a4f58');
+    glow(1 / 255, () => F.box(-.09, .365, 0, .04, .015, .04, '#fff3b0')); K.lamp(t([-.12, .3, 0]));
+  }
+  // Schild neben dem Gehweg, quer zur Straße und von beiden Seiten lesbar
+  function roadSign(S, at, w, h, y, lines) {
+    const { F } = turned(S, at); for (const x of [-w * .38, w * .38]) F.box(x, -.02, 0, .016, y + .06, .016, '#8a929b');
+    F.box(0, y, 0, w, h, .016, '#f2c14e'); for (const [ly, lw] of lines) for (const s of [1, -1]) F.box(0, y + ly, s * .01, lw, .027, .004, '#2a2e35');
+  }
   function country(S, G) {
     const y0 = GATES[0][1] + .48, y1 = GATES[1][1] - .48, way = [[GATES[0][0], y0], ...COUNTRY.filter((p) => p[1] > y0 + .3 && p[1] < y1 - .3), [GATES[1][0], y1]], N = way.length;
     const at = (i, o, h) => { const end = i <= 0 || i >= N - 1, a = end ? [0, 0] : way[i - 1], b = end ? [0, 1] : way[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), p = way[i]; return [p[0] - (b[1] - a[1]) / l * o, h, p[1] + (b[0] - a[0]) / l * o]; };
@@ -209,17 +229,18 @@ export function createPort(K) {
       }
       run += l;
     }
+    const SIGNS = [[4, 1], [N - 5, -1]]; // Wegweiser an den Stadttoren, rechts für alle, die ankommen
     // Allee, Kilometersteine und Laternen an den Ortsausgängen
     for (let i = 3; i < N - 2; i += 2) for (const s of [1, -1]) {
-      const p = at(i, s * (.85 + hxy(i, s + 3, 4) * .12), 0); if (hxy(i, s + 5, 9) < .12 || STOPS.some((v) => p[2] > v.y0 - .6 && p[2] < v.y1 + .6)) continue;
+      const p = at(i, s * (.85 + hxy(i, s + 3, 4) * .12), 0); if (hxy(i, s + 5, 9) < .12 || SIGNS.some(([j, q]) => Math.abs(i - j) < 2 && q === -s) || STOPS.some((v) => p[2] > v.y0 - .6 && p[2] < v.y1 + .6)) continue;
       K.tree(K.frame(S, p[0], p[2], 0, 1.35, -.03), 0, 0, (k) => hxy(i, s * 3 + k + 9, 81), 'round');
     }
     STOPS.forEach((v, i) => roadside(S, G, v, i));
-    for (let i = 8; i < N - 4; i += 16) { const p = at(i, -.62, -.03), F = K.frame(S, p[0], p[2], 0, 1, -.03); F.box(0, 0, 0, .07, .13, .05, '#f1ece0'); F.box(0, .1, 0, .075, .035, .055, '#d9382c'); }
-    for (const i of [2, 6, N - 3, N - 7]) { const p = at(i, -.56, 0), F = K.frame(S, p[0], p[2]); F.cyl(0, 0, 0, .012, .36, '#4a4f58', 5); F.box(-.05, .36, 0, .12, .02, .03, '#4a4f58'); glow(1 / 255, () => F.box(-.09, .345, 0, .04, .015, .04, '#fff3b0')); K.lamp(F.T(-.12, .3, 0)); }
-    for (const [i, s] of [[5, -1], [N - 6, 1]]) { const p = at(i, s * .68, 0), F = K.frame(S, p[0], p[2]); for (const x of [-.16, .16]) F.box(x, 0, 0, .016, .3, .016, '#8a929b'); F.box(0, .2, .01, .42, .18, .016, '#f2c14e'); F.box(0, .3, .02, .3, .03, .004, '#2a2e35'); F.box(0, .24, .02, .2, .025, .004, '#2a2e35'); }
+    for (let i = 8; i < N - 4; i += 16) { const p = at(i, -.62, -.03); if (STOPS.some((v) => p[2] > v.y0 - 1.2 && p[2] < v.y1 + 1.2)) continue; const F = K.frame(S, p[0], p[2], 0, 1, -.03); F.box(0, 0, 0, .07, .13, .05, '#f1ece0'); F.box(0, .1, 0, .075, .035, .055, '#d9382c'); }
+    const next = (i, s, o) => { const p = at(i, 0, 0), q = at(i, -s, 0), nx = q[0] - p[0], nz = q[2] - p[2]; return [p[0] + nx * o, p[2] + nz * o, nx, nz]; };
+    for (const i of [2, 6, N - 3, N - 7]) streetLamp(S, next(i, 1, WALK));
+    for (const [i, s] of SIGNS) roadSign(S, next(i, s, .78), .42, .18, .2, [[.1, .3], [.04, .2]]);
   }
-
   /* ---------- Umland: Wiesen, Felder und Gehölze rund um Hafen und Landstraße, mit den Bausteinen der Stadt ---------- */
   function fields(S, G) {
     const near = (x, y) => Math.min(portOut(x, y), countryDist(x, y)), inside = new Map(), is = (x, y) => inside.has(x + ',' + y);
@@ -242,11 +263,11 @@ export function createPort(K) {
   // Straßendorf: Häuser zu beiden Seiten der Landstraße, dahinter Kirche, Höfe und Felder
   function roadside(S, G, v, no) {
     const seg = (y) => { const i = COUNTRY.findIndex((p) => p[1] >= y); return [COUNTRY[i - 1], COUNTRY[i]]; }, roadX = (y) => { const [a, b] = seg(y); return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); }, wide = (y) => { const [a, b] = seg(y); return Math.min(2.4, Math.hypot(1, (b[0] - a[0]) / (b[1] - a[1]))); }, r = (k) => hxy(no + 3, k, 141), homes = ['house', 'farmhouse', 'timber', 'cafe', 'lhouse', 'house', 'barn', 'timber'];
-    let n = 0;
+    const homesAt = []; let n = 0;
     for (let y = v.y0; y < v.y1; y += 1.28) for (const s of [-1, 1]) {
-      const k = n++, x = roadX(y) + s * (1.2 * wide(y)), F = K.frame(S, x, y, s < 0 ? Math.PI / 2 : -Math.PI / 2, 1.15), g = K.frame(G, x, y); g.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.02 + r(k) * .06));
+      const k = n++, x = roadX(y) + s * (1.2 * wide(y)); homesAt.push([x, y]); const F = K.frame(S, x, y, s < 0 ? Math.PI / 2 : -Math.PI / 2, 1.15), g = K.frame(G, x, y); g.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.02 + r(k) * .06));
       const kind = k === 4 ? 'inn' : k === 7 ? 'shop' : pick(homes, r(20 + k)); (B[kind] || B.house)(F, (j) => r(100 + k * 31 + j));
-      if (k % 3 === 0) { const L = K.frame(S, roadX(y + .6), y + .62); L.cyl(s * .47, 0, 0, .012, .36, '#4a4f58', 5); glow(1 / 255, () => L.box(s * .42, .345, 0, .08, .016, .04, '#fff3b0')); K.lamp(L.T(s * .38, .3, 0)); }
+      if (k % 3 === 0) streetLamp(S, beside(y + .64, s, WALK));
       if (r(60 + k) < .75) { // zweite Reihe: Höfe und Felder
         const x2 = x + s * 1.45, h = K.frame(G, x2, y); if (k === 5) continue;
         if (r(80 + k) < .4) { h.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.04)); (B[pick(['farmhouse', 'barn', 'stable', 'house'], r(90 + k))] || B.house)(K.frame(S, x2, y, 0, 1.1), (j) => r(900 + k * 17 + j)); }
@@ -254,7 +275,11 @@ export function createPort(K) {
       }
     }
     const y = v.y0 + 3.2, x = roadX(y) + 1.65 + 1.2 * wide(y); K.frame(G, x, y).box(0, -.05, 0, 1.5, .055, 1.5, shade(K.grass(40, 40), 1.05)); B.church(K.frame(S, x, y, 0, 1.5), (j) => r(700 + j));
-    for (const [e, s] of [[v.y0 - .9, -1], [v.y1 + .3, 1]]) { const F = K.frame(S, roadX(e) + s * .62, e); F.cyl(-.13, 0, 0, .01, .24, '#8a929b', 4); F.cyl(.13, 0, 0, .01, .24, '#8a929b', 4); F.box(0, .16, 0, .36, .13, .014, '#f2c14e'); F.box(0, .21, .009, .24, .025, .0105, '#2a2e35'); } // Ortsschild
+    // Ortsschilder: so weit vor dem Dorf, dass sie frei vor keinem Haus stehen
+    for (const [start, s] of [[v.y0 - .6, -1], [v.y1 + .6, 1]]) {
+      let y = start, p = beside(y, s, .74); while (homesAt.some(([hx, hy]) => Math.hypot(hx - p[0], hy - p[1]) < 1.35)) { y += s * .1; p = beside(y, s, .74); }
+      roadSign(S, p, .36, .13, .16, [[.05, .24]]);
+    }
     for (let i = 0; i < 14; i++) { const yy = v.y0 + r(300 + i) * (v.y1 - v.y0), s = i % 2 ? 1 : -1; K.trees(S, roadX(yy) + s * (4.4 + r(320 + i) * 1.4), yy, 1, (j) => r(400 + i * 40 + j)); }
   }
 
