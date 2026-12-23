@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-Systemhaus in einer gemeinsamen Stadt auf einer schwebenden 3D-Insel und konkurriert mit den anderen um Kunden, Aufträge und Fachkräfte. Die Welt läuft auf dem Server weiter, auch wenn niemand online ist.
+Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-Systemhaus in einer gemeinsamen Stadt auf einem 3D-Planeten und konkurriert mit den anderen um Kunden, Aufträge und Fachkräfte. Die Welt läuft auf dem Server weiter, auch wenn niemand online ist.
 
 ![Byte City im Spiel: Technologiepark mit Entwicklerhaus und Bereich Software](docs/screenshots/spiel.webp)
 
@@ -146,7 +146,7 @@ DATABASE_URL=postgres://bytecity:<passwort>@localhost:5432/bytecity npm start
 server/
 ├── src/            API, Login und Spielserver
 │   └── game/       Spiellogik: Regeln und Zahlen (data.js), Stadt, Simulation, Speichern, Texte
-├── public/         Browser-Spiel (index.html, js/app.js Oberfläche, js/map3d.js 3D-Karte)
+├── public/         Browser-Spiel (index.html, js/app.js Oberfläche, js/map3d.js 3D-Karte, js/planet.js Planet drumherum)
 ├── migrations/     Datenbank-Schema
 └── tools/          Balancing-Simulation (node tools/balance.mjs)
 ```

@@ -4,8 +4,13 @@
  *   BCMap.quality, BCMap.setQuality('hoch'|'niedrig'), BCMap.stats()
  * Unbewegtes (Boden, Straßen, Füllbebauung) ist ein großes Netz, Kunden und Firmen ein zweites, das bei
  * Änderungen neu gebaut wird. Der Schatten wird nur nach einem Umbau neu berechnet.
+ * Hier ist alles flach in Kartenfeldern gerechnet. Auf die Kugel gebogen wird erst beim Zeichnen (kugel.js), das Land
+ * rund um die Stadt kommt aus planet.js. Weit herausgezoomt sieht man den ganzen Planeten.
  */
 import * as THREE from 'three';
+import { mid, bend, hidden, setAxis, setShadow, ballInView, bendUniform, tone, haze, HAZE } from './kugel.js';
+import { BALL, dirAt, mapAt, smooth } from './planet-gelaende.js';
+import { createPlanet } from './planet.js';
 
 let cv = null;
 let LOW = (() => { try { return localStorage.getItem('bc.gfx') === 'niedrig'; } catch (e) { return false; } })();
@@ -111,17 +116,40 @@ class Mesher {
   }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
   mesh(mat) { return geoMesh(new Float32Array(this.p), this.c, mat, this.g); }
-  // In Kacheln (size × size Felder) aufteilen: was außerhalb des Bildes liegt, zeichnet die GPU nicht
+  // In Kacheln (size × size Felder) aufteilen: was außerhalb des Bildes liegt, zeichnet die GPU nicht. In jeder Kachel stehen
+  // große Dreiecke vorn und kleine hinten, damit setDetail() die kleinen aus der Ferne weglassen kann.
   chunks(mat, size = 12) {
     const P = this.p, C = this.c, Gl = this.g, parts = new Map();
+    const put = (p, c, g, t, e) => {
+      const cx = Math.floor((p[t] + p[t + 3] + p[t + 6]) / 3 / size), cz = Math.floor((p[t + 2] + p[t + 5] + p[t + 8]) / 3 / size), k = cx + ',' + cz;
+      let q = parts.get(k); if (!q) parts.set(k, q = DETAIL.concat(0).map(() => ({ p: [], c: [], g: [] })));
+      const o = q[e >= DETAIL[0] ? 0 : e >= DETAIL[1] ? 1 : 2];
+      for (let i = 0; i < 9; i++) { o.p.push(p[t + i]); o.c.push(c[t + i]); }
+      for (let i = 0; i < 3; i++) o.g.push(g[t / 3 + i]);
+    };
+    // Lange Dreiecke teilen, sonst schneiden sie durch die Krümmung der Kugel
+    const split = (v, c, g) => {
+      const d = [0, 1, 2].map((i) => { const j = (i + 1) % 3; return Math.hypot(v[i][0] - v[j][0], v[i][2] - v[j][2]); }), i = d.indexOf(Math.max(...d));
+      if (d[i] <= 2.2) { put(v.flat(), c, g, 0, 9); return; }
+      const x = v[i], y = v[(i + 1) % 3], z = v[(i + 2) % 3], m = x.map((k, n) => (k + y[n]) / 2); split([x, m, z], c, g); split([m, y, z], c, g);
+    };
     for (let t = 0; t < P.length; t += 9) {
-      const cx = Math.floor((P[t] + P[t + 3] + P[t + 6]) / 3 / size), cz = Math.floor((P[t + 2] + P[t + 5] + P[t + 8]) / 3 / size), k = cx + ',' + cz;
-      let q = parts.get(k); if (!q) parts.set(k, q = { p: [], c: [], g: [] });
-      for (let i = 0; i < 9; i++) { q.p.push(P[t + i]); q.c.push(C[t + i]); }
-      for (let i = 0; i < 3; i++) q.g.push(Gl[t / 3 + i]);
+      const e2 = (i, j) => (P[t + i] - P[t + j]) ** 2 + (P[t + i + 1] - P[t + j + 1]) ** 2 + (P[t + i + 2] - P[t + j + 2]) ** 2, e = Math.sqrt(Math.max(e2(0, 3), e2(3, 6), e2(6, 0)));
+      if (e > 2.2) split([P.slice(t, t + 3), P.slice(t + 3, t + 6), P.slice(t + 6, t + 9)], C.slice(t, t + 9), Gl.slice(t / 3, t / 3 + 3)); else put(P, C, Gl, t, e);
     }
-    const g = new THREE.Group(); for (const q of parts.values()) g.add(geoMesh(new Float32Array(q.p), q.c, mat, q.g)); return g;
+    const g = new THREE.Group();
+    for (const [A, B, D] of parts.values()) {
+      const m = geoMesh(new Float32Array([A, B, D].flatMap((q) => q.p)), [A, B, D].flatMap((q) => q.c), mat, [A, B, D].flatMap((q) => q.g));
+      m.userData.lod = [A.p.length / 3, (A.p.length + B.p.length) / 3, Infinity]; g.add(m);
+    }
+    return g;
   }
+}
+const DETAIL = [.45, .16]; // Kantenlängen, ab denen ein Dreieck in Stufe 0 und 1 noch gezeichnet wird. Stufe 2 zeigt alles.
+let detail = 2;
+function setDetail(k) {
+  if (k === detail) return; detail = k;
+  for (const g of [staticGroup, dynGroup]) g?.traverse((o) => { if (o.userData.lod) o.geometry.setDrawRange(0, o.userData.lod[k]); });
 }
 function geoMesh(pos, col, mat, glow) {
   const g = new THREE.BufferGeometry(), c8 = new Uint8Array(col.length);
@@ -1168,7 +1196,7 @@ function stepZoos(list, t, dt) {
   if (!list?.length) return;
   zooFr.setFromProjectionMatrix(zooM4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   for (const Z of list) {
-    Z.g.visible = zooFr.intersectsSphere(Z.ball); if (!Z.g.visible) continue; // nicht im Bild: nichts rechnen
+    Z.g.visible = ballInView(zooFr, Z.ball); if (!Z.g.visible) continue; // nicht im Bild: nichts rechnen
     const ease = Math.min(1, dt * 4);
     const place = (w, walk) => {
       w.k += (walk - w.k) * Math.min(1, dt * 8); const sw = Math.sin(w.ph) * w.k;
@@ -1413,12 +1441,12 @@ const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: tru
 // Gemeinsame Werte für Tageszeit und Jahreszeit: uLights = wie viele Fenster leuchten (0 = keins, 1 = alle), uSnow = Schnee auf Dächern
 const SKYU = { uLights: { value: 0 }, uSnow: { value: 0 }, uTime: { value: 0 } };
 mat.onBeforeCompile = (sh) => {
-  Object.assign(sh.uniforms, SKYU);
+  bendUniform(sh); Object.assign(sh.uniforms, SKYU, { uTone: tone, uHaze: haze });
   sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow; varying vec3 vWPos;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvGlow = glow; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    .replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow; varying vec3 vWPos; varying float vEdge;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvGlow = glow; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvEdge = (viewMatrix * vec4(normalize(vec3(bcP.x - bcMid.x, bcP.y + ' + BALL.toFixed(4) + ', bcP.z - bcMid.y)), 0.0)).z;');
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uLights; uniform float uSnow; uniform float uTime; varying float vGlow; varying vec3 vWPos;')
+    .replace('#include <common>', '#include <common>\nuniform float uLights; uniform float uSnow; uniform float uTime; uniform vec3 uTone; uniform vec3 uHaze; varying float vEdge; varying float vGlow; varying vec3 vWPos;')
     // Schnee: nur auf nach oben zeigenden Flächen über dem Boden (Dächer, Baumkronen, Mauern), Straßen bleiben frei
     .replace('#include <color_fragment>', `#include <color_fragment>
       if (uSnow > 0.0 && !(vGlow > 0.994 && vGlow < 0.998)) { // Tiere (NOSNOW) bleiben frei
@@ -1428,15 +1456,15 @@ mat.onBeforeCompile = (sh) => {
       }`)
     // Fenster und Laternen leuchten nachts (vGlow > 0); je später es ist, desto weniger Fenster sind noch hell
     // Serverschrank-Lämpchen (glow = 1) blinken immer, jedes in eigenem Takt; nachts heller
-    .replace('#include <opaque_fragment>', `if (vGlow > 0.998) { float ph = fract(sin(dot(floor(vWPos * 60.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); float on = step(0.35, fract(uTime * (0.6 + ph * 1.4) + ph)); outgoingLight = mix(outgoingLight, vec3(0.3, 0.62, 1.0) * (1.0 + uLights * 1.5), 0.35 + 0.65 * on); }
+    .replace('#include <opaque_fragment>', `${HAZE}
+      if (vGlow > 0.998) { float ph = fract(sin(dot(floor(vWPos * 60.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); float on = step(0.35, fract(uTime * (0.6 + ph * 1.4) + ph)); outgoingLight = mix(outgoingLight, vec3(0.3, 0.62, 1.0) * (1.0 + uLights * 1.5), 0.35 + 0.65 * on); }
       else if (vGlow > 0.0 && vGlow < 0.994 && vGlow <= uLights) outgoingLight = vGlow < 0.008 ? vec3(1.0, 0.93, 0.7) : vGlow < 0.02 ? vec3(1.0, 0.12, 0.08) : vGlow < 0.04 ? vec3(0.35, 0.65, 1.0) : fract(vGlow * 37.0) > 0.8 ? vec3(0.75, 0.88, 1.0) : vec3(1.0, 0.8, 0.45);
       #include <opaque_fragment>`);
 };
 let staticGroup = null, dynGroup = null, labels = [], picks = [];
 
-// Alles Unbewegte der Karte in zwei Netze zeichnen: S = Gebäude und Bäume, G = Boden. Hält nach jeder Zeile an,
-// damit der Planet (planet.js) die Arbeit auf mehrere Bilder verteilen kann. Die Karte im Spiel rechnet in einem Rutsch.
-function* fillStatic(S, G) {
+// Alles Unbewegte der Karte in zwei Netze zeichnen: S = Gebäude und Bäume, G = Boden
+function fillStatic(S, G) {
   const M = (x, y, rot, s) => frame(S, x, y, rot, s);
   winSeed = 0; lampSpots = []; anims = []; treeGrid = new Map();
   const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.min(W, H) / 2) + 1; // Rand um die Karte (onIsland schneidet zu)
@@ -1444,7 +1472,7 @@ function* fillStatic(S, G) {
   const treeSet = new Set((view.map.trees || []).map((t) => Math.round(t[0]) + ',' + Math.round(t[1])));
   const placed = new Map();
 
-  for (let y = -R; y < H + R; y++, yield) for (let x = -R; x < W + R; x++) {
+  for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
     if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y)) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
       // vereinzelt Höfe und Häuschen auch außerhalb, damit die Bebauung ausfranst
@@ -1486,11 +1514,11 @@ function* fillStatic(S, G) {
 }
 function build() {
   const S = new Mesher(true), G = new Mesher(true, true);
-  island(G); const it = fillStatic(S, G); while (!it.next().done);
+  meadow(G); fillStatic(S, G);
   const sm = S.chunks(mat), gm = G.chunks(mat);
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(staticGroup);
-  staticGroup = new THREE.Group(); staticGroup.add(gm, sm, lampPools()); sceneS.add(staticGroup); dirty = true;
+  staticGroup = new THREE.Group(); staticGroup.add(gm, sm, lampPools()); sceneS.add(staticGroup); dirty = true; detail = -1;
   buildAnims();
   stats.tris = (S.p.length + G.p.length) / 9;
   renderer.shadowMap.needsUpdate = true;
@@ -1536,7 +1564,7 @@ function dirtPath(T, axis, x, y) {
   if (hxy(x, y, 504) < .4) F2.blob(.3, .04, (hxy(x, y, 505) - .5) * .6, .05, '#7cc24a', x * 7 + y, .8);
 }
 
-/* ---------- Schwebende Insel: abgerundeter Rand, darunter ein Erd- und Felskegel ---------- */
+/* ---------- Umland: abgerundeter Wiesenrand um das Spielfeld, der ins Gelände des Planeten übergeht ---------- */
 function islandR(a) {
   // rundliches Rechteck (Superellipse), so groß, dass auch die Ecken des Spielfelds sicher draufliegen.
   // Breite und Höhe getrennt, denn die Karte ist seit 1.5.9 breiter als hoch.
@@ -1545,43 +1573,19 @@ function islandR(a) {
   const ax = (W / 2 * Math.SQRT2 + 3.2) / k, ay = (H / 2 * Math.SQRT2 + 3.2) / k;
   return Math.pow(Math.pow(c / ax, e) + Math.pow(s2 / ay, e), -1 / e) * wob;
 }
-function onIsland(x, y) { const cx = (W - 1) / 2, cy = (H - 1) / 2, dx = x - cx, dy = y - cy; return Math.hypot(dx, dy) < islandR(Math.atan2(dy, dx)) - .8; }
-function island(G) {
-  const cx = (W - 1) / 2, cz = (H - 1) / 2, depth = Math.max(W, H) * .8, rings = 9, hw = W / 2, hh = H / 2;
+function onIsland(x, y, add = -.8) { const cx = (W - 1) / 2, cy = (H - 1) / 2, dx = x - cx, dy = y - cy; return Math.hypot(dx, dy) < islandR(Math.atan2(dy, dx)) + add; }
+function meadow(G) {
+  const cx = (W - 1) / 2, cz = (H - 1) / 2, hw = W / 2, hh = H / 2, steps = 12;
   // Winkel: gleichmäßig plus genau die vier Ecken des Spielfelds, damit der Grasrand lückenlos anschließt
-  const A = []; for (let i = 0; i < 96; i++) A.push(i / 96 * 6.2832); const ca = Math.atan2(hh, hw); A.push(ca, Math.PI - ca, Math.PI + ca, 2 * Math.PI - ca);
-  A.sort((p, q) => p - q); const n = A.length;
-  const ring = (k) => {
-    const t = k / rings, y = k === 0 ? 0 : -.15 - depth * Math.pow(t, 1.25), sc = k === 0 ? 1 : Math.pow(1 - t, .75) * (k === 1 ? .985 : 1);
-    return A.map((a, i) => { const j = k ? 1 + (hxy(i, k, 5) - .5) * .16 * Math.min(1, t * 3) : 1, rr = islandR(a) * sc * j; return [cx + Math.cos(a) * rr, y + (k > 1 ? (hxy(i, k, 6) - .5) * depth * .05 : 0), cz + Math.sin(a) * rr]; });
-  };
-  const R = []; for (let k = 0; k <= rings; k++) R.push(ring(k));
-  // Oberseite: Grasring zwischen Spielfeldrand und Inselrand
-  const inner = A.map((a) => { const c = Math.cos(a), s2 = Math.sin(a), d = Math.min(hw / Math.max(Math.abs(c), 1e-9), hh / Math.max(Math.abs(s2), 1e-9)); return [cx + c * d, 0, cz + s2 * d]; });
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; G.quad(inner[i], inner[j], R[0][j], R[0][i], grassAt(Math.round(R[0][i][0]), Math.round(R[0][i][2]))); }
-  // Lippe aus Gras, dann Erde, dann Fels
-  const band = (k) => k === 0 ? '#6fb446' : k === 1 ? '#9a6440' : k < 4 ? (k % 2 ? '#8a5a3b' : '#9a6440') : k < 7 ? '#8c8478' : '#77706a';
-  for (let k = 0; k < rings; k++) for (let i = 0; i < n; i++) {
-    const a = R[k][i], b = R[k][(i + 1) % n], c = R[k + 1][(i + 1) % n], d = R[k + 1][i], col = band(k);
-    G.quad(a, b, c, d, hxy(i, k, 9) < .5 ? col : shade(col, 1.08));
-  }
-  const tip = [cx + 1.5, -.15 - depth * 1.06, cz - 1];
-  for (let i = 0; i < n; i++) G.tri(R[rings][i], R[rings][(i + 1) % n], tip, '#6c665f');
+  const A = []; for (let i = 0; i < 156; i++) A.push(i / 156 * 6.2832); const ca = Math.atan2(hh, hw); A.push(ca, Math.PI - ca, Math.PI + ca, 2 * Math.PI - ca);
+  A.sort((p, q) => p - q);
+  const rows = A.map((a) => {
+    const c = Math.cos(a), s2 = Math.sin(a), r0 = Math.min(hw / Math.max(Math.abs(c), 1e-9), hh / Math.max(Math.abs(s2), 1e-9)), r1 = islandR(a), out = [];
+    for (let k = 0; k <= steps; k++) { const d = r0 + (r1 - r0) * k / steps; out.push([cx + c * d, 0, cz + s2 * d]); }
+    out.push([cx + c * (r1 + 4), -.32, cz + s2 * (r1 + 4)]); return out; // taucht ins Gelände ein
+  });
+  for (let i = 0; i < rows.length; i++) { const a = rows[i], b = rows[(i + 1) % rows.length]; for (let k = 0; k <= steps; k++) G.quad(a[k], b[k], b[k + 1], a[k + 1], grassAt(Math.round(a[k][0]), Math.round(a[k][2]))); }
 }
-const clouds = [];
-function makeClouds() {
-  for (const c of clouds) dispose(c.mesh); clouds.length = 0;
-  const cx = (W - 1) / 2, cz = (H - 1) / 2, rad = Math.max(W, H) * .75;
-  for (let i = 0; i < 9; i++) {
-    const M = new Mesher(true), F = frame(M, 0, 0), r = (k) => hxy(i, k, 123), s = 1.6 + r(1) * 2.2;
-    for (let j = 0; j < 4; j++) F.blob((j - 1.5) * s * .55, (r(10 + j) - .5) * s * .2, (r(20 + j) - .5) * s * .5, s * (.45 + r(30 + j) * .3), j % 2 ? '#ffffff' : '#f6f8fb', i * 9 + j, .6);
-    const m = M.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: .95, emissive: '#ffffff', emissiveIntensity: .45 }));
-    const a = r(2) * 6.2832, y = -4 - r(3) * 22;
-    m.position.set(cx + Math.cos(a) * rad * (.8 + r(4) * .5), y, cz + Math.sin(a) * rad * (.8 + r(4) * .5));
-    scene.add(m); clouds.push({ mesh: m, a, y, rad: rad * (.8 + r(4) * .5), speed: .004 + r(5) * .004 });
-  }
-}
-function stepClouds(dt) { const cx = (W - 1) / 2, cz = (H - 1) / 2; for (const c of clouds) { c.a += dt * c.speed; c.mesh.position.x = cx + Math.cos(c.a) * c.rad; c.mesh.position.z = cz + Math.sin(c.a) * c.rad; } }
 
 function road(T, x, y) {
   T.box(0, -.02, 0, 1, .02, 1, P.road);
@@ -2906,7 +2910,7 @@ function buildDyn() {
   const sm = S.chunks(mat), gm = G.chunks(mat);
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(dynGroup);
-  dynGroup = new THREE.Group(); dynGroup.add(gm, sm, signMeshes()); sceneS.add(dynGroup); dirty = true;
+  dynGroup = new THREE.Group(); dynGroup.add(gm, sm, signMeshes()); sceneS.add(dynGroup); dirty = true; detail = -1;
   stats.dynTris = (S.p.length + G.p.length) / 9; overlayDirty = true;
   renderer.shadowMap.needsUpdate = true;
 }
@@ -2917,7 +2921,7 @@ function buildLocks() {
   lockGroup = new THREE.Group();
   const m = new THREE.MeshBasicMaterial({ color: '#28402c', transparent: true, opacity: .16, depthWrite: false });
   for (const d of districts) if (d.unlocked === false) {
-    const g = new THREE.PlaneGeometry(d.x1 - d.x0 + 1, d.y1 - d.y0 + 1); g.rotateX(-Math.PI / 2);
+    const w = d.x1 - d.x0 + 1, h = d.y1 - d.y0 + 1, g = new THREE.PlaneGeometry(w, h, Math.ceil(w / 3), Math.ceil(h / 3)); g.rotateX(-Math.PI / 2);
     const p = new THREE.Mesh(g, m); p.position.set((d.x0 + d.x1) / 2, .9, (d.y0 + d.y1) / 2); p.renderOrder = 2; lockGroup.add(p);
   }
   sceneS.add(lockGroup); dirty = true;
@@ -3196,7 +3200,7 @@ function addEvents(list, now) {
 }
 
 /* ---------- Szene, Licht, Kamera ---------- */
-let renderer = null, scene = null, sceneS = null, hemi = null, sun = null, cam = null, ov = null, octx = null, tip = null;
+let renderer = null, scene = null, sceneS = null, planet = null, hemi = null, sun = null, cam = null, ov = null, octx = null, tip = null;
 // Zwei Ebenen: Stillstehendes (Boden, Gebäude, Schatten) wird nur neu gezeichnet, wenn sich Kamera oder Karte ändern,
 // und als fertiges Bild samt Tiefe wiederverwendet. Pro Bild kommen nur Autos, Leute, Firmenwagen, Wolken und Ringe dazu.
 let rt = null, comp = null, compScene = null, compCam = null, dirty = true, overlayDirty = true, sizeKey = '';
@@ -3204,7 +3208,7 @@ const DIR = new THREE.Vector3(1, 1.02, 1).normalize();
 // yaw/pitch: Blickrichtung (Standard ist die feste Schrägansicht des Spiels, nur der Infoscreen ändert sie)
 const YAW0 = Math.atan2(DIR.x, DIR.z), PITCH0 = Math.atan2(DIR.y, Math.hypot(DIR.x, DIR.z));
 const state = { tx: 32, tz: 32, zoom: 1, yaw: YAW0, pitch: PITCH0 };
-const stats = { tris: 0, dynTris: 0 };
+const stats = { tris: 0, dynTris: 0 }, still = { tris: 0, calls: 0 };
 let fitZoom = 1;
 
 // Infoscreen: Die Karte ist dort weit herausgezoomt und ständig in Bewegung. Feine Linien (Feldreihen, Bordsteine, Zäune,
@@ -3255,34 +3259,86 @@ function resize() {
   dirty = true; overlayDirty = true;
   const viewH = 70 / state.zoom, a = w / h;
   Object.assign(cam, { left: -viewH * a / 2, right: viewH * a / 2, top: viewH / 2, bottom: -viewH / 2 }); cam.updateProjectionMatrix();
-  // „Alles“: ganze Insel passt ins Bild
+  // „Alles“: die ganze Stadt passt ins Bild
   const span = Math.max(W, H);
   fitZoom = Math.min(70 * a / (span * 1.8), 70 / (span * 1.3));
 }
+// Vom Stadtblick zum Planeten: 0 = schräg auf die Stadt wie immer, 1 = ganze Kugel in der Bildmitte
+const WILD = 1.55; // so nah darf man außerhalb der Karte höchstens heran
+const aspect = () => (cv.clientWidth || 1) / (cv.clientHeight || 1);
+const globeZoom = () => 70 * Math.min(1, aspect()) / (BALL * 2.26);
+const farK = () => smooth(Math.log(fitZoom * .72), Math.log(globeZoom() * 1.2), Math.log(state.zoom));
+const UP = new THREE.Vector3(0, 1, 0), camN = new THREE.Vector3(), camT = new THREE.Vector3(), camQ = new THREE.Quaternion(), camU = new THREE.Vector3();
+let far = 0, globeC = 0; // globeC: Höhe der Kugelmitte im Bild
 function place() {
-  if (TV) DIR.set(Math.sin(state.yaw) * Math.cos(state.pitch), Math.sin(state.pitch), Math.cos(state.yaw) * Math.cos(state.pitch));
-  const t = new THREE.Vector3(state.tx, 0, state.tz); cam.position.copy(t).addScaledVector(DIR, 120); cam.lookAt(t); resize();
+  resize(); far = farK();
+  const p = state.pitch + (1.24 - state.pitch) * far, x = state.tx - mid.value.x, z = state.tz - mid.value.y;
+  camN.set(...dirAt(x, z)); camQ.setFromUnitVectors(UP, camN); // oben am Blickpunkt
+  DIR.set(Math.sin(state.yaw) * Math.cos(p), Math.sin(p), Math.cos(state.yaw) * Math.cos(p)).applyQuaternion(camQ);
+  camU.copy(camN).addScaledVector(DIR, -camN.dot(DIR)).normalize();
+  bend(state.tx, 0, state.tz, camT).addScaledVector(camU, -BALL * Math.cos(p) * far); globeC = -BALL * Math.cos(p) * (1 - far);
+  cam.position.copy(camT).addScaledVector(DIR, 120); cam.up.copy(camN); cam.lookAt(camT);
+  cam.near = 70 - BALL * (1 - Math.sin(p)); cam.far = 170 + BALL * Math.sin(p); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); setAxis(DIR);
+  sun.shadow.intensity = 1 - smooth(0, .5, far); // aus der Ferne wären es nur noch dunkle Punkte
 }
-function clampZoom(z) { return Math.max(fitZoom * .8, Math.min(14, z)); }
-function goTo(x, z, zoom) { state.tx = Math.max(-2, Math.min(W + 2, x)); state.tz = Math.max(-2, Math.min(H + 2, z)); if (zoom) state.zoom = clampZoom(zoom); place(); }
-// Bildschirm-Verschiebung in Welt-Verschiebung umrechnen (Ziehen, Panel-Versatz)
+const outside = (m = 4) => state.tx < -m || state.tz < -m || state.tx > W + m || state.tz > H + m;
+function clampZoom(z) { return Math.max(globeZoom(), Math.min(outside() ? WILD : 14, z)); }
+// Nah bleibt man auf der Karte. Weiter draußen darf man den Planeten drehen, nur nicht bis ganz auf die Rückseite.
+function clampFocus() {
+  if (state.zoom > WILD) { state.tx = Math.max(-4, Math.min(W + 4, state.tx)); state.tz = Math.max(-4, Math.min(H + 4, state.tz)); return; }
+  const x = state.tx - mid.value.x, z = state.tz - mid.value.y, k = Math.min(1, BALL * 2 / Math.max(1, Math.hypot(x, z))); state.tx = mid.value.x + x * k; state.tz = mid.value.y + z * k;
+}
+function goTo(x, z, zoom) { cine = null; state.tx = Math.max(-2, Math.min(W + 2, x)); state.tz = Math.max(-2, Math.min(H + 2, z)); if (zoom) state.zoom = clampZoom(zoom); place(); }
+// Bildschirm-Verschiebung in Welt-Verschiebung umrechnen (Panel-Versatz)
 function panPx(dx, dy) {
   const u = (cam.top - cam.bottom) / (cv.clientHeight || 1);
   const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw)), fwd = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
   const kk = 1 / Math.sin(state.pitch);
   state.tx += -dx * u * right.x + dy * u * kk * fwd.x; state.tz += -dx * u * right.z + dy * u * kk * fwd.z;
-  state.tx = Math.max(-4, Math.min(W + 4, state.tx)); state.tz = Math.max(-4, Math.min(H + 4, state.tz));
+  clampFocus();
 }
-function zoomAt(sx, sy, f) {
+// Ort auf der Kugel unter einem Bildpunkt (Richtung vom Mittelpunkt aus) oder null, wenn dort Himmel ist
+function under(sx, sy) {
+  const p = new THREE.Vector3(sx / cv.clientWidth * 2 - 1, 1 - sy / cv.clientHeight * 2, -1).unproject(cam); p.x -= mid.value.x; p.y += BALL; p.z -= mid.value.y;
+  const b = p.dot(DIR), q = b * b - p.lengthSq() + BALL * BALL; if (q < 0) return null;
+  return p.addScaledVector(DIR, Math.sqrt(q) - b).normalize();
+}
+// Dreht den Planeten so, dass der gegriffene Ort wieder unter dem Zeiger liegt
+function pull(grab, sx, sy) {
+  const r = new THREE.Quaternion(), one = new THREE.Quaternion();
+  for (let i = 0; i < 4; i++) {
+    const now = under(sx, sy); if (!now) return;
+    const w = now.angleTo(grab); if (w < 1e-6) return;
+    r.setFromUnitVectors(now, grab); if (w > .25) r.slerp(one, 1 - .25 / w);
+    const [x, z] = mapAt(camN.clone().applyQuaternion(r).toArray()); state.tx = mid.value.x + x; state.tz = mid.value.y + z; clampFocus(); place();
+  }
+}
+function zoomAt(sx, sy, f, tox = sx, toy = sy) {
   // Punkt unter dem Finger bleibt stehen
-  const w = cv.clientWidth / 2, h = cv.clientHeight / 2, nz = clampZoom(state.zoom * f), g = nz / state.zoom;
-  if (g === 1) return;
-  panPx(-(sx - w) * (1 - 1 / g), -(sy - h) * (1 - 1 / g)); state.zoom = nz; place();
+  const nz = clampZoom(state.zoom * f), grab = under(sx, sy); cine = null;
+  state.zoom = nz; clampFocus(); place(); if (grab) pull(grab, tox, toy);
 }
 function fit() { if (!cv) return; resize(); goTo((W - 1) / 2, (H - 1) / 2 + 2, fitZoom); }
+// Knopf „Alles“: erst die ganze Stadt, von dort aus der ganze Planet
+function flyTo(o) {
+  const to = { ...state, ...o };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { Object.assign(state, to); place(); return; }
+  const path = zoomPath({ ...state }, to); markInput();
+  cine = { path, t0: performance.now(), ms: Math.max(700, Math.min(1900, 500 + path.S * 330)), drift: null, v0: [0, 0, 0], k: 0, ramp: 0, off: [0, 0], a: { ...state }, b: to, to };
+}
+const cityView = () => ({ tx: (W - 1) / 2, tz: (H - 1) / 2 + 2, zoom: fitZoom });
+function flyAll() {
+  const c = cityView(), there = Math.hypot(state.tx - c.tx, state.tz - c.tz) < 1 && Math.abs(state.zoom / c.zoom - 1) < .02;
+  flyTo(there ? { zoom: globeZoom() } : c);
+}
 const v3 = new THREE.Vector3();
-function toScreen(x, y, z) { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * cv.clientWidth, (1 - v3.y) / 2 * cv.clientHeight, v3.z]; }
+function toScreen(x, y, z) {
+  bend(x, y, z, v3); if (hidden(v3)) return [-9999, -9999, 2];
+  v3.project(cam); return [(v3.x + 1) / 2 * cv.clientWidth, (1 - v3.y) / 2 * cv.clientHeight, v3.z];
+}
+const FAR = .3; // ab hier stehen statt der Firmen nur noch die Regionen auf der Karte
 function pickAt(sx, sy) {
+  if (far > FAR) { const x = (W - 1) / 2, y = (H - 1) / 2, [px, py] = toScreen(x, 0, y); return Math.hypot(px - sx, py - 14 - sy) < Math.max(48, 40 * cv.clientHeight * state.zoom / 70) ? { kind: 'city', x, y, h: 0, name: 'Zur Stadt' } : null; }
   let best = null, bd = Infinity;
   const tilePx = cv.clientHeight / (70 / state.zoom); // Bildpunkte je Kachel
   for (const p of picks) {
@@ -3311,12 +3367,33 @@ function branchLabel(l, x, y, K, w, h, compact) { // compact: weit herausgezoomt
 }
 
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// Aus der Ferne: Schild der Stadt und die Flächen, auf denen noch nichts steht
+function drawRegions(K) {
+  for (const g of planet.regions) {
+    const city = g.status === 'offen'; if (city && far <= FAR) continue;
+    octx.globalAlpha = city ? smooth(FAR, FAR + .2, far) : 1;
+    const [u, v] = mapAt(g.dir), [x, y0] = toScreen(mid.value.x + u, 0, mid.value.y + v); if (x < -200) continue;
+    octx.font = `${city ? 800 : 700} ${(city ? 15 : 11) * K}px Nunito, system-ui, sans-serif`;
+    if (!city) { octx.lineWidth = 3; octx.strokeStyle = 'rgba(255,255,255,.8)'; octx.fillStyle = '#4d6655'; octx.strokeText('noch unbebaut', x, y0); octx.fillText('noch unbebaut', x, y0); continue; }
+    const night = Math.min(1, SKYU.uLights.value * 1.5); // nachts schimmert die Stadt
+    if (night > .05) {
+      const r = 46 * cv.clientHeight * state.zoom / 70, l = octx.createRadialGradient(x, y0, 0, x, y0, r); l.addColorStop(0, `rgba(255,205,120,${.6 * night})`); l.addColorStop(.5, `rgba(255,180,90,${.28 * night})`); l.addColorStop(1, 'rgba(255,170,80,0)');
+      octx.fillStyle = l; octx.fillRect(x - r, y0 - r, 2 * r, 2 * r);
+    }
+    const tw = octx.measureText(g.name).width, bw = tw + 26 * K, bh = 28 * K, y = y0 - 34 * K;
+    octx.fillStyle = 'rgba(255,255,255,.95)'; rr(octx, x - bw / 2, y - bh / 2, bw, bh, bh / 2); octx.fill(); octx.lineWidth = 2.5; octx.strokeStyle = ringCol || '#ff7a1a'; octx.stroke();
+    octx.beginPath(); octx.moveTo(x - 6 * K, y + bh / 2 - 1); octx.lineTo(x + 6 * K, y + bh / 2 - 1); octx.lineTo(x, y + bh / 2 + 7 * K); octx.closePath(); octx.fillStyle = ringCol || '#ff7a1a'; octx.fill();
+    octx.fillStyle = '#1c2a21'; octx.fillText(g.name, x, y + .5);
+  }
+  octx.globalAlpha = 1;
+}
 function drawOverlay(now) {
   const w = cv.clientWidth, h = cv.clientHeight; octx.clearRect(0, 0, w, h);
   octx.textAlign = 'center'; octx.textBaseline = 'middle';
   const tilePx = h / (70 / state.zoom), small = tilePx < 14, K = TV ? Math.max(1.2, h / 800) : 1; // Infoscreen: größere Schrift für den Abstand
+  drawRegions(K); if (far > FAR) return;
   // gesperrte Stadtteile
-  for (const d of districts) if (d.unlocked === false) {
+  if (far < .05) for (const d of districts) if (d.unlocked === false) {
     const [x, y] = toScreen((d.x0 + d.x1) / 2, 1, (d.y0 + d.y1) / 2); if (x < -80 || x > w + 80 || y < -40 || y > h + 40) continue;
     octx.font = `800 ${Math.max(11, Math.min(18, tilePx * .5))}px Nunito, system-ui, sans-serif`; octx.lineWidth = 4; octx.strokeStyle = 'rgba(255,255,255,.85)'; octx.fillStyle = '#4d6655';
     const fs = Math.max(11, Math.min(18, tilePx * .5)), lk = window.BCIcons?.image('lock', '#4d6655'), tw = octx.measureText('noch gesperrt').width, tx = lk ? x + fs * .6 : x;
@@ -3395,14 +3472,15 @@ function drawOverlay(now) {
 
 /* ---------- Steuerung ---------- */
 function bind() {
-  const ptrs = new Map(); let moved = 0, down = null;
+  const ptrs = new Map(); let moved = 0, down = null, grab = null;
+  const spot = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown']) window.addEventListener(ev, markInput, { passive: true });
   cv.style.touchAction = 'none';
-  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 1) { moved = 0; down = [e.clientX, e.clientY]; } });
-  const end = (e) => { ptrs.delete(e.pointerId); };
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cine = null; grab = ptrs.size === 1 ? under(...spot(e)) : null; if (ptrs.size === 1) { moved = 0; down = [e.clientX, e.clientY]; } });
+  const end = (e) => { ptrs.delete(e.pointerId); grab = null; if (ptrs.size === 1) { const [[x, y]] = ptrs.values(), b = cv.getBoundingClientRect(); grab = under(x - b.left, y - b.top); } };
   cv.addEventListener('pointerup', (e) => {
     const tap = moved <= 6 && ptrs.size === 1; end(e);
-    if (tap) { const b = cv.getBoundingClientRect(), p = pickAt(e.clientX - b.left, e.clientY - b.top); if (p) sfx(p.zoo ? 'roar' : 'click'); if (p?.zoo) roarDino(); onPick(p ? { kind: p.kind, id: p.id } : null); }
+    if (tap) { const b = cv.getBoundingClientRect(), p = pickAt(e.clientX - b.left, e.clientY - b.top); if (p) sfx(p.zoo ? 'roar' : 'click'); if (p?.kind === 'city') { flyTo(cityView()); return; } if (p?.zoo) roarDino(); onPick(p ? { kind: p.kind, id: p.id } : null); }
   });
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('pointerleave', () => { if (tip) tip.style.display = 'none'; });
@@ -3410,10 +3488,10 @@ function bind() {
     const b = cv.getBoundingClientRect(), sx = e.clientX - b.left, sy = e.clientY - b.top;
     const p0 = ptrs.get(e.pointerId);
     if (!p0) { hover(sx, sy); return; }
-    if (ptrs.size === 2) { const [a, c] = [...ptrs.values()], d0 = Math.hypot(a[0] - c[0], a[1] - c[1]); ptrs.set(e.pointerId, [e.clientX, e.clientY]); const [a2, c2] = [...ptrs.values()], d1 = Math.hypot(a2[0] - c2[0], a2[1] - c2[1]); if (d0 > 0) zoomAt((a2[0] + c2[0]) / 2 - b.left, (a2[1] + c2[1]) / 2 - b.top, d1 / d0); moved = 99; return; }
+    if (ptrs.size === 2) { const [a, c] = [...ptrs.values()], d0 = Math.hypot(a[0] - c[0], a[1] - c[1]); ptrs.set(e.pointerId, [e.clientX, e.clientY]); const [a2, c2] = [...ptrs.values()], d1 = Math.hypot(a2[0] - c2[0], a2[1] - c2[1]); if (d0 > 0) zoomAt((a[0] + c[0]) / 2 - b.left, (a[1] + c[1]) / 2 - b.top, d1 / d0, (a2[0] + c2[0]) / 2 - b.left, (a2[1] + c2[1]) / 2 - b.top); moved = 99; return; }
     const dx = e.clientX - p0[0], dy = e.clientY - p0[1]; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     if (down) moved = Math.max(moved, Math.hypot(e.clientX - down[0], e.clientY - down[1]));
-    if (moved > 6) { panPx(dx, dy); place(); if (tip) tip.style.display = 'none'; }
+    if (moved > 6) { if (grab && under(sx, sy)) pull(grab, sx, sy); else { grab = null; panPx(dx, dy); place(); } if (tip) tip.style.display = 'none'; }
   });
   cv.addEventListener('wheel', (e) => { e.preventDefault(); const b = cv.getBoundingClientRect(); zoomAt(e.clientX - b.left, e.clientY - b.top, Math.exp(-e.deltaY * .0015)); }, { passive: false });
   if (window.ResizeObserver) new ResizeObserver(() => place()).observe(cv); else window.addEventListener('resize', place);
@@ -3429,9 +3507,9 @@ function ui() {
   ov = document.createElement('canvas'); ov.className = 'bcmap3d-ov'; parent.appendChild(ov); octx = ov.getContext('2d');
   tip = document.createElement('div'); tip.className = 'bcmap3d-tip'; parent.appendChild(tip);
   const box = document.createElement('div'); box.className = 'bcmap-zoom';
-  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Karte zeigen">Alles</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
+  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Stadt zeigen, noch einmal: ganzer Planet" title="Ganze Stadt, noch einmal: ganzer Planet">Alles</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
   // Zahnrad und Einstellungen liegen auch in der Leiste: nur Knöpfe mit data-z zoomen
-  box.addEventListener('click', (e) => { const z = e.target.closest('button[data-z]'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; if (z.dataset.z === 'in') zoomAt(w, h, 1.35); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / 1.35); else if (z.dataset.z === 'rev') { if (!(revOn && popWasOpen)) setRevier(!revOn); } else fit(); });
+  box.addEventListener('click', (e) => { const z = e.target.closest('button[data-z]'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; const f = state.zoom < fitZoom * .95 ? 1.8 : 1.35; if (z.dataset.z === 'in') zoomAt(w, h, f); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / f); else if (z.dataset.z === 'rev') { if (!(revOn && popWasOpen)) setRevier(!revOn); } else flyAll(); });
   // War das Einstellungsmenü offen, verdeckt es die Legende nur: dann den Klick aufs Revier nicht als Ausschalten werten
   let popWasOpen = false;
   box.addEventListener('pointerdown', () => { popWasOpen = !!box.querySelector('.bcsound-pop:not([hidden])'); }, true);
@@ -3448,7 +3526,7 @@ function ui() {
     + '.bcmap3d-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}'
     + '.bcmap3d-tip{position:absolute;display:none;transform:translateX(-50%);pointer-events:none;background:rgba(255,255,255,.95);border-radius:10px;padding:4px 10px;font:700 13px Nunito,system-ui,sans-serif;color:#1c2a21;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;z-index:2}';
   document.head.appendChild(st);
-  // Hintergrund wie Himmel, damit die Insel schwebt
+  // Himmel hinter dem Horizont
   cv.style.background = 'linear-gradient(180deg,#9fd3f2 0%,#cbe8f7 55%,#f7ead6 100%)';
   if (TV) { revOn = false; return; } // Infoscreen: keine Knöpfe, kein Ton
   parent.appendChild(box);
@@ -3496,7 +3574,7 @@ function applySky(force) {
   SKYU.uLights.value = S.L; SKYU.uSnow.value = SEASON === 'winter' ? SEASON_K : 0;
   if (lampMat) lampMat.opacity = Math.min(1, S.L * 1.6) * .4;
   if (haloMesh) haloMesh.material.opacity = Math.min(1, S.L * 1.6) * .9;
-  for (const c of clouds) c.mesh.material.emissiveIntensity = .1 + .35 * Math.min(1, (S.si - .5) / 1.25);
+  planet.light(S.bg[1], Math.min(1, Math.max(0, (S.si - .5) / 1.25)));
   if (cv) cv.style.background = `linear-gradient(180deg,${S.bg[0]} 0%,${S.bg[1]} 55%,${S.bg[2]} 100%)`;
   dirty = true;
 }
@@ -3517,7 +3595,7 @@ function lampPools() {
 /* ---------- Weiche Schatten am Boden (Ambient Occlusion) ----------
    Aus dem Tiefenbild der stillen Ebene: Wo nah um einen Punkt herum etwas aufragt (Hauswand, Baum, Zaun),
    wird er etwas dunkler. Gerechnet wird nur, wenn die stille Ebene neu gezeichnet wird, nicht in jedem Bild. */
-let ao = null, AO_ON = true;
+let ao = null, AO_ON = true, loading = false;
 function initAO() {
   const opt = { type: THREE.HalfFloatType, depthBuffer: false };
   const quad = (frag, uniforms) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: frag })); m.frustumCulled = false; const sc = new THREE.Scene(); sc.add(m); return { sc, m }; };
@@ -3549,7 +3627,7 @@ function initAO() {
   comp.material.uniforms.tAO.value = blur.texture;
 }
 function renderAO() {
-  const on = AO_ON && !LOW && !!ao; comp.material.uniforms.uAO.value = on ? 1 : 0; if (!on) return;
+  const on = AO_ON && !LOW && !!ao && far < .5; comp.material.uniforms.uAO.value = on ? 1 : 0; if (!on) return;
   const U = ao.pass.m.material.uniforms, w = ao.raw.width, h = ao.raw.height;
   U.uRes.value.set(w, h); U.uFrust.value.set(cam.left, cam.right - cam.left, cam.bottom, cam.top - cam.bottom); U.uNF.value.set(cam.near, cam.far);
   ao.bl.m.material.uniforms.uRes.value.set(w, h);
@@ -3626,8 +3704,9 @@ function stepFireworks(now, dt) {
 }
 function frameGap(now) {
   if (fw.p.length) return 1000 / (LOW ? 30 : 45) - 2; // Feuerwerk braucht flüssige Bilder
+  if (loading) return 1000 / (LOW ? 30 : 60) - 2; // Gelände entsteht noch: zügig fertig werden
   if (TV) return 1000 / ((cine && cine.k < 1) || follow ? (LOW ? 30 : 60) : (LOW ? 20 : 30)) - 2; // Infoscreen: Flüge flüssig, sonst 30 Bilder
-  const active = now - lastInput < 1500, idle = now - lastInput > 60000 || !document.hasFocus();
+  const active = now - lastInput < 1500 || cine, idle = now - lastInput > 60000 || !document.hasFocus();
   return 1000 / (active ? (LOW ? 30 : 60) : idle ? (LOW ? 10 : 15) : (LOW ? 20 : 30)) - 2;
 }
 function loop(now) {
@@ -3638,11 +3717,15 @@ function loop(now) {
   if (now - skyAt > 400) { skyAt = now; applySky(); }
   SKYU.uTime.value = (now / 1000) % 1000;
   if (cine) stepCine(now, dt);
-  stepMovers(dt); stepClouds(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt); stepRevier(dt);
+  stepMovers(dt); planet.step(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt); stepRevier(dt);
   if (follow) stepFollow(now, dt);
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
   const t0 = performance.now();
-  if (dirty || renderer.shadowMap.needsUpdate) { dirty = false; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sceneS, cam); renderAO(); renderer.setRenderTarget(null); }
+  if (dirty || renderer.shadowMap.needsUpdate) { dirty = planet.update(cam, DIR, far, globeC, now - lastInput < 200 || cine ? 4 : 10);
+    // Kleinteile unter einem Bildpunkt weglassen, nur für den Schatten sind immer alle dabei
+    const px = cv.clientHeight * renderer.getPixelRatio() * state.zoom / 70, small = renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate;
+    setDetail(small || DETAIL[1] * px > 1.2 ? 2 : DETAIL[0] * px > 1.2 ? 1 : 0); loading = dirty; if (small) dirty = true;
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sceneS, cam); still.tris = renderer.info.render.triangles; still.calls = renderer.info.render.calls; renderAO(); renderer.setRenderTarget(null); }
   renderer.render(compScene, compCam);
   renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true;
   if (overlayDirty || pops.length) { overlayDirty = false; drawOverlay(now); }
@@ -3704,7 +3787,7 @@ function stepCine(now, dt) {
     // Nach der Ankunft langsam in die Drift übergehen
     c.ramp = Math.min(1, c.ramp + dt / 2.5); const r = c.ramp * c.ramp * (3 - 2 * c.ramp);
     state.tx += c.drift[0] * r * dt; state.tz += c.drift[1] * r * dt; state.zoom *= 1 + (c.drift[2] || 0) * r * dt; state.yaw += (c.drift[3] || 0) * r * dt;
-  } else { cine = null; }
+  } else { cine = null; if (c.to) Object.assign(state, c.to); }
   place();
 }
 
@@ -3765,8 +3848,9 @@ function init(canvas, pickHandler, opts = {}) {
   catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   sceneS = new THREE.Scene(); scene = new THREE.Scene();
+  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland });
   hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); sceneS.add(hemi);
-  sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; sceneS.add(sun); sceneS.add(sun.target);
+  sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; sceneS.add(sun); sceneS.add(sun.target); setShadow(sun);
   // gleiches Licht für die bewegte Ebene, ohne Schatten
   const hemi2 = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); scene.add(hemi2); const sun2 = new THREE.DirectionalLight('#ffe2b4', 1.75); sun2.position.set(-30, 60, 42); scene.add(sun2);
   lights2 = [hemi2, sun2];
@@ -3790,23 +3874,13 @@ let cflags = [], sigFlag = '';
 const FLAG = { ticket: ['🎫', '#2f6fd6'], tip: ['💬', '#2b9a43'], grill: ['🍖', '#e8590c'], angry: ['😠', '#d64545'], bug: ['🐞', '#d64545'] };
 // Straßen, Wasser, Stadtteile und Rand aus der Ansicht übernehmen
 function layout(v) {
-  W = v.map.w; H = v.map.h; districts = v.map.districts || [];
+  W = v.map.w; H = v.map.h; mid.value.set((W - 1) / 2, (H - 1) / 2); districts = v.map.districts || [];
   roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
   water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y)); waterDepth();
   busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y), ...(v.map.sites || []).map(([x, y]) => x + ',' + y)]);
   rimLayout(); fray();
   const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
   styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';
-}
-// Für den Planeten (planet.js): die Karte als rohe Dreiecke, ohne Szene. Gibt nach jeder Zeile { p, c } zurück (Positionen und
-// Farben, 9 Zahlen je Dreieck) und leert sie danach. Nur auf einer Seite ohne laufende Karte benutzen.
-function* modell(v) {
-  const S = new Mesher(), G = new Mesher(false, true);
-  const part = function* () { for (const M of [S, G]) if (M.p.length) { yield { p: M.p, c: M.c }; M.p = []; M.c = []; M.g = []; } };
-  view = v; layout(v); NO_ANIM = true;
-  const it = fillStatic(S, G);
-  while (!it.next().done) yield* part();
-  yield* part(); fillDyn(S, G); yield* part();
 }
 // Ein einzelner Baum wie auf der Karte, für die Wälder des Planeten
 function baum(kind, seed) { const M = new Mesher(); tree(frame(M, 0, 0), 0, 0, (k) => hxy(seed, k, 71), kind); return { p: M.p, c: M.c }; }
@@ -3826,7 +3900,7 @@ function update(v) {
     sigStatic = sStatic;
     layout(v);
     placeSun();
-    const t0 = performance.now(); build(); spawn(); makeClouds(); stats.buildMs = Math.round(performance.now() - t0);
+    const t0 = performance.now(); planet.reset(); build(); spawn(); stats.buildMs = Math.round(performance.now() - t0);
     sigDyn = ''; sigLock = ''; sigSel = '';
     for (const [k, sh] of shuttles) dropVan(k, sh); firstSync = true;
     applySky(true);
@@ -3848,11 +3922,11 @@ function focusMine() {
   const me = view.firms.find((f) => f.mine && !f.branch && !f.dev); if (me) goTo(me.x, me.y + 1, Math.max(fitZoom, .7) * 4); else fit();
 }
 window.BCMap = {
-  init, update, modell, baum, grassAt, onIsland,
+  init, update,
   // wie die 2D-Karte: nach dem Einpassen auf die eigene Firma schauen
   fit() { if (!cv) return; fit(); pendingFocus = true; if (view) focusMine(); },
   // Kamera auf eine Kachel richten; offX/offY: Mitte verschieben, wenn ein Panel einen Teil der Karte verdeckt
-  focus(x, y, zoom, offX = 0, offY = 0) { if (!cv) return; resize(); state.tx = x; state.tz = y; state.zoom = clampZoom(Math.max(fitZoom, .7) * 1.8 * Math.max(1.2, zoom || 3)); place(); panPx(-offX, -offY); place(); },
+  focus(x, y, zoom, offX = 0, offY = 0) { if (!cv) return; cine = null; resize(); state.tx = x; state.tz = y; state.zoom = clampZoom(Math.max(fitZoom, .7) * 1.8 * Math.max(1.2, zoom || 3)); place(); panPx(-offX, -offY); place(); },
   // Infoscreen: Kamerafahrt zu x/y mit Zoom (Zahl wie bei focus oder 'fit'), drift = [x, y, zoom] pro Sekunde, offX/offY wie bei focus
   glide,
   // Infoscreen: Firmenwagen zu einer Fahrt (firmId, from, to, color) verfolgen; gibt die Dauer in ms zurück (0 = geht nicht)
@@ -3865,7 +3939,7 @@ window.BCMap = {
   // Zum Ausprobieren: Uhrzeit und Monat festhalten, z. B. BCMap.setClock({ hour: 21, month: 0 }); setClock(null) = wieder Spielzeit
   fireworks(sec = 20) { fw.until = performance.now() + sec * 1000; },
   setClock(o) { clockFix = o || null; if (view) { sigStatic = ''; sigDyn = ''; update(view); } applySky(true); },
-  stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, drawn: renderer ? renderer.info.render.triangles : 0, geos: renderer ? renderer.info.memory.geometries : 0, texs: renderer ? renderer.info.memory.textures : 0, buildMs: stats.buildMs, shuttles: shuttles.size, anims: anims.length }; },
+  stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, drawn: renderer ? renderer.info.render.triangles : 0, geos: renderer ? renderer.info.memory.geometries : 0, texs: renderer ? renderer.info.memory.textures : 0, buildMs: stats.buildMs, detail, tiles: planet?.stat.tiles, open: dirty, view: { ...state, far }, still: still.tris, stillCalls: still.calls, shuttles: shuttles.size, anims: anims.length }; },
 };
 window.__goTo = (x, z, zoom) => goTo(x, z, zoom);
 window.dispatchEvent(new Event('bcmap-ready'));

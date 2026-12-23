@@ -1,6 +1,6 @@
 /*
- * Byte City – Planet (Konzept): Regionen, Gelände und Sichtbarkeit. Reine Mathematik ohne three.js, damit Tests sie
- * ohne Browser prüfen können. Gezeichnet wird in planet.js, der Plan steht in docs/PLANET.md.
+ * Byte City – Planet: Regionen, Gelände und Sichtbarkeit. Reine Mathematik ohne three.js, damit Tests sie ohne Browser
+ * prüfen können. Gezeichnet wird in planet.js, gebogen in kugel.js, der Überblick steht in docs/PLANET.md.
  * Richtungen sind Einheitsvektoren [x, y, z] vom Mittelpunkt aus, y zeigt zum Nordpol. Eine Einheit = ein Kartenfeld.
  */
 export const R = 400; // Radius in Kartenfeldern
@@ -89,27 +89,44 @@ export function makeTile(f, level, x, y) {
 }
 export const kidsOf = (t) => t.kids || (t.kids = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => makeTile(t.f, t.level + 1, t.x * 2 + i, t.y * 2 + j)));
 
-// Liegt ein Fleck (Richtung, Winkelradius) hinter dem Horizont? cam ist die Kameraposition, h die größte Höhe darauf.
-export function behindHorizon(cam, dir, ang, h = MAX_H) {
-  const l = Math.hypot(cam[0], cam[1], cam[2]), a = Math.acos(clamp(dot(cam, dir) / l, -1, 1));
-  return a - ang > Math.acos(Math.min(1, R / l)) + Math.acos(R / (R + h));
+// Liegt ein Fleck (Richtung, Winkelradius) hinter dem Horizont? axis zeigt vom Mittelpunkt zur Kamera. Die Karte hat
+// keinen Fluchtpunkt, darum sieht man immer genau die zugewandte Hälfte. h ist die größte Höhe auf dem Fleck.
+export function behindHorizon(axis, dir, ang, h = MAX_H) {
+  return Math.acos(clamp(dot(axis, dir), -1, 1)) - ang > Math.PI / 2 + Math.acos(R / (R + h));
 }
-// Kacheln für diese Kamera auswählen. inView prüft das Blickfeld, ready ob eine Kachel fertig gebaut ist.
-// Fehlen Unterkacheln, bleibt so lange die gröbere stehen, und die fehlenden kommen auf die Bauliste.
-// scale verkleinert die Abstände, wenn die Kamera mit engem Blickwinkel von weiter weg schaut.
-export function selectTiles(roots, cam, inView, ready, scale = 1) {
-  const draw = [], want = [];
-  const seen = (t) => !behindHorizon(cam, t.mid, t.ang) && inView(t);
+// Kacheln für diese Kamera auswählen: so fein, dass keine größer als size ist. inView prüft das Blickfeld, ready ob eine
+// Kachel fertig gebaut ist. Fehlen Unterkacheln, bleibt so lange die gröbere stehen, und die fehlenden kommen auf die Bauliste.
+// used sind alle Kacheln, die dafür im Speicher bleiben müssen.
+export function selectTiles(roots, axis, inView, ready, size) {
+  const draw = [], want = [], used = [];
+  const seen = (t) => !behindHorizon(axis, t.mid, t.ang) && inView(t);
   const visit = (t) => {
-    const m = t.mid, near = Math.max(1, Math.hypot(cam[0] - m[0] * R, cam[1] - m[1] * R, cam[2] - m[2] * R) * scale - t.size * .6);
-    if (t.level < MAX_LEVEL && t.size > near * (t.level < 3 ? .26 : .5)) {
+    used.push(t);
+    if (t.level < MAX_LEVEL && t.size > size) {
       const kids = kidsOf(t).filter(seen), miss = kids.filter((k) => !ready(k));
       if (!miss.length) { kids.forEach(visit); return; }
-      for (const k of miss) want.push({ t: k, near });
+      want.push(...miss); used.push(...kids);
     }
-    if (ready(t)) draw.push(t); else want.push({ t, near: 0 });
+    if (ready(t)) draw.push(t); else want.push(t);
   };
   roots.filter(seen).forEach(visit);
-  want.sort((a, b) => a.near - b.near);
-  return { draw, want: want.map((w) => w.t) };
+  want.sort((a, b) => a.level - b.level);
+  return { draw, want, used };
 }
+
+/* ---------- Karte auf der Kugel ----------
+   Das Spiel rechnet weiter flach in Kartenfeldern. Erst beim Zeichnen wird gebogen: Der Abstand zur Kartenmitte wird zum
+   Winkel auf der Kugel. Eine „Richtung in der Welt“ hat y nach oben über der Kartenmitte, x nach Osten, z nach Süden. */
+export const LIFT = .25; // die Stadt liegt etwas über dem Gelände, der See ist eingelassen
+export const BALL = GROUND + LIFT; // Abstand der Straßen vom Mittelpunkt
+export function dirAt(u, v) { // u, v: Felder ab Kartenmitte
+  const a = Math.hypot(u, v) / BALL, s = a < 1e-9 ? 1 / BALL : Math.sin(a) / a / BALL;
+  return [u * s, Math.cos(a), v * s];
+}
+export function mapAt(d) {
+  const l = Math.hypot(d[0], d[2]), a = Math.atan2(l, d[1]), s = l < 1e-12 ? 1 : a / l;
+  return [d[0] * s * BALL, d[2] * s * BALL];
+}
+const { up: CU, east: CE, north: CN } = axes(REGIONS[0].lat, REGIONS[0].lon);
+export const toPlanet = (d) => [0, 1, 2].map((i) => CU[i] * d[1] + CE[i] * d[0] - CN[i] * d[2]);
+export const toWorld = (d) => [dot(d, CE), dot(d, CU), -dot(d, CN)];

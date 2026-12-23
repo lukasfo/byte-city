@@ -440,7 +440,7 @@ Etwa alle 3 bis 6 Spieltage gilt für alle ein Ereignis, meist 2 Spieltage lang,
 
 ## Grafik und UI
 
-Stil: **Low-Poly-Diorama in 3D** auf einer schwebenden Insel, schräg von oben, mit bunten Häusern, grauen Straßen, grünen Wiesen und runden Bäumen, warme freundliche Farben.
+Stil: **Low-Poly-Diorama in 3D** auf einem Planeten (siehe [PLANET.md](PLANET.md)), schräg von oben, mit bunten Häusern, grauen Straßen, grünen Wiesen und runden Bäumen, warme freundliche Farben.
 
 - **Stadtansicht:** ganze Map, zoom- und verschiebbar. Fähnchen zeigen, wer welchen Kunden betreut.
 - **Firmenansicht:** das eigene Grundstück, Mitarbeiter als Figuren, Fortschrittsbalken über Projekten.
