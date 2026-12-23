@@ -8,6 +8,7 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 
 ## Anfragen gewinnen
 - Kunden vergleichen jedes Angebot nach vier Dingen: Preis, Team (wie gut die beste passende Person ist, plus passende Zertifikate), Ruf und ob gerade jemand Passendes frei ist.
+- Hinweis zur Auslastung in der Anfrage: „rechtzeitig“ heißt, das Team hat voraussichtlich Zeit. „Wird knapp“ heißt, es reicht nur, wenn nicht alle offenen Angebote gewonnen werden. „Ausgelastet“ heißt, schon mit den laufenden Projekten wird es zu viel. Verspätete Projekte kosten Geld, Ruf und Zufriedenheit, deshalb lohnt es sich oft, bei „ausgelastet“ zu warten oder jemanden einzustellen.
 - Jeder Stadtteil gewichtet anders: Dorf und Weiler schauen vor allem auf den Preis, Kleinstadt und Vorstadt auf Preis und Ruf, Gewerbe gleichmäßig, Technologiepark auf Qualität, Industrie und Innenstadt vor allem auf Ruf und Qualität, der Preis ist dort zweitrangig. Die Anfrage zeigt, worauf der Kunde achtet.
 - Kundencharaktere verschieben das: Sparfuchs schaut mehr aufs Geld und mag das Basis-Paket, Perfektionist will Qualität und das Komplettpaket, Technik-Fan mag Qualität und neue Technik, Misstrauisch vertraut vor allem bekannten Namen (Ruf), Ungeduldig will jemanden, der sofort Zeit hat.
 - Preis: Große Preisunterschiede zählen, kleine merkt der Kunde kaum. Deutlich unter Budget zu gehen bringt irgendwann kaum noch etwas, kostet aber echte Marge (Material und Gehälter laufen weiter). Ein Angebot unter den eigenen Kosten ist ein gewonnener Verlust.

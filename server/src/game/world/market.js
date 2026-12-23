@@ -340,6 +340,13 @@ export function materialCost(C, T, W, pkg) {
 // ---------- Pakete (Basis, Premium, Komplettpaket) ----------
 // Gültiges Paket für diese Anfrage. Wartung, Schulungen und der allererste Schnellauftrag laufen immer als Premium.
 export const pkgKey = (T, pkg) => (pkgOk(SERVICES[T.s]) && !T.quick && Object.hasOwn(PACKAGES, pkg) ? pkg : 'premium');
+// Arbeitsstunden eines Projekts und die Frist, die der Kunde dafür setzt
+export function projectWork(W, T, pkg = 'premium') {
+  const cu = customer(W, T.c), sv = SERVICES[T.s];
+  const work = sv.work * WORK_FACTOR * (eventFor(W, T.s, cu.d)?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1) * PACKAGES[pkg].work;
+  return T.quick ? Math.min(work, 1.5) : work; // erster Auftrag einer neuen Firma: in gut einer Spielstunde erledigt
+}
+export const projectHours = (C, work) => (C.lvl === 1 ? work * 1.8 + 8 : work * 1.4 + 4);
 // Wie viel dem Kunden ein Paket wert ist (verdeckt)
 export const pkgWorth = (cu, k) => PACKAGES[k].worth + (PKG_TASTE[cu?.persona]?.[k] || 0) + (k === 'komplett' && sz(cu) >= 3 ? 0.05 : 0);
 // Preis in Prozent, so wie der Kunde ihn empfindet
@@ -420,10 +427,8 @@ export function resolveTender(W, T) {
   if (SERVICES[T.s].contract) { adm(W, 'wartung', `Wartung ${cu.name}: ${WC.name} gewinnt. Angebote: ${bidders}`, ...sc.map((x) => x.id)); return resolveContractTender(W, T, sc); }
   const pkg = pkgKey(T, T.bids[win.id].pkg), PK = PACKAGES[pkg];
   const price = Math.round((T.bud * T.bids[win.id].pct * PK.price) / 1000) * 10;
-  const ev = eventFor(W, T.s, cu.d);
-  let work = sv.work * WORK_FACTOR * (ev?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1) * PK.work;
-  if (T.quick) work = Math.min(work, 1.5); // erster Auftrag einer neuen Firma: in gut einer Spielstunde erledigt
-  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + (WC.lvl === 1 ? work * 1.8 + 8 : work * 1.4 + 4), late: false, start: W.t, pct: T.bids[win.id].pct, ...(T.big ? { big: T.big } : {}), ...(pkgOk(sv) && !T.quick ? { pkg } : {}) };
+  const work = projectWork(W, T, pkg);
+  const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, due: W.t + projectHours(WC, work), late: false, start: W.t, pct: T.bids[win.id].pct, ...(T.big ? { big: T.big } : {}), ...(pkgOk(sv) && !T.quick ? { pkg } : {}) };
   WC.projects.push(P);
   adm(W, 'auftrag', `${sv.name} für ${cu.name} an ${WC.name} (${eur(price)}${T.wasDirect === WC.id && sc.length === 1 ? ', Direktvergabe' : ''}). Angebote: ${bidders}`, ...sc.map((x) => x.id));
   if (!WC.firstWin) { WC.firstWin = true; chron(WC, W, '🤝', `Erster Auftrag: ${sv.name} für ${cu.name}`); }

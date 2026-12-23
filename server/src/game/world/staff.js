@@ -7,7 +7,7 @@ import { REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CER
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, fill, spice, eur, clamp, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
+  GameError, rnd, ri, pick, fill, spice, eur, clamp, LATE_CUT, SMALL_LOCK_LVL, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
   holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl, marketFee, hasIso, rzReady, worldLog, fx, fairSal
 } from './core.js';
 import { freeLot } from './customers.js';
@@ -27,7 +27,7 @@ export const CT_FEE_MIN = 0.85, CT_FEE_MAX = 1.05;
 // - Wird jemand Passendes frei, löst er fachfremde Aushilfen ab. Von Hand eingeteilte Leute bleiben, wo sie sind.
 // - Der Servicedesk bleibt bei den Tickets (von Hand geht es weiter).
 const fits = (e, P) => SERVICES[P.s].roles.includes(e.role);
-const pace = (e, P) => (fits(e, P) ? 1 : 0.5) * (0.6 + shownLevel(e) * 0.12) * (1 + 0.1 * certPower(e, P.s));
+export const pace = (e, P) => (fits(e, P) ? 1 : 0.5) * (0.6 + shownLevel(e) * 0.12) * (1 + 0.1 * certPower(e, P.s));
 export function planStaff(C, W, quiet) {
   if (!C.pol.autoAssign) return;
   const projs = C.projects.filter((P) => P.done < P.work).sort((a, b) => a.due - b.due);
@@ -230,6 +230,7 @@ export function checkLevel(C, W) {
     if (unlocked.length) parts.push(`Neuer Stadtteil: ${unlocked.join(', ')}.`);
     if (sv.length) parts.push(`Neue Leistungen: ${sv.join(', ')}.`);
     if (nb) parts.push(`Du kannst deinen Firmensitz jetzt ${nb.zu} ${nb.name} ausbauen (Tab Firma).`);
+    if (nl === 3 || nl === SMALL_LOCK_LVL) parts.push(`Kleine Aufträge ${nl === 3 ? 'im Dorf und im Weiler' : 'in Kleinstadt, Vorstadt und Altstadt'} gehen ab jetzt an kleinere Firmen. Deine Wartungskunden dort behältst du.`);
     if (nl === BRANCH.lvl) parts.push('Außerdem kannst du Niederlassungen in anderen Stadtteilen eröffnen.');
     if (nl === SPEC.lvl && !C.bot) parts.push('Und du kannst deine Firma spezialisieren: Security, Managed Services, Software oder Systemhaus (Bereich Firma).');
     if (nl === RZ.lvl) parts.push(`Du kannst ein eigenes ${RZ.name} bauen und deinen Campus mit Extras ausstatten (Bereich Firma).`);

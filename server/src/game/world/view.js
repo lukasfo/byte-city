@@ -30,11 +30,12 @@ import {
   fairText
 } from './market.js';
 import { REACTIONS, creditRoom, pushOf, bridgeLeft, bridgeUntil } from './boss.js';
-import { avgNet, ticketBill, patience, ticketOrder, supportBalance, autoHirePick } from './company.js';
+import { avgNet, ticketBill, patience, ticketOrder, supportBalance, deskAdvice, autoHirePick } from './company.js';
 import { awardHelpers, goalHelpers } from './sim.js';
 import { softView, subOf, verText, starsOf, hostTotal } from './software.js';
 import { hackBlock, hackGuard, guardText, hackPower, hackFine } from './hack.js';
 import { salesTrips, salesLoad } from './sales.js';
+import { bidLoad } from './capacity.js';
 import { softwareOf } from './pflege.js';
 import { fullView } from './komplett.js';
 import { onsiteTrips, onsiteOf, onsiteJob } from './onsite.js';
@@ -117,7 +118,7 @@ export function view(W, companyId, names = {}) {
       id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, groups: T.groups || null, market: T.market || null, incumbent: T.incumbent || null,
       // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
       buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),
-      myBid: C ? T.bids[C.id]?.pct ?? null : null, myPkg: C && T.bids[C.id] ? pkgKey(T, T.bids[C.id].pkg) : null, pkgs: pkgKey(T, 'basis') !== 'premium', lock: C ? lockReason(C, W, T) : 'Keine Firma', mat: C ? materialCost(C, T, W) : 0,
+      myBid: C ? T.bids[C.id]?.pct ?? null : null, myPkg: C && T.bids[C.id] ? pkgKey(T, T.bids[C.id].pkg) : null, pkgs: pkgKey(T, 'basis') !== 'premium', lock: C ? lockReason(C, W, T) : 'Keine Firma', load: C && !lockReason(C, W, T) ? bidLoad(C, W, T) : null, mat: C ? materialCost(C, T, W) : 0,
     })),
     // Flurfunk: wechselwillige Leute bei der Konkurrenz (nur vage Infos)
     rumors: C ? Object.values(W.companies).filter((F) => F !== C && W.t - F.created >= PROTECT_HOURS).flatMap((F) => F.staff
@@ -171,6 +172,7 @@ export function view(W, companyId, names = {}) {
       onsite: onsiteOf(W, C).sort((a, b) => a.due - b.due).map((J) => ({ id: J.id, c: J.c, name: customer(W, J.c)?.name || '', txt: J.txt, need: J.need, have: J.who.length,
         prog: clamp(1 - J.left / J.work, 0, 1), late: J.late, left: J.due - W.t })),
       ticketHelp: C.pol.ticketHelp !== false, ticketStats: C.tk || { done: 0, late: 0 },
+      desk: deskAdvice(W, C),
       support: (() => {
         const { load, cap, queue, workers } = supportBalance(W, C), n = mc.length + msBy(W, C.id).length, r = load / cap;
         const late = (W.tickets || []).filter((t) => t.co === C.id && t.late).length;
