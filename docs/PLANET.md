@@ -9,7 +9,8 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 | `map3d.js` | die Stadtkarte mit allem, was sich bewegt, dazu Kamera, Bedienung und Schilder. Rechnet flach in Kartenfeldern. |
 | `kugel.js` | biegt beim Zeichnen alles auf die Kugel und prüft Blickfeld und Horizont |
 | `planet.js` | Gelände, Wälder, freie Flächen und Weltraum |
-| `planet-himmel.js` | Tag und Nacht, Nachtlichter, Wolken und Lufthülle |
+| `planet-licht.js` | Tag und Nacht nach Ort, Lichtpunkte für Fenster und Laternen |
+| `planet-himmel.js` | Wolken, Spiegelung im Meer und Lufthülle |
 | `planet-gelaende.js` | Regionen, Geländeformel, Auswahl der Kacheln, Umrechnung Karte und Kugel. Reine Mathematik, getestet in `test/planet.test.js`. |
 
 ## Aufbau der Welt
@@ -23,7 +24,8 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 
 - Server, Verkehr, Tiere, Schilder und Schatten kennen nur die flache Karte. Gebogen wird im Vertex-Shader, für alle Materialien auf einmal. Neue Gebäude und Fahrzeuge brauchen nichts Besonderes.
 - Der Schatten wird flach gerechnet und muss deshalb nicht neu entstehen, wenn sich die Kamera bewegt. Das Licht kommt überall auf dem Planeten aus derselben Richtung wie in der Stadt.
-- Über der Stadt gilt das Licht der Uhrzeit. Beim Herauszoomen und weit weg von der Stadt wechselt es auf Tageslicht, und `planet-himmel.js` legt die Nachtseite als eine Fläche darüber (`skyMix` in `map3d.js`). `sunAt()` stellt die Sonne so, dass es über Byte City auch von oben so spät ist wie auf der Spieluhr.
+- An jedem Ort gilt das Licht der Uhrzeit, die dort gerade ist. Stadt und Gelände rechnen das selbst (`planet-licht.js`), es liegt kein Bild darüber. Derselbe Ort hat deshalb aus jeder Entfernung dieselben Farben. Bezug ist die Kartenmitte: `sunAt()` stellt die Sonne so, dass es dort so spät ist wie auf der Spieluhr.
+- Nachts leuchtet nur, was gebaut ist. Jedes Fenster und jede Laterne der Karte wird zusätzlich als Lichtpunkt gezeichnet, sobald sie auf dem Bildschirm zu klein werden (`winLights()` in `map3d.js`). Neue Gebäude leuchten dadurch von selbst auch von weit weg.
 - Wer Bildschirmorte braucht, nimmt `toScreen` und `under` in `map3d.js`, sie rechnen die Krümmung mit ein. Lange Dreiecke in den Stadtnetzen teilt `chunks()`, sonst schneiden sie durch die Krümmung. Andere große Flächen brauchen selbst genug Unterteilungen.
 - Nah schaut die Kamera schräg wie immer. Beim Herauszoomen über die Stadt hinaus richtet sie sich auf, bis die Kugel in der Mitte steht.
 - Der Planet dreht sich frei, ohne feste Pole. `state.tx`/`tz` ist der Blickpunkt, `state.turn` die zusätzliche Verdrehung. Zur Stadt hin geht sie auf null zurück, dort liegt die Karte immer gleich.

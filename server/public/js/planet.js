@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { R, GROUND, BALL, LIFT, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, crag, CRAG, placer, norm, dirOf, toWorld, toPlanet, mapAt,
   faceDir, makeTile, selectTiles, behindHorizon, sunAt } from './planet-gelaende.js';
 import { mid, tone, haze, HAZE } from './kugel.js';
+import { LU, LIGHT } from './planet-licht.js';
 import { createSky } from './planet-himmel.js';
 
 const EDGES = [0, .03, .42, .6]; // Geländewerte von Küste, Ende des Strands, Fels und Schnee
@@ -19,14 +20,14 @@ const COL = { deep: '#3592d6', water: '#41b0ea', shore: '#7fd6f2', sand: '#e9d7a
 // G: was die Stadtkarte beisteuert – small (kleines Gerät), baum(kind, seed), grass(x, z), season(hex, art), snow(), low(), size() und onIsland(x, z)
 export function createPlanet(still, moving, G) {
   /* ---------- Farbe und Netze ---------- */
-  const U = { uHaze: haze, uTone: tone };
+  const U = { uHaze: haze, uTone: tone, ...LU };
   const ground = new THREE.MeshLambertMaterial({ vertexColors: true }); ground.defines = { FLACH: '' };
   // Zum Horizont hin wird das Land dunstig
   ground.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vEdge;')
-      .replace('#include <project_vertex>', `#include <project_vertex>\nvEdge = ( viewMatrix * vec4( normalize( vec3( position.x, position.y + ${BALL.toFixed(4)}, position.z ) ), 0.0 ) ).z;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEdge; uniform vec3 uHaze; uniform vec3 uTone;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vEdge; varying vec3 vDir;')
+      .replace('#include <project_vertex>', `#include <project_vertex>\nvDir = normalize( vec3( position.x, position.y + ${BALL.toFixed(4)}, position.z ) ); vEdge = ( viewMatrix * vec4( vDir, 0.0 ) ).z;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vEdge; varying vec3 vDir; uniform vec3 uHaze; uniform vec3 uTone;\n${LIGHT}`)
       .replace('#include <opaque_fragment>', `${HAZE}\n#include <opaque_fragment>`);
   };
   const cache = new Map(), C = {};
@@ -153,7 +154,7 @@ export function createPlanet(still, moving, G) {
   }
 
   /* ---------- Himmel und Weltraum: nur aus der Ferne ---------- */
-  const sky = createSky(moving); let sun = sunAt(12), bright = 1;
+  const sky = createSky(moving); let sun = sunAt(12);
   const space = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { uK: { value: 0 }, uHalf: { value: new THREE.Vector2() }, uC: { value: 0 } },
     vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4( position.xy, 0.9999, 1.0 ); }',
@@ -175,9 +176,9 @@ export function createPlanet(still, moving, G) {
     stat, regions: REGIONS.map((r) => ({ ...r, dir: toWorld(dirOf(r.lat, r.lon)) })),
     // Neue Jahreszeit oder andere Kartengröße: alles neu bauen
     reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(k === 'snow' || k === 'rock' || k === 'cliff' ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFrames(); },
-    // Licht der Tageszeit: Dunst am Horizont, Helligkeit und Stand der Sonne
-    light(air, day, hour, lean) { haze.value.set(air); bright = mix(.32, 1, day); sun = sunAt(hour, lean); },
-    // Tag und Nacht, Wolken und Lufthülle, vor jedem Bild. k: wie stark (0 über der Stadt, dort gilt das Licht der Uhrzeit)
+    // Tageszeit: Dunst am Horizont und Stand der Sonne
+    light(air, hour, lean) { haze.value.set(air); sun = sunAt(hour, lean); },
+    // Wolken und Lufthülle, vor jedem Bild. k: wie stark (0 über der Stadt)
     sky(renderer, cam, k, far, dt) { return sky.update(renderer, cam, sun, k, far, dt, G.low() || G.small); },
     // axis: Richtung zur Kamera, far: 0 Stadt bis 1 ganze Kugel, center: Höhe der Kugelmitte im Bild, ms: Zeit zum Bauen.
     // Gibt true zurück, solange noch etwas fehlt.
@@ -201,7 +202,7 @@ export function createPlanet(still, moving, G) {
       for (const f of frames) f.m.visible = !behindHorizon(ax, f.mid, f.ang, 1);
       if (built.size > CACHE) [...built].filter((t) => t.level > 0 && t.used < turn).sort((p, o) => p.used - o.used).slice(0, built.size - CACHE).forEach(free);
       const u = space.material.uniforms; space.visible = far > 0; u.uK.value = smooth(0, .6, far); u.uHalf.value.set((cam.right - cam.left) / 2, viewH / 2); u.uC.value = center;
-      tone.value.setRGB(1, 1, 1).lerp(FAR_TONE, far * smooth(.35, 1, bright));
+      tone.value.setRGB(1, 1, 1).lerp(FAR_TONE, far);
       stat.tiles = s.draw.length; stat.built = built.size;
       return open;
     },
