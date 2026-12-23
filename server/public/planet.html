@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Byte City · Planet (Konzept)</title>
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c2a21;--mute:#5f6f64;--you:#ff7a1a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b1530;color:var(--ink);font:700 15px/1.4 Nunito,system-ui,sans-serif}
+#planet{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-4px}
+#planet.drag{cursor:grabbing}
+.card{position:fixed;background:rgba(255,255,255,.92);border-radius:18px;box-shadow:0 6px 24px rgba(10,20,40,.25);z-index:2}
+#head{left:12px;top:12px;padding:10px 16px;max-width:calc(100vw - 24px)}
+#head b{font:600 19px/1.2 Fredoka,Nunito,sans-serif;display:block}
+#head span{color:var(--mute);font-size:13px}
+#nav{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;padding:6px}
+button{font:inherit;color:inherit;border:0;border-radius:12px;background:#eef3ec;min-width:44px;min-height:44px;padding:0 12px;cursor:pointer}
+button:hover{background:#e0e9dd}
+button:focus-visible,#planet:focus-visible{outline:3px solid var(--you)}
+button[aria-pressed=true]{background:var(--you);color:#1c2a21}
+#nav .z{font-size:22px}
+#tech{left:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:10px 14px;font-size:13px;width:270px}
+#tech summary{cursor:pointer;min-height:24px}
+#tech dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:8px 0;font-variant-numeric:tabular-nums}
+#tech dt{color:var(--mute)}#tech dd{margin:0;text-align:right}
+#tech button{width:100%;font-size:13px}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+#labels button{position:absolute;left:0;top:0;pointer-events:auto;min-height:32px;border-radius:99px;padding:0 12px;white-space:nowrap;background:#fff;box-shadow:0 0 0 2.5px var(--you),0 3px 10px rgba(10,20,40,.3);will-change:transform}
+#labels button.free{background:rgba(20,35,60,.72);color:#fff;box-shadow:none;font-size:12px}
+#msg{inset:auto 0;top:45%;margin:auto;width:max-content;max-width:90vw;padding:14px 20px}
+[hidden]{display:none!important}
+@media(max-width:600px){#tech{width:210px}}
+</style>
+</head>
+<body>
+<canvas id="planet" tabindex="0" aria-label="Planet. Pfeiltasten drehen, Plus und Minus zoomen."></canvas>
+<div id="labels"></div>
+<div class="card" id="head"><b>Planet</b><span>Konzept, noch nicht Teil des Spiels</span></div>
+<div class="card" id="nav">
+  <button class="z" id="zin" aria-label="Näher ran">+</button>
+  <button class="z" id="zout" aria-label="Weiter weg">−</button>
+  <button id="tocity">Stadt</button>
+  <button id="toall">Planet</button>
+</div>
+<details class="card" id="tech">
+  <summary>Was wird gerendert?</summary>
+  <dl id="stats"></dl>
+  <button id="freeze" aria-pressed="false">Ausschnitt einfrieren</button>
+</details>
+<div class="card" id="msg" role="status">Planet wird geladen …</div>
+<script type="module" src="js/planet.js"></script>
+</body>
+</html>
