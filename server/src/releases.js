@@ -16,6 +16,17 @@
 
 export const RELEASES = [
   {
+    version: '1.8.1',
+    date: '2026-12-23',
+    title: 'Leben im Tierpark',
+    features: [
+      { title: 'Im Tierpark ist was los', text: 'Nicht mehr nur der Dino ist unterwegs: Elefanten trinken am Wasser und recken den Rüssel, Giraffen zupfen am Baum, und die Pinguine watscheln ins Becken. Ist es zugefroren, rutschen sie auf dem Bauch darüber. Dazu schlendern Besucher über die Wege, und der kleine Vulkan raucht.' },
+    ],
+    fixes: [
+      'Der Dino und alle anderen Tiere auf der Karte werden im Winter nicht mehr eingeschneit.',
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-12-22',
     title: 'Dein KI-Labor, Rechenzentren und Ausbildung',
