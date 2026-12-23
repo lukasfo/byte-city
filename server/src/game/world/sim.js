@@ -6,7 +6,7 @@ import * as AW from '../awards.js';
 import * as GL from '../goals.js';
 import * as YR from '../year.js';
 import * as GR from '../growth.js';
-import {
+import { STAY,
   JOBS,
   AREA_OF, ROLES, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
   STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP
@@ -34,6 +34,7 @@ import { stepTax } from './tax.js';
 import { stepSales, hasSales, stamp } from './sales.js';
 import { stepFollow } from './pflege.js';
 import { stepFull } from './komplett.js';
+import { listText } from './wechsel.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
 function newBigJob(W) {
@@ -197,7 +198,7 @@ function stepContracts(W, h) {
 function stepManaged(W, h, overloaded) {
   for (const k of ['msCool', 'msEnded', 'msLost']) for (const [key, until] of Object.entries(W[k] || {})) if (until <= W.t) delete W[k][key];
   for (const [cid, m] of Object.entries(W.managed || {})) {
-    const cu = customer(W, Number(cid)), ct = W.contracts[cid];
+    const cu = customer(W, Number(cid)), ct = W.contracts[cid], moved = {};
     for (const [s, x] of Object.entries(m)) {
       const P = W.companies[x.co], M = MANAGED[s];
       if (!P || !cu) { delete m[s]; continue; }
@@ -212,12 +213,13 @@ function stepManaged(W, h, overloaded) {
       else if (!x.warned && !P.bot) { x.warned = true; clog(P, W, `${cu.name} ist mit ${M.name} nicht mehr zufrieden. Der Servicedesk kommt kaum hinterher.`, 'ko'); }
       let why = '';
       // Wechselt der Kunde den Wartungsdienstleister, nimmt er Dienste der alten Firma oft mit
-      if (ct && ct.co !== x.co && x.since < ct.since && !x.chk) { x.chk = true; if (rnd() < 0.5) why = `ist für die Wartung zu ${W.companies[ct.co]?.name || 'einer anderen Firma'} gewechselt und kündigt auch ${M.name}.`; }
+      if (ct && ct.co !== x.co && x.since < ct.since && !x.chk) { x.chk = true; if (rnd() < STAY.drop) { (moved[x.co] ||= []).push(M.name); delete m[s]; (W.msLost ||= {})[`${cu.id}:${s}:${x.co}`] = W.t + 168; continue; } }
       const ratio = x.fee / msFee(cu, s);
       if (!why && ratio > 1.2 && rnd() < 0.003 * h * (ratio - 1.1) * 5) why = `findet ${M.name} zu teuer und kündigt den Dienst.`;
       if (!why && x.sat < 20) why = `kündigt ${M.name}, weil die Betreuung nicht klappt. Zu wenig Leute im Servicedesk?`;
       if (why) { delete m[s]; (W.msLost ||= {})[`${cu.id}:${s}:${x.co}`] = W.t + 168; clog(P, W, `${cu.name} ${why}`, 'ko'); }
     }
+    for (const [id, l] of Object.entries(moved)) clog(W.companies[id], W, `${cu.name} ist für die Wartung zu ${W.companies[ct.co]?.name || 'einer anderen Firma'} gewechselt und kündigt auch ${listText(l)}.`, 'ko');
   }
 }
 

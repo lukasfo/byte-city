@@ -3,7 +3,7 @@
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
 import { endTemp } from './temp.js';
-import { REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
+import { STAY, REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -14,6 +14,7 @@ import { freeLot } from './customers.js';
 import { newTicket } from './company.js';
 import { msFee } from './market.js';
 import { noteSoftware } from './pflege.js';
+import { stays, dropServices, lostText } from './wechsel.js';
 import { bridgeText } from './boss.js';
 
 // Neue Wartungsverträge nach einem Projekt: Anteil vom üblichen Preis, je nach Angebot (gegrenzt)
@@ -137,17 +138,20 @@ export function finishProject(C, W, P) {
   // Neuer Vertrag: üblicher Wartungspreis dieses Kunden, etwas günstiger oder teurer je nach Angebot im Projekt.
   // Früher hing er am Projektpreis, dadurch landeten kleine Aufträge weit unter und große knapp über dem Marktpreis.
   const old = W.contracts[P.c], fee = Math.max(5, Math.round((marketFee(cu) * clamp((P.pct ?? 100) / 100, CT_FEE_MIN, CT_FEE_MAX)) / 5) * 5);
-  if (!old || old.co !== C.id) {
+  const prev = old && old.co !== C.id ? W.companies[old.co] : null, keep = !!prev && stays(W, C, old), taken = [];
+  if (keep) {
+    // Der Kunde ist mit seinem Dienstleister zufrieden: Der Auftrag ist bezahlt, die Wartung bleibt, wo sie ist
+    clog(C, W, `${cu.name} ist zufrieden mit ${prev.name} und bleibt mit der Wartung dort.`);
+    clog(prev, W, `${C.name} hat bei ${cu.name} einen Auftrag erledigt (${sv.name}). ${old.full ? 'Als Komplettkunde bleibt er bei dir, mit allem.' : 'Der Kunde ist zufrieden mit dir und bleibt mit der Wartung bei dir.'}`, 'ok');
+  } else if (!old || old.co !== C.id) {
     W.contracts[P.c] = { co: C.id, fee, sat: Math.min(100, Math.max(20, (P.late ? 55 : 80) + charm)), since: W.t };
     const nCt = contractsOf(W, C.id).length;
     if ([1, 10, 25, 50].includes(nCt) && nCt > (C.ctMile || 0)) { C.ctMile = nCt; chron(C, W, '📄', nCt === 1 ? `Erster Wartungsvertrag: ${cu.name}` : `${nCt} Wartungskunden`); }
     if (cu.corp != null) chron(C, W, '🏢', `Konzern als Kunde gewonnen: ${cu.name}`);
     AW.note(C, 'ctNew'); if (cu.services.includes('datev')) AW.note(C, 'ctKanzlei'); if (cu.corp != null) AW.note(C, 'corpWon');
-    const prev = old && W.companies[old.co];
     clog(C, W, `${cu.name} schließt einen Wartungsvertrag ab: +${eur(fee)} pro Tag${prev ? `, vorher bei ${prev.name}` : ''}.${spice(FLAVOR.contractNew, 0.35)}`, 'ok');
     if (prev) {
       YR.noteFlop(prev, W, old.fee * 30, `${cu.name} ist zu ${C.name} gewechselt.`);
-      clog(prev, W, `${cu.name} hat den Wartungsvertrag gekündigt und ist zu ${C.name} gewechselt.${spice(FLAVOR.contractLost, 0.4)}`, 'ko');
       pop(W, cu.x, cu.y, 'warn', `Wechselt zu ${C.name}`, prev);
       news(W, 'takeover', { g: C.name, c: cu.name, f: prev.name });
     }
@@ -165,7 +169,9 @@ export function finishProject(C, W, P) {
   }
   // Übersehenes Zusatzproblem: meldet sich manchmal nach der Abgabe als Ticket
   if (P.flaw && rnd() < 0.5) { newTicket(W, C, cu, P.flaw); const ct = W.contracts[P.c]; if (ct?.co === C.id) ct.sat = Math.max(0, ct.sat - 6); }
-  msFromProject(C, W, cu, sv, PK.ms);
+  if (!keep || !old.full) msFromProject(C, W, cu, sv, PK.ms, prev, keep, taken);
+  // Alles in einer Meldung: Vertrag, Dienst aus dem Auftrag und was der Kunde sonst noch mitnimmt
+  if (prev && !keep) clog(prev, W, `${cu.name} hat den Wartungsvertrag gekündigt und ist zu ${C.name} gewechselt. ${C.name} hat dort gerade einen Auftrag erledigt (${sv.name})${old.sat < STAY.from ? ', und mit dir war der Kunde nicht mehr zufrieden' : ' und den Kunden damit überzeugt'}.${lostText([...taken, ...dropServices(W, cu, prev)])}${spice(FLAVOR.contractLost, 0.4)}`, 'ko');
   if (sv.soft) noteSoftware(C, W, cu, P);
   if (sv.lm) buildLandmark(C, W, P.s);
   clog(C, W, `Fertig: ${sv.name}${P.pkg && P.pkg !== 'premium' ? ` (${PK.name})` : ''} für ${cu.name}. Restzahlung ${eur(rest)}${P.late ? ' (der Kunde behält wegen der Verspätung etwas ein)' : ''}, der Ruf steigt${P.late ? ' nur ein bisschen' : ''}.${spice(FLAVOR.done, 0.55)}`, 'ok');
@@ -188,16 +194,18 @@ export function buildLandmark(C, W, k) {
 
 // Was ein Projekt einrichtet, betreut die Firma danach als Managed Service weiter (z. B. Backup → Managed Backup)
 // Komplettpaket: Backup und Monitoring kommen zusätzlich dazu
-function msFromProject(C, W, cu, sv, extra = []) {
+// prev = bisheriger Dienstleister, keep = der Kunde bleibt bei ihm (dann behält er auch seine Dienste), taken sammelt, was er verliert
+function msFromProject(C, W, cu, sv, extra = [], prev = null, keep = false, taken = []) {
   const got = [], later = [];
   for (const s of [...new Set([...(sv.ms || []), ...extra])]) {
     const M = MANAGED[s], cur = W.managed?.[cu.id]?.[s];
-    if (!M || cur?.co === C.id) continue;
+    if (!M || cur?.co === C.id || (keep && cur?.co === prev.id)) continue;
     if (got.length >= 1 + extra.length) break; // höchstens ein Dienst pro Projekt (Komplettpaket: mehr)
     if (M.lvl > C.lvl || (M.rz && !rzReady(C)) || !C.staff.some((e) => M.roles.includes(e.role))) { later.push(M.name); continue; }
     const H = cur && W.companies[cur.co], fee = msFee(cu, s);
     ((W.managed ||= {})[cu.id] ||= {})[s] = { co: C.id, fee, sat: 80, since: W.t }; AW.note(C, 'msSold');
-    if (H && H !== C) clog(H, W, `${cu.name} hat ${M.name} gekündigt: ${C.name} hat das neu eingerichtet und betreut es jetzt.`, 'ko');
+    if (H && H === prev) taken.push(M.name);
+    else if (H && H !== C) clog(H, W, `${cu.name} hat ${M.name} gekündigt: ${C.name} hat das neu eingerichtet und betreut es jetzt.`, 'ko');
     got.push(`${M.icon} ${M.name} (${eur(fee)} pro Tag)`);
   }
   if (got.length) clog(C, W, `${cu.name}: Was ihr eingerichtet habt, betreut ihr jetzt weiter. Neu im Vertrag: ${got.join(', ')}.`, 'ok');

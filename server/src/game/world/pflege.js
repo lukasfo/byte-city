@@ -11,7 +11,10 @@ const fees = (W, cu) => W.managed?.[cu.id]?.softcare;
 // Software-Projekt abgegeben: merken, was beim Kunden läuft
 export function noteSoftware(C, W, cu, P) {
   if (special(cu) || P.big) return;
-  const care = fees(W, cu), before = care && cu.sw ? msFee(cu, 'softcare') : 0, old = cu.sw;
+  const held = fees(W, cu);
+  // Der Kunde ist bei seinem Dienstleister geblieben: Der pflegt weiter, auch das Neue
+  if (held && cu.sw && held.co !== C.id && W.contracts[cu.id]?.co === held.co) { cu.sw.k = [...new Set([...cu.sw.k, P.s])]; return; }
+  const care = held, before = care && cu.sw ? msFee(cu, 'softcare') : 0, old = cu.sw;
   cu.sw = { co: C.id, k: [...new Set([...(old?.k || []), P.s])], ok: !P.late, next: W.t + ri(...FOLLOW_UP.gap) };
   if (care && care.co !== C.id) {
     // Jemand anderes hat neu gebaut: die alte Pflege endet
@@ -19,7 +22,7 @@ export function noteSoftware(C, W, cu, P) {
     delete W.managed[cu.id].softcare;
     if (H) clog(H, W, `${cu.name} hat ${MANAGED.softcare.name} gekündigt: Die neue Software kommt von ${C.name}.`, 'ko');
   } else if (care && before) care.fee = Math.round((care.fee * msFee(cu, 'softcare')) / before); // mehr Software, mehr zu pflegen
-  if (!fees(W, cu) && !C.bot) clog(C, W, `${cu.name} fragt sich, wer die neue Software auf dem Laufenden hält. Unter Kunden kannst du jetzt ${MANAGED.softcare.name} anbieten.`);
+  if (!fees(W, cu) && !C.bot && W.contracts[cu.id]?.co === C.id) clog(C, W, `${cu.name} fragt sich, wer die neue Software auf dem Laufenden hält. Unter Kunden kannst du jetzt ${MANAGED.softcare.name} anbieten.`);
   const ct = W.contracts[cu.id];
   if (!fees(W, cu) && ct?.co === C.id) ct.hint = 'softcare';
 }

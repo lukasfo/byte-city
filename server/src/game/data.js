@@ -651,6 +651,9 @@ export const MANAGED = {
 // bonus = Zufriedenheit steigt schneller, keep = Vorsprung bei Vergleichsangeboten, poach = Faktor auf die Chance beim Abwerben.
 export const FULL = { min: 2, sat: 65, pcts: [90, 95, 100], think: [20, 28], cool: 168, part: 0.2, perTicket: 3, work: 1.5, moveDue: 48, badge: 4, bonus: 0.15, keep: 0.08, poach: 0.5,
   hours: 16, cut: 0.1, match: 0.2, talk: 0.12, talkSat: 10, talkDays: 2, talkMin: 200, bot: 0.5 };
+// Fremder Auftrag beim Wartungskunden (world/wechsel.js): Komplettkunden bleiben ab fullSat Zufriedenheit immer. Andere bleiben mit einer Chance,
+// die von from (nie) bis top (max) steigt. drop = so oft geht beim Wechsel jeder Dienst der alten Firma mit.
+export const STAY = { fullSat: 48, from: 50, top: 90, max: 0.8, drop: 0.5 };
 export const SOFTCARE_MORE = 0.5; // Aufschlag auf die Pflege je weiterer Software beim selben Kunden
 // Folgeaufträge: worauf ein Kunde nach einer fertigen Software als Nächstes kommt
 export const FOLLOW = {

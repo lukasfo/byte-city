@@ -51,6 +51,9 @@ test('Baut eine andere Firma neu, endet die alte Pflege', () => {
   (W.managed ||= {})[cu.id] = { softcare: { co: C.id, fee: 20, sat: 80, since: W.t } };
   const R = addCompany(W, { userId: 77, name: 'Rivale' });
   noteSoftware(R, W, cu, { s: 'newsletter' });
+  assert.equal(W.managed[cu.id].softcare.co, C.id, 'Kunde bleibt in der Wartung: die Pflege auch');
+  W.contracts[cu.id].co = R.id;
+  noteSoftware(R, W, cu, { s: 'newsletter' });
   assert.equal(W.managed[cu.id].softcare, undefined);
   assert.equal(cu.sw.co, R.id);
   assert.deepEqual(cu.sw.k, ['web', 'newsletter']);

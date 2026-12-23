@@ -853,6 +853,8 @@
     let body = personaLine(c);
     if (T.pub) body += `<div class="small" style="margin-top:6px">🏛️ Öffentliche Ausschreibung: Unter allen zugelassenen Angeboten gewinnt der günstigste Preis. Ruf und Team zählen nur bei Gleichstand.${T.lm ? ' Wer das baut, setzt der Stadt ein Wahrzeichen: Es steht danach für immer in deiner Firmenfarbe auf der Karte.' : ''}</div>`;
     if (T.big) body += `<div class="small" style="margin-top:6px">Für ${T.big.names.map(esc).join(', ')}. Alle Firmen bieten verdeckt bis zur Frist, viel Arbeit, aber auch viele Referenzen.</div>`;
+    const held = cust(T.c)?.holder, HF = held && held !== me().id ? firm(held) : null;
+    if (HF && !T.direct && !sv.contract) body += `<div class="small mute" style="margin-top:6px">🤝 Die Wartung macht hier ${esc(HF.name)}. Ist der Kunde dort zufrieden, bleibt er nach dem Auftrag meistens dabei.</div>`;
     if (sv.ms?.length) body += `<div class="small" style="margin-top:6px">🔁 Danach betreut ihr das weiter: ${sv.ms.map((k) => K.MANAGED?.[k] ? `${K.MANAGED[k].icon} ${esc(K.MANAGED[k].name)}` : '').filter(Boolean).join(', ')}. Läuft als Managed Service im Wartungsvertrag.</div>`;
     if (T.direct) body += T.quick ? '<div class="small" style="margin-top:6px">🎉 Dein erster Kunde! Er braucht schnell Hilfe und sagt bei einem fairen Preis (bis etwa 115 %) sofort zu. Der Einsatz dauert nur gut eine Stunde.</div>'
       : T.opening ? `<div class="small" style="margin-top:6px">🎉 Ihr seid neu in der Stadt und der Kunde will euch ausprobieren, deshalb fragt er erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
@@ -1431,7 +1433,7 @@
         <button class="btn sec small" data-act="setfee" data-c="${c.id}">Preis ändern</button>
         <div class="note" style="margin-top:6px">Zu teuer oder schlecht betreut? Dann holt der Kunde irgendwann Vergleichsangebote ein.</div>${careBox(c)}${msBox(c)}</div>` : ''}</div>`;
     }).join('')
-      : empty('🤝', 'Noch keine Wartungskunden. Jeder fertige Auftrag bringt einen Wartungsvertrag.');
+      : empty('🤝', 'Noch keine Wartungskunden. Ein fertiger Auftrag bringt meist einen Wartungsvertrag.');
     const prey = S.customers.filter((c) => c.poachable);
     if (prey.length) h += sec('prey', '😟 Unzufrieden bei der Konkurrenz', prey.map((c) => { const f = firm(c.holder); return `<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="tag">${dname(c.d)}</span></div>
       <div class="mute small">Bei <b style="color:${f.color}">${esc(f.name)}</b>, wirkt dort nicht glücklich.</div>${poachButton(c)}${msBox(c)}</div>`; }).join(''), false, `${prey.length}`);
@@ -2364,7 +2366,7 @@
       <p class="mute" style="margin:0">${esc(m.name)} startet klein: eine Garage im Dorf, du als Gründer und ein bisschen Startkapital. So geht's los:</p>
       <div class="steps">
         <div class="step"><span class="ic">📋</span><div><b>Aufträge an Land ziehen</b><div class="small mute">Unter Anfragen suchen Kunden ein Angebot für ihre IT-Aufträge. Biete verdeckt, aber nicht zu billig: Hardware und Gehälter kosten echtes Geld.</div></div></div>
-        <div class="step"><span class="ic">🛠️</span><div><b>Erledigen und Kunden behalten</b><div class="small mute">Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen.</div></div></div>
+        <div class="step"><span class="ic">🛠️</span><div><b>Erledigen und Kunden behalten</b><div class="small mute">Ein fertiger Auftrag bringt meist einen Wartungsvertrag mit täglichen Einnahmen.</div></div></div>
         <div class="step"><span class="ic">🏢</span><div><b>Wachsen</b><div class="small mute">Stell Leute ein, bau aus und schalte neue Stadtteile frei. Weitere Bereiche tauchen auf, sobald du sie brauchst.</div></div></div>
       </div>
       <p class="small mute">Oben links begleitet dich eine kleine Checkliste durch die ersten Schritte. Alles Weitere steht im Handbuch unter dem Zahnrad. Die Stadt läuft übrigens weiter, auch wenn du offline bist.</p>
