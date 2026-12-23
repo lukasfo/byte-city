@@ -25,6 +25,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Wer Bildschirmorte braucht, nimmt `toScreen` und `under` in `map3d.js`, sie rechnen die Krümmung mit ein. Lange Dreiecke in den Stadtnetzen teilt `chunks()`, sonst schneiden sie durch die Krümmung. Andere große Flächen brauchen selbst genug Unterteilungen.
 - Nah schaut die Kamera schräg wie immer. Beim Herauszoomen über die Stadt hinaus richtet sie sich auf, bis die Kugel in der Mitte steht.
 - Der Planet dreht sich frei, ohne feste Pole. `state.tx`/`tz` ist der Blickpunkt, `state.turn` die zusätzliche Verdrehung. Zur Stadt hin geht sie auf null zurück, dort liegt die Karte immer gleich.
+- Stadtrand: Das Gelände hebt sich rund um das Spielfeld bis knapp unter die Stadtwiese (`rise`), übernimmt dort ihre Farbe und ihre Baumdichte. Unter dem Spielfeld bleibt es tief, weil dort der See eingelassen ist.
 - Küsten, Strandränder, Fels- und Schneegrenzen werden beim Bauen der Kacheln genau an der Linie zerschnitten, damit sie auch bei groben Dreiecken glatt sind.
 - Grate und Rinnen im Bergland kommen aus `crag()`. Kacheln mit Bergen sind auch aus der Nähe doppelt so fein geteilt, flaches Land nicht.
 

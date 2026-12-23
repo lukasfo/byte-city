@@ -1476,8 +1476,9 @@ function fillStatic(S, G) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
     if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y)) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
       // vereinzelt Höfe und Häuschen auch außerhalb, damit die Bebauung ausfranst
-      if (out <= 3 && rr(40) < .07 - out * .015) { const st = styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))), kind = st === 'industry' ? 'warehouse' : st === 'city' ? 'apartment' : pick(['house', 'farmhouse', 'barn', 'bungalow', 'timber'], rr(41)); T.box(0, 0, 0, .94, .008, .94, shade(grassAt(x, y), 1.05)); B[kind](M(x, y, rr(42) < .5 ? 0 : Math.PI / 2, SC), (k) => rr(43 + k)); continue; }
-      if (rr(6) < .7 - out * .07 + .2 * Math.sin(x * .4 + y * .3)) plantTree(M(x, y), tries((a) => a ? [(rr(300 + a) - .5) * .7, (rr(310 + a) - .5) * .7] : [(rr(13) - .5) * .7, (rr(14) - .5) * .7]), (k) => rr(30 + k), rr(15) < .3 ? 'pine' : rr(15) < .45 ? 'bush' : 'round'); if (rr(2) < .5 - out * .05) plantTree(M(x, y), tries((a) => a ? [(rr(320 + a) - .5) * .7, (rr(330 + a) - .5) * .7] : [(rr(3) - .5) * .6, (rr(4) - .5) * .6]), (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
+      if (out <= 8 && rr(46) < .09 - out * .01) { lot(T, M, x, y, pick(['crop', 'crop', 'hay', 'pasture'], rr(47)), 'rural', rr); continue; }
+      if (out <= 7 && rr(40) < .06 - out * .007) { const st = styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))), kind = st === 'industry' ? 'warehouse' : st === 'city' ? 'apartment' : pick(['house', 'farmhouse', 'barn', 'bungalow', 'timber'], rr(41)); T.box(0, 0, 0, .94, .008, .94, shade(grassAt(x, y), 1.05)); B[kind](M(x, y, rr(42) < .5 ? 0 : Math.PI / 2, SC), (k) => rr(43 + k)); continue; }
+      if (rr(6) < .7 - out * .045 + .2 * Math.sin(x * .4 + y * .3)) plantTree(M(x, y), tries((a) => a ? [(rr(300 + a) - .5) * .7, (rr(310 + a) - .5) * .7] : [(rr(13) - .5) * .7, (rr(14) - .5) * .7]), (k) => rr(30 + k), rr(15) < .3 ? 'pine' : rr(15) < .45 ? 'bush' : 'round'); if (rr(2) < .5 - out * .03) plantTree(M(x, y), tries((a) => a ? [(rr(320 + a) - .5) * .7, (rr(330 + a) - .5) * .7] : [(rr(3) - .5) * .6, (rr(4) - .5) * .6]), (k) => rr(10 + k), rr(5) < .4 ? 'pine' : 'round'); continue; }
     if (isWater(x, y)) {
       waterTile(T, x, y);
       if (rr(2) < .25) T.box((rr(3) - .5) * .5, -.049, (rr(4) - .5) * .5, .14 + rr(5) * .1, .002, .012, '#bfe6f7');
@@ -1527,7 +1528,7 @@ function build() {
 /* ---------- Ausfransen: Straßen enden nicht alle auf einer Linie ----------
    Straßen, die bis an den Kartenrand laufen, enden unterschiedlich: manche hören früher auf und gehen als
    Feldweg weiter, andere laufen als Feldweg noch ein Stück auf die Insel hinaus. */
-let dirt = new Map(); // "x,y" -> Achse ('x' oder 'y')
+let dirt = new Map(), thin = new Map(); // "x,y" -> Achse ('x' oder 'y') und Breite des Feldwegs
 // An Straßen, an denen Kunden oder Firmen liegen, wird nicht gekürzt
 // Konzerne und Stadion belegen 3×3 Kacheln, alle anderen Kunden eine
 // Tierpark und Freizeitpark belegen 5×5 Kacheln
@@ -1537,7 +1538,7 @@ const custTiles = (c) => { const r = footR(c), out = []; for (let dy = -r; dy <=
 let busyTiles = new Set();
 const nearBusyTile = (x, y) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (busyTiles.has((x + dx) + ',' + (y + dy))) return true; return false; };
 function fray() {
-  dirt = new Map();
+  dirt = new Map(); thin = new Map();
   const edges = [];
   for (let i = 0; i < W; i++) { edges.push([i, 0, 0, 1]); edges.push([i, H - 1, 0, -1]); }
   for (let j = 0; j < H; j++) { edges.push([0, j, 1, 0]); edges.push([W - 1, j, -1, 0]); }
@@ -1554,13 +1555,17 @@ function fray() {
     }
     for (let i = 0; i < k; i++) { const x = x0 + dx * i, y = y0 + dy * i; roads.delete(x + ',' + y); if (hxy(x, y, 502) < .85 || i > 0) dirt.set(x + ',' + y, axis); }
     // nach außen als Feldweg verlängern
-    const ext = Math.floor(hxy(x0, y0, 503) * 5);
-    for (let i = 1; i <= ext; i++) { const x = x0 - dx * i, y = y0 - dy * i; if (onIsland(x, y)) dirt.set(x + ',' + y, axis); }
+    // und dort schmaler werden lassen, bis nur noch Wiese da ist
+    const ext = 3 + Math.floor(hxy(x0, y0, 503) * 6), way = [];
+    for (let i = 1; i <= ext; i++) { const x = x0 - dx * i, y = y0 - dy * i; if (!onIsland(x, y)) break; way.push(x + ',' + y); }
+    way.forEach((q, i) => { dirt.set(q, axis); thin.set(q, Math.min(1, (way.length - i) / 4)); });
   }
 }
 function dirtPath(T, axis, x, y) {
   const F2 = frame(T.M, x, y, axis === 'x' ? Math.PI / 2 : 0);
-  F2.box(0, 0, 0, .34, .006, 1, '#cbb38a'); F2.box(-.09, .006, 0, .06, .003, 1, '#b39a72'); F2.box(.09, .006, 0, .06, .003, 1, '#b39a72');
+  const w = thin.get(x + ',' + y) ?? 1, sand = '#' + new THREE.Color(grassAt(x, y)).lerp(new THREE.Color('#cbb38a'), .35 + .65 * w).getHexString();
+  if (w > .8) F2.box(0, 0, 0, .34, .006, 1, sand);
+  const rut = w > .8 ? '#b39a72' : sand; F2.box(-.09, .006, 0, .06, .003, w > .3 ? 1 : .6, rut); F2.box(.09, .006, 0, .06, .003, w > .3 ? 1 : .6, rut);
   if (hxy(x, y, 504) < .4) F2.blob(.3, .04, (hxy(x, y, 505) - .5) * .6, .05, '#7cc24a', x * 7 + y, .8);
 }
 
@@ -1582,7 +1587,7 @@ function meadow(G) {
   const rows = A.map((a) => {
     const c = Math.cos(a), s2 = Math.sin(a), r0 = Math.min(hw / Math.max(Math.abs(c), 1e-9), hh / Math.max(Math.abs(s2), 1e-9)), r1 = islandR(a), out = [];
     for (let k = 0; k <= steps; k++) { const d = r0 + (r1 - r0) * k / steps; out.push([cx + c * d, 0, cz + s2 * d]); }
-    out.push([cx + c * (r1 + 4), -.32, cz + s2 * (r1 + 4)]); return out; // taucht ins Gelände ein
+    out.push([cx + c * (r1 + 3), -.06, cz + s2 * (r1 + 3)]); return out; // taucht ins Gelände ein
   });
   for (let i = 0; i < rows.length; i++) { const a = rows[i], b = rows[(i + 1) % rows.length]; for (let k = 0; k <= steps; k++) G.quad(a[k], b[k], b[k + 1], a[k + 1], grassAt(Math.round(a[k][0]), Math.round(a[k][2]))); }
 }
@@ -1592,7 +1597,8 @@ function road(T, x, y) {
   const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y), w: isRoad(x - 1, y), s: isRoad(x, y + 1), nn: isRoad(x, y - 1) || (ex && y === 0) }, cnt = n.e + n.w + n.s + n.nn;
   // Gehweg an den Seiten ohne Straße, Bordstein
   const side = (dx, dz, along) => { T.box(dx * .43, -.02, dz * .43, along ? 1 : .14, .045, along ? .14 : 1, P.walk); T.box(dx * .355, -.02, dz * .355, along ? 1 : .012, .05, along ? .012 : 1, P.curb); };
-  if (!n.e) side(1, 0, false); if (!n.w) side(-1, 0, false); if (!n.s) side(0, 1, true); if (!n.nn) side(0, -1, true);
+  const way = (dx, dy) => dirt.has((x + dx) + ',' + (y + dy)); // hier geht ein Feldweg weiter, ohne Bordstein
+  if (!n.e && !way(1, 0)) side(1, 0, false); if (!n.w && !way(-1, 0)) side(-1, 0, false); if (!n.s && !way(0, 1)) side(0, 1, true); if (!n.nn && !way(0, -1)) side(0, -1, true);
   // Ecken der Gehwege bei Kreuzungen
   for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if ((dx > 0 ? n.e : n.w) && (dy > 0 ? n.s : n.nn) && !isRoad(x + dx, y + dy)) T.box(dx * .43, -.02, dy * .43, .14, .045, .14, P.walk);
   if (cnt === 2 && n.e && n.w) for (let i = 0; i < 2; i++) T.box(-.25 + i * .5, -.002, 0, .22, .004, .035, P.line);
@@ -2914,14 +2920,17 @@ function buildDyn() {
   stats.dynTris = (S.p.length + G.p.length) / 9; overlayDirty = true;
   renderer.shadowMap.needsUpdate = true;
 }
-// Gesperrte Stadtteile: leicht abgedunkelt
+// Gesperrte Stadtteile: leicht abgedunkelt, zum Kartenrand hin auslaufend, damit im Gras keine Kante entsteht
 let lockGroup = null;
 function buildLocks() {
   dispose(lockGroup);
   lockGroup = new THREE.Group();
-  const m = new THREE.MeshBasicMaterial({ color: '#28402c', transparent: true, opacity: .16, depthWrite: false });
+  const m = new THREE.MeshBasicMaterial({ color: '#28402c', vertexColors: true, transparent: true, opacity: .16, depthWrite: false });
   for (const d of districts) if (d.unlocked === false) {
-    const w = d.x1 - d.x0 + 1, h = d.y1 - d.y0 + 1, g = new THREE.PlaneGeometry(w, h, Math.ceil(w / 3), Math.ceil(h / 3)); g.rotateX(-Math.PI / 2);
+    const w = d.x1 - d.x0 + 1, h = d.y1 - d.y0 + 1, g = new THREE.PlaneGeometry(w, h, Math.ceil(w / 2), Math.ceil(h / 2)); g.rotateX(-Math.PI / 2);
+    const P = g.attributes.position, c = new Float32Array(P.count * 4).fill(1);
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i) + (d.x0 + d.x1) / 2 + .5, y = P.getZ(i) + (d.y0 + d.y1) / 2 + .5; c[i * 4 + 3] = Math.max(0, Math.min(1, Math.min(x, y, W - x, H - y) / 8)); }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 4));
     const p = new THREE.Mesh(g, m); p.position.set((d.x0 + d.x1) / 2, .9, (d.y0 + d.y1) / 2); p.renderOrder = 2; lockGroup.add(p);
   }
   sceneS.add(lockGroup); dirty = true;
@@ -3869,7 +3878,7 @@ function init(canvas, pickHandler, opts = {}) {
   catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   sceneS = new THREE.Scene(); scene = new THREE.Scene();
-  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland });
+  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland, size: () => [W, H] });
   hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); sceneS.add(hemi);
   sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; sceneS.add(sun); sceneS.add(sun.target); setShadow(sun);
   // gleiches Licht für die bewegte Ebene, ohne Schatten
