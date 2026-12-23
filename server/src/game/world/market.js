@@ -1,3 +1,4 @@
+import { dropServices, lostText } from './wechsel.js';
 import { modelBonus } from './compute.js';
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
@@ -243,7 +244,7 @@ export function newTender(W, cu, s, opener, starter) {
 // Bevorzugt Kunden ohne Dienstleister in der Nähe, sonst auch Kunden, die schon bei der Konkurrenz sind.
 export const QUICK_HOURS = 4; // Frist der allerersten Anfrage einer neuen Firma
 export function openingTender(W, C, starter = false) {
-  const cands = W.customers.filter((cu) => !special(cu) && !W.tenders.some((T) => T.c === cu.id) && W.contracts[cu.id]?.co !== C.id
+  const cands = W.customers.filter((cu) => !special(cu) && !W.tenders.some((T) => T.c === cu.id) && W.contracts[cu.id]?.co !== C.id && !W.contracts[cu.id]?.full
     && !C.projects.some((P) => P.c === cu.id) && DISTRICTS[cu.d].lvl <= C.lvl);
   const rank = (cu) => (W.contracts[cu.id] ? 100 : 0) + ((W.busyUntil[cu.id] || 0) > W.t ? 50 : 0) + (cu.d === C.d ? 0 : 20) + Math.abs(cu.x - C.x) + Math.abs(cu.y - C.y) + rnd() * 6;
   for (const cu of cands.sort((a, b) => rank(a) - rank(b))) {
@@ -469,7 +470,7 @@ function resolveContractTender(W, T, sc) {
     W.lastWinner[T.c] = WC.id;
     clog(WC, W, `Neuer Wartungskunde: ${cu.name} wechselt zu dir (${eur(fee)} pro Tag).${spice(FLAVOR.contractNew, 0.4)}`, 'ok');
     pop(W, cu.x, cu.y, 'switch', `Wechselt zu ${WC.name}`, WC);
-    if (H) { clog(H, W, `${cu.name} hat sich für ${WC.name} entschieden. Der Wartungsvertrag ist weg.${spice(FLAVOR.contractLost, 0.4)}`, 'ko'); news(W, 'switch', { c: cu.name, f: H.name, g: WC.name }); }
+    if (H) { clog(H, W, `${cu.name} hat sich für ${WC.name} entschieden. Der Wartungsvertrag ist weg.${lostText(dropServices(W, cu, H))}${spice(FLAVOR.contractLost, 0.4)}`, 'ko'); news(W, 'switch', { c: cu.name, f: H.name, g: WC.name }); }
   }
   for (const s of sc.slice(1)) if (W.companies[s.id] !== H) clog(W.companies[s.id], W, `${cu.name} hat sich bei der Wartung für ${WC.name} entschieden.`, 'ko');
 }

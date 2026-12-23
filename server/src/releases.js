@@ -24,7 +24,10 @@ export const RELEASES = [
       { title: 'Neuer Anmeldebildschirm', text: 'Hinter der Anmeldung dreht sich jetzt ein Planet mit Wolken, leuchtenden Städten auf der Nachtseite und Datenleitungen von Stadt zu Stadt.' },
       { title: 'Platz für später', text: 'Auf dem Planeten sind schon Flächen abgesteckt, auf denen noch nichts gebaut ist. Für deine Firma ändert sich nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
     ],
-    fixes: [],
+    fixes: [
+      'Zufriedene Wartungskunden bleiben jetzt meistens bei dir, auch wenn eine andere Firma dort einen Auftrag erledigt. Komplettkunden behältst du dann mit allen Diensten, solange sie nicht unzufrieden sind.',
+      'Wechselt ein Kunde doch, steht alles in einer Meldung: warum er geht und welche Dienste er mitnimmt.',
+    ],
   },
   {
     version: '1.8.3',

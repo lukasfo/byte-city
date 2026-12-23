@@ -22,6 +22,7 @@ import { specOf, specNext } from './spec.js';
 import { rentTemp, endTemp } from './temp.js';
 import { hireAzubi } from './azubi.js';
 import { fullOffer } from './komplett.js';
+import { dropServices, lostText } from './wechsel.js';
 
 // Schulung erst, wenn sich die echte Stufe gezeigt hat
 const SKILL_UNKNOWN = (e) => `Eine Schulung für ${e.name} geht erst, wenn sich nach der Einarbeitung die echte Stufe gezeigt hat.`;
@@ -367,7 +368,7 @@ export function act(W, companyId, a) {
         AW.note(C, 'poachC');
         pop(W, cu.x, cu.y, 'switch', `Wechselt zu ${C.name}`, C);
         clog(C, W, `Abgeworben: ${cu.name} ist jetzt dein Wartungskunde (+${eur(ct.fee * 0.9)} pro Tag).`, 'ok');
-        clog(H, W, `${C.name} hat dir ${cu.name} abgeworben. Halte deine Kunden mit genug Servicedesk zufrieden.`, 'ko');
+        clog(H, W, `${C.name} hat dir ${cu.name} abgeworben.${lostText(dropServices(W, cu, H))} Halte deine Kunden mit genug Servicedesk zufrieden.`, 'ko');
         news(W, 'poach', { g: C.name, c: cu.name, f: H.name });
         return `${cu.name} abgeworben`;
       }
