@@ -15,7 +15,7 @@ table.minFilter = table.magFilter = THREE.LinearFilter;
 export const LU = { uDay: { value: table }, uRef: { value: new THREE.Vector3(1, 1, 1) }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uEve: { value: new THREE.Vector3(1, 0, 0) } };
 const NOON = 12.6;
 let row = [[], []];
-// at(h): [r, g, b, Fenster] über Byte City zur Stunde h. key ändert sich, wenn sich diese Werte ändern (Jahreszeit)
+// at(h): [r, g, b, Fenster] über Funkelfurt zur Stunde h. key ändert sich, wenn sich diese Werte ändern (Jahreszeit)
 let known = '';
 export function setLight(hour, lean, key, at) {
   if (key !== known) {

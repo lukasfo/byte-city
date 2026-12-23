@@ -3590,7 +3590,7 @@ function ui() {
   ov = document.createElement('canvas'); ov.className = 'bcmap3d-ov'; parent.appendChild(ov); octx = ov.getContext('2d');
   tip = document.createElement('div'); tip.className = 'bcmap3d-tip'; parent.appendChild(tip);
   const box = document.createElement('div'); box.className = 'bcmap-zoom';
-  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Stadt zeigen, noch einmal: ganzer Planet" title="Ganze Stadt, noch einmal: ganzer Planet">Alles</button><button type="button" data-z="town" aria-label="Zur anderen Stadt" title="Zwischen Byte City und Port 443 wechseln">⚓</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
+  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Stadt zeigen, noch einmal: ganzer Planet" title="Ganze Stadt, noch einmal: ganzer Planet">Alles</button><button type="button" data-z="town" aria-label="Zur anderen Stadt" title="Zwischen Funkelfurt und Salzhaven wechseln">⚓</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
   // Zahnrad und Einstellungen liegen auch in der Leiste: nur Knöpfe mit data-z zoomen
   box.addEventListener('click', (e) => { const z = e.target.closest('button[data-z]'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; const f = state.zoom < fitZoom * .95 ? 1.8 : 1.35; if (z.dataset.z === 'in') zoomAt(w, h, f); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / f); else if (z.dataset.z === 'town') flyTo(cityView(!atHarbour())); else if (z.dataset.z === 'rev') { if (!(revOn && popWasOpen)) setRevier(!revOn); } else flyAll(); });
   // War das Einstellungsmenü offen, verdeckt es die Legende nur: dann den Klick aufs Revier nicht als Ausschalten werten
@@ -3676,7 +3676,7 @@ function lampPools() {
   }
   const geo = new THREE.PlaneGeometry(.7, .7); geo.rotateX(-Math.PI / 2);
   const m = new THREE.InstancedMesh(geo, lampMat, Math.max(1, lampSpots.length)), o = new THREE.Object3D();
-  lampSpots.forEach((p, i) => { o.position.set(p[0], p[1] > .5 ? -9 : .012, p[2]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+  lampSpots.forEach((p, i) => { o.position.set(p[0], p[1] > .5 ? -9 : .034, p[2]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
   m.count = lampSpots.length; m.frustumCulled = false; m.renderOrder = 1;
   return m;
 }

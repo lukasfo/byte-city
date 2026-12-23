@@ -12,7 +12,7 @@ const cu = (name, kind) => ({ name, kind, corp: null });
 test('Wer zu welcher Branche gehört', () => {
   assert.equal(nicheOf(cu('Grundschule Am Park', 'school')), 'public');
   assert.equal(nicheOf(cu('Stadtwerke Nord', 'office')), 'public');
-  assert.equal(nicheOf(cu('Rathaus Byte City', 'cityhall')), 'public');
+  assert.equal(nicheOf(cu('Rathaus Funkelfurt', 'cityhall')), 'public');
   assert.equal(nicheOf(cu('Fahrschule Vollgas', 'shop')), null, 'private Schulen nicht');
   assert.equal(nicheOf(cu('Bioladen Löwenzahn', 'shop')), 'green');
   assert.equal(nicheOf(cu('Fernblick Solar', 'factory')), 'green');

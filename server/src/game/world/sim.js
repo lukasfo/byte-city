@@ -17,7 +17,7 @@ import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
 import { stepOnsite } from './onsite.js';
 import {
-  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
+  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, portClosed, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
   worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, fcOn, seated, fcStaffOk, q9, contractsOf, value, monthOf,
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm, CORP_FEE, CORP_FEE_OLD, CORP_SAT, CORP_QUIT
 } from './core.js';
@@ -42,7 +42,7 @@ function newBigJob(W) {
   const opts = [];
   for (const B of BIG_JOBS) for (const s of B.services) {
     const byD = {};
-    for (const cu of W.customers) if (bigHits(B, cu) && cu.services.includes(s) && !W.tenders.some((T) => T.c === cu.id) && (W.busyUntil[cu.id] || 0) <= W.t) (byD[cu.d] ||= []).push(cu);
+    for (const cu of W.customers) if (bigHits(B, cu) && !portClosed(W, cu) && cu.services.includes(s) && !W.tenders.some((T) => T.c === cu.id) && (W.busyUntil[cu.id] || 0) <= W.t) (byD[cu.d] ||= []).push(cu);
     const groups = Object.values(byD).filter((l) => l.length >= 3);
     for (const list of groups) opts.push({ B, s, list });
     const all = Object.values(byD).flat(); // zu wenige je Stadtteil: dann stadtweit
@@ -311,7 +311,7 @@ const botHold = (W, T) => Math.min(1, ...Object.keys(T.bids).map((id) => { const
 function stepWorld(W, h) {
   const year = Math.floor(W.t / 2016); // 12 Spielwochen = 1 Jahr
   W.t += h;
-  if (Math.floor(W.t / 2016) > year) worldLog(W, `🎆 Frohes neues Jahr! Byte City startet ins Jahr ${year + 2}. Über der Stadt knallt das Feuerwerk.`);
+  if (Math.floor(W.t / 2016) > year) worldLog(W, `🎆 Frohes neues Jahr! Funkelfurt startet ins Jahr ${year + 2}. Über der Stadt knallt das Feuerwerk.`);
   // Balancing 2026-12: Gehälter wurden etwa verdoppelt. Bestehende Welten einmal nachziehen.
   if (!W.bal2) {
     W.bal2 = true;
@@ -369,7 +369,9 @@ function stepWorld(W, h) {
       worldLog(W, '🗺️ Die Insel ist gewachsen: Rechts neben der Innenstadt liegt jetzt die Altstadt mit ihren Gassen, darunter ein großes Ausflugsgebiet mit viel Platz im Grünen.');
     }
   }
-  // 1.8.4: Port 443, die Hafenstadt südlich von Byte City. Es kommen nur Kunden und Grundstücke dazu, alles andere bleibt.
+  // 1.8.4: Die Stadt heißt Funkelfurt, Rathaus und Flughafen bestehender Welten ziehen mit
+  for (const cu of W.customers) if (cu.kind === 'cityhall') cu.name = CITYHALL.name; else if (cu.kind === 'airport') cu.name = AIRPORT.name;
+  // 1.8.4: Salzhaven, die Hafenstadt südlich von Funkelfurt. Es kommen nur Kunden und Grundstücke dazu, alles andere bleibt.
   if (!W.port) {
     W.port = true;
     if (!W.customers.some(atPort)) {
@@ -377,7 +379,7 @@ function stepWorld(W, h) {
         nextId: Math.max(0, ...W.customers.map((c) => c.id)) + 1 };
       const add = generateCity((W.seed || 1) + 443, PORT_DISTRICTS, keep);
       W.customers.push(...add.customers.map((cu) => ({ ...cu, since: W.t }))); W.plots.push(...add.plots);
-      worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Port 443, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 4 bekommst du dort Aufträge.');
+      worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Salzhaven, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 4 bekommst du dort Aufträge.');
     }
   }
   // Monitoring und Patch-Management sind seit 2026-12 ein Dienst (Schlüssel patch)
@@ -516,10 +518,9 @@ function stepWorld(W, h) {
   // Mehr aktive Firmen in der Stadt = mehr Nachfrage (siehe cityDemand)
   // Große Karte 2026-12: Die Nachfrage verteilt sich auf mehr Kunden. Gesamtmenge hängt an der Zahl der Firmen, nicht an der Kartengröße.
   const spread = 27 / Math.max(27, W.customers.filter((c) => !special(c) && !atPort(c)).length);
-  const reach = Math.max(0, ...Object.values(W.companies).map((C) => C.lvl)); // höchste Firmenstufe in der Welt
   const demand = cityDemand(W) * spread * DEMAND.scale;
   for (const cu of W.customers) {
-    if (atPort(cu) && DISTRICTS[cu.d].lvl > reach) continue;
+    if (portClosed(W, cu)) continue;
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
     let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || VENUES[cu.kind] ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
     let s;

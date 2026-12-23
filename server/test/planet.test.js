@@ -71,7 +71,7 @@ test('Felsen gibt es nur im Bergland, und kein Gipfel ragt über die erlaubte H�
   assert.ok(rocks > 100);
 });
 
-test('Sonne: über Byte City Tag und Nacht wie auf der Spieluhr', () => {
+test('Sonne: über Funkelfurt Tag und Nacht wie auf der Spieluhr', () => {
   for (const lean of [-8, 0, 8]) {
     const up = (h) => sunAt(h, lean)[1]; // Höhe der Sonne über der Kartenmitte
     for (let h = 8; h <= 17; h += .5) assert.ok(up(h) > .15, `${h} Uhr ist Tag`);
@@ -95,7 +95,7 @@ test('Dörfer stehen verstreut auf ebenem Land, nicht in Städten, im Hafen oder
   assert.ok(list.some((v) => Math.hypot(flat(v.d)[0] - 40, flat(v.d)[1] - 60) < 80), 'auch im Umland');
 });
 
-test('Port 443: Wasser in Kanälen und Hafen, festes Land unter der Landstraße', () => {
+test('Salzhaven: Wasser in Kanälen und Hafen, festes Land unter der Landstraße', () => {
   for (const [x, y] of portTiles('~')) if (y > 106) assert.ok(terrain(sphere(x, y)) < 0, `${x}, ${y} ist Wasser`);
   for (const [x, y] of COUNTRY) assert.ok(terrain(sphere(x, y)) >= .05, `${x}, ${y} ist Land`);
   assert.ok(isPortRoad(40, 104));

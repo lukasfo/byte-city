@@ -1,4 +1,4 @@
-// Port 443: die Hafenstadt südlich von Byte City, eigene Kunden ab Stufe 4, alte Welten werden ergänzt
+// Salzhaven: die Hafenstadt südlich von Funkelfurt, eigene Kunden ab Stufe 4, alte Welten werden ergänzt
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, view } from '../src/game/world.js';
@@ -9,7 +9,7 @@ import { freeLot } from '../src/game/world/customers.js';
 import { PORT_DISTRICTS, PORT_RECTS, GATES, COUNTRY, portAt, portDistrict, portTiles, isPortRoad, isPortWater, inPort, countryDist } from '../public/js/port-karte.js';
 import { freshWorld } from './helpers.js';
 
-test('Port 443: Stadtteile lückenlos, alle Straßen hängen zusammen', () => {
+test('Salzhaven: Stadtteile lückenlos, alle Straßen hängen zusammen', () => {
   for (const [x, y] of portTiles('~#=.,s')) {
     const d = PORT_DISTRICTS.filter((k) => { const r = PORT_RECTS[k]; return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1; });
     assert.deepEqual(d, [portDistrict(x, y)], `${x},${y}`);
@@ -21,7 +21,7 @@ test('Port 443: Stadtteile lückenlos, alle Straßen hängen zusammen', () => {
 
 test('Die Landstraße verbindet beide Städte', () => {
   const { W } = freshWorld(), [a, b] = GATES;
-  assert.ok(W.map.roads.some(([x, y]) => x === a[0] && y === a[1]), 'beginnt an einer Straße von Byte City');
+  assert.ok(W.map.roads.some(([x, y]) => x === a[0] && y === a[1]), 'beginnt an einer Straße von Funkelfurt');
   assert.ok(isPortRoad(...b)); assert.ok(countryDist(...a) < 1.2 && countryDist(...b) < 1.2);
   for (let i = 1; i < COUNTRY.length; i++) assert.ok(Math.hypot(COUNTRY[i][0] - COUNTRY[i - 1][0], COUNTRY[i][1] - COUNTRY[i - 1][1]) < 1.2, 'ohne Lücke');
 });
@@ -39,7 +39,7 @@ test('neue Welt hat Kunden in allen vier Stadtteilen, auf Bauland an einer Stra�
   assert.ok(v.map.districts.some((d) => d.id === 'container' && d.style === 'container' && !d.unlocked));
 });
 
-test('eine alte Welt bekommt Port 443 einmal dazu, alles Alte bleibt', () => {
+test('eine alte Welt bekommt Salzhaven einmal dazu, alles Alte bleibt', () => {
   const { W } = freshWorld();
   delete W.port; W.customers = W.customers.filter((c) => !atPort(c)); W.plots = W.plots.filter((p) => !atPort(p));
   const before = W.customers.map((c) => `${c.id}:${c.name}:${c.x},${c.y}`);
@@ -47,9 +47,17 @@ test('eine alte Welt bekommt Port 443 einmal dazu, alles Alte bleibt', () => {
   assert.deepEqual(W.customers.slice(0, before.length).map((c) => `${c.id}:${c.name}:${c.x},${c.y}`), before);
   const n = W.customers.filter(atPort).length; assert.ok(n >= 20);
   assert.equal(new Set(W.customers.map((c) => c.id)).size, W.customers.length, 'keine doppelten Nummern');
-  assert.ok(W.log.some((l) => /Port 443/.test(l.text ?? l.x ?? JSON.stringify(l))));
+  assert.ok(W.log.some((l) => /Salzhaven/.test(l.text ?? l.x ?? JSON.stringify(l))));
   advance(W, .1);
   assert.equal(W.customers.filter(atPort).length, n);
+});
+
+test('Rathaus und Flughafen alter Welten bekommen den neuen Stadtnamen', () => {
+  const { W } = freshWorld(); advance(W, .1);
+  const old = W.customers.filter((c) => c.kind === 'cityhall' || c.kind === 'airport'); assert.equal(old.length, 2);
+  for (const c of old) c.name = 'alt';
+  advance(W, .1);
+  assert.deepEqual(old.map((c) => c.name).sort(), ['Inselflughafen Funkelfurt', 'Rathaus Funkelfurt']);
 });
 
 test('Am Hafen fragt erst jemand an, wenn eine Firma so weit ist', () => {

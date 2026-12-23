@@ -10,8 +10,8 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 | `kugel.js` | biegt beim Zeichnen alles auf die Kugel und prüft Blickfeld und Horizont |
 | `planet.js` | Gelände, Wälder, freie Flächen und Weltraum |
 | `planet-licht.js` | Tag und Nacht nach Ort, Lichtpunkte für Fenster und Laternen |
-| `port-karte.js` | Grundriss der Hafenstadt Port 443 und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
-| `port.js` | zeichnet Port 443 und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
+| `port-karte.js` | Grundriss der Hafenstadt Salzhaven und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
+| `port.js` | zeichnet Salzhaven und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
 | `doerfer.js` | Dörfer auf dem ganzen Planeten |
 | `planet-himmel.js` | Wolken, Spiegelung im Meer und Lufthülle |
 | `planet-gelaende.js` | Regionen, Geländeformel, Auswahl der Kacheln, Umrechnung Karte und Kugel. Reine Mathematik, getestet in `test/planet.test.js`. |
@@ -36,11 +36,11 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Küsten, Strandränder, Fels- und Schneegrenzen werden beim Bauen der Kacheln genau an der Linie zerschnitten, damit sie auch bei groben Dreiecken glatt sind.
 - Grate und Rinnen im Bergland kommen aus `crag()`. Kacheln mit Bergen sind auch aus der Nähe doppelt so fein geteilt, flaches Land nicht.
 
-## Port 443 und die Dörfer
+## Salzhaven und die Dörfer
 
-- Port 443 ist keine eigene Region, sondern zählt im Raster von Byte City weiter (Felder ab y 104). So gelten Kamera, Verkehr, Kunden und Biegung unverändert. Der Grundriss steht als Textraster in `port-karte.js`. Alte Spielstände bekommen Kunden und Grundstücke beim Laden einmalig dazu.
+- Salzhaven ist keine eigene Region, sondern zählt im Raster von Funkelfurt weiter (Felder ab y 104). So gelten Kamera, Verkehr, Kunden und Biegung unverändert. Der Grundriss steht als Textraster in `port-karte.js`. Alte Spielstände bekommen Kunden und Grundstücke beim Laden einmalig dazu.
 - Küste, Wasserhöhe und der ebene Streifen unter der Landstraße kommen aus `shore()` und `portLift()` in `planet-gelaende.js`.
-- Rund um Port 443 und die Landstraße legt `fields()` in `port.js` Wiesen, Felder und Höfe an, mit denselben Bausteinen wie in der Stadt (`lot()` in `map3d.js`). Weiter draußen übernimmt das Gelände des Planeten.
+- Rund um Salzhaven und die Landstraße legt `fields()` in `port.js` Wiesen, Felder und Höfe an, mit denselben Bausteinen wie in der Stadt (`lot()` in `map3d.js`). Weiter draußen übernimmt das Gelände des Planeten.
 - Nah heranzoomen kann man in beiden Städten und entlang der Landstraße (`nearPlace()` in `map3d.js`). Der Schatten gilt immer für die Stadt im Blick.
 - Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen. Kunden gibt es dort noch keine.
 
@@ -55,4 +55,4 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 
 ## Eine freie Fläche öffnen
 
-Noch nicht gebaut. Nötig sind: Status auf `offen`, eine eigene Karte für die Region und im Spielstand eine Region für Kunden und Grundstücke (bestehende gehören zu Byte City). `kugel.js` biegt bisher um genau eine Kartenmitte, eine zweite Stadt braucht dort ihre eigene. Der Server sollte dann nur Regionen schicken, die jemand ansieht.
+Noch nicht gebaut. Nötig sind: Status auf `offen`, eine eigene Karte für die Region und im Spielstand eine Region für Kunden und Grundstücke (bestehende gehören zu Funkelfurt). `kugel.js` biegt bisher um genau eine Kartenmitte, eine zweite Stadt braucht dort ihre eigene. Der Server sollte dann nur Regionen schicken, die jemand ansieht.

@@ -10,7 +10,7 @@ const modes = {
 };
 const hours = 96;
 const demand = (C, W) => C.rz.lab?.boostUntil > W.t && !!activeModel(C);
-// In Byte City besteht ein Monat aus sieben Spieltagen.
+// In Funkelfurt besteht ein Monat aus sieben Spieltagen.
 const dayOfMonth = t => Math.floor(t / 24) % 7;
 const causes = [
   ['Kühlkreislauf', 'Eine Pumpe läuft trocken. Das Team schaltet die betroffene Halle ab, bevor die Chips überhitzen.'],

@@ -12,7 +12,7 @@ export const MAX_H = 20; // kein Berg ist höher
 // Alle Regionen des Planeten. Eine neue Region: Status auf „offen“ setzen und eine Karte dazu liefern.
 // „frei“ hält den Platz frei: Das Gelände ist dort schon eben und trocken, gebaut ist nichts.
 export const REGIONS = [
-  { id: 'byte-city', name: 'Byte City', lat: 40, lon: 10, w: 80, h: 64, status: 'offen' },
+  { id: 'byte-city', name: 'Funkelfurt', lat: 40, lon: 10, w: 80, h: 64, status: 'offen' },
   { id: 'frei-1', name: 'Freie Fläche 1', lat: 12, lon: 42, w: 80, h: 64, status: 'frei' },
   { id: 'frei-2', name: 'Freie Fläche 2', lat: 8, lon: -30, w: 80, h: 64, status: 'frei' },
   { id: 'frei-3', name: 'Freie Fläche 3', lat: 38, lon: -88, w: 80, h: 64, status: 'frei' },
@@ -57,7 +57,7 @@ export function terrain(d) {
 }
 // Geländewert unter einem Kartenfeld
 export const terrainAt = (x, y) => terrain(toPlanet(dirAt(x - (REGIONS[0].w - 1) / 2, y - (REGIONS[0].h - 1) / 2)));
-/* Port 443: Nördlich und östlich der Hafenstadt liegt Land, nach Süden und Westen das offene Meer. Dort und entlang der
+/* Salzhaven: Nördlich und östlich der Hafenstadt liegt Land, nach Süden und Westen das offene Meer. Dort und entlang der
    Landstraße ist das Gelände vorgegeben und läuft nach außen in das natürliche aus. */
 const portNear = (x, y) => 1 - smooth(10, 35, Math.hypot(Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w, 0), Math.max(PORT.y0 - y, y - PORT.y0 - PORT.h - 32, 0)));
 function field(d) { if (dot(d, CU) < .84) return null; const [u, v] = mapAt(toWorld(d)); return [u + (REGIONS[0].w - 1) / 2, v + (REGIONS[0].h - 1) / 2]; }
@@ -161,7 +161,7 @@ export const toPlanet = (d) => [0, 1, 2].map((i) => CU[i] * d[1] + CE[i] * d[0] 
 export const toWorld = (d) => [dot(d, CE), dot(d, CU), -dot(d, CN)];
 
 /* ---------- Sonne ----------
-   Richtung zur Sonne in der Welt für eine Uhrzeit in Byte City. Sie läuft um die Achse des Planeten, dort ist es also auch
+   Richtung zur Sonne in der Welt für eine Uhrzeit in Funkelfurt. Sie läuft um die Achse des Planeten, dort ist es also auch
    auf der Kugel Tag oder Nacht wie auf der Spieluhr. lean: Grad, um die sie im Sommer höher und im Winter tiefer steht. */
 const RISE = 6, SET = 19.2;
 export function sunAt(hour, lean = 0) {
@@ -172,8 +172,23 @@ export function sunAt(hour, lean = 0) {
 /* ---------- Dörfer ----------
    Gleichmäßig über den Planeten verteilte Plätze. Ein Dorf steht dort, wo das Land rundherum eben ist und weder eine Region noch
    Hafen oder Landstraße liegen. Rund um die beiden Städte kommen ein paar feste Plätze dazu. */
-const HEAD = ['Null', 'Hertz', 'Pixel', 'Bitt', 'Cache', 'Loop', 'Patch', 'Kern', 'Kabel', 'Modem', 'Router', 'Proxy', 'Ping', 'Cookie', 'Daten', 'Server', 'Lüfter', 'Platinen', 'Funk', 'Skript', 'Token', 'Puffer', 'Tasten'];
-const TAIL = ['ingen', 'hausen', 'ried', 'dorf', 'bach', 'felden', 'stetten', 'heim', 'au', 'brunn', 'kirchen', 'weiler'];
+// Namen in der Reihenfolge, in der die Dörfer entstehen: Natur, Tiere, Essen und Wetter statt nur Technik
+const NAMES = `Kuhglockental Hinterholzen Apfelruh Gänsewied Moosbergen Brezelheim Fuchsenried Lindwurmsau Honigfelden Igelsbrunn
+  Nebelmoor Dreikäsehoch Himbeerhain Wackelstein Siebenschläfer Käuzchenried Pusteblum Quellenruh Bärlauchingen Rübenau
+  Storchennest Heuwinkel Klapperbach Mondscheid Tannenzwick Schneckenlohe Zwiebelsried Birnenbronn Kaulquappel Eichelhausen
+  Wolkenstieg Dachsbau Grillental Hummelsheim Kleinkleckern Großkleckern Erlenflüster Hasensprung Kirschweiler Morgentau
+  Schlummerfeld Ziegenrück Wurzelbach Federsee Holunderhof Murmelshausen Knusperode Silberdistel Traumbergen Lerchengrund
+  Pilzfelden Ottersbrück Rabenzahn Windbeutel Haselmaus Gurkental Funkenmühl Mückensturm Schafsnase Sonnenstich
+  Kieselbronn Bibernach Donnerberg Zaunkönig Blaubeerheim Stiefelknecht Mooshütte Regenpfeif Kräuterhang Löffelstetten
+  Wiesengicht Drachenruh Kürbisried Amselfang Pfefferminz Stolperstein Ährenkranz Forellengrund Zipfelmütz Uhlenbusch
+  Rumpelbach Lavendeln Schmetterlingen Tröpfelbrunn Marderloch Goldammer Hirschkuh Bohnenstroh Eulenspiel Nussknack
+  Flüsterwald Kranichsruh Sauerkirch Wetterhahn Kohlrabing Rosenkohl Spatzenhausen Hufeisen Pantoffeln Winterschlaf
+  Grashüpfing Butterberg Seerosen Knorrenstamm Pflaumenmus Rotkehlchen Tatzelwurm Strohhut Dinkelsbach Wichtelgrund
+  Ameisenberg Glühwurm Schilfrohr Hagebutten Plätscherau Bockshorn Maulwurfing Krötenstein Weidenkätz Ofenrohr
+  Wildgansried Schlittenau Buchfinken Mühlsteg Frostbeul Erdbeerfeld Kaminruh Rehwinkel Zimtstern Hoppelbach
+  Sternschnupp Bienenstich Trauerweid Ginsterheide Kuhfladen Mirabell Distelfink Sandmann Wachtelsberg Nachtigall
+  Teichhuhn Pfeifenkopf Kastanienau Lichterloh Grünschnabel Haferbrei Spinnrad Eisvogelbach Farnkraut Mostviertel
+  Schwalbennest Kletterbach Beerenfang Wanderschuh Unkenruf Rapsblüte Tauwetter Sauerampfer Lämmerhof Steinpilz`.split(/\s+/);
 const HOME = [[-26, 22], [-30, 62], [6, 90], [74, 88], [106, 72], [112, 12], [92, 116], [98, 146], [22, -34], [66, -36], [106, -26], [-24, -22], [6, 112], [130, 44], [-58, 40]];
 export const VILLAGE_R = 6.2;
 const spread = 2600, cellOf = (d) => d.map((v) => Math.floor((v + 1) * 16)), grid = new Map();
@@ -187,7 +202,7 @@ export function villages() {
     if (spots.some((s, i) => i && dot(s.d, d) > Math.cos((s.rad + 9) / R))) return;
     const e = norm([d[2], 0, -d[0]]), n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
     for (let i = 0; i < 9; i++) { const a = i / 8 * 6.283, s = i ? 7 / R : 0, t = terrain(norm([0, 1, 2].map((k) => d[k] + (e[k] * Math.cos(a) + n[k] * Math.sin(a)) * s))); if (t < .05 || t > .175) return; }
-    const i = all.length, v = { d, name: HEAD[i * 7 % HEAD.length] + TAIL[i * 5 % TAIL.length] }; all.push(v);
+    const i = all.length, v = { d, name: (i < NAMES.length ? '' : 'Neu-') + NAMES[i % NAMES.length] }; all.push(v);
     const [p, q] = [-1, 1].map((k) => cellOf(d.map((o) => o + k * .02)));
     for (let x1 = p[0]; x1 <= q[0]; x1++) for (let y1 = p[1]; y1 <= q[1]; y1++) for (let z1 = p[2]; z1 <= q[2]; z1++) { const k = x1 * 1024 + y1 * 32 + z1; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(d); }
   };

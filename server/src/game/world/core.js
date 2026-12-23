@@ -47,8 +47,9 @@ export const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion (und beim
 // Besondere Kunden (Konzerne, Stadion): ziehen nicht um, gehen nicht pleite, keine Großaufträge
 export const special = (cu) => cu.corp != null || cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || cu.kind === 'zoo' || cu.kind === 'park';
 export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04, altstadt: 0.07, ausflug: 0.05, grachten: 0.05, moewenkai: 0.06, speicher: 0.04, container: 0.04 };
-// Kunden in Port 443: zählen bei der Verteilung der Nachfrage in Byte City nicht mit und fragen erst an, wenn eine Firma so weit ist
+// Kunden in Salzhaven: zählen bei der Verteilung der Nachfrage in Funkelfurt nicht mit und fragen erst an, wenn eine Firma so weit ist
 export const atPort = (cu) => PORT_DISTRICTS.includes(cu.d);
+export const portClosed = (W, cu) => atPort(cu) && !Object.values(W.companies).some((C) => C.lvl >= DISTRICTS[cu.d].lvl);
 // Nachfrage in der Stadt (Faktor auf die Anfragen): wächst mit den aktiven Firmen, damit für alle genug Aufträge da sind.
 // Aktiv ist, wer in den letzten days echten Tagen gespielt hat; Computer-Firmen zählen immer mit. Inaktive Firmen
 // treiben die Nachfrage nicht weiter hoch, sie sinkt durch sie aber auch nie unter floor (zählt alle Firmen).

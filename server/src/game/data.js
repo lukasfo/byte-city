@@ -176,7 +176,7 @@ export const RZ = { name: 'Rechenzentrum', lvl: 6, price: 400000, hours: 72, ren
   text: 'Eigenes Rechenzentrum mit Kühltürmen und Notstrom. Kunden-Server laufen bei dir (Hosting als Managed Service), die Betreuung aller Managed Services wird leichter.' };
 // Rathaus: ein besonderer Kunde pro Welt. Öffentliche Ausschreibungen: Unter den zugelassenen Angeboten gewinnt der günstigste Preis.
 export const CITYHALL = {
-  name: 'Rathaus Byte City', icon: '🏛️', lvl: 5, cert: 'iso9001', scale: 4, d: ['innenstadt', 'stadt', 'vorstadt', 'seeufer', 'gewerbe'],
+  name: 'Rathaus Funkelfurt', icon: '🏛️', lvl: 5, cert: 'iso9001', scale: 4, d: ['innenstadt', 'stadt', 'vorstadt', 'seeufer', 'gewerbe'],
   services: ['buergeramt', 'eakte', 'ratsnetz', 'wahl', 'security', 'notfall', 'archiv', 'arbeitsplatz', 'm365', 'stoerung'],
   hint: 'Die Stadtverwaltung. Schreibt öffentlich aus: Wer zugelassen ist und am günstigsten anbietet, gewinnt.',
   lines: [
@@ -232,7 +232,7 @@ export const DISTRICTS = {
     focus: 'auf einen guten Ruf, und der Preis muss passen', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan', 'kasse'] },
   ausflug: { name: 'Ausflugsgebiet', lvl: 3, style: 'leisure', w: { p: 0.3, q: 0.32, r: 0.23, z: 0.15 },
     focus: 'darauf, dass am Wochenende alles läuft', services: ['stoerung', 'gastwlan', 'kasse', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'netz', 'mdm', 'digital', 'kamera', 'glasfaser', 'video', 'dsgvo'] },
-  // Port 443, die Hafenstadt südlich von Byte City (Grundriss in public/js/port-karte.js)
+  // Salzhaven, die Hafenstadt südlich von Funkelfurt (Grundriss in public/js/port-karte.js)
   grachten: { name: 'Grachtenviertel', lvl: 4, style: 'gracht', w: { p: 0.22, q: 0.3, r: 0.33, z: 0.15 },
     focus: 'auf einen guten Ruf, dann auf Qualität', services: ['netz', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'gastwlan', 'kasse', 'datev', 'dsgvo', 'mfa', 'server', 'video', 'digital', 'kamera'] },
   moewenkai: { name: 'Möwenkai', lvl: 4, style: 'fischer', w: { p: 0.38, q: 0.26, r: 0.18, z: 0.18 },
@@ -430,7 +430,7 @@ export const PLANS = { min: 2, from: 2, basis: { name: 'Basis', price: 0.8, feel
 // Werbung für ein eigenes Produkt: boost = mehr Interesse, small / big = zusätzlich bei kleinen bzw. großen Kunden. Danach cool Spielstunden Pause.
 export const CAMPAIGNS = {
   netz: { name: 'Anzeigen im Netz', icon: '🌐', price: 1500, hours: 48, boost: 1.5, text: 'Günstig und schnell geschaltet. Erreicht alle ein bisschen.' },
-  bote: { name: 'Seite im Byte-City-Boten', icon: '📰', price: 3500, hours: 72, boost: 1.6, small: 1.4, text: 'Liest jeder beim Frühstück. Wirkt besonders bei kleinen Betrieben.' },
+  bote: { name: 'Seite im Funkelfurter Boten', icon: '📰', price: 3500, hours: 72, boost: 1.6, small: 1.4, text: 'Liest jeder beim Frühstück. Wirkt besonders bei kleinen Betrieben.' },
   messe: { name: 'Stand auf der Messe', icon: '📣', price: 9000, hours: 72, boost: 1.5, big: 2, text: 'Teuer, aber hier schauen die großen Firmen vorbei.' },
 };
 export const CAMPAIGN_COOL = 168;
@@ -847,7 +847,7 @@ export const VENUES = { zoo: ZOO, park: PARK };
 
 // Flughafen: ein besonderer Großkunde pro Welt am hinteren Inselrand, Anfragen wie beim Stadion
 export const AIRPORT = {
-  name: 'Inselflughafen Byte City', icon: '✈️', scale: 4,
+  name: 'Inselflughafen Funkelfurt', icon: '✈️', scale: 4,
   services: ['checkin', 'terminalwlan', 'fids', 'gepaeck', 'towerleitung', 'kamera', 'glasfaser', 'stoerung'],
   hint: 'Kleiner Flughafen am Inselrand. Fällt hier die IT aus, stehen alle im Terminal und schauen auf die Anzeigetafel.',
   lines: [
