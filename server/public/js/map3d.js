@@ -12,7 +12,7 @@ import { mid, bend, hidden, setAxis, setShadow, ballInView, bendUniform, tone, h
 import { LU, LIGHT, setLight, lightPoints, windowsOf, lightView } from './planet-licht.js';
 import { BALL, dirAt, mapAt, smooth } from './planet-gelaende.js';
 import { createPlanet } from './planet.js';
-import { PORT, GATES, COUNTRY, STOPS, countryDist, inPort, portTiles } from './port-karte.js';
+import { PORT, GATES, COUNTRY, countryDist, inPort, portTiles } from './port-karte.js';
 import { createPort } from './port.js';
 import { createVillages } from './doerfer.js';
 
@@ -1522,7 +1522,8 @@ function fillStatic(S, G) {
 const kit = { hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub, road, facing, tree, Mesher, dispose, boat: (i) => makeBoat(i), birdGeo: () => birdGeo(), low: () => LOW, grass: (x, y) => grassAt(x, y), mesh: (M) => M.mesh(mat),
   // Fenster brauchen je Haus einen eigenen Wert, sonst fielen sie in der Ferne zu einem Lichtpunkt zusammen
   glow(v, fn) { GLOW = v >= .04 ? v + (++winSeed % 1e4) * 1e-7 : v; fn(); GLOW = 0; },
-  lamp: (p) => lampSpots.push(p),
+  lamp: (p) => lampSpots.push(p), weighted, inCity: (x, y) => inMap(x, y) || onIsland(x, y),
+  lot: (G, S, x, y, type) => lot(frame(G, x, y), (a, b, rot, s) => frame(S, a, b, rot, s), x, y, type, 'rural', (k) => hxy(x, y, k)),
   trees(S, x, y, n, r) { const F = frame(S, x, y); for (let i = 0; i < n; i++) plantTree(F, tries((a) => [(r(i * 20 + a) - .5) * .7, (r(i * 20 + 10 + a) - .5) * .7]), (k) => r(90 + i * 5 + k), r(80 + i) < .2 ? 'bush' : 'round'); } };
 const port = createPort(kit), towns = createVillages(kit);
 const country = (x, y) => (y >= H - .5 && y <= PORT.y0 ? countryDist(x, y) : Infinity); // Abstand zur Landstraße
@@ -3670,7 +3671,8 @@ function lampPools() {
   if (!lampMat) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, 'rgba(255,190,90,1)'); g.addColorStop(.45, 'rgba(255,170,70,.4)'); g.addColorStop(1, 'rgba(255,160,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-    lampMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    lampMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+      polygonOffset: true, polygonOffsetUnits: -1500 }); // knapp über dem Boden, sonst bekommt der Lichtkreis Flecken
   }
   const geo = new THREE.PlaneGeometry(.7, .7); geo.rotateX(-Math.PI / 2);
   const m = new THREE.InstancedMesh(geo, lampMat, Math.max(1, lampSpots.length)), o = new THREE.Object3D();
@@ -3942,7 +3944,7 @@ function init(canvas, pickHandler, opts = {}) {
   catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   sceneS = new THREE.Scene(); scene = new THREE.Scene();
-  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland, keepFree: (x, y) => inPort(x, y, 1) || country(x, y) < (STOPS.some((v) => y > v.y0 - 1 && y < v.y1 + 1) ? 5 : 1.5), small: matchMedia('(pointer: coarse)').matches, size: () => [W, H] });
+  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland, keepFree: (x, y) => inPort(x, y, 9) || country(x, y) < 9, small: matchMedia('(pointer: coarse)').matches, size: () => [W, H] });
   hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); sceneS.add(hemi);
   sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; sceneS.add(sun); sceneS.add(sun.target); setShadow(sun);
   // gleiches Licht für die bewegte Ebene, ohne Schatten

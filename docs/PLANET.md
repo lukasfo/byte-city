@@ -40,6 +40,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 
 - Port 443 ist keine eigene Region, sondern zählt im Raster von Byte City weiter (Felder ab y 104). So gelten Kamera, Verkehr, Kunden und Biegung unverändert. Der Grundriss steht als Textraster in `port-karte.js`. Alte Spielstände bekommen Kunden und Grundstücke beim Laden einmalig dazu.
 - Küste, Wasserhöhe und der ebene Streifen unter der Landstraße kommen aus `shore()` und `portLift()` in `planet-gelaende.js`.
+- Rund um Port 443 und die Landstraße legt `fields()` in `port.js` Wiesen, Felder und Höfe an, mit denselben Bausteinen wie in der Stadt (`lot()` in `map3d.js`). Weiter draußen übernimmt das Gelände des Planeten.
 - Nah heranzoomen kann man in beiden Städten und entlang der Landstraße (`nearPlace()` in `map3d.js`). Der Schatten gilt immer für die Stadt im Blick.
 - Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen. Kunden gibt es dort noch keine.
 

@@ -55,6 +55,8 @@ export function terrain(d) {
   }
   return shore(d, t);
 }
+// Geländewert unter einem Kartenfeld
+export const terrainAt = (x, y) => terrain(toPlanet(dirAt(x - (REGIONS[0].w - 1) / 2, y - (REGIONS[0].h - 1) / 2)));
 /* Port 443: Nördlich und östlich der Hafenstadt liegt Land, nach Süden und Westen das offene Meer. Dort und entlang der
    Landstraße ist das Gelände vorgegeben und läuft nach außen in das natürliche aus. */
 const portNear = (x, y) => 1 - smooth(10, 35, Math.hypot(Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w, 0), Math.max(PORT.y0 - y, y - PORT.y0 - PORT.h - 32, 0)));
