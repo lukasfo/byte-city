@@ -17,12 +17,12 @@ test('Regionen liegen auf ebenem Land und überschneiden sich nicht', () => {
   assert.equal(REGIONS.filter((r) => r.status === 'offen').length, 1);
 });
 
-test('die Beispielkarte passt in ihre Region und enthält keine Kundennamen', () => {
-  const m = planetMap();
-  assert.equal(m.w, REGIONS[0].w); assert.equal(m.h, REGIONS[0].h);
-  assert.equal(m.field.length, m.w * m.h);
-  assert.ok(m.field.every((i) => m.districts[i]));
-  assert.ok(m.houses.length > 50 && m.houses.every((h) => h.every(Number.isFinite)));
+test('die Beispielstadt passt in ihre Region und hat Kunden und Firmen zum Zeichnen', () => {
+  const { map, customers, firms } = planetMap();
+  assert.equal(map.w, REGIONS[0].w); assert.equal(map.h, REGIONS[0].h);
+  assert.ok(map.roads.length && map.water.length && map.districts.every((d) => d.style));
+  assert.ok(customers.length > 50 && customers.every((c) => c.name && c.kind));
+  assert.ok(firms.length && firms.every((f) => f.stage >= 1 && f.stage <= 5));
 });
 
 test('nur Kacheln vor dem Horizont, nah fein und fern grob', () => {

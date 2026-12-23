@@ -48,10 +48,16 @@ export function terrain(d) {
   let t = fbm(d, 2.1, 6) * 1.25 - .04;
   for (const s of spots) {
     const c = dot(d, s.d); if (c < .8) continue;
-    const dist = Math.acos(Math.min(1, c)) * R, k = 1 - smooth(s.rad * 1.35, s.rad * 2.4, dist);
+    const dist = Math.acos(Math.min(1, c)) * R, k = 1 - smooth(s.rad * 1.5, s.rad * 2.4, dist);
     t = mix(t, LAND, k);
   }
   return t;
+}
+// 1 mitten in einer Region, 0 weit weg: dort bleibt die Wiese ruhig, ohne Wald
+export function nearRegion(d) {
+  let k = 0;
+  for (const s of spots) { const c = dot(d, s.d); if (c > .8) k = Math.max(k, 1 - smooth(s.rad * 1.3, s.rad * 1.7, Math.acos(Math.min(1, c)) * R)); }
+  return k;
 }
 export const elevation = (t) => (t <= 0 ? 0 : Math.min(MAX_H, .5 * Math.min(1, t / .04) + Math.max(0, t - LAND) ** 1.5 * 34));
 export const GROUND = R + elevation(LAND); // Höhe des Bodens in jeder Region
@@ -90,11 +96,12 @@ export function behindHorizon(cam, dir, ang, h = MAX_H) {
 }
 // Kacheln für diese Kamera auswählen. inView prüft das Blickfeld, ready ob eine Kachel fertig gebaut ist.
 // Fehlen Unterkacheln, bleibt so lange die gröbere stehen, und die fehlenden kommen auf die Bauliste.
-export function selectTiles(roots, cam, inView, ready) {
+// scale verkleinert die Abstände, wenn die Kamera mit engem Blickwinkel von weiter weg schaut.
+export function selectTiles(roots, cam, inView, ready, scale = 1) {
   const draw = [], want = [];
   const seen = (t) => !behindHorizon(cam, t.mid, t.ang) && inView(t);
   const visit = (t) => {
-    const m = t.mid, near = Math.max(1, Math.hypot(cam[0] - m[0] * R, cam[1] - m[1] * R, cam[2] - m[2] * R) - t.size * .6);
+    const m = t.mid, near = Math.max(1, Math.hypot(cam[0] - m[0] * R, cam[1] - m[1] * R, cam[2] - m[2] * R) * scale - t.size * .6);
     if (t.level < MAX_LEVEL && t.size > near * (t.level < 3 ? .26 : .5)) {
       const kids = kidsOf(t).filter(seen), miss = kids.filter((k) => !ready(k));
       if (!miss.length) { kids.forEach(visit); return; }

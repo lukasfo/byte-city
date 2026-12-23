@@ -1,18 +1,18 @@
-// Konzept „Planet“ (docs/PLANET.md): Beispielkarte für die Seite /planet. Immer dieselbe frisch erzeugte Stadt,
+// Konzept „Planet“ (docs/PLANET.md): Beispielstadt für die Seite /planet. Eine frisch erzeugte Welt mit Computer-Firmen,
 // keine Daten aus der laufenden Welt. Seite und Karte gibt es nur im Demo-Modus (TEST_TOOLS).
-import { generateCity, districtAt, footR, MAP_W, MAP_H } from './game/city.js';
+import { createWorld, advance, tvView } from './game/world.js';
 
 let cached = null;
 export function planetMap() {
   if (cached) return cached;
-  const c = generateCity(7);
-  const districts = {};
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) (districts[districtAt(x, y)] ||= []).push(y * MAP_W + x);
-  const names = Object.keys(districts), field = new Array(MAP_W * MAP_H);
-  names.forEach((n, i) => { for (const k of districts[n]) field[k] = i; });
+  const W = createWorld({ bots: 3 });
+  advance(W, 1);
+  const v = tvView(W);
   cached = {
-    w: MAP_W, h: MAP_H, districts: names, field, roads: c.roads, water: c.water, trees: c.trees.map(([x, y]) => [x, y]),
-    houses: c.customers.map((k) => [k.x, k.y, k.scale, footR(k)]), plots: c.plots.map((p) => [p.x, p.y]),
+    map: v.map,
+    customers: v.customers.map(({ id, name, x, y, kind, look, seats }) => ({ id, name, x, y, kind, look, seats })),
+    // Zum Ansehen sind die Firmen unterschiedlich weit ausgebaut
+    firms: v.firms.map(({ id, name, color, x, y }, i) => ({ id, name, color, x, y, stage: 5 - i % 5 })),
   };
   return cached;
 }

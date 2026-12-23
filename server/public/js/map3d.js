@@ -1434,16 +1434,17 @@ mat.onBeforeCompile = (sh) => {
 };
 let staticGroup = null, dynGroup = null, labels = [], picks = [];
 
-function build() {
-  const S = new Mesher(true), G = new Mesher(true, true), M = (x, y, rot, s) => frame(S, x, y, rot, s);
+// Alles Unbewegte der Karte in zwei Netze zeichnen: S = Gebäude und Bäume, G = Boden. Hält nach jeder Zeile an,
+// damit der Planet (planet.js) die Arbeit auf mehrere Bilder verteilen kann. Die Karte im Spiel rechnet in einem Rutsch.
+function* fillStatic(S, G) {
+  const M = (x, y, rot, s) => frame(S, x, y, rot, s);
   winSeed = 0; lampSpots = []; anims = []; treeGrid = new Map();
   const R = Math.ceil((Math.max(W, H) / 2 * Math.SQRT2 + 3.2) / Math.pow(.5, -.25) - Math.min(W, H) / 2) + 1; // Rand um die Karte (onIsland schneidet zu)
-  island(G);
   const busy = new Set([...view.customers.flatMap(custTiles), ...view.firms.map((f) => f.x + ',' + f.y), ...(view.map.sites || []).map(([x, y]) => x + ',' + y)]);
   const treeSet = new Set((view.map.trees || []).map((t) => Math.round(t[0]) + ',' + Math.round(t[1])));
   const placed = new Map();
 
-  for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
+  for (let y = -R; y < H + R; y++, yield) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
     if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y)) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
       // vereinzelt Höfe und Häuschen auch außerhalb, damit die Bebauung ausfranst
@@ -1482,6 +1483,10 @@ function build() {
   }
 
   airport(G, S);
+}
+function build() {
+  const S = new Mesher(true), G = new Mesher(true, true);
+  island(G); const it = fillStatic(S, G); while (!it.next().done);
   const sm = S.chunks(mat), gm = G.chunks(mat);
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(staticGroup);
@@ -2878,10 +2883,10 @@ function scaffold(F, r) {
 
 const PLATE = .012;
 /* ---------- Kunden und Firmen: eigenes Netz, wird bei Änderungen neu gebaut ---------- */
-function buildDyn() {
+function fillDyn(S, G) {
   winSeed = 5e5;
   // Kunden und Firmen stehen auf einer 0,012 hohen Grundstücksplatte: Rahmen darauf anheben, sonst flimmern flache Teile (Wege, Rasen) mit der Platte
-  const S = new Mesher(true), G = new Mesher(true, true), M = (x, y, rot, s) => frame(S, x, y, rot, s, PLATE);
+  const M = (x, y, rot, s) => frame(S, x, y, rot, s, PLATE);
   labels = []; picks = []; signs = [];
   NO_ANIM = true;
   for (const c of view.customers) customer(M, G, c);
@@ -2894,6 +2899,10 @@ function buildDyn() {
     scaffold(F, () => 0);
   }
   NO_ANIM = false;
+}
+function buildDyn() {
+  const S = new Mesher(true), G = new Mesher(true, true);
+  fillDyn(S, G);
   const sm = S.chunks(mat), gm = G.chunks(mat);
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(dynGroup);
@@ -3779,6 +3788,28 @@ function init(canvas, pickHandler, opts = {}) {
 }
 let cflags = [], sigFlag = '';
 const FLAG = { ticket: ['🎫', '#2f6fd6'], tip: ['💬', '#2b9a43'], grill: ['🍖', '#e8590c'], angry: ['😠', '#d64545'], bug: ['🐞', '#d64545'] };
+// Straßen, Wasser, Stadtteile und Rand aus der Ansicht übernehmen
+function layout(v) {
+  W = v.map.w; H = v.map.h; districts = v.map.districts || [];
+  roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
+  water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y)); waterDepth();
+  busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y), ...(v.map.sites || []).map(([x, y]) => x + ',' + y)]);
+  rimLayout(); fray();
+  const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
+  styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';
+}
+// Für den Planeten (planet.js): die Karte als rohe Dreiecke, ohne Szene. Gibt nach jeder Zeile { p, c } zurück (Positionen und
+// Farben, 9 Zahlen je Dreieck) und leert sie danach. Nur auf einer Seite ohne laufende Karte benutzen.
+function* modell(v) {
+  const S = new Mesher(), G = new Mesher(false, true);
+  const part = function* () { for (const M of [S, G]) if (M.p.length) { yield { p: M.p, c: M.c }; M.p = []; M.c = []; M.g = []; } };
+  view = v; layout(v); NO_ANIM = true;
+  const it = fillStatic(S, G);
+  while (!it.next().done) yield* part();
+  yield* part(); fillDyn(S, G); yield* part();
+}
+// Ein einzelner Baum wie auf der Karte, für die Wälder des Planeten
+function baum(kind, seed) { const M = new Mesher(); tree(frame(M, 0, 0), 0, 0, (k) => hxy(seed, k, 71), kind); return { p: M.p, c: M.c }; }
 function update(v) {
   if (!renderer || !v || !v.map) return;
   if (v.clock && (!clock || v.clock.t !== clock.t)) clock = { t: v.clock.t, speed: v.clock.speed, at: performance.now() };
@@ -3793,13 +3824,7 @@ function update(v) {
   view = v;
   if (sStatic !== sigStatic) {
     sigStatic = sStatic;
-    W = v.map.w; H = v.map.h; districts = v.map.districts || [];
-    roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
-    water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y)); waterDepth();
-    busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y), ...(v.map.sites || []).map(([x, y]) => x + ',' + y)]);
-    rimLayout(); fray();
-    const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
-    styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';
+    layout(v);
     placeSun();
     const t0 = performance.now(); build(); spawn(); makeClouds(); stats.buildMs = Math.round(performance.now() - t0);
     sigDyn = ''; sigLock = ''; sigSel = '';
@@ -3823,7 +3848,7 @@ function focusMine() {
   const me = view.firms.find((f) => f.mine && !f.branch && !f.dev); if (me) goTo(me.x, me.y + 1, Math.max(fitZoom, .7) * 4); else fit();
 }
 window.BCMap = {
-  init, update,
+  init, update, modell, baum, grassAt, onIsland,
   // wie die 2D-Karte: nach dem Einpassen auf die eigene Firma schauen
   fit() { if (!cv) return; fit(); pendingFocus = true; if (view) focusMine(); },
   // Kamera auf eine Kachel richten; offX/offY: Mitte verschieben, wenn ein Panel einen Teil der Karte verdeckt
