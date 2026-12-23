@@ -17,6 +17,7 @@ window.BCHandbook = [
   ['📋', 'Anfragen und Angebote', [
     'Kunden suchen unter „Anfragen“ jemanden für ein Projekt. Du gibst ein verdecktes Angebot ab, also einen Preis im Verhältnis zum Budget des Kunden.',
     'Wer gewinnt, entscheidet nicht nur der Preis. Passende Leute, freie Kapazität, Ruf und Nähe zählen mit. Im Dorf schaut man eher aufs Geld, in der Industrie eher auf Qualität. Mit jemandem im Vertrieb kommen deine Angebote ein kleines bisschen besser an. Liegt deine Firma weit hinter der größten Firma der Stadt, geben dir Kunden etwas öfter eine Chance.',
+    'Vor dem Bieten zeigt dir ein Hinweis, ob dein Team den Auftrag voraussichtlich rechtzeitig schafft. Er rechnet laufende Projekte und deine anderen offenen Angebote mit ein. Es ist eine Schätzung: Krankheit, Tickets und Laune können den Plan durcheinanderbringen. Bieten kannst du immer, auch wenn es eng wird.',
     'Zu billig ist gefährlich: Hardware, Lizenzen und Gehälter kosten echtes Geld. Ein gewonnener Auftrag mit Verlust bleibt ein Verlust.',
     'Bei den meisten Projekten wählst du ein Paket: Basis ist günstig und schnell erledigt, der Kunde ist aber weniger begeistert. Premium ist der Standard. Das Komplettpaket kostet mehr, bringt mehr Arbeit und gleich Backup und Monitoring als laufenden Dienst mit. Welches Paket ein Kunde mag, verrät am ehesten sein Charakter.',
     'Manche Aufträge gibt es nur mit dem passenden Zertifikat im Team. Software-Aufträge siehst du auch ohne Softwarebude, damit du weißt, was dich erwartet.',
@@ -55,7 +56,7 @@ window.BCHandbook = [
   ]],
   ['🎫', 'Tickets und Servicedesk', [
     'Wartungskunden melden Störungen als Tickets. Der Servicedesk kümmert sich zuerst darum, freie Leute ohne Projekt helfen auf Wunsch aus. Du kannst auch selbst jemanden schicken.',
-    'Bleibt ein Ticket zu lange liegen, wird der Kunde ungeduldig, und Managed Services verlieren an Zufriedenheit. Mehr Wartungskunden brauchen mehr Leute am Servicedesk. Überlastet ist dein Team, wenn Tickets auf jemanden warten. Sitzen gerade alle in Projekten, steht bei den Kunden, dass ein neues Ticket warten muss.',
+    'Bleibt ein Ticket zu lange liegen, wird der Kunde ungeduldig, und Managed Services verlieren an Zufriedenheit. Mehr Wartungskunden brauchen mehr Leute am Servicedesk. Reicht dein Team dafür nicht, steht im Bereich Kunden eine Empfehlung. Überlastet ist dein Team, wenn Tickets auf jemanden warten. Sitzen gerade alle in Projekten, steht bei den Kunden, dass ein neues Ticket warten muss.',
   ]],
   ['🏅', 'Zertifikate und KRITIS', [
     'Mitarbeiter-Zertifikate machen schneller bei passenden Aufträgen und überzeugen anspruchsvolle Kunden. Manche Aufträge gibt es nur mit dem passenden Zertifikat.',

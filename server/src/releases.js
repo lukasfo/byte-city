@@ -21,6 +21,8 @@ export const RELEASES = [
     title: 'Mehr Kunden aus einer Hand',
     features: [
       { title: 'Alles aus einer Hand für mehrere Kunden', text: 'Du kannst jetzt mehreren Kunden gleichzeitig anbieten, alle Dienste zu dir zu holen, und musst nicht mehr auf die Antwort oder den Umstieg beim letzten warten. Achte nur darauf, dass dein Team die Arbeit schafft, wenn mehrere auf einmal zusagen.' },
+      { title: 'Schafft dein Team das?', text: 'Bevor du ein Angebot abgibst, siehst du jetzt, ob dein Team den Auftrag voraussichtlich rechtzeitig schafft. Laufende Projekte und deine anderen offenen Angebote sind mit eingerechnet. Bieten darfst du trotzdem immer.' },
+      { title: 'Mehr Durchblick beim Wachsen', text: 'Unter Kunden steht jetzt, wie viele Leute am Servicedesk zu deinen Wartungskunden passen, bevor Tickets liegen bleiben. Unter Firma siehst du schon vor dem Aufstieg, wo kleine Aufträge künftig an kleinere Firmen gehen.' },
     ],
     fixes: [],
   },
