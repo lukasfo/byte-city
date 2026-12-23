@@ -18,7 +18,7 @@ import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
   autoBidCap, poachMot, customer, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
-  currentEvent, rzRent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf, rzReady, hqRent, extrasRent, hasIso, fcOn, fcWhy, nicheOf, salesOffice, salesSeats, salesRent
+  currentEvent, fairSal, rzRent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf, rzReady, hqRent, extrasRent, hasIso, fcOn, fcWhy, nicheOf, salesOffice, salesSeats, salesRent
 } from './core.js';
 import { corpClient } from './staff.js';
 import { specNext } from './spec.js';
@@ -125,7 +125,7 @@ export function view(W, companyId, names = {}) {
       .map((e) => ({ id: e.id, name: e.name, role: e.role, firm: F.id, firmName: F.name, color: F.color,
         hint: e.skill >= 6 ? 'gilt als richtig gut' : e.skill >= 4 ? 'soll solide arbeiten' : 'eher noch Junior',
         mood: e.mot < 25 ? 'will dringend weg' : 'soll sich nach etwas Neuem umschauen',
-        salHint: Math.round(e.sal / 50) * 50 }))).slice(0, 8) : [],
+        salHint: Math.round(fairSal(e) / 50) * 50 }))).slice(0, 8) : [],
     // Bewerber: nur, was im Lebenslauf steht. Wahre Stufe und Eigenschaft bleiben verdeckt.
     apps: W.apps.map((a) => {
       const c = a.claimed ?? a.skill, back = !!C && a.boom?.co === C.id, T = back && a.boom.trait && a.trait ? TRAITS[a.trait] : null;

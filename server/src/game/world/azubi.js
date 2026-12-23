@@ -2,7 +2,7 @@
 // anfangs kaum etwas, lernen aber deutlich schneller. Nach der Ausbildung bleiben sie als normale Fachkraft mit dem
 // Gehalt, das zu ihrer Stufe passt. Eine verdeckte Eigenschaft haben sie wie alle anderen.
 import { AZUBI, ROLES } from '../data.js';
-import { GameError, ri, eur, clog, chron, pop, applicant, fcOn, seatFree, fullText, softLvl, SAL_BASE, SAL_STEP } from './core.js';
+import { GameError, ri, eur, clog, chron, pop, applicant, fcOn, seatFree, fullText, softLvl, SAL_BASE, fairSal } from './core.js';
 import { bridgeText } from './boss.js';
 
 export const azubiSal = () => Math.round((SAL_BASE * AZUBI.sal) / 10) * 10;
@@ -46,8 +46,9 @@ export function hireAzubi(C, W, offerId) {
 export function stepAzubis(C, W) {
   for (const e of azubis(C)) {
     if (W.t < e.azubi.until) continue;
+    const sal = fairSal(e);
     delete e.azubi;
-    e.sal = Math.round((SAL_BASE + e.skill * SAL_STEP) / 10) * 10;
+    e.sal = sal;
     chron(C, W, '🎓', `${e.name} hat ausgelernt`);
     clog(C, W, `🎓 ${e.name} hat die Ausbildung abgeschlossen und bleibt als ${ROLES[e.role]} bei dir (Stufe ${e.skill}). Das Gehalt steigt auf ${eur(e.sal)} pro Tag.`, 'ok');
   }

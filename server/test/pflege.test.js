@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { view } from '../src/game/world.js';
 import { FOLLOW, MANAGED, SERVICES } from '../src/game/data.js';
 import { addCompany } from '../src/game/world/core.js';
-import { msBlock, msFee, newTender } from '../src/game/world/market.js';
+import { msBlock, msFee, msResolve, newTender } from '../src/game/world/market.js';
 import { followFor, noteSoftware, stepFollow } from '../src/game/world/pflege.js';
 import { finishProject } from '../src/game/world/staff.js';
 import { freshWorld } from './helpers.js';
@@ -84,4 +84,13 @@ test('Ersteller weg: Kunde vergisst ihn, normale Anfragen laufen weiter', () => 
   ready(W, cu); stepFollow(W);
   assert.equal(cu.sw, undefined);
   assert.ok(newTender(W, cu));
+});
+
+test('Offenes Pflege-Angebot verfällt, wenn inzwischen jemand anderes die Software baut', () => {
+  const { W, C } = freshWorld();
+  const F = Object.values(W.companies).find((X) => X !== C), cu = W.customers.find((c) => c.kind === 'shop' && c.corp == null);
+  W.contracts[cu.id] = { co: C.id, fee: 50, sat: 100, since: 0 };
+  cu.sw = { co: F.id, k: ['web'], ok: true };
+  for (let i = 0; i < 40; i++) msResolve(W, { c: cu.id, s: 'softcare', co: C.id, pct: 60, at: W.t });
+  assert.equal(W.managed?.[cu.id]?.softcare, undefined);
 });

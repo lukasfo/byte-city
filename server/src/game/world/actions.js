@@ -9,7 +9,7 @@ import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill
+  TICKET_HOLD, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
 } from './core.js';
 import { freeLot } from './customers.js';
 import { msInterest, msFits, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
@@ -439,7 +439,7 @@ export function act(W, companyId, a) {
       if ((W.poachCooldown[key] || 0) > W.t) throw new GameError(`${e.name} hat dir gerade erst abgesagt. Lass etwas Zeit vergehen.`);
       W.poachCooldown[key] = W.t + 24;
       // Unzufriedene und gut bezahlte Angebote ziehen, zufriedene Leute bleiben meistens
-      const chance = clamp(0.05 + Math.max(0, 1 - e.mot / 60) * 0.45 + (offer / Math.max(1, e.sal) - 1) * 1.2 + (chatty(e) ? CHATTY.poach : 0), 0.02, 0.9);
+      const chance = clamp(0.05 + Math.max(0, 1 - e.mot / 60) * 0.45 + (offer / Math.max(1, fairSal(e)) - 1) * 1.2 + (chatty(e) ? CHATTY.poach : 0), 0.02, 0.9);
       if (rnd() < chance) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
         if (e.plan) { book(F, 'schul', e.plan.cost); delete e.plan; }
