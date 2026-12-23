@@ -5,14 +5,18 @@
   </picture>
 </h1>
 
-Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-Systemhaus in einer gemeinsamen Stadt auf einem 3D-Planeten und konkurriert mit den anderen um Kunden, Aufträge und Fachkräfte. Die Welt läuft auf dem Server weiter, auch wenn niemand online ist.
+Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-Systemhaus in einer gemeinsamen Welt auf einem 3D-Planeten und konkurriert mit den anderen um Kunden, Aufträge und Fachkräfte. Die Welt läuft auf dem Server weiter, auch wenn niemand online ist.
 
-![Byte City im Spiel: Technologiepark mit Entwicklerhaus und Bereich Software](docs/screenshots/spiel.webp)
+![Byte City im Spiel: eigene Firmenzentrale in der Stadt und Bereich Software](docs/screenshots/spiel.webp)
+
+| Der ganze Planet | Hafenstadt Port 443 |
+| --- | --- |
+| ![Der Planet mit Byte City und Port 443](docs/screenshots/planet.webp) | ![Port 443 mit Grachten, Leuchtturm und Containerhafen](docs/screenshots/hafen.webp) |
 
 ## Features
 
-- **Gemeinsame Welt:** alle Firmen auf einer Karte, verdeckte Angebote auf Kundenanfragen, Abwerben von Kunden und Mitarbeitern
-- **Aufbau:** von der Garage zum Tech-Campus, vier Stadtteile, Räume, Niederlassungen und Managed Services
+- **Gemeinsame Welt:** ein frei drehbarer Planet mit Byte City und der Hafenstadt Port 443, Tag und Nacht im Lauf der Spieluhr, alle Firmen auf einer Karte, verdeckte Angebote auf Kundenanfragen, Abwerben von Kunden und Mitarbeitern
+- **Aufbau:** von der Garage zum Tech-Campus, Stadtteile, die sich mit der Firmenstufe öffnen, Räume, Niederlassungen und Managed Services
 - **Softwaresparte:** optional eine Softwarebude für Auftragsentwicklung, später ein Entwicklerhaus mit eigenem Produkt im Abo
 - **Eigene Firmenlogos:** Spieler laden ihr eigenes Logo hoch, es erscheint auf der Karte, an der Firmenzentrale, in der Rangliste und am Infoscreen. Die Verwaltung kann einzelne Logos entfernen oder eigene Logos ganz abschalten
 - **Steuern statt klicken:** Richtlinien erledigen Routine, wichtige Entscheidungen bleiben Chefsache, ein Bericht fasst die Abwesenheit zusammen
@@ -22,9 +26,11 @@ Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-System
 - **Infoscreen:** schreibgeschützte Live-Ansicht unter `/tv` für einen Bildschirm, mit Kamerafahrt, Rangliste und Ereignissen
 
 <details>
-<summary>Übersicht der Karte</summary>
+<summary>Weitere Bilder: Übersicht der Karte und Anmeldung</summary>
 
-![Übersicht der Karte](docs/screenshots/karte.webp)
+![Übersicht der Karte mit Byte City, Landstraße und Dörfern](docs/screenshots/karte.webp)
+
+![Anmeldung mit Logo vor dem Planeten](docs/screenshots/anmeldung.webp)
 
 </details>
 
