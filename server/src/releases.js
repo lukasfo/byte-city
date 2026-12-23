@@ -16,6 +16,15 @@
 
 export const RELEASES = [
   {
+    version: '1.8.2',
+    date: '2026-12-23',
+    title: 'Mehr Kunden aus einer Hand',
+    features: [
+      { title: 'Alles aus einer Hand für mehrere Kunden', text: 'Du kannst jetzt mehreren Kunden gleichzeitig anbieten, alle Dienste zu dir zu holen, und musst nicht mehr auf die Antwort oder den Umstieg beim letzten warten. Achte nur darauf, dass dein Team die Arbeit schafft, wenn mehrere auf einmal zusagen.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '1.8.1',
     date: '2026-12-23',
     title: 'Leben im Tierpark',
