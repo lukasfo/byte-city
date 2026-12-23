@@ -16,7 +16,7 @@ Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-System
 ## Features
 
 - **Gemeinsame Welt:** ein frei drehbarer Planet mit Byte City und der Hafenstadt Port 443, Tag und Nacht im Lauf der Spieluhr, alle Firmen auf einer Karte, verdeckte Angebote auf Kundenanfragen, Abwerben von Kunden und Mitarbeitern
-- **Aufbau:** von der Garage zum Tech-Campus, vier Stadtteile, Räume, Niederlassungen und Managed Services
+- **Aufbau:** von der Garage zum Tech-Campus, Stadtteile, die sich mit der Firmenstufe öffnen, Räume, Niederlassungen und Managed Services
 - **Softwaresparte:** optional eine Softwarebude für Auftragsentwicklung, später ein Entwicklerhaus mit eigenem Produkt im Abo
 - **Eigene Firmenlogos:** Spieler laden ihr eigenes Logo hoch, es erscheint auf der Karte, an der Firmenzentrale, in der Rangliste und am Infoscreen. Die Verwaltung kann einzelne Logos entfernen oder eigene Logos ganz abschalten
 - **Steuern statt klicken:** Richtlinien erledigen Routine, wichtige Entscheidungen bleiben Chefsache, ein Bericht fasst die Abwesenheit zusammen
