@@ -7,6 +7,7 @@ import { SPEEDS,
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
+import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
 import { msBy, newTender } from './market.js';
 import { setLogoImage } from '../awards.js';
@@ -45,7 +46,9 @@ export const MAX_CATCHUP_HOURS = 72;
 export const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion (und beim Flughafen)
 // Besondere Kunden (Konzerne, Stadion): ziehen nicht um, gehen nicht pleite, keine Großaufträge
 export const special = (cu) => cu.corp != null || cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || cu.kind === 'zoo' || cu.kind === 'park';
-export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04, altstadt: 0.07, ausflug: 0.05 };
+export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04, altstadt: 0.07, ausflug: 0.05, grachten: 0.05, moewenkai: 0.06, speicher: 0.04, container: 0.04 };
+// Kunden in Port 443: zählen bei der Verteilung der Nachfrage in Byte City nicht mit und fragen erst an, wenn eine Firma so weit ist
+export const atPort = (cu) => PORT_DISTRICTS.includes(cu.d);
 // Nachfrage in der Stadt (Faktor auf die Anfragen): wächst mit den aktiven Firmen, damit für alle genug Aufträge da sind.
 // Aktiv ist, wer in den letzten days echten Tagen gespielt hat; Computer-Firmen zählen immer mit. Inaktive Firmen
 // treiben die Nachfrage nicht weiter hoch, sie sinkt durch sie aber auch nie unter floor (zählt alle Firmen).
@@ -162,7 +165,7 @@ export function knownSkill(e) {
 export const shownLevel = (e) => { const k = knownSkill(e); return Math.round((k.min + k.max) / 2); };
 
 export function addCompany(W, { userId = null, bot = false, name, color }) {
-  const freePlots = freePlotList(W);
+  const freePlots = freePlotList(W).filter((p) => !atPort(p)); // der Hafen kommt erst später im Spiel dazu
   if (!freePlots.length) throw new GameError('Die Stadt ist voll: Es gibt kein freies Grundstück mehr.');
   // Neue Firmen starten im Dorf, solange dort Platz ist
   const plot = freePlots.find((p) => p.d === 'dorf') || freePlots[0];

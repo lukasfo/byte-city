@@ -24,7 +24,9 @@ export const RELEASES = [
       { title: 'Tag und Nacht aus dem All', text: 'Von weit oben siehst du jetzt, wo gerade Tag und wo Nacht ist. Die Grenze wandert mit der Spieluhr, auf der dunklen Seite leuchten die Fenster und Laternen deiner Stadt, und Wolken ziehen über Land und Meer.' },
       { title: 'Neuer Anmeldebildschirm', text: 'Hinter der Anmeldung dreht sich jetzt ein Planet mit Wolken, leuchtenden Städten auf der Nachtseite und Datenleitungen von Stadt zu Stadt.' },
       { title: 'Neues Logo', text: 'Byte City hat ein neues Logo: der Schriftzug vor dem Planeten, mit leuchtenden Fenstern in den Buchstaben. Du siehst es bei der Anmeldung, oben links im Spiel und im Browser-Tab.' },
-      { title: 'Platz für später', text: 'Auf dem Planeten sind schon Flächen abgesteckt, auf denen noch nichts gebaut ist. Für deine Firma ändert sich nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
+      { title: 'Port 443, die Stadt am Meer', text: 'Südlich von Byte City liegt jetzt eine Hafenstadt mit Grachten, Speichern, Containerhafen, Leuchtturm und Riesenrad. Ab Firmenstufe 4 warten dort eigene Kunden auf dich, vom Käsekontor bis zum Containerterminal. Der Knopf ⚓ auf der Karte bringt dich hin.' },
+      { title: 'Landstraße und Dörfer', text: 'Eine befahrene Landstraße verbindet beide Städte, auch deine Firmenwagen sind darauf unterwegs. Überall auf dem Planeten stehen jetzt kleine Dörfer mit Kirche, Höfen und Feldern.' },
+      { title: 'Platz für später', text: 'Auf dem Planeten sind schon Flächen abgesteckt, auf denen noch nichts gebaut ist. In Byte City ändert sich für deine Firma nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
     ],
     fixes: [
       'Zufriedene Wartungskunden bleiben jetzt meistens bei dir, auch wenn eine andere Firma dort einen Auftrag erledigt. Komplettkunden behältst du dann mit allen Diensten, solange sie nicht unzufrieden sind.',

@@ -10,6 +10,9 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 | `kugel.js` | biegt beim Zeichnen alles auf die Kugel und prüft Blickfeld und Horizont |
 | `planet.js` | Gelände, Wälder, freie Flächen und Weltraum |
 | `planet-licht.js` | Tag und Nacht nach Ort, Lichtpunkte für Fenster und Laternen |
+| `port-karte.js` | Grundriss der Hafenstadt Port 443 und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
+| `port.js` | zeichnet Port 443 und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
+| `doerfer.js` | Dörfer auf dem ganzen Planeten |
 | `planet-himmel.js` | Wolken, Spiegelung im Meer und Lufthülle |
 | `planet-gelaende.js` | Regionen, Geländeformel, Auswahl der Kacheln, Umrechnung Karte und Kugel. Reine Mathematik, getestet in `test/planet.test.js`. |
 
@@ -32,6 +35,13 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Stadtrand: Das Gelände hebt sich rund um das Spielfeld bis knapp unter die Stadtwiese (`rise`), übernimmt dort ihre Farbe und ihre Baumdichte. Unter dem Spielfeld bleibt es tief, weil dort der See eingelassen ist.
 - Küsten, Strandränder, Fels- und Schneegrenzen werden beim Bauen der Kacheln genau an der Linie zerschnitten, damit sie auch bei groben Dreiecken glatt sind.
 - Grate und Rinnen im Bergland kommen aus `crag()`. Kacheln mit Bergen sind auch aus der Nähe doppelt so fein geteilt, flaches Land nicht.
+
+## Port 443 und die Dörfer
+
+- Port 443 ist keine eigene Region, sondern zählt im Raster von Byte City weiter (Felder ab y 104). So gelten Kamera, Verkehr, Kunden und Biegung unverändert. Der Grundriss steht als Textraster in `port-karte.js`. Alte Spielstände bekommen Kunden und Grundstücke beim Laden einmalig dazu.
+- Küste, Wasserhöhe und der ebene Streifen unter der Landstraße kommen aus `shore()` und `portLift()` in `planet-gelaende.js`.
+- Nah heranzoomen kann man in beiden Städten und entlang der Landstraße (`nearPlace()` in `map3d.js`). Der Schatten gilt immer für die Stadt im Blick.
+- Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen. Kunden gibt es dort noch keine.
 
 ## Nur zeichnen, was man sieht
 

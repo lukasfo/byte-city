@@ -12,6 +12,9 @@ import { mid, bend, hidden, setAxis, setShadow, ballInView, bendUniform, tone, h
 import { LU, LIGHT, setLight, lightPoints, windowsOf, lightView } from './planet-licht.js';
 import { BALL, dirAt, mapAt, smooth } from './planet-gelaende.js';
 import { createPlanet } from './planet.js';
+import { PORT, GATES, COUNTRY, STOPS, countryDist, inPort, portTiles } from './port-karte.js';
+import { createPort } from './port.js';
+import { createVillages } from './doerfer.js';
 
 let cv = null;
 let LOW = (() => { try { return localStorage.getItem('bc.gfx') === 'niedrig'; } catch (e) { return false; } })();
@@ -1475,7 +1478,7 @@ function fillStatic(S, G) {
 
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
-    if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y)) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
+    if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y) || (y >= H && country(x, y) < 1.4)) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
       // vereinzelt Höfe und Häuschen auch außerhalb, damit die Bebauung ausfranst
       if (out <= 8 && rr(46) < .09 - out * .01) { lot(T, M, x, y, pick(['crop', 'crop', 'hay', 'pasture'], rr(47)), 'rural', rr); continue; }
       if (out <= 7 && rr(40) < .06 - out * .007) { const st = styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))), kind = st === 'industry' ? 'warehouse' : st === 'city' ? 'apartment' : pick(['house', 'farmhouse', 'barn', 'bungalow', 'timber'], rr(41)); T.box(0, 0, 0, .94, .008, .94, shade(grassAt(x, y), 1.05)); B[kind](M(x, y, rr(42) < .5 ? 0 : Math.PI / 2, SC), (k) => rr(43 + k)); continue; }
@@ -1513,7 +1516,16 @@ function fillStatic(S, G) {
   }
 
   airport(G, S);
+  port.fill(S, G, busy);
 }
+// Zeichner der Hafenstadt mit dem Werkzeug dieser Datei
+const kit = { hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub, road, facing, tree, Mesher, dispose, boat: (i) => makeBoat(i), birdGeo: () => birdGeo(), low: () => LOW, grass: (x, y) => grassAt(x, y), mesh: (M) => M.mesh(mat),
+  // Fenster brauchen je Haus einen eigenen Wert, sonst fielen sie in der Ferne zu einem Lichtpunkt zusammen
+  glow(v, fn) { GLOW = v >= .04 ? v + (++winSeed % 1e4) * 1e-7 : v; fn(); GLOW = 0; },
+  lamp: (p) => lampSpots.push(p),
+  trees(S, x, y, n, r) { const F = frame(S, x, y); for (let i = 0; i < n; i++) plantTree(F, tries((a) => [(r(i * 20 + a) - .5) * .7, (r(i * 20 + 10 + a) - .5) * .7]), (k) => r(90 + i * 5 + k), r(80 + i) < .2 ? 'bush' : 'round'); } };
+const port = createPort(kit), towns = createVillages(kit);
+const country = (x, y) => (y >= H - .5 && y <= PORT.y0 ? countryDist(x, y) : Infinity); // Abstand zur Landstraße
 function build() {
   const S = new Mesher(true), G = new Mesher(true, true);
   meadow(G); fillStatic(S, G);
@@ -1521,7 +1533,8 @@ function build() {
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(staticGroup);
   staticGroup = new THREE.Group(); staticGroup.add(gm, sm, lampPools()); sceneS.add(staticGroup); dirty = true; detail = -1;
-  winLights(0, S); buildAnims();
+  winLights(0, S); buildAnims(); if (animOn()) port.animate(scene); else port.drop();
+  towns.build(sceneS, scene, mat, mid.value, planet.height);
   stats.tris = (S.p.length + G.p.length) / 9;
   renderer.shadowMap.needsUpdate = true;
 }
@@ -1529,7 +1542,7 @@ function build() {
 // Fenster und Laternen als Punkte für die Ferne: 0 = Füllbebauung, 1 = Kunden und Firmen
 const winPoints = [null, null];
 function winLights(k, S) {
-  const l = windowsOf(S.p, S.g, []); if (!k) for (const p of lampSpots) l.push(p[0], .3, p[2], 0);
+  const l = windowsOf(S.p, S.g, []); if (!k) for (const p of lampSpots) l.push(p[0], Math.max(.3, p[1]), p[2], 0);
   dispose(winPoints[k]); scene.add(winPoints[k] = lightPoints(l));
 }
 
@@ -1600,9 +1613,10 @@ function meadow(G) {
   for (let i = 0; i < rows.length; i++) { const a = rows[i], b = rows[(i + 1) % rows.length]; for (let k = 0; k <= steps; k++) G.quad(a[k], b[k], b[k + 1], a[k + 1], grassAt(Math.round(a[k][0]), Math.round(a[k][2]))); }
 }
 
+const gate = (x, y) => GATES.findIndex((g) => g[0] === x && g[1] === y); // hier beginnt die Landstraße
 function road(T, x, y) {
   T.box(0, -.02, 0, 1, .02, 1, P.road);
-  const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y), w: isRoad(x - 1, y), s: isRoad(x, y + 1), nn: isRoad(x, y - 1) || (ex && y === 0) }, cnt = n.e + n.w + n.s + n.nn;
+  const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y), w: isRoad(x - 1, y), s: isRoad(x, y + 1) || gate(x, y) === 0, nn: isRoad(x, y - 1) || (ex && y === 0) || gate(x, y) === 1 }, cnt = n.e + n.w + n.s + n.nn;
   // Gehweg an den Seiten ohne Straße, Bordstein
   const side = (dx, dz, along) => { T.box(dx * .43, -.02, dz * .43, along ? 1 : .14, .045, along ? .14 : 1, P.walk); T.box(dx * .355, -.02, dz * .355, along ? 1 : .012, .05, along ? .012 : 1, P.curb); };
   const way = (dx, dy) => dirt.has((x + dx) + ',' + (y + dy)); // hier geht ein Feldweg weiter, ohne Bordstein
@@ -1724,7 +1738,7 @@ function customer(M, G, c) {
   }
   // Größe wächst mit den Arbeitsplätzen leicht mit
   const grow = bigKind(c) ? 1 : Math.max(.92, Math.min(1.18, .9 + Math.log10(1 + (c.seats || 5)) * .12));
-  const F = M(c.x, c.y, faceCam(c.x, c.y), SC * grow), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
+  const atPort = inPort(c.x, c.y), F = M(c.x, c.y, faceCam(c.x, c.y), SC * grow), r = (k) => hxy(hashStr(c.id + c.name), k, 5), n = String(c.name).toLowerCase();
   const T = frame(G, c.x, c.y);
   T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0'); if (!bigKind(c)) T.box(0, 0, 0, .96, PLATE, .96, '#e9e3d4');
   if (c.it) { F.M.rec = []; F.M.win = []; }
@@ -1733,6 +1747,7 @@ function customer(M, G, c) {
   else if (c.kind === 'zoo') zoo(F.M, c, r);
   else if (c.kind === 'park') park(F.M, c, r);
   else if (c.kind === 'cityhall') cityhall(F, r);
+  else if (atPort) port.customer(F, c, r);
   else if (/klinik|krankenhaus/.test(n)) B.hospital(F, r);
   else if (/praxis|physio|apothek|pflege|zahnarzt|tierarzt/.test(n)) B.clinic(F, r, { cross: /apothek/.test(n) ? '#e8473f' : '#2f9e5b' });
   else if (/kanzlei|steuer|notar|anwält|versicherung/.test(n)) B.kanzlei(F, r);
@@ -2619,6 +2634,12 @@ function spawn() {
     const v = newVehicle(makeCar(pick(K.col || P.car, r(2)), kind), [t, nb[Math.floor(r(6) * nb.length)]], K.v * (.9 + r(4) * .25), { half: K.len / 2 });
     v.roam = true; extendRoam(v); pose(v); cars.push(v);
   }
+  // Auf der Landstraße ist immer jemand zwischen den Städten unterwegs
+  for (let i = 0; i < (LOW ? 2 : 4); i++) {
+    const kind = ['kombi', 'truck', 'bus', 'compact'][i], K = CAR_KINDS[kind], way = i % 2 ? [...COUNTRY].reverse() : COUNTRY, from = Math.floor((.1 + i * .23) * way.length);
+    const v = newVehicle(makeCar(pick(K.col || P.car, hxy(i, 9, 78)), kind), [...way.slice(from), GATES[i % 2 ? 0 : 1]], K.v * 1.1, { half: K.len / 2 });
+    v.roam = true; pose(v); cars.push(v);
+  }
   for (let i = 0; i < nPed; i++) {
     const r = (k) => hxy(i + nCar, k, 77), t = list[Math.floor(r(1) * list.length)];
     movers.push({ mesh: makePerson(r), x: t[0], y: t[1], px: t[0], py: t[1], d: 0, speed: .25 + r(4) * .1, side: r(5) < .5 ? 1 : -1 });
@@ -2702,7 +2723,9 @@ function newVehicle(mesh, pts, vmax, extra) { return { mesh, pts, i: 0, d: 0, v:
 function extendRoam(v) {
   const P = v.pts;
   while (P.length - v.i < 5) {
-    const cur = P[P.length - 1], prev = P[P.length - 2];
+    const cur = P[P.length - 1], prev = P[P.length - 2], g = gate(cur[0], cur[1]);
+    // am Stadttor geht es über die Landstraße in die andere Stadt
+    if (g >= 0 && isRoad(prev[0], prev[1])) { P.push(...(g ? [...COUNTRY].reverse() : COUNTRY), GATES[1 - g]); continue; }
     const opts = D4.map(([dx, dy]) => [cur[0] + dx, cur[1] + dy]).filter(([a, b]) => isRoad(a, b) && !(a === prev[0] && b === prev[1]));
     P.push(opts.length ? opts[Math.floor(Math.random() * opts.length)] : prev);
   }
@@ -2938,7 +2961,7 @@ function buildLocks() {
   for (const d of districts) if (d.unlocked === false) {
     const w = d.x1 - d.x0 + 1, h = d.y1 - d.y0 + 1, g = new THREE.PlaneGeometry(w, h, Math.ceil(w / 2), Math.ceil(h / 2)); g.rotateX(-Math.PI / 2);
     const P = g.attributes.position, c = new Float32Array(P.count * 4).fill(1);
-    for (let i = 0; i < P.count; i++) { const x = P.getX(i) + (d.x0 + d.x1) / 2 + .5, y = P.getZ(i) + (d.y0 + d.y1) / 2 + .5; c[i * 4 + 3] = Math.max(0, Math.min(1, Math.min(x, y, W - x, H - y) / 8)); }
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i) + (d.x0 + d.x1) / 2 + .5, y = P.getZ(i) + (d.y0 + d.y1) / 2 + .5; c[i * 4 + 3] = Math.max(0, Math.min(1, (inPort(d.x0, d.y0) ? Math.min(x - PORT.x0, y - PORT.y0, PORT.x0 + PORT.w - x, PORT.y0 + PORT.h - y) - 1 : Math.min(x, y, W - x, H - y)) / 8)); }
     g.setAttribute('color', new THREE.BufferAttribute(c, 4));
     const p = new THREE.Mesh(g, m); p.position.set((d.x0 + d.x1) / 2, .9, (d.y0 + d.y1) / 2); p.renderOrder = 2; lockGroup.add(p);
   }
@@ -3112,6 +3135,9 @@ function roadNear(x, y) {
 function roadPath(a, b) {
   const s = roadNear(a[0], a[1]), t = roadNear(b[0], b[1]);
   if (!s || !t) return [a, b];
+  // In die andere Stadt: bis zum Stadttor, über die Landstraße und von dort weiter
+  const ps = inPort(s[0], s[1]) ? 1 : 0;
+  if (ps !== (inPort(t[0], t[1]) ? 1 : 0)) return [...roadPath(a, GATES[ps]).slice(0, -1), ...(ps ? [...COUNTRY].reverse() : COUNTRY), ...roadPath(GATES[1 - ps], b).slice(1)];
   // Zum Flughafen: über die Zufahrt bis auf den Parkplatz
   if (b[1] < 0 && AP?.route) { const r = roadPath(a, [AP.rx, 0]); return [...r.slice(0, -1), [AP.rx, 0], ...AP.route]; }
   const key = (p) => p[0] + ',' + p[1], prev = new Map([[key(s), null]]), q = [s];
@@ -3262,8 +3288,9 @@ function applyQuality() {
   document.documentElement.classList.toggle('bc-gfx-low', LOW);
   resize();
 }
+let townBtn = null, sunHome = null; // Der Schatten gilt für die Stadt, die man gerade ansieht
 function placeSun() {
-  const c = new THREE.Vector3(W / 2, 0, H / 2), ext = Math.max(W, H) * .78;
+  const c = sunHome = new THREE.Vector3(...(atHarbour() ? [PORT.x0 + PORT.w / 2, 0, PORT.y0 + PORT.h / 2] : [W / 2, 0, H / 2])), ext = Math.max(W, H) * .78;
   sun.position.set(c.x - 30, 60, c.z + 42); sun.target.position.copy(c);
   Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 200 });
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02;
@@ -3305,13 +3332,20 @@ function place() {
   skyMix = smooth(0, .45, far);
   sun.shadow.intensity = 1 - smooth(0, .5, far); // aus der Ferne wären es nur noch dunkle Punkte
 }
-const outside = (m = 4) => state.tx < -m || state.tz < -m || state.tx > W + m || state.tz > H + m;
+// Nächster Ort, den man aus der Nähe ansehen kann: Stadt, Hafenstadt oder Landstraße. m: so weit darf man daneben liegen
+const boxed = (x, y, x0, y0, w, h, m) => [Math.max(x0 - m, Math.min(x0 + w + m, x)), Math.max(y0 - m, Math.min(y0 + h + m, y))];
+function nearPlace(x, y, m) {
+  const c = COUNTRY.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a)), l = Math.hypot(x - c[0], y - c[1]), k = Math.min(1, (m + 4) / Math.max(l, 1e-6)), d = (p) => Math.hypot(p[0] - x, p[1] - y);
+  return [boxed(x, y, 0, 0, W, H, m), boxed(x, y, PORT.x0, PORT.y0, PORT.w, PORT.h, m), [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]].reduce((a, b) => (d(b) < d(a) ? b : a));
+}
+const outside = (m = 4) => { const p = nearPlace(state.tx, state.tz, m); return Math.hypot(p[0] - state.tx, p[1] - state.tz) > .01; };
+const atHarbour = () => state.tz > (H + PORT.y0) / 2;
 function clampZoom(z) { return Math.max(globeZoom(), Math.min(outside() ? WILD : 14, z)); }
 // Nah bleibt man auf der Karte. Weiter draußen lässt sich der Planet frei drehen.
 function clampFocus() {
-  if (state.zoom > WILD) { state.tx = Math.max(-4, Math.min(W + 4, state.tx)); state.tz = Math.max(-4, Math.min(H + 4, state.tz)); }
+  if (state.zoom > WILD) [state.tx, state.tz] = nearPlace(state.tx, state.tz, 4);
 }
-function goTo(x, z, zoom) { cine = null; state.tx = Math.max(-2, Math.min(W + 2, x)); state.tz = Math.max(-2, Math.min(H + 2, z)); if (zoom) state.zoom = clampZoom(zoom); place(); }
+function goTo(x, z, zoom) { cine = null; [state.tx, state.tz] = nearPlace(x, z, 2); if (zoom) state.zoom = clampZoom(zoom); place(); }
 // Bildschirm-Verschiebung in Welt-Verschiebung umrechnen (Panel-Versatz)
 function panPx(dx, dy) {
   const u = (cam.top - cam.bottom) / (cv.clientHeight || 1);
@@ -3364,9 +3398,9 @@ function flyTo(o) {
   const path = zoomPath({ ...state }, to); markInput();
   cine = { path, t0: performance.now(), ms: Math.max(700, Math.min(1900, 500 + path.S * 330)), drift: null, v0: [0, 0, 0], k: 0, ramp: 0, off: [0, 0], a: { ...state }, b: to, to };
 }
-const cityView = () => ({ tx: (W - 1) / 2, tz: (H - 1) / 2 + 2, zoom: fitZoom, turn: 0 });
+const cityView = (harbour = false) => (harbour ? { tx: PORT.x0 + PORT.w / 2 - .5, tz: PORT.y0 + PORT.h / 2 + 1, zoom: fitZoom * 1.45, turn: 0 } : { tx: (W - 1) / 2, tz: (H - 1) / 2 + 2, zoom: fitZoom, turn: 0 });
 function flyAll() {
-  const c = cityView(), there = Math.hypot(state.tx - c.tx, state.tz - c.tz) < 1 && Math.abs(state.zoom / c.zoom - 1) < .02;
+  const c = cityView(atHarbour()), there = Math.hypot(state.tx - c.tx, state.tz - c.tz) < 1 && Math.abs(state.zoom / c.zoom - 1) < .02;
   flyTo(there ? { zoom: globeZoom() } : c);
 }
 const v3 = new THREE.Vector3();
@@ -3376,7 +3410,10 @@ function toScreen(x, y, z) {
 }
 const FAR = .3; // ab hier stehen statt der Firmen nur noch die Regionen auf der Karte
 function pickAt(sx, sy) {
-  if (far > FAR) { const x = (W - 1) / 2, y = (H - 1) / 2, [px, py] = toScreen(x, 0, y); return Math.hypot(px - sx, py - 14 - sy) < Math.max(48, 40 * cv.clientHeight * state.zoom / 70) ? { kind: 'city', x, y, h: 0, name: 'Zur Stadt' } : null; }
+  if (far > FAR) {
+    const near = [false, true].map((harbour) => { const v = cityView(harbour), y = harbour ? v.tz : v.tz - 2, [px, py] = toScreen(v.tx, 0, y); return { kind: 'city', harbour, x: v.tx, y, h: 0, name: harbour ? 'Zum Hafen' : 'Zur Stadt', d: Math.hypot(px - sx, py + (harbour ? 14 : -14) - sy) }; }).sort((a, b) => a.d - b.d)[0];
+    return near.d < Math.max(48, 40 * cv.clientHeight * state.zoom / 70) ? near : null;
+  }
   let best = null, bd = Infinity;
   const tilePx = cv.clientHeight / (70 / state.zoom); // Bildpunkte je Kachel
   for (const p of picks) {
@@ -3405,18 +3442,25 @@ function branchLabel(l, x, y, K, w, h, compact) { // compact: weit herausgezoomt
 }
 
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// Namensschild mit Spitze, up = 1 über dem Punkt, -1 darunter
+function bubble(name, x, y0, K, up, col) {
+  if (x < -200) return;
+  octx.font = `800 ${15 * K}px Nunito, system-ui, sans-serif`;
+  const bw = octx.measureText(name).width + 26 * K, bh = 28 * K, y = y0 - 34 * K * up, e = y + bh / 2 * up;
+  octx.fillStyle = 'rgba(255,255,255,.95)'; rr(octx, x - bw / 2, y - bh / 2, bw, bh, bh / 2); octx.fill(); octx.lineWidth = 2.5; octx.strokeStyle = col; octx.stroke();
+  octx.beginPath(); octx.moveTo(x - 6 * K, e - up); octx.lineTo(x + 6 * K, e - up); octx.lineTo(x, e + 7 * K * up); octx.closePath(); octx.fillStyle = col; octx.fill();
+  octx.fillStyle = '#1c2a21'; octx.fillText(name, x, y + .5);
+}
 // Aus der Ferne: Schild der Stadt und die Flächen, auf denen noch nichts steht
 function drawRegions(K) {
+  if (far > FAR) { octx.globalAlpha = smooth(FAR, FAR + .04, far); const v = cityView(true); bubble(PORT.name, ...toScreen(v.tx, 0, v.tz).slice(0, 2), K, -1, '#2f6fd6'); octx.globalAlpha = 1; }
   for (const g of planet.regions) {
     const city = g.status === 'offen'; if (city && far <= FAR) continue;
     octx.globalAlpha = city ? smooth(FAR, FAR + .04, far) : 1;
     const [u, v] = mapAt(g.dir), [x, y0] = toScreen(mid.value.x + u, 0, mid.value.y + v); if (x < -200) continue;
     octx.font = `${city ? 800 : 700} ${(city ? 15 : 11) * K}px Nunito, system-ui, sans-serif`;
     if (!city) { octx.lineWidth = 3; octx.strokeStyle = 'rgba(255,255,255,.8)'; octx.fillStyle = '#4d6655'; octx.strokeText('noch unbebaut', x, y0); octx.fillText('noch unbebaut', x, y0); continue; }
-    const tw = octx.measureText(g.name).width, bw = tw + 26 * K, bh = 28 * K, y = y0 - 34 * K;
-    octx.fillStyle = 'rgba(255,255,255,.95)'; rr(octx, x - bw / 2, y - bh / 2, bw, bh, bh / 2); octx.fill(); octx.lineWidth = 2.5; octx.strokeStyle = ringCol || '#ff7a1a'; octx.stroke();
-    octx.beginPath(); octx.moveTo(x - 6 * K, y + bh / 2 - 1); octx.lineTo(x + 6 * K, y + bh / 2 - 1); octx.lineTo(x, y + bh / 2 + 7 * K); octx.closePath(); octx.fillStyle = ringCol || '#ff7a1a'; octx.fill();
-    octx.fillStyle = '#1c2a21'; octx.fillText(g.name, x, y + .5);
+    bubble(g.name, x, y0, K, 1, ringCol || '#ff7a1a');
   }
   octx.globalAlpha = 1;
 }
@@ -3425,6 +3469,11 @@ function drawOverlay(now) {
   octx.textAlign = 'center'; octx.textBaseline = 'middle';
   const tilePx = h / (70 / state.zoom), small = tilePx < 14, K = TV ? Math.max(1.2, h / 800) : 1; // Infoscreen: größere Schrift für den Abstand
   drawRegions(K); if (far > FAR) return;
+  // Namen der Dörfer, klein und nur in mittlerer Entfernung
+  if (tilePx > 7 && tilePx < 60 && far < .05) for (const v of towns.names()) {
+    const [x, y] = toScreen(v.x, v.h, v.y); if (x < -60 || x > w + 60 || y < -20 || y > h + 20) continue;
+    octx.font = `700 ${11 * K}px Nunito, system-ui, sans-serif`; octx.lineWidth = 3 * K; octx.strokeStyle = 'rgba(255,255,255,.8)'; octx.fillStyle = '#4d6655'; octx.strokeText(v.name, x, y); octx.fillText(v.name, x, y);
+  }
   // gesperrte Stadtteile
   if (far < .05) for (const d of districts) if (d.unlocked === false) {
     const [x, y] = toScreen((d.x0 + d.x1) / 2, 1, (d.y0 + d.y1) / 2); if (x < -80 || x > w + 80 || y < -40 || y > h + 40) continue;
@@ -3513,7 +3562,7 @@ function bind() {
   const end = (e) => { ptrs.delete(e.pointerId); grab = null; if (ptrs.size === 1) { const [[x, y]] = ptrs.values(), b = cv.getBoundingClientRect(); grab = under(x - b.left, y - b.top); } };
   cv.addEventListener('pointerup', (e) => {
     const tap = moved <= 6 && ptrs.size === 1; end(e);
-    if (tap) { const b = cv.getBoundingClientRect(), p = pickAt(e.clientX - b.left, e.clientY - b.top); if (p) sfx(p.zoo ? 'roar' : 'click'); if (p?.kind === 'city') { flyTo(cityView()); return; } if (p?.zoo) roarDino(); onPick(p ? { kind: p.kind, id: p.id } : null); }
+    if (tap) { const b = cv.getBoundingClientRect(), p = pickAt(e.clientX - b.left, e.clientY - b.top); if (p) sfx(p.zoo ? 'roar' : 'click'); if (p?.kind === 'city') { flyTo(cityView(p.harbour)); return; } if (p?.zoo) roarDino(); onPick(p ? { kind: p.kind, id: p.id } : null); }
   });
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('pointerleave', () => { if (tip) tip.style.display = 'none'; });
@@ -3540,9 +3589,9 @@ function ui() {
   ov = document.createElement('canvas'); ov.className = 'bcmap3d-ov'; parent.appendChild(ov); octx = ov.getContext('2d');
   tip = document.createElement('div'); tip.className = 'bcmap3d-tip'; parent.appendChild(tip);
   const box = document.createElement('div'); box.className = 'bcmap-zoom';
-  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Stadt zeigen, noch einmal: ganzer Planet" title="Ganze Stadt, noch einmal: ganzer Planet">Alles</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
+  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Stadt zeigen, noch einmal: ganzer Planet" title="Ganze Stadt, noch einmal: ganzer Planet">Alles</button><button type="button" data-z="town" aria-label="Zur anderen Stadt" title="Zwischen Byte City und Port 443 wechseln">⚓</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
   // Zahnrad und Einstellungen liegen auch in der Leiste: nur Knöpfe mit data-z zoomen
-  box.addEventListener('click', (e) => { const z = e.target.closest('button[data-z]'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; const f = state.zoom < fitZoom * .95 ? 1.8 : 1.35; if (z.dataset.z === 'in') zoomAt(w, h, f); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / f); else if (z.dataset.z === 'rev') { if (!(revOn && popWasOpen)) setRevier(!revOn); } else flyAll(); });
+  box.addEventListener('click', (e) => { const z = e.target.closest('button[data-z]'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; const f = state.zoom < fitZoom * .95 ? 1.8 : 1.35; if (z.dataset.z === 'in') zoomAt(w, h, f); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / f); else if (z.dataset.z === 'town') flyTo(cityView(!atHarbour())); else if (z.dataset.z === 'rev') { if (!(revOn && popWasOpen)) setRevier(!revOn); } else flyAll(); });
   // War das Einstellungsmenü offen, verdeckt es die Legende nur: dann den Klick aufs Revier nicht als Ausschalten werten
   let popWasOpen = false;
   box.addEventListener('pointerdown', () => { popWasOpen = !!box.querySelector('.bcsound-pop:not([hidden])'); }, true);
@@ -3550,7 +3599,7 @@ function ui() {
   const st = document.createElement('style');
   st.textContent = 'html.bc-gfx-low *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
     + '.bcmap-zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:2}.bcmap-zoom>button{width:44px;height:44px;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#1c2a21;font:700 20px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12)}.bcmap-zoom button[data-z=fit]{font-size:12px}.bcmap-zoom>button:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}'
-    + '.bcmap-zoom button[data-z=rev]{font-size:19px}.bcmap-zoom button[aria-pressed=true]{outline:3px solid var(--you,#ff7a1a);outline-offset:-3px}'
+    + '.bcmap-zoom button:is([data-z=rev],[data-z=town]){font-size:19px}.bcmap-zoom button[aria-pressed=true]{outline:3px solid var(--you,#ff7a1a);outline-offset:-3px}'
     + '.bcmap-rev{position:absolute;right:82px;bottom:22px;z-index:2;min-width:210px;max-width:260px;padding:12px 14px 10px;border-radius:16px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 6px 24px rgba(0,0,0,.14);font:600 13px Nunito,system-ui,sans-serif;color:#1c2a21;opacity:0;transform:translateY(10px) scale(.97);transform-origin:bottom right;pointer-events:none;transition:opacity .3s ease,transform .3s ease}'
     + '.bcmap-rev:empty{display:none}.bcmap-rev.on{opacity:1;transform:none;pointer-events:auto}.bcmap-rev h4{margin:0 0 8px;font:800 14px Nunito,system-ui,sans-serif}.bcmap-rev ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}'
     + '.bcmap-rev li{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;row-gap:3px}.bcmap-rev li i{width:14px;height:14px;border-radius:5px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.15)}.bcmap-rev li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bcmap-rev li b{font-weight:800;font-variant-numeric:tabular-nums}'
@@ -3563,7 +3612,7 @@ function ui() {
   cv.style.background = 'linear-gradient(180deg,#9fd3f2 0%,#cbe8f7 55%,#f7ead6 100%)';
   if (TV) { revOn = false; return; } // Infoscreen: keine Knöpfe, kein Ton
   parent.appendChild(box);
-  revBox = box.querySelector('[data-z=rev]'); revLegend = document.createElement('div'); revLegend.className = 'bcmap-rev'; parent.appendChild(revLegend);
+  townBtn = box.querySelector('[data-z=town]'); revBox = box.querySelector('[data-z=rev]'); revLegend = document.createElement('div'); revLegend.className = 'bcmap-rev'; parent.appendChild(revLegend);
   setRevier(revOn);
   const mountSound = () => window.BCSound && window.BCSound.mount(box);
   if (window.BCSound) mountSound();
@@ -3625,7 +3674,7 @@ function lampPools() {
   }
   const geo = new THREE.PlaneGeometry(.7, .7); geo.rotateX(-Math.PI / 2);
   const m = new THREE.InstancedMesh(geo, lampMat, Math.max(1, lampSpots.length)), o = new THREE.Object3D();
-  lampSpots.forEach((p, i) => { o.position.set(p[0], .012, p[2]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+  lampSpots.forEach((p, i) => { o.position.set(p[0], p[1] > .5 ? -9 : .012, p[2]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
   m.count = lampSpots.length; m.frustumCulled = false; m.renderOrder = 1;
   return m;
 }
@@ -3757,13 +3806,17 @@ function loop(now) {
   if (cine) stepCine(now, dt);
   stepMovers(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt); stepRevier(dt);
   if (follow) stepFollow(now, dt);
+  if (sunHome && (sunHome.z > H) !== atHarbour()) { // andere Stadt im Blick
+    placeSun(); renderer.shadowMap.needsUpdate = true; if (townBtn) townBtn.textContent = atHarbour() ? '🏙️' : '⚓';
+  }
+  port.step(now / 1000, dt, SKYU.uLights.value, far < .9 && Math.hypot(state.tx - PORT.x0 - PORT.w / 2, state.tz - PORT.y0 - PORT.h / 2) < 40 + 70 / state.zoom * Math.max(1, aspect()));
   if (!TV && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
   const t0 = performance.now();
   if (dirty || renderer.shadowMap.needsUpdate) { dirty = planet.update(cam, DIR, far, globeC, now - lastInput < 200 || cine ? 4 : 10);
     // Kleinteile unter einem Bildpunkt weglassen, nur für den Schatten sind immer alle dabei
     const px = cv.clientHeight * Math.min(1.5, renderer.getPixelRatio()) * state.zoom / 70, small = renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate;
-    setDetail(small || DETAIL[1] * px > 1.2 ? 2 : DETAIL[0] * px > 1.2 ? 1 : 0); loading = dirty; if (small) dirty = true;
+    towns.show(px); setDetail(small || DETAIL[1] * px > 1.2 ? 2 : DETAIL[0] * px > 1.2 ? 1 : 0); loading = dirty; if (small) dirty = true;
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sceneS, cam); still.tris = renderer.info.render.triangles; still.calls = renderer.info.render.calls; renderAO(); renderer.setRenderTarget(null); }
   planet.sky(renderer, cam, skyMix, far, dt); lightView(cv.clientHeight * state.zoom / 70, renderer.getPixelRatio(), cam.far - cam.near);
   renderer.render(compScene, compCam);
@@ -3889,7 +3942,7 @@ function init(canvas, pickHandler, opts = {}) {
   catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   sceneS = new THREE.Scene(); scene = new THREE.Scene();
-  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland, small: matchMedia('(pointer: coarse)').matches, size: () => [W, H] });
+  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland, keepFree: (x, y) => inPort(x, y, 1) || country(x, y) < (STOPS.some((v) => y > v.y0 - 1 && y < v.y1 + 1) ? 5 : 1.5), small: matchMedia('(pointer: coarse)').matches, size: () => [W, H] });
   hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); sceneS.add(hemi);
   sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; sceneS.add(sun); sceneS.add(sun.target); setShadow(sun);
   // gleiches Licht für die bewegte Ebene, ohne Schatten
@@ -3919,7 +3972,8 @@ function layout(v) {
   roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
   water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y)); waterDepth();
   busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y), ...(v.map.sites || []).map(([x, y]) => x + ',' + y)]);
-  rimLayout(); fray();
+  rimLayout(); rimExit.add(GATES[0] + ''); fray();
+  for (const [x, y] of portTiles('#=')) roads.add(x + ',' + y);
   const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
   styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';
 }

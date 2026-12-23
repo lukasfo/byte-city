@@ -3,6 +3,8 @@
  * prüfen können. Gezeichnet wird in planet.js, gebogen in kugel.js, der Überblick steht in docs/PLANET.md.
  * Richtungen sind Einheitsvektoren [x, y, z] vom Mittelpunkt aus, y zeigt zum Nordpol. Eine Einheit = ein Kartenfeld.
  */
+import { PORT, inPort, countryDist } from './port-karte.js';
+
 export const R = 400; // Radius in Kartenfeldern
 export const LAND = .16; // Geländewert, auf den Regionen eingeebnet werden
 export const MAX_H = 20; // kein Berg ist höher
@@ -51,7 +53,25 @@ export function terrain(d) {
     const dist = Math.acos(Math.min(1, c)) * R, k = 1 - smooth(s.rad * 1.5, s.rad * 2.4, dist);
     t = mix(t, LAND, k);
   }
+  return shore(d, t);
+}
+/* Port 443: Nördlich und östlich der Hafenstadt liegt Land, nach Süden und Westen das offene Meer. Dort und entlang der
+   Landstraße ist das Gelände vorgegeben und läuft nach außen in das natürliche aus. */
+const portNear = (x, y) => 1 - smooth(10, 35, Math.hypot(Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w, 0), Math.max(PORT.y0 - y, y - PORT.y0 - PORT.h - 32, 0)));
+function field(d) { if (dot(d, CU) < .84) return null; const [u, v] = mapAt(toWorld(d)); return [u + (REGIONS[0].w - 1) / 2, v + (REGIONS[0].h - 1) / 2]; }
+function shore(d, t) {
+  const q = field(d); if (!q) return t; const [x, y] = q, k = portNear(x, y);
+  if (k > 0) {
+    const far = smooth(0, 6, Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w)), f = Math.max(PORT.y0 + 2.2 - y, x - PORT.x0 - PORT.w + 1.5) + far * (Math.sin(x * .33 + 1) * 1.6 + Math.sin(y * .27 + x * .11) * 1.8);
+    t = mix(t, clamp(f * .025, -.3, LAND), k);
+  }
+  if (x > 18 && x < 64 && y > 58 && y < 108) { const c = (1 - smooth(5, 14, countryDist(x, y))) * (1 - smooth(100, 104, y)); if (c > 0) t = mix(t, clamp(t, .06, LAND), c); }
   return t;
+}
+// Rund um die Hafenstadt liegt das Meer knapp unter der Kaimauer. Gibt [Stärke, Höhe über dem Gelände] zurück.
+export function portLift(d, t) {
+  const q = field(d), k = q ? portNear(q[0], q[1]) : 0; if (!k) return null;
+  return [k, mix(-.16, -.03, clamp(t / .04, 0, 1)) + BALL - R - elevation(t)];
 }
 // 1 mitten in einer Region, 0 weit weg: dort bleibt die Wiese ruhig, ohne Wald
 export function nearRegion(d) {
@@ -146,3 +166,32 @@ export function sunAt(hour, lean = 0) {
   const len = SET - RISE, h = ((hour - RISE) % 24 + 24) % 24, a = h < len ? h / len * 180 - 90 : 90 + (h - len) / (24 - len) * 180;
   return toWorld(dirOf(lean, REGIONS[0].lon - a));
 }
+
+/* ---------- Dörfer ----------
+   Gleichmäßig über den Planeten verteilte Plätze. Ein Dorf steht dort, wo das Land rundherum eben ist und weder eine Region noch
+   Hafen oder Landstraße liegen. Rund um die beiden Städte kommen ein paar feste Plätze dazu. */
+const HEAD = ['Null', 'Hertz', 'Pixel', 'Bitt', 'Cache', 'Loop', 'Patch', 'Kern', 'Kabel', 'Modem', 'Router', 'Proxy', 'Ping', 'Cookie', 'Daten', 'Server', 'Lüfter', 'Platinen', 'Funk', 'Skript', 'Token', 'Puffer', 'Tasten'];
+const TAIL = ['ingen', 'hausen', 'ried', 'dorf', 'bach', 'felden', 'stetten', 'heim', 'au', 'brunn', 'kirchen', 'weiler'];
+const HOME = [[-26, 22], [-30, 62], [6, 90], [74, 88], [106, 72], [112, 12], [92, 116], [98, 146], [22, -34], [66, -36], [106, -26], [-24, -22], [6, 112], [130, 44], [-58, 40]];
+export const VILLAGE_R = 6.2;
+const spread = 2600, cellOf = (d) => d.map((v) => Math.floor((v + 1) * 16)), grid = new Map();
+let all = null;
+export function villages() {
+  if (all) return all; all = [];
+  const c = REGIONS[0], put = (d) => {
+    const [x, y] = mapAt(toWorld(d)).map((v, i) => v + ([c.w, c.h][i] - 1) / 2), near = dot(d, CU) > .84;
+    if (Math.abs(d[1]) > .84 || dot(d, CU) < -.93 || all.some((v) => dot(v.d, d) > Math.cos(19 / R))) return;
+    if (near && (Math.max(-x, -y, x - c.w, y - c.h) < 15 || inPort(x, y, 8) || (y > 55 && y < 112 && countryDist(x, y) < 8))) return;
+    if (spots.some((s, i) => i && dot(s.d, d) > Math.cos((s.rad + 9) / R))) return;
+    const e = norm([d[2], 0, -d[0]]), n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
+    for (let i = 0; i < 9; i++) { const a = i / 8 * 6.283, s = i ? 7 / R : 0, t = terrain(norm([0, 1, 2].map((k) => d[k] + (e[k] * Math.cos(a) + n[k] * Math.sin(a)) * s))); if (t < .05 || t > .175) return; }
+    const i = all.length, v = { d, name: HEAD[i * 7 % HEAD.length] + TAIL[i * 5 % TAIL.length] }; all.push(v);
+    const [p, q] = [-1, 1].map((k) => cellOf(d.map((o) => o + k * .02)));
+    for (let x1 = p[0]; x1 <= q[0]; x1++) for (let y1 = p[1]; y1 <= q[1]; y1++) for (let z1 = p[2]; z1 <= q[2]; z1++) { const k = x1 * 1024 + y1 * 32 + z1; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(d); }
+  };
+  for (const [x, y] of HOME) put(norm(toPlanet(dirAt(x - (c.w - 1) / 2, y - (c.h - 1) / 2))));
+  for (let i = 0; i < spread; i++) { const y = 1 - 2 * (i + .5) / spread, a = i * 2.39996 + cell(i, 3, 5) * .02, l = Math.sqrt(1 - y * y); put(norm([Math.cos(a) * l + (cell(i, 1, 1) - .5) * .05, y + (cell(i, 2, 2) - .5) * .05, Math.sin(a) * l + (cell(i, 4, 4) - .5) * .05])); }
+  return all;
+}
+// Steht hier ein Dorf? Dort wachsen keine Bäume des Waldes
+export function atVillage(d) { villages(); const [x, y, z] = cellOf(d); return !!grid.get(x * 1024 + y * 32 + z)?.some((v) => dot(v, d) > Math.cos(VILLAGE_R / R)); }

@@ -230,7 +230,7 @@ export function stepCompany(C, W, h) {
 
 // ---------- Tickets (Servicedesk) ----------
 // Geduld in Spielstunden: Im Dorf darf es dauern, in der Industrie muss schnell jemand ran
-const PATIENCE = { dorf: 48, stadt: 24, gewerbe: 10, industrie: 5, weiler: 48, vorstadt: 24, technologiepark: 10, seeufer: 12, innenstadt: 6, altstadt: 24, ausflug: 16 };
+const PATIENCE = { dorf: 48, stadt: 24, gewerbe: 10, industrie: 5, weiler: 48, vorstadt: 24, technologiepark: 10, seeufer: 12, innenstadt: 6, altstadt: 24, ausflug: 16, grachten: 12, moewenkai: 20, speicher: 8, container: 5 };
 export const TICKET_RATE = 0.022;
 // Kunden ohne Helpdesk-Flatrate zahlen jedes erledigte Ticket nach Aufwand. Hat es zu lange gedauert, gibt es Kulanz:
 // einmal ungeduldig = halber Preis, danach kostenlos.
