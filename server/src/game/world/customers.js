@@ -3,14 +3,14 @@
 import * as AW from '../awards.js';
 import { SERVICES, SCALE, DISTRICTS } from '../data.js';
 import { PERSONAS } from '../texts.js';
-import { districtAt, seatsFor, customerName, footR, MAP_W, MAP_H } from '../city.js';
+import { districtAt, portLots, seatsFor, customerName, footR, MAP_W, MAP_H } from '../city.js';
 import { book } from '../finance.js';
-import { rnd, pick, eur, special, clog, news, pop, marketFee } from './core.js';
+import { rnd, pick, eur, atPort, special, clog, news, pop, marketFee } from './core.js';
 import { msFee, newTender } from './market.js';
 
 // ---------- Kunden verändern sich: wachsen, ziehen um, fusionieren, gehen pleite ----------
-const CU_SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2, altstadt: 1, ausflug: 2 };
-const MOVE_TO = { weiler: 'dorf', dorf: 'stadt', vorstadt: 'stadt', stadt: 'gewerbe', gewerbe: 'industrie', technologiepark: 'innenstadt', seeufer: 'innenstadt', altstadt: 'innenstadt' };
+const CU_SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2, altstadt: 1, ausflug: 2, grachten: 1, moewenkai: 1, speicher: 2, container: 3 };
+const MOVE_TO = { weiler: 'dorf', dorf: 'stadt', vorstadt: 'stadt', stadt: 'gewerbe', gewerbe: 'industrie', technologiepark: 'innenstadt', seeufer: 'innenstadt', altstadt: 'innenstadt', moewenkai: 'grachten', grachten: 'speicher' };
 const cuBusy = (W, cu) => Object.values(W.companies).some((C) => C.projects.some((P) => P.c === cu.id));
 function holderOf(W, cu) { const ct = W.contracts[cu.id]; return ct ? W.companies[ct.co] : null; }
 // Alles zu einem Kunden entfernen (Vertrag, Dienste, Tickets, Anfragen); Bieter werden informiert
@@ -39,12 +39,13 @@ export function newBusiness(W, d, x, y) {
 export function freeLot(W, d) {
   const road = new Set((W.map.roads || []).map(([x, y]) => `${x},${y}`)), water = new Set((W.map.water || []).map(([x, y]) => `${x},${y}`));
   const busy = [...W.customers.map((c) => [c.x, c.y, 2 + footR(c)]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : [])]), ...(W.landmarks || []).filter((L) => L.x != null).map((L) => [L.x, L.y, 3]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])];
-  const out = [];
-  for (let y = 1; y < (W.map.h || MAP_H) - 1; y++) for (let x = 1; x < (W.map.w || MAP_W) - 1; x++) {
+  const out = [], near = ([x, y]) => busy.some(([bx, by, r]) => Math.max(Math.abs(bx - x), Math.abs(by - y)) < r);
+  out.push(...portLots(d).filter((p) => !near(p)));
+  if (!atPort({ d })) for (let y = 1; y < (W.map.h || MAP_H) - 1; y++) for (let x = 1; x < (W.map.w || MAP_W) - 1; x++) {
     const k = `${x},${y}`;
     if (road.has(k) || water.has(k) || districtAt(x, y) !== d) continue;
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => road.has(`${x + dx},${y + dy}`))) continue;
-    if (busy.some(([bx, by, r]) => Math.max(Math.abs(bx - x), Math.abs(by - y)) < r)) continue;
+    if (near([x, y])) continue;
     out.push([x, y]);
   }
   return out.length ? pick(out) : null;

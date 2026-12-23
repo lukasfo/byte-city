@@ -188,7 +188,7 @@ test('Erfolg, Rückzug und Rauswurf schließen die Sitzung endgültig ab',()=>{
 
 test('Firewall wartet auf den Start, danach gilt das Tempo der jeweiligen Schutzstufe',()=>{
   for(const [level,beat] of [650,590,530,470].entries()){
-    const s=createRun({level,kind:'ddos'},0);
+    const s=createRun({level,kind:'ddos',fw:1},0);
     s.index=s.route.indexOf('fire');
     const before=snapshot(s,10000);
     assert.equal(before.p.waiting,true);

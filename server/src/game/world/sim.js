@@ -13,10 +13,11 @@ import { STAY,
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
 import { generateCity, districtAt, seatsFor, customerName, freeAreas, roadTiles, footTiles, footR, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
+import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
 import { stepOnsite } from './onsite.js';
 import {
-  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
+  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
   worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, fcOn, seated, fcStaffOk, q9, contractsOf, value, monthOf,
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm, CORP_FEE, CORP_FEE_OLD, CORP_SAT, CORP_QUIT
 } from './core.js';
@@ -368,6 +369,17 @@ function stepWorld(W, h) {
       worldLog(W, '🗺️ Die Insel ist gewachsen: Rechts neben der Innenstadt liegt jetzt die Altstadt mit ihren Gassen, darunter ein großes Ausflugsgebiet mit viel Platz im Grünen.');
     }
   }
+  // 1.8.4: Port 443, die Hafenstadt südlich von Byte City. Es kommen nur Kunden und Grundstücke dazu, alles andere bleibt.
+  if (!W.port) {
+    W.port = true;
+    if (!W.customers.some(atPort)) {
+      const keep = { used: [...W.customers, ...W.plots].map((p) => [p.x, p.y]), names: new Set(W.customers.map((c) => c.name)), surnames: new Set(),
+        nextId: Math.max(0, ...W.customers.map((c) => c.id)) + 1 };
+      const add = generateCity((W.seed || 1) + 443, PORT_DISTRICTS, keep);
+      W.customers.push(...add.customers.map((cu) => ({ ...cu, since: W.t }))); W.plots.push(...add.plots);
+      worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Port 443, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 4 bekommst du dort Aufträge.');
+    }
+  }
   // Monitoring und Patch-Management sind seit 2026-12 ein Dienst (Schlüssel patch)
   if (!W.rmm) {
     W.rmm = true;
@@ -503,9 +515,11 @@ function stepWorld(W, h) {
   const ev = currentEvent(W);
   // Mehr aktive Firmen in der Stadt = mehr Nachfrage (siehe cityDemand)
   // Große Karte 2026-12: Die Nachfrage verteilt sich auf mehr Kunden. Gesamtmenge hängt an der Zahl der Firmen, nicht an der Kartengröße.
-  const spread = 27 / Math.max(27, W.customers.filter((c) => !special(c)).length);
+  const spread = 27 / Math.max(27, W.customers.filter((c) => !special(c) && !atPort(c)).length);
+  const reach = Math.max(0, ...Object.values(W.companies).map((C) => C.lvl)); // höchste Firmenstufe in der Welt
   const demand = cityDemand(W) * spread * DEMAND.scale;
   for (const cu of W.customers) {
+    if (atPort(cu) && DISTRICTS[cu.d].lvl > reach) continue;
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
     let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || VENUES[cu.kind] ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
     let s;

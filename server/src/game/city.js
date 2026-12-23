@@ -1,5 +1,6 @@
 // Erzeugt eine neue Stadt: Straßen, Stadtteile, Kunden-Gebäude, freie Grundstücke für Firmen und Bäume.
 // Die Karte ist bewusst locker bebaut, damit jedes Gebäude gut zu sehen und anzuklicken ist.
+import { PORT_RECTS, PORT_DISTRICTS, portDistrict, portTiles, isPortRoad } from '../../public/js/port-karte.js';
 import { DISTRICTS, NAME_PARTS, SURNAMES, PLACES, FIRST_NAMES, SERVICES, SCALE } from './data.js';
 
 export const MAP_W = 80;
@@ -11,6 +12,7 @@ const OLD_TOWN = 24; // Altstadt oben (y 0..23), darunter das Ausflugsgebiet
 // Innen vier Viertel wie bisher: Kleinstadt, Gewerbegebiet, Dorf (Start), Industrie.
 // Außen herum: rechts Innenstadt und Technologiepark, unten Weiler, Vorstadt und das Seeufer mit einem See.
 export function districtAt(x, y) {
+  const port = portDistrict(x, y); if (port) return port;
   if (x >= EAST) return y < OLD_TOWN ? 'altstadt' : 'ausflug';
   if (x >= OLD) return y < HALF ? 'innenstadt' : y < OLD ? 'technologiepark' : 'seeufer';
   if (y >= OLD) return x < HALF ? 'weiler' : 'vorstadt';
@@ -18,6 +20,8 @@ export function districtAt(x, y) {
   return y < HALF ? 'gewerbe' : 'industrie';
 }
 export const NEW_DISTRICTS = ['innenstadt', 'technologiepark', 'weiler', 'vorstadt', 'seeufer'];
+// Bauplätze in der Hafenstadt: Land direkt an einer Straße
+export const portLots = (d) => portTiles('.').filter(([x, y]) => portDistrict(x, y) === d && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isPortRoad(x + dx, y + dy)));
 export const EAST_DISTRICTS = ['altstadt', 'ausflug'];
 
 export function districtRects() {
@@ -33,6 +37,7 @@ export function districtRects() {
     seeufer: { x0: OLD, y0: OLD, x1: OW - 1, y1: MAP_H - 1 },
     altstadt: { x0: EAST, y0: 0, x1: MAP_W - 1, y1: OLD_TOWN - 1 },
     ausflug: { x0: EAST, y0: OLD_TOWN, x1: MAP_W - 1, y1: MAP_H - 1 },
+    ...PORT_RECTS,
   };
 }
 
@@ -95,13 +100,13 @@ function mulberry32(a) {
   };
 }
 
-const CUSTOMERS = { dorf: 7, stadt: 8, gewerbe: 6, industrie: 6, weiler: 6, vorstadt: 8, technologiepark: 6, seeufer: 6, innenstadt: 9, altstadt: 8, ausflug: 6 };
-const PLOTS = { dorf: 8, stadt: 6, gewerbe: 3, industrie: 3, weiler: 5, vorstadt: 4, technologiepark: 3, seeufer: 2, innenstadt: 3, altstadt: 3, ausflug: 2 };
-const SPACING = { dorf: 3, stadt: 2, gewerbe: 3, industrie: 3, weiler: 3, vorstadt: 2, technologiepark: 3, seeufer: 3, innenstadt: 2, altstadt: 2, ausflug: 3 }; // Mindestabstand zwischen Gebäuden in Kacheln
+const CUSTOMERS = { dorf: 7, stadt: 8, gewerbe: 6, industrie: 6, weiler: 6, vorstadt: 8, technologiepark: 6, seeufer: 6, innenstadt: 9, altstadt: 8, ausflug: 6, grachten: 8, moewenkai: 6, speicher: 7, container: 6 };
+const PLOTS = { dorf: 8, stadt: 6, gewerbe: 3, industrie: 3, weiler: 5, vorstadt: 4, technologiepark: 3, seeufer: 2, innenstadt: 3, altstadt: 3, ausflug: 2, grachten: 3, moewenkai: 2, speicher: 3, container: 2 };
+const SPACING = { dorf: 3, stadt: 2, gewerbe: 3, industrie: 3, weiler: 3, vorstadt: 2, technologiepark: 3, seeufer: 3, innenstadt: 2, altstadt: 2, ausflug: 3, grachten: 2, moewenkai: 2, speicher: 2, container: 3 }; // Mindestabstand zwischen Gebäuden in Kacheln
 const TREES = { dorf: 0.22, stadt: 0.06, gewerbe: 0.07, industrie: 0.05, weiler: 0.24, vorstadt: 0.08, technologiepark: 0.12, seeufer: 0.14, innenstadt: 0.04, altstadt: 0.05, ausflug: 0.2 };
 // Arbeitsplätze beim Kunden, grob aus der Größe (nur als Eindruck sichtbar)
 export const seatsFor = (scale, r) => Math.max(3, Math.round(6 * Math.pow(2.6, scale - 1) * (0.8 + r * 0.4)));
-const SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2, altstadt: 1, ausflug: 2 };
+const SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2, altstadt: 1, ausflug: 2, grachten: 1, moewenkai: 1, speicher: 2, container: 3 };
 
 // Abwechslungsreiche Kundennamen: Nachnamen, Ortsbezüge, Vornamen, Kürzel und fertige Namen. Keine doppelten Namen
 // und kein Nachname zweimal in einer Welt (solange die Liste reicht).
@@ -145,6 +150,7 @@ export function generateCity(seed, only, keep) {
     if (isRoad(x, y)) continue;
     if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => roadSet.has(`${x + dx},${y + dy}`))) cand[districtAt(x, y)].push([x, y]);
   }
+  for (const d of PORT_DISTRICTS) cand[d] = portLots(d);
   const used = keep ? [...keep.used] : [];
   const free = (x, y, sp) => used.every(([ux, uy]) => Math.max(Math.abs(ux - x), Math.abs(uy - y)) >= sp);
   const take = (list, n, sp) => {

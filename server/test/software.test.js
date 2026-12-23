@@ -144,7 +144,7 @@ test('Sonderwunsch als Chefsache: annehmen, fertig, Bonus', () => {
   const big = targets[0]; big.scale = 4;
   W.subs[big.id].sat = 60;
   C.decisions = [];
-  for (let i = 0; i < 2000 && !C.decisions.some((D) => D.kind === 'prodwish'); i++) advance(W, 1);
+  for (let i = 0; i < 2000 && !C.decisions.some((D) => D.kind === 'prodwish'); i++) { W.subs[big.id] = { co: C.id, sat: 60, since: W.t }; big.scale = 4; advance(W, 1); } // der große Kunde bleibt dabei
   const D = C.decisions.find((x) => x.kind === 'prodwish');
   assert.ok(D, 'Sonderwunsch kommt');
   const cash = C.cash;

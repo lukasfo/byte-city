@@ -232,6 +232,15 @@ export const DISTRICTS = {
     focus: 'auf einen guten Ruf, und der Preis muss passen', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan', 'kasse'] },
   ausflug: { name: 'Ausflugsgebiet', lvl: 3, style: 'leisure', w: { p: 0.3, q: 0.32, r: 0.23, z: 0.15 },
     focus: 'darauf, dass am Wochenende alles läuft', services: ['stoerung', 'gastwlan', 'kasse', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'netz', 'mdm', 'digital', 'kamera', 'glasfaser', 'video', 'dsgvo'] },
+  // Port 443, die Hafenstadt südlich von Byte City (Grundriss in public/js/port-karte.js)
+  grachten: { name: 'Grachtenviertel', lvl: 4, style: 'gracht', w: { p: 0.22, q: 0.3, r: 0.33, z: 0.15 },
+    focus: 'auf einen guten Ruf, dann auf Qualität', services: ['netz', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'gastwlan', 'kasse', 'datev', 'dsgvo', 'mfa', 'server', 'video', 'digital', 'kamera'] },
+  moewenkai: { name: 'Möwenkai', lvl: 4, style: 'fischer', w: { p: 0.38, q: 0.26, r: 0.18, z: 0.18 },
+    focus: 'auf den Preis und darauf, dass schnell jemand da ist', services: ['stoerung', 'arbeitsplatz', 'backup', 'telefon', 'gastwlan', 'kasse', 'security', 'nas', 'kamera', 'm365', 'netz', 'mdm'] },
+  speicher: { name: 'Speicherstadt', lvl: 5, style: 'speicher', w: { p: 0.17, q: 0.38, r: 0.3, z: 0.15 },
+    focus: 'vor allem auf Qualität', services: ['iaas', 'digital', 'security', 'archiv', 'netz', 'mdm', 'video', 'notfall', 'soc', 'ki', 'zerotrust', 'workplace', 'dsgvo', 'glasfaser'] },
+  container: { name: 'Containerhafen', lvl: 5, style: 'container', w: { p: 0.18, q: 0.32, r: 0.25, z: 0.25 },
+    focus: 'auf Qualität und darauf, dass sofort jemand Zeit hat', services: ['soc', 'rz', 'iaas', 'netz', 'security', 'kamera', 'standorte', 'server', 'notfall', 'digital', 'mdm', 'glasfaser', 'proddruck', 'notfallrz'] },
 };
 
 // Kundenarten je Stadtteil: [Name, Muster, Gebäudeart, eigene Leistungen (optional)]
@@ -295,6 +304,18 @@ export const NAME_PARTS = {
     ['Campingplatz', 'O', 'farm'], ['Jugendherberge', 'O', 'townhouse'], ['Freibad', 'O', 'shop'], ['Golfclub', 'O', 'townhouse'],
     ['Ferienpark', 'O', 'house'], ['Bauernhofcafé', 'P', 'farm'], ['Sommerrodelbahn', 'O', 'shop'],
     [['Sternwarte Polarstern', 'Wildgehege Hirschsprung', 'Bogenschießen Volltreffer', 'Barfußpfad Kitzelzeh', 'Erlebnisbauernhof Kuhglocke', 'Bootsanleger Entenbucht'], 'N', 'shop']],
+  grachten: [['Grachtenhotel', 'O', 'townhouse'], ['Tulpenhandel', 'P', 'shop'], ['Käsekontor', 'P', 'shop'], ['Notariat', 'P', 'office'], ['Reederei', 'P', 'office'],
+    ['Pfannkuchenhaus', 'O', 'shop'], ['Fahrradverleih', 'V', 'shop'], ['Galerie', 'P', 'shop'], ['Seemannsschule', 'O', 'school', SCHOOL],
+    [['Hausboot-Hostel Ankerplatz', 'Grachtenrundfahrt Quietscheente', 'Teestube Zur dritten Welle', 'Buchhandlung Leselotse', 'Museum für verlorene Pakete', 'Konditorei Sahnehaube'], 'N', 'shop']],
+  moewenkai: [['Fischräucherei', 'P', 'shop'], ['Krabbenkutter', 'P', 'workshop'], ['Bootswerft', 'P', 'workshop'], ['Segelschule', 'O', 'school', SCHOOL], ['Strandkorbverleih', 'P', 'shop'],
+    ['Netzmacherei', 'P', 'workshop'], ['Pension', 'V', 'townhouse'], ['Tauchschule', 'O', 'shop'],
+    [['Fischbude Kalte Schnauze', 'Eisdiele Möwenklau', 'Kneipe Zum losen Anker', 'Leuchtturm-Café Lichtblick', 'Surfshop Welle 7', 'Seenotrettung Rettungsring'], 'N', 'shop']],
+  speicher: [['Kaffeerösterei', 'P', 'workshop'], ['Gewürzkontor', 'P', 'office'], ['Teppichlager', 'P', 'factory'], ['Spieleschmiede', 'O', 'office'], ['Werbeagentur', 'P', 'office'],
+    ['Seehandelskontor', 'P', 'office'], ['Hafenmakler', 'P', 'office'],
+    [['Coworking Zur vollen Festplatte', 'Kakaospeicher Süße Fracht', 'Tonstudio Tiefseebass', 'Modelabel Nordwind', 'Kartografie Hier sind Drachen', 'Startup-Hafen Kielwasser'], 'N', 'office']],
+  container: [['Containerterminal', 'O', 'factory'], ['Schlepperflotte', 'P', 'workshop'], ['Kühlhaus', 'O', 'factory'], ['Seespedition', 'P', 'factory'], ['Trockendock', 'O', 'factory'],
+    ['Zollagentur', 'P', 'office'], ['Bananenimport', 'P', 'factory'],
+    [['Hafenmeisterei Backbord', 'Lotsenstation Kompassrose', 'Terminal Doppelhub', 'Schiffsausrüster Seemannsgarn', 'Tiefkühllager Packeis'], 'N', 'factory']],
 };
 export const SURNAMES = ['Huber', 'Lang', 'Kaiser', 'Vogt', 'Berger', 'Krämer', 'Kurz', 'Wagner', 'Brandl', 'Seidl', 'Moser', 'Hofmann',
   'Winkler', 'Fuchs', 'Lehner', 'Bauer', 'Riedl', 'Schmid', 'Graf', 'Haas', 'Maier', 'Weber', 'Pichler', 'Stadler', 'Lindner', 'Roth',
@@ -775,9 +796,9 @@ KRITIS.cert = FIRM_CERTS.iso27001;
 // Kundengröße je Stadtteil (Wirtschaft: Budget, Aufwand, Wartung, Supportlast). Die Karte nutzt weiter cu.size.
 export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [2, 2.5, 3, 3.5], industrie: [3, 3.5, 4, 5],
   weiler: [1, 1, 1, 1.5], vorstadt: [1, 1.5, 2, 2], technologiepark: [2, 2.5, 3, 3.5], seeufer: [2, 2.5, 3, 3.5], innenstadt: [3, 3.5, 4, 5],
-  altstadt: [1, 1.5, 2, 2.5], ausflug: [1.5, 2, 2.5, 3] };
+  altstadt: [1, 1.5, 2, 2.5], ausflug: [1.5, 2, 2.5, 3], grachten: [2, 2.5, 3, 3.5], moewenkai: [1.5, 2, 2.5, 3], speicher: [3, 3.5, 4, 5], container: [3.5, 4, 4.5, 5] };
 // Ab welcher Stufe ein Stadtteil Referenzen aus dem vorherigen will
-export const REF_FROM = { gewerbe: 'stadt', industrie: 'gewerbe', technologiepark: 'stadt', seeufer: 'stadt', innenstadt: 'gewerbe', ausflug: 'stadt' };
+export const REF_FROM = { gewerbe: 'stadt', industrie: 'gewerbe', technologiepark: 'stadt', seeufer: 'stadt', innenstadt: 'gewerbe', ausflug: 'stadt', speicher: 'grachten', container: 'grachten' };
 export const REF_NEED = 2;
 
 // Fußballstadion: ein besonderer Großkunde pro Welt, 3×3 Kacheln wie ein Konzern, aber ohne Konzern-Hürden.
