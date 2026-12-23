@@ -20,7 +20,7 @@ export const RELEASES = [
     date: '2026-12-23',
     title: 'Byte City liegt jetzt auf einem Planeten',
     features: [
-      { title: 'Ein ganzer Planet', text: 'Zoome aus der Stadt heraus, bis du die ganze Kugel siehst, und drehe sie mit dem Finger oder der Maus. Rund um Byte City gibt es jetzt Küsten, Wälder und Berge. Der Knopf „Alles“ zeigt die ganze Stadt, ein zweiter Druck den ganzen Planeten.' },
+      { title: 'Ein ganzer Planet', text: 'Zoome aus der Stadt heraus, bis du die ganze Kugel siehst, und drehe sie mit dem Finger oder der Maus frei in jede Richtung. Rund um Byte City gibt es jetzt Küsten, Wälder und Berge. Der Knopf „Alles“ zeigt die ganze Stadt, ein zweiter Druck den ganzen Planeten.' },
       { title: 'Platz für später', text: 'Auf dem Planeten sind schon Flächen abgesteckt, auf denen noch nichts gebaut ist. Für deine Firma ändert sich nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
     ],
     fixes: [],

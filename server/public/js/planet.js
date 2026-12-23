@@ -4,11 +4,12 @@
  * Horizont liegt, nah fein und fern grob. Überblick: docs/PLANET.md.
  */
 import * as THREE from 'three';
-import { R, GROUND, BALL, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, placer, dirOf, toWorld, toPlanet, mapAt,
+import { R, GROUND, BALL, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, placer, norm, dirOf, toWorld, toPlanet, mapAt,
   faceDir, makeTile, selectTiles, behindHorizon } from './planet-gelaende.js';
 import { mid, tone, haze, HAZE } from './kugel.js';
 
-const CACHE = 420, N = 16, SPOTS = 9; // Kacheln im Speicher, Felder je Kachel, Baumplätze je feinster Kachel und Richtung
+const EDGES = [0, .03]; // Geländewerte von Küste und Ende des Strands
+const CACHE = 420, SPOTS = 9; // Kacheln im Speicher, Baumplätze je feinster Kachel und Richtung
 const rnd = (x, y, k) => { let h = (x * 374761393 + y * 668265263 + k * 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const pick = (l, r) => l[Math.floor(r * l.length) % l.length];
 const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
@@ -93,12 +94,23 @@ export function createPlanet(still, moving, G) {
     return pos.length ? mesh(pos, col, G.snow()) : null;
   }
   function buildTile(t) {
-    const num = 2 ** t.level, W = N + 1, D = [], T = [], P = [], L = [], pos = [], col = [], low = 1 - Math.min(.05, t.size * .02 / R);
+    // Felder je Kachel: Was aus der Ferne stehen bleibt (Stufe 3 und 4), ist doppelt so fein. Die groben sind nur Platzhalter.
+    const N = (t.level === 3 || t.level === 4) && !G.low() ? 32 : 16, num = 2 ** t.level, W = N + 1, D = [], T = [], P = [], L = [], pos = [], col = [], low = 1 - Math.min(.05, t.size * .02 / R);
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
       const d = faceDir(t.f, (t.x + i / N) / num, (t.y + j / N) / num), v = terrain(d), w = toWorld(d), r = R + elevation(v), p = [], l = [];
       at(w, r, p); at(w, r * low, l); D.push(d); T.push(v); P.push(p); L.push(l);
     }
-    const tri = (i, j, k) => { pos.push(...P[i], ...P[j], ...P[k]); const c = tint((T[i] + T[j] + T[k]) / 3, D[i]); col.push(...c, ...c, ...c); };
+    const put = (A, B, E, d) => { pos.push(...A.p, ...B.p, ...E.p); const c = tint((A.t + B.t + E.t) / 3, d); col.push(...c, ...c, ...c); };
+    // Dreiecke genau an der Küste und am Rand des Strands zerschneiden, sonst wird die Linie zackig
+    const cut = (A, B, E, d, e) => {
+      if (e === EDGES.length) { put(A, B, E, d); return; }
+      const v = EDGES[e], a1 = A.t > v, b1 = B.t > v, e1 = E.t > v;
+      if (a1 === b1 && b1 === e1) { cut(A, B, E, d, e + 1); return; }
+      const [o, l, r] = b1 === e1 ? [A, B, E] : a1 === e1 ? [B, E, A] : [E, A, B]; // o liegt allein auf seiner Seite
+      const on = (q) => { const k = (v - o.t) / (q.t - o.t); return { t: v, p: o.p.map((x, i) => mix(x, q.p[i], k)) }; }, L1 = on(l), R1 = on(r);
+      cut(o, L1, R1, d, e + 1); cut(L1, l, r, d, e + 1); cut(L1, r, R1, d, e + 1);
+    };
+    const tri = (i, j, k) => cut({ t: T[i], p: P[i] }, { t: T[j], p: P[j] }, { t: T[k], p: P[k] }, norm([0, 1, 2].map((n) => D[i][n] + D[j][n] + D[k][n])), 0);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const e = j * W + i, f = e + 1, g = e + W, h = g + 1;
       if ((i + j) % 2) { tri(e, f, h); tri(e, h, g); } else { tri(e, f, g); tri(f, h, g); }
@@ -106,7 +118,7 @@ export function createPlanet(still, moving, G) {
     // Schürze am Rand: verdeckt Spalten zwischen feinen und groben Nachbarn
     const skirt = (i, j) => { const c = tint((T[i] + T[j]) / 2, D[i]); pos.push(...P[i], ...L[i], ...P[j], ...P[j], ...L[i], ...L[j]); for (let k = 0; k < 6; k++) col.push(...c); };
     for (let i = 0; i < N; i++) { skirt(i, i + 1); skirt(N * W + i + 1, N * W + i); skirt((i + 1) * W, i * W); skirt(i * W + N, (i + 1) * W + N); }
-    t.mesh = mesh(pos, col); t.wood = t.level >= MAX_LEVEL - 2 ? woods(t) : null; t.used = turn; built.add(t);
+    t.mesh = mesh(pos, col); t.wood = t.level >= MAX_LEVEL - 2 ? woods(t) : null; t.dense = N > 16 && t.level === 4 ? 1.5 : 1; t.used = turn; built.add(t);
   }
   const free = (t) => { drop(t.mesh); drop(t.wood); t.mesh = t.wood = null; built.delete(t); };
   const roots = [0, 1, 2, 3, 4, 5].map((f) => makeTile(f, 0, 0, 0)), built = new Set();
@@ -175,7 +187,7 @@ export function createPlanet(still, moving, G) {
         ball.center.set(mid.value.x + t.w[0] * t.r, t.w[1] * t.r - BALL, mid.value.y + t.w[2] * t.r); ball.radius = t.ang * R + Math.min(MAX_H, 1 + t.size * .4);
         return fr.intersectsSphere(ball);
       };
-      const choose = () => selectTiles(roots, ax, inView, (t) => !!t.mesh, clamp(viewH * (G.low() ? .5 : .3), 10, 160));
+      const choose = () => selectTiles(roots, ax, inView, (t) => !!t.mesh, clamp(viewH * (G.low() ? .5 : .22), 10, 100));
       let s = choose(), open = false;
       while (s.want.length && !open) {
         for (const t of s.want) { if (t.level > 0 && performance.now() - start > ms) { open = true; break; } buildTile(t); }
