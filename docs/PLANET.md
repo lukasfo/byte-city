@@ -24,10 +24,12 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Der Schatten wird flach gerechnet und muss deshalb nicht neu entstehen, wenn sich die Kamera bewegt. Das Licht kommt überall auf dem Planeten aus derselben Richtung wie in der Stadt.
 - Wer Bildschirmorte braucht, nimmt `toScreen` und `under` in `map3d.js`, sie rechnen die Krümmung mit ein. Lange Dreiecke in den Stadtnetzen teilt `chunks()`, sonst schneiden sie durch die Krümmung. Andere große Flächen brauchen selbst genug Unterteilungen.
 - Nah schaut die Kamera schräg wie immer. Beim Herauszoomen über die Stadt hinaus richtet sie sich auf, bis die Kugel in der Mitte steht.
+- Der Planet dreht sich frei, ohne feste Pole. `state.tx`/`tz` ist der Blickpunkt, `state.turn` die zusätzliche Verdrehung. Zur Stadt hin geht sie auf null zurück, dort liegt die Karte immer gleich.
+- Küsten und Strandränder werden beim Bauen der Kacheln genau an der Linie zerschnitten, damit sie auch bei groben Dreiecken glatt sind.
 
 ## Nur zeichnen, was man sieht
 
-1. Die Kugel ist in Kacheln geteilt, jede lässt sich in vier feinere teilen. Je näher der Zoom, desto feiner.
+1. Die Kugel ist in Kacheln geteilt, jede lässt sich in vier feinere teilen. Je näher der Zoom, desto feiner. Jenseits der Stadt zeichnet das Spiel mit bis zu doppelter Bildpunktdichte.
 2. Was außerhalb des Blickfelds oder hinter dem Horizont liegt, wird weder gebaut noch gezeichnet.
 3. Kleinteile der Stadt, die kleiner als ein Bildpunkt wären, fallen weg. Auch die Wälder werden mit der Entfernung einfacher.
 4. Der Aufbau ist auf wenige Millisekunden je Bild begrenzt. Bis eine feine Kachel fertig ist, bleibt die grobe stehen.

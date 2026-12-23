@@ -54,3 +54,8 @@ test('fehlt eine feine Kachel, bleibt die grobe stehen und alles Nötige im Spei
   for (const t of full.draw) assert.ok(full.used.includes(t));
   assert.ok(full.used.includes(R0[0]), 'auch die Eltern bleiben, sonst wird ständig neu gebaut');
 });
+
+test('doppelt fein unterteilte Kacheln dürfen größer stehen bleiben', () => {
+  const root = makeTile(4, 0, 0, 0), size = root.size / 1.2, pick = () => selectTiles([root], [0, 0, 1], () => true, () => true, size).draw.length;
+  assert.equal(pick(), 4); root.dense = 1.5; assert.equal(pick(), 1);
+});

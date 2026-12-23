@@ -132,7 +132,7 @@ window.BCHandbook = [
     'Kunden wachsen, ziehen um, fusionieren oder gehen pleite. Wird in der Stadt viel gearbeitet, entstehen Neubaugebiete mit neuen Betrieben.',
     'Konzerne, das Stadion und der Flughafen sind besondere Großkunden mit hohen Ansprüchen.',
     'Konzerne zahlen für die Wartung sehr gut, wollen aber regelmäßig mehrere Techniker vor Ort sehen. Einen Wartungsvertrag bekommst du erst mit mindestens drei Technikern. Kommt zu einem Einsatz niemand, ist der Konzern schnell verärgert und kündigt auch schneller als andere Kunden.',
-    'Byte City liegt auf einem Planeten. Mit dem Mausrad, zwei Fingern oder den Knöpfen + und − zoomst du von der Straße bis zur ganzen Kugel, durch Ziehen drehst du sie. Der Knopf „Alles“ zeigt die ganze Stadt, ein zweiter Druck den ganzen Planeten. Tippst du dort auf Byte City, geht es zurück. Auf den abgesteckten Flächen ist noch nichts gebaut.',
+    'Byte City liegt auf einem Planeten. Mit dem Mausrad, zwei Fingern oder den Knöpfen + und − zoomst du von der Straße bis zur ganzen Kugel, durch Ziehen drehst du sie frei in jede Richtung. Der Knopf „Alles“ zeigt die ganze Stadt, ein zweiter Druck den ganzen Planeten. Tippst du dort auf Byte City, geht es zurück. Auf den abgesteckten Flächen ist noch nichts gebaut.',
     'Mit dem Kartenknopf 🗺️ unten rechts oder der Taste V schaltest du die Revier-Ansicht ein: Jeder Kunde leuchtet in der Farbe der Firma, die ihn betreut, freie Kunden sind grau. So siehst du auf einen Blick, wo noch Platz ist. Tippst du eine andere Firma an, öffnet sich ihr Firmenprofil.',
   ]],
   ['🏆', 'Wettbewerb', [

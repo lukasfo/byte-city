@@ -3207,7 +3207,7 @@ let rt = null, comp = null, compScene = null, compCam = null, dirty = true, over
 const DIR = new THREE.Vector3(1, 1.02, 1).normalize();
 // yaw/pitch: Blickrichtung (Standard ist die feste Schrägansicht des Spiels, nur der Infoscreen ändert sie)
 const YAW0 = Math.atan2(DIR.x, DIR.z), PITCH0 = Math.atan2(DIR.y, Math.hypot(DIR.x, DIR.z));
-const state = { tx: 32, tz: 32, zoom: 1, yaw: YAW0, pitch: PITCH0 };
+const state = { tx: 32, tz: 32, zoom: 1, yaw: YAW0, pitch: PITCH0, turn: 0 }; // turn: zusätzliche Drehung auf dem Planeten
 const stats = { tris: 0, dynTris: 0 }, still = { tris: 0, calls: 0 };
 let fitZoom = 1;
 
@@ -3219,7 +3219,9 @@ let tvSS = 2, tvSlow = 0, tvSince = 0;
 function pixelRatio() {
   const dpr = window.devicePixelRatio || 1;
   if (LOW) return Math.min(1, dpr);
-  if (!TV) return Math.min(1.5, dpr);
+  // In der Stadt sieht 1,5 kaum anders aus als volle Dichte und kostet viel weniger. Von weiter weg zählt jeder Bildpunkt,
+  // dort ist auch wenig zu zeichnen. Auf dem Handy erst jenseits der Stadt.
+  if (!TV) return Math.min(state.zoom < fitZoom * (matchMedia('(pointer: coarse)').matches ? .8 : 1.05) * (renderer.getPixelRatio() > 1.5 ? 1.15 : 1) ? 2 : 1.5, dpr);
   const px = Math.max(1, (cv.clientWidth || 1) * (cv.clientHeight || 1));
   return Math.max(Math.min(1, dpr), Math.floor(Math.min(tvSS, Math.sqrt(8.3e6 / px)) * 4) / 4);
 }
@@ -3232,7 +3234,6 @@ function tvPace(now, fps, gap) {
 }
 function applyQuality() {
   if (!renderer) return;
-  // Retina mit voller Dichte kostet das Vierfache; 1,5 sieht kaum anders aus
   renderer.setPixelRatio(pixelRatio());
   sun.shadow.mapSize.set(2048, 2048);
   // Niedrig: ganz ohne Schatten, das spart auf dem Handy und Notebook am meisten
@@ -3268,12 +3269,15 @@ const WILD = 1.55; // so nah darf man außerhalb der Karte höchstens heran
 const aspect = () => (cv.clientWidth || 1) / (cv.clientHeight || 1);
 const globeZoom = () => 70 * Math.min(1, aspect()) / (BALL * 2.26);
 const farK = () => smooth(Math.log(fitZoom * .72), Math.log(globeZoom() * 1.2), Math.log(state.zoom));
-const UP = new THREE.Vector3(0, 1, 0), camN = new THREE.Vector3(), camT = new THREE.Vector3(), camQ = new THREE.Quaternion(), camU = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0), camN = new THREE.Vector3(), camT = new THREE.Vector3(), camQ = new THREE.Quaternion(), camU = new THREE.Vector3(), camS = new THREE.Quaternion();
 let far = 0, globeC = 0; // globeC: Höhe der Kugelmitte im Bild
 function place() {
   resize(); far = farK();
   const p = state.pitch + (1.24 - state.pitch) * far, x = state.tx - mid.value.x, z = state.tz - mid.value.y;
-  camN.set(...dirAt(x, z)); camQ.setFromUnitVectors(UP, camN); // oben am Blickpunkt
+  // Auf dem Planeten darf man beliebig verdreht stehen, zur Stadt hin richtet sich der Blick wieder gerade aus
+  const free = Math.max(smooth(0, .35, far), smooth(120, 260, Math.hypot(x, z)));
+  state.turn = free < 1 ? Math.max(-Math.PI * free, Math.min(Math.PI * free, state.turn)) : wrapAngle(state.turn);
+  camN.set(...dirAt(x, z)); camQ.setFromUnitVectors(UP, camN).multiply(camS.setFromAxisAngle(UP, state.turn)); // camN: oben am Blickpunkt
   DIR.set(Math.sin(state.yaw) * Math.cos(p), Math.sin(p), Math.cos(state.yaw) * Math.cos(p)).applyQuaternion(camQ);
   camU.copy(camN).addScaledVector(DIR, -camN.dot(DIR)).normalize();
   bend(state.tx, 0, state.tz, camT).addScaledVector(camU, -BALL * Math.cos(p) * far); globeC = -BALL * Math.cos(p) * (1 - far);
@@ -3283,10 +3287,9 @@ function place() {
 }
 const outside = (m = 4) => state.tx < -m || state.tz < -m || state.tx > W + m || state.tz > H + m;
 function clampZoom(z) { return Math.max(globeZoom(), Math.min(outside() ? WILD : 14, z)); }
-// Nah bleibt man auf der Karte. Weiter draußen darf man den Planeten drehen, nur nicht bis ganz auf die Rückseite.
+// Nah bleibt man auf der Karte. Weiter draußen lässt sich der Planet frei drehen.
 function clampFocus() {
-  if (state.zoom > WILD) { state.tx = Math.max(-4, Math.min(W + 4, state.tx)); state.tz = Math.max(-4, Math.min(H + 4, state.tz)); return; }
-  const x = state.tx - mid.value.x, z = state.tz - mid.value.y, k = Math.min(1, BALL * 2 / Math.max(1, Math.hypot(x, z))); state.tx = mid.value.x + x * k; state.tz = mid.value.y + z * k;
+  if (state.zoom > WILD) { state.tx = Math.max(-4, Math.min(W + 4, state.tx)); state.tz = Math.max(-4, Math.min(H + 4, state.tz)); }
 }
 function goTo(x, z, zoom) { cine = null; state.tx = Math.max(-2, Math.min(W + 2, x)); state.tz = Math.max(-2, Math.min(H + 2, z)); if (zoom) state.zoom = clampZoom(zoom); place(); }
 // Bildschirm-Verschiebung in Welt-Verschiebung umrechnen (Panel-Versatz)
@@ -3303,6 +3306,20 @@ function under(sx, sy) {
   const b = p.dot(DIR), q = b * b - p.lengthSq() + BALL * BALL; if (q < 0) return null;
   return p.addScaledVector(DIR, Math.sqrt(q) - b).normalize();
 }
+// Kamera um den Planeten drehen (r: Drehung in der Welt), ohne feste Pole und ohne Grenze
+const camV = new THREE.Vector3();
+function orbit(r) {
+  const q = r.clone().multiply(camQ); camV.copy(UP).applyQuaternion(q).normalize();
+  const s = camS.setFromUnitVectors(UP, camV).invert().multiply(q), [x, z] = mapAt(camV.toArray());
+  state.tx = mid.value.x + x; state.tz = mid.value.y + z; state.turn += wrapAngle(2 * Math.atan2(s.y, s.w) - state.turn);
+  clampFocus(); place();
+}
+// Planet um eine Strecke auf dem Bildschirm weiterdrehen, egal wo der Zeiger steht
+function spin(dx, dy) {
+  const l = Math.hypot(dx, dy); if (!l) return;
+  const m = camV.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(dx / l).addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), -dy / l);
+  orbit(new THREE.Quaternion().setFromAxisAngle(m.cross(DIR).normalize(), l * (cam.top - cam.bottom) / (cv.clientHeight || 1) / BALL));
+}
 // Dreht den Planeten so, dass der gegriffene Ort wieder unter dem Zeiger liegt
 function pull(grab, sx, sy) {
   const r = new THREE.Quaternion(), one = new THREE.Quaternion();
@@ -3310,13 +3327,14 @@ function pull(grab, sx, sy) {
     const now = under(sx, sy); if (!now) return;
     const w = now.angleTo(grab); if (w < 1e-6) return;
     r.setFromUnitVectors(now, grab); if (w > .25) r.slerp(one, 1 - .25 / w);
-    const [x, z] = mapAt(camN.clone().applyQuaternion(r).toArray()); state.tx = mid.value.x + x; state.tz = mid.value.y + z; clampFocus(); place();
+    orbit(r);
   }
 }
 function zoomAt(sx, sy, f, tox = sx, toy = sy) {
   // Punkt unter dem Finger bleibt stehen
   const nz = clampZoom(state.zoom * f), grab = under(sx, sy); cine = null;
-  state.zoom = nz; clampFocus(); place(); if (grab) pull(grab, tox, toy);
+  state.zoom = nz; clampFocus(); place();
+  if (far < .5) { if (grab) pull(grab, tox, toy); } else { if (grab) pull(grab, sx, sy); spin(tox - sx, toy - sy); }
 }
 function fit() { if (!cv) return; resize(); goTo((W - 1) / 2, (H - 1) / 2 + 2, fitZoom); }
 // Knopf „Alles“: erst die ganze Stadt, von dort aus der ganze Planet
@@ -3326,7 +3344,7 @@ function flyTo(o) {
   const path = zoomPath({ ...state }, to); markInput();
   cine = { path, t0: performance.now(), ms: Math.max(700, Math.min(1900, 500 + path.S * 330)), drift: null, v0: [0, 0, 0], k: 0, ramp: 0, off: [0, 0], a: { ...state }, b: to, to };
 }
-const cityView = () => ({ tx: (W - 1) / 2, tz: (H - 1) / 2 + 2, zoom: fitZoom });
+const cityView = () => ({ tx: (W - 1) / 2, tz: (H - 1) / 2 + 2, zoom: fitZoom, turn: 0 });
 function flyAll() {
   const c = cityView(), there = Math.hypot(state.tx - c.tx, state.tz - c.tz) < 1 && Math.abs(state.zoom / c.zoom - 1) < .02;
   flyTo(there ? { zoom: globeZoom() } : c);
@@ -3491,7 +3509,7 @@ function bind() {
     if (ptrs.size === 2) { const [a, c] = [...ptrs.values()], d0 = Math.hypot(a[0] - c[0], a[1] - c[1]); ptrs.set(e.pointerId, [e.clientX, e.clientY]); const [a2, c2] = [...ptrs.values()], d1 = Math.hypot(a2[0] - c2[0], a2[1] - c2[1]); if (d0 > 0) zoomAt((a[0] + c[0]) / 2 - b.left, (a[1] + c[1]) / 2 - b.top, d1 / d0, (a2[0] + c2[0]) / 2 - b.left, (a2[1] + c2[1]) / 2 - b.top); moved = 99; return; }
     const dx = e.clientX - p0[0], dy = e.clientY - p0[1]; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     if (down) moved = Math.max(moved, Math.hypot(e.clientX - down[0], e.clientY - down[1]));
-    if (moved > 6) { if (grab && under(sx, sy)) pull(grab, sx, sy); else { grab = null; panPx(dx, dy); place(); } if (tip) tip.style.display = 'none'; }
+    if (moved > 6) { if (far < .5 && grab && under(sx, sy)) pull(grab, sx, sy); else { spin(dx, dy); grab = under(sx, sy); } if (tip) tip.style.display = 'none'; }
   });
   cv.addEventListener('wheel', (e) => { e.preventDefault(); const b = cv.getBoundingClientRect(); zoomAt(e.clientX - b.left, e.clientY - b.top, Math.exp(-e.deltaY * .0015)); }, { passive: false });
   if (window.ResizeObserver) new ResizeObserver(() => place()).observe(cv); else window.addEventListener('resize', place);
@@ -3719,11 +3737,12 @@ function loop(now) {
   if (cine) stepCine(now, dt);
   stepMovers(dt); planet.step(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt); stepRevier(dt);
   if (follow) stepFollow(now, dt);
+  if (!TV && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
   const t0 = performance.now();
   if (dirty || renderer.shadowMap.needsUpdate) { dirty = planet.update(cam, DIR, far, globeC, now - lastInput < 200 || cine ? 4 : 10);
     // Kleinteile unter einem Bildpunkt weglassen, nur für den Schatten sind immer alle dabei
-    const px = cv.clientHeight * renderer.getPixelRatio() * state.zoom / 70, small = renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate;
+    const px = cv.clientHeight * Math.min(1.5, renderer.getPixelRatio()) * state.zoom / 70, small = renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate;
     setDetail(small || DETAIL[1] * px > 1.2 ? 2 : DETAIL[0] * px > 1.2 ? 1 : 0); loading = dirty; if (small) dirty = true;
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sceneS, cam); still.tris = renderer.info.render.triangles; still.calls = renderer.info.render.calls; renderAO(); renderer.setRenderTarget(null); }
   renderer.render(compScene, compCam);
@@ -3783,6 +3802,7 @@ function stepCine(now, dt) {
     state.tx = p.tx + c.off[0]; state.tz = p.tz + c.off[1]; state.zoom = p.zoom;
     const e = ease(k);
     state.yaw = c.a.yaw + (c.b.yaw - c.a.yaw) * e + (c.v0[3] || 0) * carry; state.pitch = c.a.pitch + (c.b.pitch - c.a.pitch) * e;
+    if (c.a.turn) state.turn = c.a.turn + (c.b.turn - c.a.turn) * e;
   } else if (c.drift) {
     // Nach der Ankunft langsam in die Drift übergehen
     c.ramp = Math.min(1, c.ramp + dt / 2.5); const r = c.ramp * c.ramp * (3 - 2 * c.ramp);

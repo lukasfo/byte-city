@@ -94,7 +94,7 @@ export const kidsOf = (t) => t.kids || (t.kids = [[0, 0], [1, 0], [0, 1], [1, 1]
 export function behindHorizon(axis, dir, ang, h = MAX_H) {
   return Math.acos(clamp(dot(axis, dir), -1, 1)) - ang > Math.PI / 2 + Math.acos(R / (R + h));
 }
-// Kacheln für diese Kamera auswählen: so fein, dass keine größer als size ist. inView prüft das Blickfeld, ready ob eine
+// Kacheln für diese Kamera auswählen: so fein, dass keine größer als size ist (dense: schon feiner unterteilt, darf größer sein). inView prüft das Blickfeld, ready ob eine
 // Kachel fertig gebaut ist. Fehlen Unterkacheln, bleibt so lange die gröbere stehen, und die fehlenden kommen auf die Bauliste.
 // used sind alle Kacheln, die dafür im Speicher bleiben müssen.
 export function selectTiles(roots, axis, inView, ready, size) {
@@ -102,7 +102,7 @@ export function selectTiles(roots, axis, inView, ready, size) {
   const seen = (t) => !behindHorizon(axis, t.mid, t.ang) && inView(t);
   const visit = (t) => {
     used.push(t);
-    if (t.level < MAX_LEVEL && t.size > size) {
+    if (t.level < MAX_LEVEL && t.size > size * (t.dense || 1)) {
       const kids = kidsOf(t).filter(seen), miss = kids.filter((k) => !ready(k));
       if (!miss.length) { kids.forEach(visit); return; }
       want.push(...miss); used.push(...kids);
