@@ -876,12 +876,22 @@
       body += `<div class="small" style="margin-top:8px">Braucht ${sv.roles.map((r) => K.ROLES[r]).join(' oder ')}. ${q ? `Dein Bester dafür: ${q >= 9 ? 'ein echter Profi' : q >= 7 ? 'sehr erfahren' : q >= 5 ? 'solide erfahren' : q >= 3 ? 'ganz ordentlich' : 'noch Anfänger'}, ${free ? `${free} frei` : 'gerade alle beschäftigt'}.` : '<span class="ko">Du hast niemanden, der das kann.</span>'}</div>
         <div class="mute small">${K.DISTRICTS[c.d] ? `Kunden hier achten ${K.DISTRICTS[c.d].focus}.` : ''}${mat ? ` Hardware und Lizenzen kosten dich etwa ${eur(mat)}.` : ''}</div>
         ${T.pkgs && K.PACKAGES ? pkgPicker(T, pk) : ''}
+        ${bidLoadLine(T, pk)}
         <div class="bidrow"><input type="range" min="60" max="120" step="5" value="${pct}" data-t="${T.id}" aria-label="Preis in Prozent des Budgets">
           <output>${pct} % = ${eur(price)}${mat ? ` (Marge ${eur(price - mat)})` : ''}</output></div>
         <button class="btn wide${T.myBid ? ' sec' : ''}" data-act="bid" data-t="${T.id}">${T.myBid ? 'Angebot ändern' : 'Angebot abgeben'}</button>
         ${T.myBid ? `<div class="row" style="margin-top:4px"><span class="mine-bid small">Dein verdecktes Angebot: ${T.myPkg && T.myPkg !== 'premium' ? `${esc(K.PACKAGES[T.myPkg].name)}, ` : ''}${T.myBid} %</span><button class="linkbtn" data-act="withdraw" data-t="${T.id}">Zurückziehen</button></div>` : ''}`;
     }
     return `<div class="card tender hl">${head}<div class="tbody">${body}</div></div>`;
+  }
+  // Vorschau: Schafft das Team den Auftrag rechtzeitig? Nur ein Hinweis, bieten geht immer.
+  function bidLoadLine(T, pk) {
+    const L = T.load?.pkg[pk], n = T.load?.bids;
+    if (!L) return '';
+    const [cls, text] = L === 'over' ? ['ko', '🔥 Dein Team ist voraussichtlich ausgelastet. Gewinnst du, wird wohl ein Auftrag zu spät fertig.']
+      : L === 'tight' ? ['warn', `⚠️ Wird knapp, falls du auch ${n === 1 ? 'dein anderes offenes Angebot' : `deine ${n} anderen offenen Angebote`} für dieselben Leute gewinnst.`]
+      : ['ok', '✅ Dein Team schafft das voraussichtlich rechtzeitig.'];
+    return `<div class="small ${cls}" style="margin-top:8px">${text}</div>`;
   }
   // Paket beim Angebot: Basis, Premium oder Komplettpaket (Premium ist der Standard)
   const tPkg = (T) => (T.pkgs ? ui.pkg?.[T.id] ?? T.myPkg ?? 'premium' : 'premium');
@@ -1390,12 +1400,18 @@
     const osHint = os.some((J) => J.have < J.need) ? '<div class="small mute" style="margin-top:8px">🔧 Konzerne wollen Techniker vor Ort. Die Automatik schickt freie Techniker hin und holt bei knapper Zeit auch welche von Projekten.</div>' : '';
     return sec('tickets', `🎫 Tickets`, `${osRows}${rows || (os.length ? '' : '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>')}${osHint}${hint}<div style="margin-top:10px">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm') || os.some((J) => J.late || J.have < J.need), list.length + os.length ? `${list.length + os.length}` : '');
   }
+  // Empfehlung, bevor Tickets liegen bleiben: Wie viele Leute am Servicedesk zu den Wartungskunden passen
+  function deskLine(m) {
+    const D = m.desk;
+    if (!m.contracts || !D || D.have >= D.need) return '';
+    return `<div class="card small">🎧 Für so viele Wartungskunden und Dienste empfehlen wir etwa ${D.need === 1 ? 'eine Person' : `${D.need} Leute`} am Servicedesk. Du hast ${D.have === 0 ? 'noch niemanden' : D.have === 1 ? 'eine' : D.have}. <button class="linkbtn small" data-act="tab" data-k="team" data-open="apps">Bewerber ansehen</button></div>`;
+  }
   function pCustomers() {
     const m = me();
     // Wer am meisten pro Tag bringt (Wartung plus eigene Managed Services), steht oben
     const daily = (c) => c.fee + c.ms.filter((x) => x.mine).reduce((a, x) => a + x.fee, 0);
     const mine = S.customers.filter((c) => c.holder === m.id).sort((a, b) => daily(b) - daily(a) || a.name.localeCompare(b.name));
-    let h = `<p class="intro">${TAB.customers[3]} ${esc(m.support)}</p>${ticketBox(m)}`;
+    let h = `<p class="intro">${TAB.customers[3]} ${esc(m.support)}</p>${deskLine(m)}${ticketBox(m)}`;
     h += mine.length ? mine.map((c) => {
       const pct = ui.feeDraft?.[c.id] ?? c.pricePct, o = ui.open[`c${c.id}`];
       return `<div class="card tender"><button class="thead" data-act="expand" data-x="c${c.id}" aria-expanded="${!!o}">
@@ -1430,6 +1446,11 @@
         return `Ruf ${Math.floor(m.rep)} / ${next.rep.toLocaleString('de-DE')}, Firmenwert ${eur(firmRow?.value ?? m.value)} / ${eur(next.value)}`;
       }
     }
+  }
+  // Vorwarnung: Beim Aufstieg auf Stufe 3 und 5 fallen kleine Aufträge weg
+  function levelNote(m) {
+    const where = m.lvl === 2 ? 'im Dorf und im Weiler' : m.lvl === 4 ? 'in Kleinstadt, Vorstadt und Altstadt' : '';
+    return where ? `<div class="mute small">Mit dem Aufstieg gehen kleine Aufträge ${where} an kleinere Firmen. Deine Wartungskunden dort behältst du.</div>` : '';
   }
   const chipsFor = (key, all, names, selected) => `<div class="chips">${all.map((k) => `<button class="chip" data-act="polchip" data-key="${key}" data-v="${k}" aria-pressed="${selected.includes(k)}">${esc(names(k))}</button>`).join('')}</div>`;
   // Firmenzertifikate (ISO 9001, ISO 27001): über ein Audit, ISO 27001 ist Voraussetzung für KRITIS-Kunden
@@ -2106,7 +2127,7 @@
     let h = `<div class="card"><div class="row"><h3>${esc(m.name)}</h3><span class="tag hot">Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}</span></div>
       <div class="mute small">Firmenwert ${eur(m.value)} · ${m.done} Projekte fertig · Umsatz ${eur(m.earned)}</div>
       ${rivalLine(S.firms.find((f) => f.mine) || {})}
-      ${m.lvl < K.LEVELS.length - 1 ? `<div class="small" style="margin-top:8px">🎯 Nächste Stufe (${K.LEVELS[m.lvl + 1].name}): ${levelProgress(m)}</div>` : ''}
+      ${m.lvl < K.LEVELS.length - 1 ? `<div class="small" style="margin-top:8px">🎯 Nächste Stufe (${K.LEVELS[m.lvl + 1].name}): ${levelProgress(m)}${levelNote(m)}</div>` : ''}
       ${now() < m.protectedUntil ? `<div class="ok small">🛡️ Neu in der Stadt: Bis ${gt(m.protectedUntil)} kann dir niemand Kunden abwerben.</div>` : ''}
       ${m.negSince != null ? '<div class="ko small"><b>Notverwaltung:</b> Dein Konto ist im Minus und die Bank gibt nichts mehr. Alle 24 Spielstunden geht ein Mitarbeiter, bis wieder Geld da ist.</div>' : ''}
     </div>`;

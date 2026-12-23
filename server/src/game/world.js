@@ -4,6 +4,7 @@
 //   core       Welt anlegen, Firmen, Hilfsfunktionen, Sperren und Preise
 //   market     Wartungsverträge, Anfragen, Angebote und Vergabe
 //   staff      Projekte und Mitarbeiter
+//   capacity   Vorschau beim Bieten, ob das Team den Auftrag rechtzeitig schafft
 //   boss       Chefsachen und Hausbank
 //   company    Takt einer Firma und Servicedesk
 //   customers  Kunden wachsen, ziehen um, fusionieren, gehen pleite

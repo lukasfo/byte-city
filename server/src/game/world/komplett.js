@@ -2,6 +2,7 @@
 // auf einmal anbieten. Und der Komplettkunde: Wer alles bei einer Firma hat, wird schneller zufrieden und bleibt eher.
 //   W.fullOffers = [{ id, c, co, pct, at }]  laufende Angebote, at = wann der Kunde sich entscheidet
 //     wait = Firmen, die noch gegenhalten können, counter = { firma: 'match' | 'talk' } wie sie reagiert haben
+//     Je Kunde nur eines, bei verschiedenen Kunden beliebig viele gleichzeitig (auch während eines Umstiegs)
 //   W.fullCool = { 'kunde:firma': bis }      Pause nach einer Antwort
 //   Tickets mit move = Umstieg: Arbeit, die nach der Übernahme anfällt
 import { FULL, MANAGED, ROLES } from '../data.js';
@@ -14,7 +15,7 @@ const dienste = (n) => (n === 1 ? 'einen Dienst' : `${n} Dienste`);
 // Dienste dieses Kunden, die noch bei anderen Firmen laufen. Software-Pflege bleibt bei dem, der die Software gebaut hat.
 export const foreignMs = (W, C, cu) => Object.entries(W.managed?.[cu.id] || {}).filter(([s, x]) => MANAGED[s] && x.co !== C.id && msFits(C, cu, s) && W.companies[x.co]);
 const holders = (W, list) => [...new Set(list.map(([, x]) => x.co))].map((id) => W.companies[id]);
-const pendingOf = (W, C, cu) => (W.fullOffers || []).find((O) => O.co === C.id && (!cu || O.c === cu.id));
+const pendingOf = (W, C, cu) => (W.fullOffers || []).find((O) => O.co === C.id && O.c === cu.id);
 
 // Was der Firma für einen Dienst fehlt ('' = nichts)
 function lack(C, s) {
@@ -37,10 +38,6 @@ export function fullBlock(C, W, cu) {
   const miss = list.map(([s]) => lack(C, s)).filter(Boolean);
   if (miss.length) return `Dir fehlt noch: ${miss.join(', ')}.`;
   if ((W.fullCool?.[`${cu.id}:${C.id}`] || 0) > W.t) return 'Der Kunde hat sich gerade erst entschieden. Frag in ein paar Tagen wieder.';
-  const other = pendingOf(W, C);
-  if (other) return `Dein Komplettangebot bei ${customer(W, other.c)?.name || 'einem anderen Kunden'} läuft noch. Eins nach dem anderen.`;
-  const move = (W.tickets || []).find((t) => t.move && t.co === C.id);
-  if (move) return `Dein Team steckt noch im Umstieg bei ${customer(W, move.c)?.name || 'einem anderen Kunden'}.`;
   return '';
 }
 
