@@ -41,6 +41,7 @@ export const TARGETS = [
   ['team.roles', 'team', 'Team > Wer macht was?: Erklärung der Rollen'],
   ['team.certs', 'team', 'Team > Weiterbildung'],
   ['team.temp', 'team', 'Team > Zeitarbeit'],
+  ['team.azubi', 'team', 'Team > Azubis (nur als Ausbildungsbetrieb)'],
   ['customers', 'customers', 'Kunden: Wartungskunden, Preise, Zufriedenheit, Kundenpflege, Zusatzdienste'],
   ['team.tickets', 'team', 'Team > Tickets: Störungen der Wartungskunden, Servicedesk'],
   ['customers.prey', 'customers', 'Kunden > Unzufrieden bei der Konkurrenz: Kunden abwerben'],
@@ -51,7 +52,7 @@ export const TARGETS = [
   ['firm.fin', 'firm', 'Firma > Finanzen: Einnahmen, Ausgaben, Verlauf'],
   ['firm.hq', 'firm', 'Firma > Firmensitz und Ausbau: nächste Firmenstufe, Gebäude, Filialen'],
   ['firm.rooms', 'firm', 'Firma > Räume: Serverraum, Schulungsraum usw. bauen'],
-  ['firm.iso', 'firm', 'Firma > Firmenzertifikate: ISO 9001, ISO 27001, TISAX und Datenschutz-geprüft per Audit'],
+  ['firm.iso', 'firm', 'Firma > Firmenzertifikate: ISO 9001, ISO 27001, TISAX, Datenschutz-geprüft, BSI IT-Grundschutz, Green IT, Mittelstandspartner und Ausbildungsbetrieb per Audit'],
   ['firm.badges', 'firm', 'Firma > Abzeichen und Titel'],
   ['firm.look', 'firm', 'Firma > Profil: Logo, Farbe, Slogan, Firmenname'],
   ['firm.chron', 'firm', 'Firma > Firmenchronik'],
@@ -116,7 +117,7 @@ function lexikonText() {
     return `- ${s.name}: ${x.join('; ')}`;
   });
   const managed = Object.values(MANAGED).map((m) => `- ${m.name} (ab Stufe ${m.lvl}, betreut von ${roleNames(m.roles)}): ${m.text}`);
-  const certs = Object.entries(CERTS).map(([, c]) => `- ${c.name} (für ${roleNames(c.roles)}${c.need ? `, setzt ${CERTS[c.need]?.name} voraus` : ''}): hilft bei ${svcNames(c.topics) || 'Software-Aufträgen'}${c.gate ? `; ohne geht nicht: ${svcNames(c.gate)}` : ''}${c.ms?.length ? `; passt zu ${c.ms.map((m) => MANAGED[m]?.name).filter(Boolean).join(', ')}` : ''}.`);
+  const certs = Object.entries(CERTS).map(([, c]) => `- ${c.name} (für ${roleNames(c.roles)}${c.need ? `, setzt ${CERTS[c.need]?.name} voraus` : ''}): ${c.about ? `${c.about}${c.topics.length ? `; hilft bei ${svcNames(c.topics)}` : ''}` : `hilft bei ${svcNames(c.topics) || 'Software-Aufträgen'}`}${c.gate ? `; ohne geht nicht: ${svcNames(c.gate)}` : ''}${c.ms?.length ? `; passt zu ${c.ms.map((m) => MANAGED[m]?.name).filter(Boolean).join(', ')}` : ''}.`);
   return [
     'Stadtteile:', ...districts,
     '', 'Projektarten (Firmenstufe, passende Rollen, Voraussetzungen, passende Managed Services):', ...services,

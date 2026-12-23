@@ -1,8 +1,9 @@
+import { compute, rackCapital, mirrorCost } from './compute.js';
 // Grundlagen: Welt anlegen, Firmen, Hilfsfunktionen, Sperren und Preise.
 // Teil der Spiellogik, zusammengeführt in world.js.
-import {
+import { SPEEDS,
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CAREFUL, REVIEW, PACE_TRAIN, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
+  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, PLANS, LINK, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -45,12 +46,27 @@ export const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion (und beim
 // Besondere Kunden (Konzerne, Stadion): ziehen nicht um, gehen nicht pleite, keine Großaufträge
 export const special = (cu) => cu.corp != null || cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || cu.kind === 'zoo' || cu.kind === 'park';
 export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04, altstadt: 0.07, ausflug: 0.05 };
+// Nachfrage in der Stadt (Faktor auf die Anfragen): wächst mit den aktiven Firmen, damit für alle genug Aufträge da sind.
+// Aktiv ist, wer in den letzten days echten Tagen gespielt hat; Computer-Firmen zählen immer mit. Inaktive Firmen
+// treiben die Nachfrage nicht weiter hoch, sie sinkt durch sie aber auch nie unter floor (zählt alle Firmen).
+// scale hebt die Gesamtmenge an: Direktanfragen zufriedener Stammkunden sollen die offene Börse nicht leer laufen lassen.
+export const DEMAND = { scale: 1.2, days: 3, base: 0.4, firm: 0.15, max: 6, floor: { base: 0.6, firm: 0.1, max: 3 } };
+// Wann zuletzt jemand für die Firma gespielt hat
+export const lastVisit = (F) => Math.max(F.seen?.t ?? 0, F.lastAct ?? 0);
+export const firmActive = (W, F) => !!F.bot || W.t - lastVisit(F) <= (DEMAND.days * 86400) / SPEEDS[W.speed].secPerHour;
+export function cityDemand(W) {
+  const all = Object.values(W.companies), active = all.filter((F) => firmActive(W, F)).length, f = DEMAND.floor;
+  return Math.max(clamp(f.base + all.length * f.firm, 1, f.max), Math.min(DEMAND.base + active * DEMAND.firm, DEMAND.max));
+}
 // Balancing: Arbeitsaufwand je Projekt (vielfaches von SERVICES.work), Abzug bei Verspätung
 export const WORK_FACTOR = 3.4;
 export const LATE_CUT = 0.15;
 // Gehälter: Grundgehalt + je Stufe. Arbeit soll der größte Kostenblock sein, sonst lohnt sich jeder Dumpingpreis.
 export const XP_PER_LEVEL = 16; // Arbeitsstunden je Stufe × Stufe: Erfahrung kommt, aber nicht über Nacht
 export const SAL_BASE = 210, SAL_STEP = 72, SAL_UP = 50;
+// Normales Gehalt für eine Stufe. Azubis bekommen es erst nach der Ausbildung oder wenn sie die Firma verlassen.
+export const normalSal = (skill) => Math.round((SAL_BASE + skill * SAL_STEP) / 10) * 10;
+export const fairSal = (e) => (e.azubi ? Math.max(e.sal, normalSal(e.skill)) : e.sal);
 export const WORLD_VERSION = 2;
 
 // ---------- Welt anlegen ----------
@@ -310,7 +326,7 @@ export const pop = (W, x, y, icon, text, C, priv = false) => fx(W, { type: 'pop'
 export const trip = (W, C, cu, icon, priv = false) => fx(W, { type: 'trip', firm: C.id, color: C.color, from: baseFor(C, cu), to: [cu.x, cu.y], icon }, priv ? C.id : null);
 
 // Wie weit Richtlinien automatisch bieten dürfen: Größere Aufträge bleiben Chefsache
-export const AUTO_BID_CAP = [0, 2000, 4000, 7000, 10000, 12000, 15000, 15000];
+export const AUTO_BID_CAP = [0, 2000, 4000, 7000, 10000, 12000, 15000, 15000, 20000, 25000, 30000];
 export const autoBidCap = (C) => Math.min(C.pol.maxBudget || AUTO_BID_CAP[C.lvl], AUTO_BID_CAP[C.lvl]);
 // Mentor im selben Projekt: die anderen lernen schneller (nicht der Mentor selbst)
 export const mentorIn = (C, W, P, e) => C.staff.some((x) => x !== e && x.pid === P.id && x.trait === 'mentor' && !(x.sickUntil > W.t));
@@ -345,14 +361,15 @@ export const kritisOf = (cu) => {
 // Mitarbeiterzertifikat für ein Firmenzertifikat: eines aus der Liste reicht
 const staffList = (A) => [].concat(A.staff || []);
 export const fcStaffOk = (C, A) => !A.staff || staffList(A).some((k) => hasCert(C, k));
-export const fcStaffName = (A) => staffList(A).map((k) => CERTS[k].name).join(' oder das ');
-export const fcOn = (C, k) => { const A = FIRM_CERTS[k]; return !!C?.[A.has] && !C.fcHold?.[k] && fcStaffOk(C, A) && (!A.needFc || fcOn(C, A.needFc)); };
+export const fcStaffName = (A) => staffList(A).map((k) => CERTS[k].name).join(' oder ');
+export const fcOn = (C, k) => { const A = FIRM_CERTS[k]; return !!C?.[A.has] && !C.fcHold?.[k] && fcStaffOk(C, A) && (!A.needFc || fcOn(C, A.needFc)) && (!A.small || seated(C).length <= MSP.staff); };
 // Warum ein vorhandenes Firmenzertifikat ruht (leer, wenn es gilt oder gar nicht vorhanden ist)
 export const fcWhy = (C, k) => {
   const A = FIRM_CERTS[k];
   if (!C?.[A.has] || fcOn(C, k)) return '';
   if (C.fcHold?.[k]) return `Dein ${A.name} ruht, weil das Überwachungsaudit Mängel gefunden hat. Eine Nachprüfung im Bereich Firma holt es zurück.`;
-  if (!fcStaffOk(C, A)) return `Dein ${A.name} ruht, weil niemand im Team mehr das ${fcStaffName(A)} hat.`;
+  if (!fcStaffOk(C, A)) return `Dein ${A.name} ruht, weil niemand im Team mehr das Zertifikat ${fcStaffName(A)} hat.`;
+  if (A.small && seated(C).length > MSP.staff) return `Dein ${A.name} ruht, weil deine Firma mehr als ${MSP.staff} eigene Leute hat.`;
   return `Dein ${A.name} ruht, solange dein ${FIRM_CERTS[A.needFc].name} nicht gilt.`;
 };
 // Branche des Kunden, die ein Firmenzertifikat verlangt oder bevorzugt (siehe NICHES)
@@ -360,7 +377,7 @@ export const nicheOf = (cu) => {
   if (!cu) return null;
   if (cu.corp != null) return CORPS[cu.corp]?.niche || null;
   const n = String(cu.name || '').toLowerCase();
-  return Object.keys(NICHES).find((k) => NICHES[k].kinds.includes(cu.kind) && NICHES[k].re.test(n)) || null;
+  return Object.keys(NICHES).find((k) => (!NICHES[k].kinds || NICHES[k].kinds.includes(cu.kind)) && NICHES[k].re.test(n)) || null;
 };
 // Sperre: Branchenkunde verlangt ein Firmenzertifikat, das die Firma nicht (gültig) hat. Konzerne verlangen es nie.
 export const nicheLock = (C, cu) => {
@@ -373,6 +390,10 @@ export const nicheLock = (C, cu) => {
 // Kleiner Vorteil bei Angeboten für Branchenkunden, wenn das passende Firmenzertifikat gilt
 export const nichePref = (C, cu) => { const k = nicheOf(cu); return k && fcOn(C, NICHES[k].cert) ? NICHES[k].pref : 0; };
 // Branchenkunde bleibt einer zertifizierten Firma eher treu (Vorteil bei der Verlängerung)
+// Mittelstandspartner: kleine Kunden ziehen kleine, zertifizierte Firmen vor
+const mspFits = (C, cu) => !!cu && cu.corp == null && sz(cu) <= MSP.size && fcOn(C, 'msp');
+export const mspPref = (C, cu) => (mspFits(C, cu) ? MSP.pref : 0);
+export const mspKeep = (C, cu) => (mspFits(C, cu) ? MSP.keep : 0);
 export const nicheKeep = (C, cu) => { const k = nicheOf(cu); return k && fcOn(C, NICHES[k].cert) ? NICHES[k].keep || 0 : 0; };
 // Alle Sperren durch fehlende Firmenzertifikate (kritische Infrastruktur, Branchen)
 export const certLock = (C, cu) => kritisLock(C, cu) || nicheLock(C, cu);
@@ -409,22 +430,27 @@ export const rzReady = (C) => !!C?.rz && !C.rz.until;
 export const salesOffice = (C) => C?.salesOffice || 0;
 export const salesSeats = (C) => SALES_OFFICE[salesOffice(C)]?.seats || 0;
 export const salesRent = (C) => SALES_OFFICE[salesOffice(C)]?.rent || 0;
-export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + (C.branches?.length || 0) * BRANCH.rent + (SOFT[softLvl(C)]?.rent || 0) + (rzReady(C) ? RZ.rent : 0);
+// Laufende Kosten des Rechenzentrums, mit Green IT günstiger
+export const rzRent = (C) => (rzReady(C) ? Math.round(RZ.rent * (fcOn(C, 'green') ? GREEN.rz : 1)) : 0);
+export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + (C.branches?.length || 0) * BRANCH.rent + (SOFT[softLvl(C)]?.rent || 0) + rzRent(C) + compute(C).cost;
 // Wahrzeichen einer Firma (bleiben für immer auf der Karte)
 export const landmarksOf = (W, C) => (W.landmarks || []).filter((L) => L.co === C.id);
 export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max + (SOFT[softLvl(C)]?.max || 0) + salesSeats(C);
 // Plätze in der Softwarebude bzw. im Entwicklerhaus sind nur für Entwickler, die im Vertriebsbüro nur für den Vertrieb.
 // Beide dürfen auch ins normale Büro, wenn ihre eigenen Plätze voll sind.
+// Leihkräfte der Zeitarbeit bringen ihren Laptop mit und arbeiten meist beim Kunden: Sie belegen keinen Platz
+export const seated = (C) => C.staff.filter((e) => !e.temp);
 export function seatFree(C, role) {
-  if (C.staff.length >= maxStaff(C)) return false;
+  const staff = seated(C);
+  if (staff.length >= maxStaff(C)) return false;
   const soft = SOFT[softLvl(C)]?.max || 0, so = salesSeats(C);
-  const n = (r) => C.staff.filter((e) => e.role === r).length, devs = n('dev'), sales = n('sales');
+  const n = (r) => staff.filter((e) => e.role === r).length, devs = n('dev'), sales = n('sales');
   if (role === 'dev' && devs < soft) return true;
   if (role === 'sales' && sales < so) return true;
-  const office = C.staff.length - devs - sales + Math.max(0, devs - soft) + Math.max(0, sales - so);
+  const office = staff.length - devs - sales + Math.max(0, devs - soft) + Math.max(0, sales - so);
   return office < maxStaff(C) - soft - so;
 }
-export const fullText = (C, role) => (C.staff.length < maxStaff(C)
+export const fullText = (C, role) => (seated(C).length < maxStaff(C)
   ? `Im Büro ist kein Platz mehr. ${role === 'sales' ? 'Bau dein Vertriebsbüro aus oder deinen Firmensitz.' : 'Die freien Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb.'}`
   : `Dein Büro ist voll. Bau deinen Firmensitz aus${role === 'sales' ? ' oder dein Vertriebsbüro' : ''}, um mehr Leute einzustellen.`);
 export const contractsOf = (W, id) => Object.entries(W.contracts).filter(([, ct]) => ct.co === id);
@@ -432,7 +458,7 @@ export const contractsOf = (W, id) => Object.entries(W.contracts).filter(([, ct]
 export function value(C, W) {
   const rooms = Object.keys(C.rooms).reduce((a, r) => a + (ROOMS[r]?.price || 0) * 0.5, 0) + SALES_OFFICE.slice(1, salesOffice(C) + 1).reduce((a, b) => a + b.price * 0.5, 0)
     + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (C.branches?.length || 0) * BRANCH.price * 0.6
-    + SOFT.slice(1, softLvl(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (rzReady(C) ? RZ.price * 0.6 : 0) + Object.keys(C.extras || {}).reduce((a, k) => a + (EXTRAS[k]?.price || 0) * 0.5, 0);
+    + SOFT.slice(1, softLvl(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (rzReady(C) ? RZ.price * 0.6 : 0) + (compute(C).capital + rackCapital(C) + (C.rz?.mirror ? mirrorCost(C) : 0)) * 0.6 + Object.keys(C.extras || {}).reduce((a, k) => a + (EXTRAS[k]?.price || 0) * 0.5, 0);
   const fees = W ? contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0) + prodIncome(W, C) : 0;
   return Math.round(C.cash - (C.loan || 0) + rooms + C.rep * 20 + fees * 30);
 }
@@ -461,13 +487,27 @@ export function prodEff(P) {
   }
   return e;
 }
-const feeOf = (P, cu) => Math.round((prodMarket(P.k, cu) * (P.pct || 100) * (1 + prodEff(P).fee)) / 100);
+// Preispakete: große Kunden nehmen Profi, kleine Basis. null = ein Preis für alle
+export const planOf = (P, cu) => (!P.plans ? null : (cu.scale || 1) >= PLANS.from ? 'pro' : 'basis');
+// Wie teuer sich der Preis für den Kunden anfühlt (in Prozent vom Üblichen)
+export function pctFeel(P, cu) {
+  const k = planOf(P, cu);
+  return P.pct * (!k ? 1 : k === 'basis' ? PLANS.basis.feel : Math.max(1, PLANS.pro.feel - PLANS.pro.per * (P.feats?.length || 0)));
+}
+const feeOf = (P, cu) => Math.round((prodMarket(P.k, cu) * (P.pct || 100) * (P.plans ? PLANS[planOf(P, cu)].price : 1) * (1 + prodEff(P).fee)) / 100);
 export const prodFee = (C, cu) => feeOf(C.prod, cu);
+// Verknüpfte Produkte: Wer das eine nutzt, kann das andere als Zusatzmodul dazunehmen (W.subs[kunde].mod). Hier der Preis dafür.
+const realOf = (C) => C.real || C; // twin() in software.js: beide Produkte gibt es nur an der echten Firma
+export const linkedProds = (C) => { const F = realOf(C); return !!(F.linked && F.prod?.launched && F.prod2?.launched); };
+export function modFee(C, cu, x) {
+  const F = realOf(C), O = x.s === 2 ? F.prod : F.prod2; // das jeweils andere Produkt
+  return x.mod && linkedProds(C) ? Math.round(feeOf(O, cu) * (prodTarget(O.k, cu) ? LINK.fit : LINK.part)) : 0;
+}
 // s = nur Nutzer dieses Produkts (1 oder 2), ohne s alle Nutzer der Firma
 export const subsOf = (W, coId, s) => Object.entries(W.subs || {}).filter(([, x]) => x.co === coId && (s == null || (x.s || 1) === s));
 export function prodIncome(W, C) {
   // beide Produkte der Firma (zweites in C.prod2, Nutzer mit s: 2)
-  return subsOf(W, C.id).reduce((a, [cid, x]) => { const P = x.s === 2 ? C.prod2 : C.prod, cu = customer(W, Number(cid)); return a + (cu && P?.launched ? feeOf(P, cu) : 0); }, 0);
+  return subsOf(W, C.id).reduce((a, [cid, x]) => { const P = x.s === 2 ? C.prod2 : C.prod, cu = customer(W, Number(cid)); return a + (cu && P?.launched ? feeOf(P, cu) + modFee(C, cu, x) : 0); }, 0);
 }
 
 // Spielkalender und Saisonzeiten

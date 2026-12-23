@@ -3,7 +3,7 @@
 // Leiharbeiter zählen nicht für Mindestanforderungen an das Team und lernen nichts dazu.
 import { TEMP, ROLES, FIRST_NAMES, SURNAMES } from '../data.js';
 import { book } from '../finance.js';
-import { GameError, ri, pick, eur, clog, nextId, seatFree, fullText, softLvl, SAL_BASE, SAL_STEP } from './core.js';
+import { GameError, ri, pick, eur, clog, nextId, softLvl, SAL_BASE, SAL_STEP } from './core.js';
 import { bridgeText } from './boss.js';
 
 export const tempRate = (skill) => Math.round(((SAL_BASE + skill * SAL_STEP) * TEMP.markup) / 10) * 10;
@@ -36,7 +36,6 @@ export function rentTemp(C, W, offerId, days) {
   const d = Math.round(Number(days));
   if (!(d >= TEMP.days[0] && d <= TEMP.days[1])) throw new GameError(`Ausleihen geht für ${TEMP.days[0]} bis ${TEMP.days[1]} Spieltage.`);
   if (temps(C).length >= tempMax(C)) throw new GameError(`Mehr als ${tempMax(C) === 1 ? 'eine Leihkraft' : `${tempMax(C)} Leihkräfte`} gleichzeitig vermittelt die Zeitarbeitsfirma dir ${C.lvl >= 4 ? 'nicht' : 'erst ab Stufe 4'}.`);
-  if (!seatFree(C, o.role)) throw new GameError(fullText(C, o.role));
   if (C.cash < 0) throw new GameError('Mit negativem Kontostand verleiht dir niemand Personal.');
   if (C.bridge) throw new GameError(bridgeText(C, W));
   if (o.role === 'dev' && !softLvl(C)) throw new GameError('Für Entwickler brauchst du erst eine Softwarebude.');

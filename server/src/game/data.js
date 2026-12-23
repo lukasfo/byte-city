@@ -136,6 +136,9 @@ export const LEVELS = [
   { name: 'Systemhaus-Gruppe', need: 'Ruf 3.000 und Firmenwert 1,5 Mio. €' },
   { name: 'IT-Konzern', need: 'Ruf 6.000, Firmenwert 3 Mio. €, ISO 27001 und ein Konzern als Wartungskunde' },
   { name: 'Digitalkonzern', need: 'Ruf 12.000 und Firmenwert 8 Mio. €' },
+  { name: 'Technologiekonzern', rep: 25000, value: 20000000, need: 'Ruf 25.000 und Firmenwert 20 Mio. €' },
+  { name: 'Global Player', rep: 50000, value: 50000000, need: 'Ruf 50.000 und Firmenwert 50 Mio. €' },
+  { name: 'Tech-Imperium', rep: 100000, value: 150000000, need: 'Ruf 100.000 und Firmenwert 150 Mio. €' },
 ];
 // Voraussetzungen für Stufe 6 (Computer-Firmen bleiben auf Stufe 5)
 export const LVL6 = { rep: 6000, value: 3000000 };
@@ -330,8 +333,8 @@ export const REVIEW = { cost: 1500, hours: 16, pace: 1.12, bugs: 1.1, ticket: 0.
 export const PACE_TRAIN = { cost: 1200, hours: 16, pace: 0.85 };
 // Zeitarbeit: Fachkräfte einer Zeitarbeitsfirma für ein paar Spieltage (ab Stufe lvl). Tagessatz = normales Gehalt
 // mal markup, dazu einmal fee Tagessätze Vermittlung. Höchstens max(Firmenstufe) gleichzeitig. Leiharbeiter haben eine bekannte
-// Stufe (skill), keine Eigenschaft, keine Zertifikate, lassen sich nicht schulen oder abwerben und zählen nicht für
-// Mindestanforderungen an das Team. Angebote: offers Stück, neu alle refresh Spielstunden, nur Rollen aus roles,
+// Stufe (skill), keine Eigenschaft, keine Zertifikate, brauchen keinen Platz im Büro, lassen sich nicht schulen oder
+// abwerben und zählen nicht für Mindestanforderungen an das Team. Angebote: offers Stück, neu alle refresh Spielstunden, nur Rollen aus roles,
 // dazu immer ein Entwickler, wenn die Firma eine Softwarebude hat.
 export const TEMP = { lvl: 2, markup: 1.7, fee: 1, days: [1, 5], offers: 3, refresh: 24, skill: [3, 6], mot: 75,
   roles: ['tech', 'admin', 'sec', 'berater', 'desk'], max: (lvl) => (lvl >= 4 ? 2 : 1) };
@@ -392,7 +395,25 @@ export const PRODUCTS = {
     text: 'Aufträge, Arbeitszeiten und Fotos von der Baustelle aufs Handy, für Werkstätten und Höfe. Viele kleine Kunden, die genau auf den Preis schauen.' },
   gastro: { name: 'Kasse und Reservierung', icon: '🍽️', who: { kind: ['shop'], name: ['gasthof', 'hotel', 'seeterrassen', 'brauerei', 'kurhaus', 'camping'] }, fee: 65, months: [4, 5, 6, 7, 8],
     text: 'Kasse, Reservierung und Lager in einem, für Läden, Cafés und Gastronomie. Im Sommer brummt es, im Winter ist es ruhiger.' },
+  produktion: { name: 'Lager und Produktion', icon: '🏭', who: { kind: ['factory'], name: ['logistik', 'spedition', 'großhandel', 'kühlhaus', 'baustoffe', 'getränke', 'sensorik', 'drohnenwerk', 'batteriewerk', 'stadtwerke', 'gewerbehof'] }, fee: 95,
+    text: 'Aufträge, Maschinen und Lagerplätze im Blick, für Fabriken und Logistik. Wenige, aber große Kunden, die viel zahlen und viel erwarten.' },
+  kurse: { name: 'Kurs- und Ticketbuchung', icon: '🎟️', who: { name: ['fahrschule', 'musikschule', 'tanzschule', 'segelschule', 'museum', 'kino', 'konzerthaus', 'theater', 'galerie', 'yoga', 'fitness', 'strandbad', 'bootsverleih', 'reiterhof', 'coworking', 'bücherei', 'reisebüro', 'ferienhof', 'weingut', 'brauerei', 'pferdepension', 'kurhaus', 'hotel'] }, fee: 80, months: [0, 8, 9],
+    text: 'Plätze, Kurse und Eintrittskarten online verkaufen, für Fahrschulen, Museen, Weinproben und alles, wo man sich anmeldet. Im Januar und nach dem Sommer melden sich die meisten an.' },
 };
+// Preispakete: from = ab dieser Größe nimmt ein Kunde das Profi-Paket, price = Faktor auf den Abo-Preis, feel = wie teuer es sich anfühlt.
+// Profi fühlt sich mit jeder eingebauten Funktion günstiger an (per), min = so viele Funktionen braucht es, bevor zwei Pakete Sinn ergeben.
+export const PLANS = { min: 2, from: 2, basis: { name: 'Basis', price: 0.8, feel: 0.85 }, pro: { name: 'Profi', price: 1.3, feel: 1.2, per: 0.04 } };
+// Werbung für ein eigenes Produkt: boost = mehr Interesse, small / big = zusätzlich bei kleinen bzw. großen Kunden. Danach cool Spielstunden Pause.
+export const CAMPAIGNS = {
+  netz: { name: 'Anzeigen im Netz', icon: '🌐', price: 1500, hours: 48, boost: 1.5, text: 'Günstig und schnell geschaltet. Erreicht alle ein bisschen.' },
+  bote: { name: 'Seite im Byte-City-Boten', icon: '📰', price: 3500, hours: 72, boost: 1.6, small: 1.4, text: 'Liest jeder beim Frühstück. Wirkt besonders bei kleinen Betrieben.' },
+  messe: { name: 'Stand auf der Messe', icon: '📣', price: 9000, hours: 72, boost: 1.5, big: 2, text: 'Teuer, aber hier schauen die großen Firmen vorbei.' },
+};
+export const CAMPAIGN_COOL = 168;
+// Zwei eigene Produkte verknüpfen: need = Funktion, die beide brauchen, work = Arbeitsstunden, bugs = neue versteckte Fehler je Produkt.
+// Danach nehmen zufriedene Nutzer (ab sat) das andere Produkt als Zusatzmodul dazu, mit der Chance rate pro Spielstunde. Preis: fit × Abo-Preis,
+// wenn es zur Branche passt, sonst part × Abo-Preis (sie nutzen nur Teile davon). loyal = Faktor auf Kündigen und Wechseln.
+export const LINK = { need: 'api', work: 120, bugs: 8, sat: 60, rate: 0.004, fit: 0.8, part: 0.4, loyal: 0.5 };
 // Arbeit in Stunden (eine Person Stufe 3 schafft rund 1 Stunde pro Spielstunde), host = Hosting als Anteil vom Abopreis (mit Serverraum günstiger),
 // age = neue verdeckte Fehler pro Spielstunde (Software altert), repsSat = Zufriedenheit weniger je offener Fehlermeldung (höchstens repsMax),
 // exitDays = Kaufpreis in Tagen Gewinn, exitYoung = Faktor direkt nach 1.0 (steigt bis exitMature Spielstunden auf 1),
@@ -470,9 +491,29 @@ export const FEATURES = {
     lieferdienst: { name: 'Anbindung an Lieferdienste', icon: '🛵', work: 80, need: 'api', text: 'Bestellungen der Lieferdienste landen direkt in der Kasse.', eff: { app: 0.3, fee: 0.05 } },
     happyhour: { name: 'Happy-Hour-Automatik', icon: '🍹', work: 25, text: 'Preise ändern sich um fünf von selbst. Prost.', eff: { viral: 1.4 } },
   },
+  produktion: {
+    lagerplatz: { name: 'Lagerplätze finden', icon: '📦', work: 40, text: 'Nie wieder „das lag doch gestern noch hier“.', eff: { sat: 5 } },
+    etiketten: { name: 'Etiketten und Scanner', icon: '🏷️', work: 50, text: 'Einmal scannen, alles gebucht. Kleben muss man noch selbst.', eff: { app: 0.2, sat: 2 } },
+    maschinen: { name: 'Maschinen live im Blick', icon: '⚙️', work: 100, need: 'api', text: 'Zeigt, welche Maschine läuft und welche nur so tut.', eff: { big: 0.4, fee: 0.1, bugs: 6 } },
+    schichtplan: { name: 'Schichtplan', icon: '🔄', work: 60, text: 'Wer wann arbeitet, ohne Zettel an der Pausentür.', eff: { sat: 4, big: 0.15 } },
+    qualitaet: { name: 'Prüfprotokolle', icon: '✅', work: 60, text: 'Jede Prüfung ist nachweisbar. Das wollen auch die Kunden der Kunden sehen.', eff: { big: 0.25, loyal: 0.85 } },
+    nachschub: { name: 'Nachschub automatisch bestellen', icon: '🔁', work: 80, need: 'api', text: 'Das Lager meldet selbst, was fehlt.', eff: { fee: 0.1, app: 0.2 } },
+    wartung: { name: 'Wartung rechtzeitig planen', icon: '🔧', work: 70, text: 'Die Maschine meldet sich, bevor sie stehen bleibt.', eff: { app: 0.25, sat: 3 } },
+    lkw: { name: 'Zeitfenster an der Rampe', icon: '🚚', work: 50, text: 'Schluss mit zehn Lastwagen um sieben Uhr früh.', eff: { sat: 4, small: 0.1 } },
+  },
+  kurse: {
+    warteliste: { name: 'Warteliste mit Nachrücken', icon: '⏳', work: 40, text: 'Wird ein Platz frei, rückt der Nächste nach.', eff: { sat: 4, loyal: 0.85 } },
+    gutschein: { name: 'Gutscheine verschenken', icon: '🎁', work: 35, text: 'Rettet Geburtstage in letzter Minute.', eff: { app: 0.15, viral: 1.3 } },
+    qrticket: { name: 'Eintritt per QR-Code', icon: '📱', work: 50, text: 'Handy hinhalten, reingehen. Wenn der Akku noch reicht.', eff: { app: 0.25, bugs: 4 } },
+    dauerkarte: { name: 'Dauerkarten und Zehnerkarten', icon: '💳', work: 50, text: 'Wer eine Karte hat, kommt auch wieder.', eff: { fee: 0.08, loyal: 0.85 } },
+    saalplan: { name: 'Plätze im Saalplan wählen', icon: '🪑', work: 80, text: 'Reihe sieben, Mitte, ohne Säule davor.', eff: { big: 0.4 } },
+    trainer: { name: 'Kursleiter und Räume planen', icon: '👥', work: 60, text: 'Zwei Kurse im selben Raum passieren jetzt nur noch absichtlich.', eff: { sat: 4, big: 0.15 } },
+    erinnerung: { name: 'Erinnerung vor dem Termin', icon: '💬', work: 30, text: 'Weniger leere Plätze, weniger Ausreden.', eff: { sat: 3, small: 0.15 } },
+    bewertung: { name: 'Bewertungen sammeln', icon: '⭐', work: 35, text: 'Wer Spaß hatte, erzählt es weiter.', eff: { viral: 1.6 } },
+  },
 };
 // Saisonspitzen (Monate 0 = Januar): dann ist auf den Servern viel los, ohne Serverraum drohen Ausfälle
-export const PROD_PEAK = { kanzlei: [0, 1, 2], termin: [0, 1, 10, 11], schule: [8], handwerk: [3, 4], gastro: [5, 6, 7] };
+export const PROD_PEAK = { kanzlei: [0, 1, 2], termin: [0, 1, 10, 11], schule: [8], handwerk: [3, 4], gastro: [5, 6, 7], produktion: [10, 11], kurse: [0, 8] };
 export const PROD_NAMES = ['Klickwerk', 'Wolkenkuckuck', 'FixFertig', 'Taktgeber', 'Blitzblank', 'Einfach.App', 'Zackzack', 'Kompass'];
 
 // Teamevents: einmal pro Spielwoche, Kosten pro Person, Motivation für alle
@@ -595,7 +636,27 @@ export const MANAGED = {
     text: 'Die Server des Kunden laufen in deinem Rechenzentrum. Bringt jeden Tag gutes Geld, braucht ein eigenes Rechenzentrum.', need: { office: 0.6, factory: 0.65, townhouse: 0.4, house: 0.35, school: 0.35, shop: 0.15, workshop: 0.15 } },
   sla: { name: 'Notfall-SLA 24/7', icon: '🚑', lvl: 4, fee: 30, per: 'site', load: 0.4, roles: ['admin', 'sec', 'desk'],
     text: 'Garantierte Reaktionszeit, auch nachts. Notfälle erledigt dein Team dann von selbst.', need: { factory: 0.75, office: 0.6, house: 0.5, townhouse: 0.35, school: 0.3 } },
+  // Nur für Kunden, bei denen die Firma selbst Software gebaut hat (siehe world/pflege.js). Jede weitere Software macht die Pflege teurer.
+  softcare: { name: 'Software-Pflege', icon: '🧑‍💻', lvl: 1, fee: 20, per: 'site', load: 0.15, roles: ['dev'], soft: true,
+    text: 'Updates, kleine Änderungen und Fehlerbehebung für Software, die du dort gebaut hast. Der Kunde kommt eher mit dem nächsten Wunsch zu dir.', need: { workshop: 0.6, shop: 0.7, farm: 0.55, house: 0.65, townhouse: 0.7, school: 0.65, office: 0.75, factory: 0.75 } },
 };
+// Komplettangebot „Alles aus einer Hand“ (world/komplett.js): min = so viele Dienste müssen noch bei anderen laufen, sat = nötige Zufriedenheit mit der eigenen
+// Firma, pcts = wählbare Preise in % vom Üblichen, think = Bedenkzeit und cool = Pause danach in Spielstunden, part = Chance, dass nur ein Teil wechselt.
+// Umstieg: je perTicket Dienste ein Ticket mit work Stunden pro Dienst, Frist moveDue. badge = ab so vielen Diensten Komplettkunde,
+// Gegenhalten: hours = Frist, cut = Rabatt des bisherigen Anbieters, match / talk = Abzug auf die Wechselchance bei Rabatt bzw. Besuch (anteilig nach Diensten),
+// talkSat = Zufriedenheit durch den Besuch, talkDays / talkMin = Kosten in Tageseinnahmen bzw. mindestens, bot = wie oft Computer-Firmen Rabatt geben.
+// bonus = Zufriedenheit steigt schneller, keep = Vorsprung bei Vergleichsangeboten, poach = Faktor auf die Chance beim Abwerben.
+export const FULL = { min: 2, sat: 65, pcts: [90, 95, 100], think: [20, 28], cool: 168, part: 0.2, perTicket: 3, work: 1.5, moveDue: 48, badge: 4, bonus: 0.15, keep: 0.08, poach: 0.5,
+  hours: 16, cut: 0.1, match: 0.2, talk: 0.12, talkSat: 10, talkDays: 2, talkMin: 200, bot: 0.5 };
+export const SOFTCARE_MORE = 0.5; // Aufschlag auf die Pflege je weiterer Software beim selben Kunden
+// Folgeaufträge: worauf ein Kunde nach einer fertigen Software als Nächstes kommt
+export const FOLLOW = {
+  web: ['webshop', 'booking', 'newsletter', 'barrierefrei', 'schulapp'], newsletter: ['webshop', 'booking'], booking: ['app', 'newsletter'], webshop: ['app', 'newsletter'],
+  oldprog: ['dbmove', 'web'], dbmove: ['dashboard', 'api'], flow: ['intranet', 'api'], api: ['dashboard', 'portal'], intranet: ['portal', 'dashboard'],
+  barrierefrei: ['flow'], schulapp: ['intranet'], app: ['portal'], dashboard: ['maschinen', 'portal'], portal: ['app'], maschinen: ['dashboard'],
+};
+// gap = Spielstunden, bis der Kunde darüber nachdenkt, chance = wie oft daraus etwas wird, care = mit Software-Pflege vom selben Anbieter
+export const FOLLOW_UP = { gap: [96, 216], chance: 0.5, care: 0.85 };
 
 // Zertifikate: bekommt eine Person aus dem Team über eine Schulung. Geht die Person, ist das Zertifikat weg.
 // Zertifikate. topics = Projekte, bei denen es hilft (schneller, Kunden schätzen es), ms = passende Managed Services,
@@ -621,9 +682,19 @@ export const CERTS = {
   datev2: { name: 'DATEV-Experte', icon: '🧾', roles: ['admin', 'berater'], cost: 1300, hours: 18, need: 'datev', topics: ['datev', 'archiv', 'dsgvo', 'kursdatev'], ms: ['docu'] },
   praxis: { name: 'Praxis-IT-Spezialist', icon: '💳', roles: ['admin', 'tech'], cost: 800, hours: 14, topics: ['praxis', 'kasse'], ms: ['backup', 'helpdesk'] },
   tel1: { name: 'Telefonie-Spezialist', icon: '☎️', roles: ['tech', 'admin'], cost: 500, hours: 10, topics: ['telefon', 'headsets', 'video'], ms: [] },
-  secdev: { name: 'Sichere Entwicklung', icon: '🔒', roles: ['dev'], cost: 900, hours: 14, topics: ['web', 'webshop', 'flow', 'api', 'app', 'portal', 'newsletter', 'oldprog', 'booking', 'barrierefrei', 'dbmove', 'schulapp', 'dashboard', 'intranet', 'maschinen'], ms: [] },
+  secdev: { name: 'Sichere Entwicklung', icon: '🔒', roles: ['dev'], cost: 900, hours: 14, topics: ['web', 'webshop', 'flow', 'api', 'app', 'portal', 'newsletter', 'oldprog', 'booking', 'barrierefrei', 'dbmove', 'schulapp', 'dashboard', 'intranet', 'maschinen'], ms: ['softcare'] },
   schule: { name: 'Schul-IT-Spezialist', icon: '🏫', roles: ['tech', 'admin'], cost: 800, hours: 14, topics: ['tafeln', 'schulnetz', 'mdm', 'kurstafel'], ms: ['network'] },
+  kasse1: { name: 'Kassen- und Zahlungssysteme', icon: '🧾', roles: ['tech', 'admin'], cost: 700, hours: 12, topics: ['kasse', 'stadionkasse', 'zooticket', 'parkticket', 'ticketscan', 'checkin'], ms: ['helpdesk'] },
+  vid1: { name: 'Video- und Zutrittstechnik', icon: '📹', roles: ['tech', 'sec', 'admin'], cost: 800, hours: 14, topics: ['video', 'kamera', 'gehegecam', 'zaun', 'videowand'], ms: ['network'] },
+  mdm1: { name: 'Mobile-Geräte-Spezialist', icon: '📱', roles: ['admin', 'tech'], cost: 700, hours: 12, topics: ['mdm', 'os', 'rollout'], ms: ['patch'] },
+  // Trainer-Schein: für Kundenschulungen (Leistungen mit kurs: true)
+  trainer: { name: 'Trainer-Schein', icon: '🎓', roles: ['berater', 'sec', 'tech'], cost: 600, hours: 10, topics: ['kurs365', 'kursphish', 'kursdsgvo', 'kursdatev', 'kursazubi', 'kurstafel', 'kurski'], ms: ['awareness'] },
+  // Vertriebs-Profi: Vertriebler überzeugen bei Kundenbesuchen besser (wirkt wie SALES_CERT Stufen mehr)
+  salespro: { name: 'Vertriebs-Profi', icon: '💼', roles: ['sales'], cost: 700, hours: 12, topics: [], ms: [], about: 'Bei Kundenbesuchen überzeugt dein Vertriebler besser, mehr Kunden nehmen sein Angebot an' },
+  // Software-Architekt: baut auf Sichere Entwicklung auf; große Software-Aufträge, eigenes Produkt schneller (ARCH_PACE)
+  arch: { name: 'Software-Architekt', icon: '🏗️', roles: ['dev'], cost: 1300, hours: 18, need: 'secdev', topics: ['portal', 'api', 'app', 'intranet', 'dashboard', 'maschinen', 'dbmove', 'oldprog'], ms: [], about: 'Große Software-Aufträge gelingen besser, und am eigenen Produkt geht es schneller voran' },
 };
+export const SALES_CERT = 2, ARCH_PACE = 1.15;
 // Firmenzertifikate: bekommt die ganze Firma über ein Audit (Bereich Firma). has/run = Felder im Firmenzustand.
 // staff = Mitarbeiterzertifikat, ohne das die Firma das Zertifikat nicht bekommt und es ruht.
 export const FIRM_CERTS = {
@@ -637,6 +708,19 @@ export const FIRM_CERTS = {
   // staff als Liste: eines der Mitarbeiterzertifikate reicht
   dsgvo: { name: 'Datenschutz-geprüft', icon: '🔐', price: 6000, hours: 16, lvl: 2, staff: ['datev2', 'praxis'], has: 'dsgvo', run: 'auditD',
     text: 'Firmenzertifikat für Datenschutz. Arztpraxen, Kanzleien, Notariate und Steuerberater wählen dich lieber und bleiben dir eher treu.' },
+  // BSI IT-Grundschutz: Schulen, Rathaus und städtische Betriebe ziehen zertifizierte Firmen vor (keine Pflicht)
+  bsi: { name: 'BSI IT-Grundschutz', icon: '🏛️', price: 9000, hours: 20, lvl: 3, staff: 'secbase', has: 'bsi', run: 'auditB', sec: true,
+    text: 'Firmenzertifikat nach dem Standard der Behörden. Schulen, das Rathaus und städtische Betriebe wählen dich lieber und bleiben dir eher treu.' },
+  // Green IT: weniger laufende Kosten für das Rechenzentrum (GREEN.rz), nachhaltige Kunden ziehen zertifizierte Firmen vor
+  green: { name: 'Green IT', icon: '🌱', price: 7000, hours: 16, lvl: 3, has: 'green', run: 'auditG',
+    text: 'Firmenzertifikat für sparsame, nachhaltige IT. Dein Rechenzentrum kostet weniger, und Bioläden, Hofläden und Solarfirmen wählen dich lieber.' },
+  // Mittelstandspartner: nur für kleine Firmen (höchstens MSP.staff eigene Leute). Kleine Kunden (Größe bis MSP.size)
+  // ziehen sie vor. Wächst die Firma darüber hinaus, ist das Siegel weg.
+  msp: { name: 'Mittelstandspartner', icon: '🤝', price: 2500, hours: 8, lvl: 2, has: 'msp', run: 'auditM', small: true,
+    text: 'Siegel für kleine IT-Firmen. Kleine Kunden wie Bäckereien, Handwerker und Praxen wählen dich lieber und bleiben dir eher treu. Gilt nur, solange deine Firma klein ist.' },
+  // Ausbildungsbetrieb: erlaubt Azubis (siehe AZUBI); das Audit braucht jemanden mit Trainer-Schein
+  ausb: { name: 'Ausbildungsbetrieb', icon: '🎒', price: 3000, hours: 12, lvl: 2, staff: 'trainer', has: 'ausb', run: 'auditA',
+    text: 'Deine Firma darf ausbilden. Azubis sind günstig und können anfangs wenig, lernen aber schnell und bleiben nach der Ausbildung als Fachkraft.' },
 };
 // Branchen, die bestimmte Firmenzertifikate verlangen oder bevorzugen. Erkannt wird der Kunde am Namen (re) und an der
 // Gebäudeart (kinds); Konzerne mit corp: true bevorzugen zertifizierte Firmen nur (pref), statt sie zu verlangen.
@@ -647,7 +731,19 @@ export const NICHES = {
   // keep = zusätzlicher Vorteil, wenn die zertifizierte Firma den Kunden schon betreut (bleibt eher treu)
   datenschutz: { name: 'Praxen und Kanzleien', icon: '🔐', cert: 'dsgvo', re: /arztpraxis|zahnarzt|augenzentrum|physiotherapie|tierarzt|kanzlei|notariat|steuerber|rechtsanw/,
     kinds: ['house', 'townhouse'], must: false, budget: 1, fee: 1, pref: 0.06, keep: 0.06 },
+  // ohne kinds: jede Gebäudeart, nur der Name zählt
+  public: { name: 'Öffentliche Hand', icon: '🏛️', cert: 'bsi', re: /^(grundschule|realschule|gymnasium)|stadtbücherei|stadtwerke|wasserwerk|rathaus|hochschulinstitut/,
+    must: false, budget: 1, fee: 1, pref: 0.06, keep: 0.05 },
+  green: { name: 'Nachhaltige Betriebe', icon: '🌱', cert: 'green', re: /bio(?!tech)|hofladen|unverpackt|solar|batteriewerk|ladestrom/,
+    must: false, budget: 1, fee: 1, pref: 0.05, keep: 0.04 },
 };
+export const GREEN = { rz: 0.8 };
+export const MSP = { staff: 8, size: 1.5, pref: 0.07, keep: 0.05 };
+// Azubis (mit Firmenzertifikat Ausbildungsbetrieb): Stufe skill, Gehalt sal × normales Grundgehalt, lernen xp-mal so schnell,
+// Ausbildung dauert days Spieltage, danach normales Gehalt für ihre Stufe. Höchstens max(Firmenstufe) gleichzeitig.
+// Angebote: offers Stück, neu alle refresh Spielstunden, Rollen aus roles (Entwickler nur mit Softwarebude).
+export const AZUBI = { skill: 1, sal: 0.45, xp: 2.5, days: 10, offers: 2, refresh: 72, roles: ['tech', 'admin', 'desk', 'sec', 'berater', 'dev'],
+  max: (lvl) => (lvl >= 4 ? 3 : 2) };
 // Überwachungsaudit: Wer ein Firmenzertifikat hat, wird regelmäßig wieder geprüft (every Spielstunden, kostet share vom
 // Preis, dauert hours). Durchgefallen ist man bei zu vielen verspäteten Tickets (late, ab minTk erledigten Tickets),
 // zu vielen Schäden bei Kunden (incidents) oder, bei Sicherheits-Zertifikaten (sec), einem aufgeflogenen Hackerangriff.

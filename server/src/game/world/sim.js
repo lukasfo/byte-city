@@ -1,3 +1,5 @@
+import { stepSite } from './availability.js';
+import { modelBonus } from './compute.js';
 // Simulation der ganzen Welt: Großaufträge, Tickets, Verträge, Sonderkunden, Weltschritt und Takt.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
@@ -6,15 +8,15 @@ import * as YR from '../year.js';
 import * as GR from '../growth.js';
 import {
   AREA_OF, ROLES, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
-  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES
+  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
 import { generateCity, districtAt, seatsFor, customerName, freeAreas, roadTiles, footTiles, footR, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
 import { book } from '../finance.js';
 import { stepOnsite } from './onsite.js';
 import {
-  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, chron, clog,
-  worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, fcOn, fcStaffOk, q9, contractsOf, value, monthOf,
+  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, chron, clog,
+  worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, fcOn, seated, fcStaffOk, q9, contractsOf, value, monthOf,
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm, CORP_FEE, CORP_FEE_OLD, CORP_SAT, CORP_QUIT
 } from './core.js';
 import {
@@ -29,6 +31,8 @@ import { stepHackCases } from './hack.js';
 import { stepPaper } from './paper.js';
 import { stepTax } from './tax.js';
 import { stepSales, hasSales, stamp } from './sales.js';
+import { stepFollow } from './pflege.js';
+import { stepFull } from './komplett.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
 function newBigJob(W) {
@@ -102,7 +106,7 @@ function stepTickets(W, h) {
       const cu = customer(W, t.c), ct = W.contracts[t.c];
       if (t.who) {
         const e = C.staff.find((x) => x.id === t.who);
-        t.left -= ticketSpeed(e) * ((t.roles || []).includes(e.role) ? 1.25 : 1) * (t.boost ? 1.3 : 1) * h;
+        t.left -= ticketSpeed(e) * (1 + modelBonus(C, 'desk')) * ((t.roles || []).includes(e.role) ? 1.25 : 1) * (t.boost ? 1.3 : 1) * h;
         noteWorked(C, W, e, h); // Tickets zählen für die Einarbeitung
         if (t.left <= 0) {
           t.done = true;
@@ -179,6 +183,7 @@ function stepManaged(W, h, overloaded) {
     for (const [s, x] of Object.entries(m)) {
       const P = W.companies[x.co], M = MANAGED[s];
       if (!P || !cu) { delete m[s]; continue; }
+      if (s === 'rzhost' && P.rz?.outage) continue;
       book(P, 'ms', (x.fee / 24) * h); P.earned += (x.fee / 24) * h;
       // Überlastung schadet dem Dienst. Beim eigenen Wartungskunden zählt aber auch, wie zufrieden er insgesamt ist:
       // Ein rundum zufriedener Kunde kündigt nicht wegen eines Dienstes, solange keine Tickets liegen bleiben.
@@ -428,8 +433,11 @@ function stepWorld(W, h) {
   stepTax(W); // nach den Firmen: der Vortag ist in den Finanzen abgeschlossen
   stepSoftware(W, h);
   stepContracts(W, h);
+  // Erst nach der Abrechnung für KI und Hosting umschalten.
+  for (const C of Object.values(W.companies)) if (C.rz) stepSite(C, W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
   if (W.msOffers?.length) { const due = W.msOffers.filter((O) => O.at <= W.t); W.msOffers = W.msOffers.filter((O) => O.at > W.t); due.forEach((O) => msResolve(W, O)); }
+  stepFull(W); // Komplettangebote und Komplettkunden
   // Aufgeflogene Hackerangriffe: Die Polizei kommt
   stepHackCases(W);
   stepSales(W, h);
@@ -443,7 +451,7 @@ function stepWorld(W, h) {
     if (e) { book(C, 'schul', -CERTS[k].cost); e.trainUntil = W.t + CERTS[k].hours; e.trainCert = k; }
     for (const [fk, A] of Object.entries(FIRM_CERTS)) {
       const re = !!(C[A.has] && C.fcHold?.[fk]);
-      if ((!C[A.has] || re) && !C[A.run] && C.lvl >= A.lvl && fcStaffOk(C, A) && (!A.needFc || fcOn(C, A.needFc)) && C.cash > A.price * 3) { book(C, 'schul', -A.price); C[A.run] = { end: W.t + A.hours, ...(re ? { re: true } : {}) }; break; }
+      if ((!C[A.has] || re) && !C[A.run] && C.lvl >= A.lvl && fcStaffOk(C, A) && (!A.needFc || fcOn(C, A.needFc)) && (!A.small || seated(C).length <= MSP.staff) && C.cash > A.price * 3) { book(C, 'schul', -A.price); C[A.run] = { end: W.t + A.hours, ...(re ? { re: true } : {}) }; break; }
     }
   }
   // Computer-Firmen verkaufen gelegentlich Dienste an ihre Kunden
@@ -473,10 +481,10 @@ function stepWorld(W, h) {
   }
   // Neue Anfragen
   const ev = currentEvent(W);
-  // Mehr Firmen in der Stadt = etwas mehr Nachfrage, damit am Anfang alle eine Chance haben
+  // Mehr aktive Firmen in der Stadt = mehr Nachfrage (siehe cityDemand)
   // Große Karte 2026-12: Die Nachfrage verteilt sich auf mehr Kunden. Gesamtmenge hängt an der Zahl der Firmen, nicht an der Kartengröße.
   const spread = 27 / Math.max(27, W.customers.filter((c) => !special(c)).length);
-  const demand = clamp(0.6 + Object.keys(W.companies).length * 0.1, 1, 3) * spread * 0.8; // Balancing 2026-12: mehr Projektarten und Großaufträge, dafür etwas weniger Einzelanfragen
+  const demand = cityDemand(W) * spread * DEMAND.scale;
   for (const cu of W.customers) {
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
     let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || VENUES[cu.kind] ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
@@ -489,6 +497,7 @@ function stepWorld(W, h) {
     if (sea?.tender) { rate *= sea.tender; if (!s && rnd() < 0.6) { const hit = cu.services.filter((x) => sea.services.includes(x)); if (hit.length) s = pick(hit); } }
     if (rnd() < rate * h) newTender(W, cu, s && rnd() < 0.5 ? s : undefined);
   }
+  stepFollow(W); // Folgeaufträge nach fertiger Software
   // Automatische Angebote und Fristende
   for (const T of [...W.tenders]) {
     for (const C of Object.values(W.companies)) {

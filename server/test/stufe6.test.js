@@ -2,8 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, advance, view, addCompany, lockReason, GameError } from '../src/game/world.js';
-import { RZ, EXTRAS, LVL6, LVL7, CITYHALL } from '../src/game/data.js';
-import { dailyCost, value, special } from '../src/game/world/core.js';
+import { RZ, EXTRAS, LVL6, LVL7, LEVELS, CITYHALL } from '../src/game/data.js';
+import { creditLimit } from '../src/game/world/boss.js';
+import { hackFine } from '../src/game/world/hack.js';
+import { autoBidCap, dailyCost, value, special } from '../src/game/world/core.js';
 import { msBlock, newTender, resolveTender } from '../src/game/world/market.js';
 import { checkLevel, finishProject } from '../src/game/world/staff.js';
 import { freshWorld, finiteNumbers } from './helpers.js';
@@ -53,6 +55,53 @@ test('Stufe 7 braucht Ruf und Firmenwert, nur für Spielerfirmen', () => {
   checkLevel(C, W);
   assert.equal(C.lvl, 7);
   assert.ok(view(W, C.id).me);
+});
+
+test('Stufen 8 bis 10 brauchen beide Schwellen und vergeben je ein Abzeichen', () => {
+  const { W, C } = freshWorld();
+  C.lvl = 7;
+  C.badges = { lvl7: 0 };
+  for (const [lvl, name, rep, target] of [
+    [8, 'Technologiekonzern', 25000, 20000000],
+    [9, 'Global Player', 50000, 50000000],
+    [10, 'Tech-Imperium', 100000, 150000000],
+  ]) {
+    assert.equal(LEVELS[lvl].name, name);
+    C.rep = rep - 1;
+    C.cash = target;
+    checkLevel(C, W);
+    assert.equal(C.lvl, lvl - 1);
+    C.rep = rep;
+    C.cash += target - value(C, W) - 1;
+    checkLevel(C, W);
+    assert.equal(C.lvl, lvl - 1);
+    assert.equal(C.badges['lvl' + lvl], undefined);
+    C.cash++;
+    checkLevel(C, W);
+    assert.equal(C.lvl, lvl);
+    advance(W, 0.7);
+    assert.ok(C.badges['lvl' + lvl] > 0);
+    assert.equal(C.badges.lvl7, 0);
+    assert.ok(Number.isFinite(view(W, C.id).me.autoBidCap));
+  }
+  checkLevel(C, W);
+  assert.equal(C.lvl, 10);
+  assert.equal(LEVELS.length, 11);
+});
+
+test('Gebotsgrenze, Kreditrahmen und Geldstrafe steigen bis Stufe 10', () => {
+  const { W, C } = freshWorld();
+  C.lvl = 7;
+  const base = creditLimit(C, W);
+  for (const [lvl, max] of [[7, 15000], [8, 20000], [9, 25000], [10, 30000]]) {
+    C.lvl = lvl;
+    C.pol.maxBudget = 0;
+    assert.equal(autoBidCap(C), max);
+    C.pol.maxBudget = 8000;
+    assert.equal(autoBidCap(C), 8000);
+    assert.equal(creditLimit(C, W), base + (lvl - 7) * 5000);
+    assert.equal(hackFine(C), 6000 + lvl * 3000);
+  }
 });
 
 test('eigenes Rechenzentrum: bauen, Kosten, Hosting freischalten', () => {

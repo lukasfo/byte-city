@@ -8,11 +8,12 @@ import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, eur, clamp, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
-  holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl, marketFee, hasIso, rzReady, worldLog, fx
+  holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl, marketFee, hasIso, rzReady, worldLog, fx, fairSal
 } from './core.js';
 import { freeLot } from './customers.js';
 import { newTicket } from './company.js';
 import { msFee } from './market.js';
+import { noteSoftware } from './pflege.js';
 import { bridgeText } from './boss.js';
 
 // Neue Wartungsverträge nach einem Projekt: Anteil vom üblichen Preis, je nach Angebot (gegrenzt)
@@ -165,6 +166,7 @@ export function finishProject(C, W, P) {
   // Übersehenes Zusatzproblem: meldet sich manchmal nach der Abgabe als Ticket
   if (P.flaw && rnd() < 0.5) { newTicket(W, C, cu, P.flaw); const ct = W.contracts[P.c]; if (ct?.co === C.id) ct.sat = Math.max(0, ct.sat - 6); }
   msFromProject(C, W, cu, sv, PK.ms);
+  if (sv.soft) noteSoftware(C, W, cu, P);
   if (sv.lm) buildLandmark(C, W, P.s);
   clog(C, W, `Fertig: ${sv.name}${P.pkg && P.pkg !== 'premium' ? ` (${PK.name})` : ''} für ${cu.name}. Restzahlung ${eur(rest)}${P.late ? ' (der Kunde behält wegen der Verspätung etwas ein)' : ''}, der Ruf steigt${P.late ? ' nur ein bisschen' : ''}.${spice(FLAVOR.done, 0.55)}`, 'ok');
 }
@@ -214,6 +216,10 @@ export function checkLevel(C, W) {
   else if (C.lvl === 4 && C.rep >= 3000 && value(C, W) >= 1500000) nl = 5;
   else if (C.lvl === 5 && !C.bot && C.rep >= LVL6.rep && hasIso(C) && corpClient(W, C) && value(C, W) >= LVL6.value) nl = 6; // Computer-Firmen bleiben auf Stufe 5
   else if (C.lvl === 6 && !C.bot && C.rep >= LVL7.rep && value(C, W) >= LVL7.value) nl = 7;
+  else if (C.lvl >= 7 && !C.bot) {
+    const next = LEVELS[C.lvl + 1];
+    if (next && C.rep >= next.rep && value(C, W) >= next.value) nl++;
+  }
   if (nl > C.lvl) {
     adm(W, 'stufe', `${C.name} steigt auf Stufe ${nl}`, C.id);
     C.lvl = nl;
@@ -284,8 +290,9 @@ export function leave(C, W, e, why) {
   C.staff = C.staff.filter((x) => x !== e);
   if (e.plan) book(C, 'schul', e.plan.cost); // vorgemerkte Schulung wird erstattet
   certLoss(C, W, e);
-  const a = { ...e, pid: 0, mot: 70, until: W.t + 36, traitKnown: false, worked: 0, note: cvNote(W, e.trait, e.role) };
-  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.trainCare; delete a.trainReview; delete a.trainTempo; delete a.bond; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
+  const sal = fairSal(e); // Azubis gehen mit normalem Gehalt auf den Arbeitsmarkt
+  const a = { ...e, sal, pid: 0, mot: 70, until: W.t + 36, traitKnown: false, worked: 0, note: cvNote(W, e.trait, e.role) };
+  delete a.sickUntil; delete a.trainUntil; delete a.trainCert; delete a.trainCare; delete a.trainReview; delete a.trainTempo; delete a.bond; delete a.azubi; delete a.busyUntil; delete a.lowSince; delete a.hiredAt; delete a.plan;
   W.apps.push(a); // landet auf dem Arbeitsmarkt, andere Firmen können zugreifen
   rememberAlumnus(C, W, e);
   pop(W, C.x, C.y, 'quit', e.name, C);
@@ -333,8 +340,8 @@ export function boomerLearned(a, r = rnd) {
 const ALUMNI_MAX = 40;
 function rememberAlumnus(C, W, e) {
   if (C.bot || rnd() > 0.5) return;
-  const p = { ...e };
-  for (const k of ['pid', 'sickUntil', 'trainUntil', 'trainCert', 'trainCare', 'trainReview', 'trainTempo', 'bond', 'busyUntil', 'lowSince', 'hiredAt', 'plan', 'auto', 'ticketHold', 'askedAt', 'until', 'note', 'boom', 'worked', 'traitKnown']) delete p[k];
+  const p = { ...e, sal: fairSal(e) };
+  for (const k of ['pid', 'sickUntil', 'trainUntil', 'trainCert', 'trainCare', 'trainReview', 'trainTempo', 'bond', 'azubi', 'busyUntil', 'lowSince', 'hiredAt', 'plan', 'auto', 'ticketHold', 'askedAt', 'until', 'note', 'boom', 'worked', 'traitKnown']) delete p[k];
   (W.alumni ||= []).push({ p, co: C.id, coName: C.name, knew: { skill: e.worked == null || e.worked >= 24, trait: !!e.traitKnown }, at: W.t + ri(96, 240) });
   if (W.alumni.length > ALUMNI_MAX) W.alumni.splice(0, W.alumni.length - ALUMNI_MAX);
 }

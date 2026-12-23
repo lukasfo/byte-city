@@ -16,6 +16,30 @@
 
 export const RELEASES = [
   {
+    version: '1.8.0',
+    date: '2026-12-22',
+    title: 'Dein KI-Labor, Rechenzentren und Ausbildung',
+    features: [
+      { title: 'Drei neue Firmenstufen', text: 'Mit genug Ruf und Firmenwert steigst du vom Digitalkonzern über Technologiekonzern und Global Player bis zum Tech-Imperium auf. Jede Stufe bringt ein Abzeichen und erhöht die Budgetgrenze für automatische Angebote. Auch dein Kreditrahmen und die Geldstrafe für entdeckte Hackerangriffe steigen.' },
+      { title: 'Dein eigenes KI-Labor', text: 'Ab Firmenstufe 8 baust du im Rechenzentrum einen GPU-Cluster auf und entwickelst dein eigenes KI-Modell. Gib ihm einen Namen, wähle ein Hauptfach und triff im Training knifflige Entscheidungen. Auf der Stadtkarte wächst dein Rechenzentrum mit.' },
+      { title: 'Ein Modell, viele Talente', text: 'Trainiere dein Modell in zwölf Fächern weiter, so tief du willst, oder nutze es als Basis für die nächste Generation. Jedes Fach hilft deiner Firma auf eigene Weise, zum Beispiel bei Tickets, Projekten oder im Einkauf.' },
+      { title: 'KI im Einsatz', text: 'Biete deine KI öffentlich an, verkaufe Firmenlizenzen oder setze sie im eigenen Betrieb ein. Dazu kommen Soforttests, besser bezahlte längere Praxiseinsätze und Anfragen aus dem Kundenalltag, die dir eine Entscheidung abverlangen.' },
+      { title: 'Wenn die Server stillstehen', text: 'Dein Rechenzentrum kann jetzt ausfallen, durch Technik, Überlast oder Angriffe. Ruf den Notdienst, wähle eine passende Betriebsart oder richte einen Ausweichstandort ein, der bei Störungen einspringt.' },
+      { title: 'Alles aus einer Hand', text: 'Laufen bei deinem Wartungskunden noch Dienste bei der Konkurrenz? Biete ihm an, alles auf einmal zu dir zu holen. Wer alles bei dir hat, wird Komplettkunde: schneller zufrieden und schwerer abzuwerben. Will dir jemand so Kunden abnehmen, kannst du mit Rabatt oder einem Besuch gegenhalten.' },
+      { title: 'Zwei Produkte, ein Team', text: 'Hast du zwei eigene Produkte, kannst du sie verknüpfen. Zufriedene Nutzer nehmen das zweite als Zusatzmodul dazu, zahlen dafür extra und bleiben dir eher treu.' },
+      { title: 'Mehr Möglichkeiten für dein eigenes Produkt', text: 'Zwei neue Produktideen: eine Software für Lager und Produktion und eine Kurs- und Ticketbuchung. Biete dein Produkt als Basis und Profi an, und wirb dafür im Netz, im Byte-City-Boten oder auf der Messe.' },
+      { title: 'Software-Pflege und Folgeaufträge', text: 'Nach einem Software-Auftrag kannst du dem Kunden die Pflege als laufenden Dienst anbieten. Zufriedene Kunden kommen später mit dem nächsten Wunsch zuerst zu dir: Aus der Webseite wird ein Shop, aus dem Shop eine App.' },
+      { title: 'Mittelstandspartner', text: 'Neues Siegel ab Stufe 2, nur für kleine Firmen: Kleine Kunden wie Bäckereien, Handwerker und Praxen wählen dich damit lieber und bleiben dir eher treu. Wächst deine Firma über acht eigene Leute hinaus, ist das Siegel weg.' },
+      { title: 'Ausbildungsbetrieb und Azubis', text: 'Mit dem neuen Firmenzertifikat Ausbildungsbetrieb bildest du Azubis aus. Sie kosten wenig und können anfangs kaum etwas, lernen aber viel schneller und bleiben nach der Ausbildung als Fachkraft bei dir. Ideal, wenn das Geld knapp ist.' },
+      { title: 'BSI IT-Grundschutz und Green IT', text: 'Zwei neue Firmenzertifikate ab Stufe 3: Mit BSI IT-Grundschutz wählen dich Schulen, das Rathaus und städtische Betriebe lieber. Green IT macht dein Rechenzentrum günstiger, und nachhaltige Betriebe wie Bioläden und Solarfirmen bevorzugen dich.' },
+      { title: 'Sechs neue Zertifikate für dein Team', text: 'Neu sind Kassen- und Zahlungssysteme, Video- und Zutrittstechnik, Mobile-Geräte-Spezialist und der Trainer-Schein für Kundenschulungen. Vertriebler können jetzt den Vertriebs-Profi machen und überzeugen damit mehr Kunden. Für Entwickler gibt es nach Sichere Entwicklung den Software-Architekten: Große Software-Aufträge gelingen besser, und am eigenen Produkt geht es schneller voran.' },
+    ],
+    fixes: [
+      'Kunden schreiben jetzt deutlich mehr Aufträge aus. Je mehr Firmen in der Stadt aktiv sind, desto mehr gibt es zu tun.',
+      'Leihkräfte der Zeitarbeit brauchen keinen Platz im Büro mehr. So hilft die Zeitarbeit auch dann, wenn dein Büro voll ist, und Leihkräfte blockieren keine Plätze für eigene Leute.',
+    ],
+  },
+  {
     version: '1.7.3',
     date: '2026-12-21',
     title: 'Kleine Verbesserungen',

@@ -1,12 +1,13 @@
+import { modelBonus } from './compute.js';
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
+import { FULL, SOFTCARE_MORE, ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK } from '../data.js';
 import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, clamp, own, eur, DIRECT_SAT, CARE_GRACE, CARE_DROP, CARE_MIN, special, WORK_FACTOR, nextId, chron, clog,
-  worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, certLock, nicheOf, nichePref, nicheKeep, certPower, certMs, kursGroups, stageOf,
+  worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, certLock, nicheOf, nichePref, nicheKeep, mspPref, mspKeep, certPower, certMs, kursGroups, stageOf,
   eventFor, lockReason, certUnlock, noteCertMiss, marketFee, adm, softLvl, realPlayer, TEST_BLOCK, rzReady, landmarksOf, salesOffice
 } from './core.js';
 import { planStaff } from './staff.js';
@@ -17,7 +18,9 @@ import { specBid } from './spec.js';
 // ---------- Managed Services ----------
 // Laufende Zusatzdienste für Kunden (W.managed[kundenId][dienst] = { co, fee, sat, since }). Unabhängig vom Wartungsvertrag:
 // Ein Kunde kann einzelne Dienste auch bei einer anderen Firma buchen.
-export const msFee = (cu, s) => Math.max(3, Math.round(MANAGED[s].fee * msSize(cu, s)));
+export const msFee = (cu, s) => Math.max(3, Math.round(MANAGED[s].fee * msSize(cu, s) * (MANAGED[s].soft ? 1 + SOFTCARE_MORE * Math.max(0, (cu.sw?.k.length || 1) - 1) : 1)));
+// Software-Pflege gibt es nur dort, wo die Firma selbst etwas gebaut hat
+export const msFits = (C, cu, s) => !MANAGED[s].soft || (!!cu.sw && cu.sw.co === C.id);
 export const msBy = (W, coId) => Object.entries(W.managed || {}).flatMap(([cid, m]) => Object.entries(m).filter(([, x]) => x.co === coId).map(([s, x]) => [Number(cid), s, x]));
 const SECURITY = ['av', 'firewall', 'backup', 'awareness', 'patch'];
 export const tkRecent = (W, cu) => (cu.tk || 0) * Math.exp(-(W.t - (cu.tkT ?? W.t)) / 168); // Tickets der letzten Zeit, klingt nach etwa einer Woche ab
@@ -45,6 +48,7 @@ export function msBlock(C, W, cu, s) {
   const M = own(MANAGED, s);
   if (!M) return 'Diesen Dienst gibt es nicht.';
   if (M.lvl > C.lvl) return `${M.name} schaltest du mit Stufe ${M.lvl} frei.`;
+  if (!msFits(C, cu, s)) return `${M.name} gibt es nur für Software, die du bei diesem Kunden gebaut hast.`;
   if (M.rz && !rzReady(C)) return `Dafür brauchst du ein eigenes ${RZ.name} (Bereich Firma).`;
   if (DISTRICTS[cu.d].lvl > C.lvl) return `Den Stadtteil ${DISTRICTS[cu.d].name} schaltest du mit Stufe ${DISTRICTS[cu.d].lvl} frei.`;
   const kl = certLock(C, cu);
@@ -64,6 +68,7 @@ export function msBlock(C, W, cu, s) {
 export function msResolve(W, O) {
   const C = W.companies[O.co], cu = customer(W, O.c);
   if (!C || !cu) return;
+  if (!msFits(C, cu, O.s)) { clog(C, W, `Dein Angebot für ${MANAGED[O.s].name} bei ${cu.name} hat sich erledigt: Dort läuft jetzt Software von einer anderen Firma.`); return; }
   const ct = W.contracts[cu.id], cur = W.managed?.[cu.id]?.[O.s], M = MANAGED[O.s];
   const own = ct?.co === C.id, ratio = O.pct / 100, fee = Math.round((msFee(cu, O.s) * O.pct) / 100);
   const interest = msInterest(W, cu, O.s), sat = ct?.sat ?? 0;
@@ -90,7 +95,7 @@ export function msResolve(W, O) {
 // Wirkung der Dienste auf den Kunden
 export function msHas(W, cid, s) { return !!W.managed?.[cid]?.[s]; }
 export function msDisrupt(W, cid) { return (msHas(W, cid, 'patch') ? 0.45 : 1) * (msHas(W, cid, 'network') ? 0.75 : 1) * (msHas(W, cid, 'workplace') ? 0.8 : 1); }
-export function msSatBonus(W, cid) { return (msHas(W, cid, 'helpdesk') ? 0.25 : 0) + (msHas(W, cid, 'docu') ? 0.08 : 0) + (msHas(W, cid, 'm365') ? 0.1 : 0) + (msHas(W, cid, 'workplace') ? 0.25 : 0) + (msHas(W, cid, 'print') ? 0.06 : 0); }
+export function msSatBonus(W, cid) { return (msHas(W, cid, 'helpdesk') ? 0.25 : 0) + (msHas(W, cid, 'docu') ? 0.08 : 0) + (msHas(W, cid, 'm365') ? 0.1 : 0) + (msHas(W, cid, 'workplace') ? 0.25 : 0) + (msHas(W, cid, 'print') ? 0.06 : 0) + (msHas(W, cid, 'softcare') ? 0.08 : 0) + (W.contracts[cid]?.full ? FULL.bonus : 0); }
 // Cyberangriff auf einen Kunden: Schutzdienste wehren ihn ab, ein Backup begrenzt den Schaden
 export function cyberAttack(W, cu) {
   const cid = cu.id, ct = W.contracts[cid], H = ct && W.companies[ct.co];
@@ -191,7 +196,14 @@ export function newTender(W, cu, s, opener, starter) {
   }
   // Zufriedene Stammkunden fragen zuerst nur bei ihrem Dienstleister an
   const ct = W.contracts[cu.id], H = ct && W.companies[ct.co];
-  if (opener && starter) {
+  // Folgeauftrag (siehe pflege.js): Wer die erste Software gebaut hat, wird zuerst gefragt, wenn der Kunde zufrieden ist und die Firma es kann
+  if (starter === 'follow' && opener && (!(ct?.co === opener.id ? ct.sat >= DIRECT_SAT : cu.sw?.ok) || lockReason(opener, W, T) || opener.cash < -2000 || tooBusy(W, opener, sv, cu, opener.id))) opener = null;
+  if (opener && starter === 'follow') {
+    T.direct = opener.id; T.follow = true; T.end = W.t + ri(8, 14);
+    if (!opener.bot) clog(opener, W, `🔁 ${cu.name} ist mit deiner Software zufrieden und will mehr: ${sv.name}. Du wirst als Erster gefragt.`, 'ask');
+    pop(W, cu.x, cu.y, 'bid', 'Folgeauftrag', opener, true);
+    adm(W, 'direkt', `Folgeauftrag ${cu.name} bei ${opener.name}: ${sv.name}, Budget ${eur(T.bud)}`, opener.id);
+  } else if (opener && starter) {
     // Nachbarschafts-Anfrage: Solange eine Firma auf Stufe 1 ist, fragen Kunden aus der Gegend ab und zu direkt an
     T.direct = opener.id; T.starter = true; T.end = W.t + ri(10, 16);
     clog(opener, W, `🏠 ${cu.name} braucht Hilfe bei einer kleinen Sache und fragt direkt bei dir an: ${sv.name}. Bei einem fairen Preis ist der Auftrag so gut wie sicher.${spice(FLAVOR.starter, 0.5)}`, 'ask');
@@ -311,18 +323,18 @@ function score(W, C, T) {
   // Kunden entscheiden nicht ganz rational: etwas Zufall gibt auch Außenseitern eine Chance
   // Spezialisierung: im eigenen Schwerpunkt etwas überzeugender
   // Branchenkunden (z. B. Autoindustrie) ziehen Firmen mit dem passenden Firmenzertifikat etwas vor
-  let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + specBid(C, T.s) + nichePref(C, cu) + rnd() * 0.08;
+  let total = w.p * p + w.q * q + w.r * r + w.z * z + near + sales - load + specBid(C, T.s) + nichePref(C, cu) + mspPref(C, cu) + rnd() * 0.08;
   // Neue Gesichter und kleinere Firmen: Kunden geben ihnen gern eine Chance (der größere Bonus zählt, nicht beide)
   total += Math.max(newbieBonus(C), C.bot ? 0 : catchUpOf(C));
   if (T.wasDirect === C.id) total += 0.04; // kennt den Kunden schon
-  if (T.incumbent === C.id) { const ct = W.contracts[T.c]; total += 0.06 + ((ct?.sat ?? 50) - 50) / 250 + nicheKeep(C, cu); } // Bestandskunde: Zufriedenheit zählt, Branchenkunden bleiben zertifizierten Firmen eher treu
+  if (T.incumbent === C.id) { const ct = W.contracts[T.c]; total += 0.06 + ((ct?.sat ?? 50) - 50) / 250 + nicheKeep(C, cu) + mspKeep(C, cu) + (ct?.full ? FULL.keep : 0); } // Bestandskunde: Zufriedenheit zählt, Branchenkunden bleiben zertifizierten Firmen eher treu
   return { id: C.id, p, q, r, z, total };
 }
 
 // Einkaufspreis für Hardware und Lizenzen: größere Firmen bekommen bessere Konditionen
 export function materialCost(C, T, W, pkg) {
   const ev = W && T.c ? eventFor(W, T.s, customer(W, T.c)?.d) : null;
-  return Math.round(T.bud * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.04 * (C.lvl - 1)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
+  return Math.round(T.bud * (1 - modelBonus(C, 'logistics')) * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.04 * (Math.min(7, C.lvl) - 1)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
 }
 
 // ---------- Pakete (Basis, Premium, Komplettpaket) ----------
@@ -364,10 +376,10 @@ const fairPct = (sat) => 100 + Math.max(0, sat - DIRECT_SAT) / 3;
 // Direktanfrage am Fristende: fairer Preis wird fast immer angenommen, sonst fragt der Kunde alle
 function resolveDirect(W, T) {
   const cu = customer(W, T.c), H = W.companies[T.direct], ct = W.contracts[T.c], b = H && T.bids[H.id];
-  const sat = ct && ct.co === H?.id ? ct.sat : T.tip || T.opening || T.starter ? TIP_SAT : 0, fair = fairPct(sat);
+  const sat = ct && ct.co === H?.id ? ct.sat : T.tip || T.opening || T.starter || T.follow ? TIP_SAT : 0, fair = fairPct(sat);
   const seen = b && seenPct(cu, T, b);
   const yes = b && (T.quick ? b.pct <= fair + 10 : sat >= DIRECT_SAT - 10 && rnd() < (seen <= fair ? 0.95 : clamp(0.95 - (seen - fair) / 12, 0.05, 0.9)));
-  const what = T.opening ? 'Eröffnungs-Anfrage' : T.starter ? 'Nachbarschafts-Anfrage' : T.tip ? 'Empfehlung' : 'Direktanfrage';
+  const what = T.opening ? 'Eröffnungs-Anfrage' : T.starter ? 'Nachbarschafts-Anfrage' : T.tip ? 'Empfehlung' : T.follow ? 'Folgeauftrag' : 'Direktanfrage';
   if (H) adm(W, T.opening || T.starter ? 'start' : 'direkt', `${what} ${cu.name} bei ${H.name}: ${!b ? 'kein Angebot abgegeben, geht in die offene Börse' : yes ? `angenommen (${b.pct} %, fair bis ${Math.round(fair)} %)` : `abgelehnt, zu teuer (${b.pct} %, fair bis ${Math.round(fair)} %), geht in die offene Börse`}`, H.id);
   if (yes && T.opening) (H.openStat ||= { sent: 0, won: 0 }).won++;
   if (yes) { T.bids = { [H.id]: b }; T.direct = null; T.wasDirect = H.id; return resolveTender(W, T); }

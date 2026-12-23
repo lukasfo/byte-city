@@ -841,6 +841,10 @@ export const NEWS = {
     '{g} schnappt {f} den Wartungsvertrag von {c} weg.',
     'Wechsel in der Stadt: {c} zieht mit der IT von {f} zu {g} um.',
   ],
+  fullsw: [
+    '🤝 {c} holt sich alles aus einer Hand: Die Dienste von {f} macht jetzt {g}.',
+    '🤝 Aufgeräumt bei {c}: Statt mehrerer Dienstleister kümmert sich nur noch {g}. Bei {f} klingelt das Telefon seltener.',
+  ],
   takeover: [
     '{g} hat {c} von {f} übernommen.',
     '{c} hatte genug von {f} und ist jetzt bei {g}.',

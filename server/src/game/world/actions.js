@@ -1,15 +1,18 @@
+import { siteAction } from './availability.js';
+import { labAction } from './lab.js';
+import { computeView } from './compute.js';
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { CHATTY, chatty, bondCost, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { FULL, CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill
+  TICKET_HOLD, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
 } from './core.js';
 import { freeLot } from './customers.js';
-import { msInterest, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
+import { msInterest, msFits, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
 import { hire, certLoss, leave } from './staff.js';
 import { REACTIONS, decide, LOAN_FEE, creditRoom, bridgeLeft, bridgeText, payLoan } from './boss.js';
 import { ticketFit } from './company.js';
@@ -17,6 +20,8 @@ import { softAct } from './software.js';
 import { hackAct } from './hack.js';
 import { specOf, specNext } from './spec.js';
 import { rentTemp, endTemp } from './temp.js';
+import { hireAzubi } from './azubi.js';
+import { fullOffer } from './komplett.js';
 
 // Schulung erst, wenn sich die echte Stufe gezeigt hat
 const SKILL_UNKNOWN = (e) => `Eine Schulung für ${e.name} geht erst, wenn sich nach der Einarbeitung die echte Stufe gezeigt hat.`;
@@ -65,6 +70,10 @@ export function act(W, companyId, a) {
       if (e.role === 'sales') throw new GameError(`${e.name} ist im Vertrieb und arbeitet nicht an Projekten.`);
       e.pid = P.id; e.auto = false; delete e.ticketHold;
       return null;
+    }
+    case 'azubi': {
+      const e = hireAzubi(C, W, a.offerId);
+      return `${e.name} beginnt die Ausbildung`;
     }
     case 'rent': {
       const e = rentTemp(C, W, a.offerId, a.days);
@@ -259,8 +268,9 @@ export function act(W, companyId, a) {
       if (C[A.has] && !re) throw new GameError(`Deine Firma ist schon ${A.name} zertifiziert.`);
       if (C[A.run]) throw new GameError('Das Audit läuft schon.');
       if (C.lvl < A.lvl) throw new GameError(`Das Audit für ${A.name} gibt es ab Stufe ${A.lvl}.`);
-      if (!fcStaffOk(C, A)) throw new GameError(`Für das Audit braucht jemand im Team das ${fcStaffName(A)}.`);
+      if (!fcStaffOk(C, A)) throw new GameError(`Für das Audit braucht jemand im Team das Zertifikat ${fcStaffName(A)}.`);
       if (A.needFc && !fcOn(C, A.needFc)) throw new GameError(`Für das Audit muss deine Firma ${FIRM_CERTS[A.needFc].name} zertifiziert sein.`);
+      if (A.small && seated(C).length > MSP.staff) throw new GameError(`${A.name} gibt es nur für kleine Firmen mit höchstens ${MSP.staff} eigenen Leuten.`);
       const price = re ? Math.round(A.price * SURVEIL.redo) : A.price, hours = re ? Math.round(A.hours / 2) : A.hours;
       if (C.cash < price) throw new GameError(`${re ? 'Die Nachprüfung' : 'Das Audit'} kostet ${eur(price)}.`);
       book(C, 'schul', -price); C[A.run] = { end: W.t + hours, paid: price, ...(re ? { re: true } : {}) };
@@ -277,6 +287,22 @@ export function act(W, companyId, a) {
       C.build = { stage: stageOf(C) + 1, start: W.t, end: W.t + nb.hours };
       clog(C, W, `Die Bauarbeiten ${nb.zu} ${nb.name} haben begonnen (${eur(nb.price)}, ${nb.hours} Spielstunden). Bis dahin geht der Betrieb normal weiter.`, 'ok');
       return `Ausbau ${nb.zu} ${nb.name} gestartet`;
+    }
+    case 'site': return siteAction(C, W, a);
+    case 'lab': return labAction(C, W, a);
+    case 'rzai': {
+      if (!C.rz || C.rz.until) throw new GameError('Du brauchst ein fertiges Rechenzentrum.');
+      if (C.rz.mirrorBuild || C.rz.outage) throw new GameError('Warte, bis das Rechenzentrum wieder bereit ist.');
+      if (C.rz.aiBuild) throw new GameError('Der Ausbau läuft bereits.');
+      const { next } = computeView(C);
+      if (!next) throw new GameError('Deine KI ist vollständig ausgebaut.');
+      if (a.level !== next.level || (C.rz.mirror && a.price !== next.price)) throw new GameError('Bitte prüfe die aktuelle Ausbaustufe.');
+      if (C.lvl < next.required) throw new GameError(`Dafür brauchst du Firmenstufe ${next.required}.`);
+      if (C.cash < next.price) throw new GameError(`Der Ausbau kostet ${eur(next.price)}.`);
+      book(C, 'ausb', -next.price);
+      C.rz.aiBuild = { start: W.t, until: W.t + next.hours };
+      clog(C, W, `KI-Ausbau auf Stufe ${next.level} gestartet. Investition: ${eur(next.price)}.`);
+      return next.level === 1 ? 'GPU-Cluster wird installiert' : 'KI-Ausbau gestartet';
     }
     case 'rzbuild': {
       if (C.lvl < RZ.lvl) throw new GameError(`Ein eigenes ${RZ.name} gibt es ab Firmenstufe ${RZ.lvl}.`);
@@ -305,7 +331,8 @@ export function act(W, companyId, a) {
       const d = own(DISTRICTS, a.d);
       if (!d) throw new GameError('Unbekannter Stadtteil');
       if (C.lvl < BRANCH.lvl) throw new GameError(`Niederlassungen gibt es ab Firmenstufe ${BRANCH.lvl}.`);
-      if ((C.branches?.length || 0) >= C.lvl - 2) throw new GameError(`Mit Stufe ${C.lvl} kannst du höchstens ${C.lvl - 2} Niederlassung${C.lvl - 2 === 1 ? '' : 'en'} haben.`);
+      const maxBranches = Math.min(7, C.lvl) - 2;
+      if ((C.branches?.length || 0) >= maxBranches) throw new GameError(`Mit Stufe ${C.lvl} kannst du höchstens ${maxBranches} Niederlassung${maxBranches === 1 ? '' : 'en'} haben.`);
       if (d.lvl > C.lvl) throw new GameError(`Den Stadtteil ${d.name} schaltest du mit Stufe ${d.lvl} frei.`);
       if (C.d === a.d || C.branches?.some((b) => b.d === a.d)) throw new GameError(`Im Stadtteil ${d.name} bist du schon vertreten.`);
       if (C.cash < BRANCH.price) throw new GameError(`Eine Niederlassung kostet ${eur(BRANCH.price)}.`);
@@ -333,7 +360,7 @@ export function act(W, companyId, a) {
       if (C.cash < cost) throw new GameError(`Ein Abwerbe-Angebot kostet ${eur(cost)} (Rabatt für den Kunden).`);
       book(C, 'vert', -cost);
       W.poachCooldown[key] = W.t + 12;
-      const chance = 0.3 + 0.5 * (C.rep / (C.rep + H.rep + 1));
+      const chance = (0.3 + 0.5 * (C.rep / (C.rep + H.rep + 1))) * (ct.full ? FULL.poach : 1); // Komplettkunden hängen an ihrer Firma
       if (rnd() < chance) {
         W.contracts[cid] = { co: C.id, fee: Math.round(ct.fee * 0.9), sat: 70, since: W.t };
         W.lastWinner[cid] = C.id;
@@ -412,12 +439,12 @@ export function act(W, companyId, a) {
       if ((W.poachCooldown[key] || 0) > W.t) throw new GameError(`${e.name} hat dir gerade erst abgesagt. Lass etwas Zeit vergehen.`);
       W.poachCooldown[key] = W.t + 24;
       // Unzufriedene und gut bezahlte Angebote ziehen, zufriedene Leute bleiben meistens
-      const chance = clamp(0.05 + Math.max(0, 1 - e.mot / 60) * 0.45 + (offer / Math.max(1, e.sal) - 1) * 1.2 + (chatty(e) ? CHATTY.poach : 0), 0.02, 0.9);
+      const chance = clamp(0.05 + Math.max(0, 1 - e.mot / 60) * 0.45 + (offer / Math.max(1, fairSal(e)) - 1) * 1.2 + (chatty(e) ? CHATTY.poach : 0), 0.02, 0.9);
       if (rnd() < chance) {
         F.staff = F.staff.filter((x) => x !== e); certLoss(F, W, e);
         if (e.plan) { book(F, 'schul', e.plan.cost); delete e.plan; }
         e.pid = 0; e.sal = offer; e.mot = 85; e.worked = 0; e.hiredAt = W.t; e.traitKnown = false; e.lowSince = null;
-        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.trainCare; delete e.trainReview; delete e.trainTempo; delete e.busyUntil; delete e.tour; delete e.salesNext; delete e.bond;
+        delete e.sickUntil; delete e.trainUntil; delete e.trainCert; delete e.trainCare; delete e.trainReview; delete e.trainTempo; delete e.busyUntil; delete e.tour; delete e.salesNext; delete e.bond; delete e.azubi;
         C.staff.push(e);
         AW.note(C, 'poachE');
         clog(C, W, `${e.name} wechselt von ${F.name} zu dir (${eur(offer)} pro Tag). Was ${e.name} wirklich kann, zeigt sich in den nächsten Tagen.${spice(FLAVOR.poachYes, 0.5)}`, 'ok');
@@ -446,6 +473,7 @@ export function act(W, companyId, a) {
       pop(W, cu.x, cu.y, 'bid', MANAGED[s].name, C, true);
       return `Angebot für ${MANAGED[s].name} an ${cu.name} geschickt. Der Kunde überlegt ein paar Stunden.`;
     }
+    case 'fullOffer': return fullOffer(C, W, a);
     case 'care': {
       const cu = customer(W, Number(a.customerId)), ct = cu && W.contracts[cu.id], k = own(CARE, a.kind);
       if (!ct || ct.co !== C.id) throw new GameError('Das ist nicht dein Wartungskunde.');
@@ -460,7 +488,7 @@ export function act(W, companyId, a) {
       pop(W, cu.x, cu.y, 'done', k.name, C, true);
       let extra = '';
       if (a.kind === 'talk') { // Im Jahresgespräch erwähnt der Kunde, was ihn gerade umtreibt
-        const s = Object.keys(MANAGED).filter((x) => MANAGED[x].lvl <= C.lvl && !W.managed?.[cu.id]?.[x]).sort((x, y) => msInterest(W, cu, y) - msInterest(W, cu, x))[0];
+        const s = Object.keys(MANAGED).filter((x) => MANAGED[x].lvl <= C.lvl && msFits(C, cu, x) && !W.managed?.[cu.id]?.[x]).sort((x, y) => msInterest(W, cu, y) - msInterest(W, cu, x))[0];
         if (s && msInterest(W, cu, s) >= 0.38) { extra = ` Nebenbei fällt das Thema ${MANAGED[s].name}. Da scheint Interesse zu sein.`; ct.hint = s; }
       }
       return `${k.name} bei ${cu.name}${cost ? ` (${eur(cost)})` : ''}. ${careLine(C, a.kind)}${extra}`;

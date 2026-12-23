@@ -530,6 +530,49 @@ body.drawer-open #aibtn,body.drawer-open #aichat{right:calc(min(440px,100vw - 12
 .raid-choice b{white-space:nowrap;font-size:13px}
 .raid-choice:enabled:hover,.raid-choice:focus-visible{border-color:var(--you)}
 .raid-choice:disabled{opacity:.55;cursor:default}
+/* KI-Labor: Clusteranzeige und Karten im Firmenmenü */
+[data-sec=lab] .in{container-type:inline-size}
+[data-sec=lab] .row{flex-wrap:wrap;gap:4px}
+[data-sec=lab] .chip{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+[data-sec=lab] .chip:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.site-board{margin-bottom:10px}
+.site-board + .card .chips{margin:10px 0}
+.site-board svg{display:block;width:100%;max-width:380px;margin:9px auto 4px;font:600 11px system-ui}
+.site-entry{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:13px}
+[data-sec="site"] .card{overflow-wrap:anywhere}
+[data-sec="site"] .btn{max-width:100%;white-space:normal;margin:6px 3px 0 0}
+@media (prefers-reduced-motion:no-preference){.site-link{animation:site-flow 1.5s linear infinite}}
+@keyframes site-flow{to{stroke-dashoffset:-18}}
+.lab-head{position:relative;overflow:hidden;padding:15px 14px 12px;border-radius:17px;background:radial-gradient(ellipse at 95% 0,#235759,transparent 65%),#102632;color:#f1fffb;overflow-wrap:anywhere}
+.lab-head .lab-top{display:flex;align-items:center;gap:12px}
+.lab-head strong{display:block;font:600 19px/1.2 Fredoka,system-ui;margin:4px 0}
+.lab-head small{display:block;color:#b5d8db;font-size:12px}
+.lab-head .lab-caption{color:#7ef0c8;letter-spacing:1.3px;font-size:10px;font-weight:800}
+.lab-gpu{flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:conic-gradient(#93eaff var(--train),#5bdfb1 0)}
+.lab-gpu b{border-radius:50%;width:50px;height:50px;background:#102632;display:grid;place-content:center;text-align:center;line-height:1.12;font-size:16px}
+.lab-gpu small{font-size:10px}
+.lab-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;border-top:1px solid #ffffff29;margin-top:12px;padding-top:10px;font-size:14px;font-variant-numeric:tabular-nums}
+.lab-stats div+div{padding-left:9px;border-left:1px solid #ffffff29}
+.lab-pages,.lab-fields{display:grid;gap:5px;margin:9px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.lab-pages .chip,.lab-fields .chip{border:1px solid var(--line);border-radius:10px;padding:8px 3px;background:var(--panel);font-size:12px;min-height:38px}
+.lab-pages .chip[aria-pressed=true],.lab-fields .chip[aria-pressed=true]{color:white;background:#176458;border-color:#176458}
+.lab-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lab-fields .chip{text-align:left;padding:7px;display:flex;align-items:center;gap:7px}
+.lab-fields .chip small{display:block;font-size:11px;font-weight:600;opacity:.85;margin-top:3px}
+.lab-profile{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+[data-sec=lab] .tag:has(+ [data-op=studyplan]){margin-right:6px}
+.lab-profile span{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:4px 7px;font-size:12px;background:var(--soft)}
+.lab-profile b{background:#176458;color:white;min-width:19px;border-radius:6px;text-align:center;padding:1px 4px}
+.lab-fields svg{flex:none;width:19px;height:19px;color:light-dark(#187466,#70e2bd)}
+.lab-fields .chip[aria-pressed=true] svg{color:#9dfada}
+.lab-split{display:flex;gap:3px;margin:10px 0 4px;height:8px}
+.lab-split i{flex:1;background:#27977a;border-radius:3px}
+.lab-split i.train{background:#509bea}
+.lab-quote{border-left:3px solid #3dae8d;padding:8px 10px;margin-top:7px;background:var(--soft);border-radius:0 10px 10px 0}
+.lab-quote.issue{border-color:#e79949}
+.lab-step{display:flex;justify-content:space-between;font-size:12px;font-weight:bold;color:var(--mute);gap:4px;margin:8px 0}
+.lab-step .on{color:light-dark(#126254,#85e8c4);text-decoration:underline;text-underline-offset:3px}
+@container (max-width:290px){.lab-pages{grid-template-columns:repeat(2,1fr)}.lab-fields .chip{display:block;text-align:center}.lab-fields svg{display:block;margin:0 auto 4px}.lab-stats{font-size:12px}.lab-head{padding:10px}}
 </style>
 </head>
 <body>

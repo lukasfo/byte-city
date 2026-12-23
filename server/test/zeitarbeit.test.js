@@ -72,3 +72,15 @@ test('Mit Softwarebude ist immer ein Entwickler dabei, auch sofort nach dem Bau'
   assert.equal(o.filter((x) => x.role === 'dev').length, 1);
   assert.equal(o.length, TEMP.offers + 1);
 });
+
+test('Volles Büro: Ausleihen geht trotzdem, und Leihkräfte blockieren keine Plätze', async () => {
+  const { seatFree, maxStaff, seated } = await import('../src/game/world/core.js');
+  const { W, C } = setup();
+  let id = 98000;
+  while (seated(C).length < maxStaff(C)) C.staff.push({ id: id++, name: 'X', role: 'tech', skill: 3, sal: 100, mot: 70, pid: 0, certs: [] });
+  assert.equal(seatFree(C, 'tech'), false, 'Büro ist voll');
+  const e = rent(W, C);
+  assert.ok(C.staff.includes(e), 'trotzdem ausgeliehen');
+  C.staff.splice(C.staff.findIndex((x) => x.id >= 98000), 1); // ein eigener Platz wird frei, die Leihkraft bleibt
+  assert.equal(seatFree(C, 'tech'), true, 'Leihkraft belegt keinen Platz');
+});

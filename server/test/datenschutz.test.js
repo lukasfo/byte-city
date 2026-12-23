@@ -32,7 +32,7 @@ test('Keine Pflicht, aber Vorteil und Treue mit gültigem Zertifikat', () => {
 test('Eines der beiden Mitarbeiterzertifikate reicht, ohne beide ruht es', () => {
   const { W, C } = freshWorld();
   C.lvl = 2; C.cash = 1e5;
-  assert.throws(() => act(W, C.id, { type: 'audit', cert: 'dsgvo' }), (e) => e instanceof GameError && /DATEV-Experte oder das Praxis-IT-Spezialist/.test(e.message));
+  assert.throws(() => act(W, C.id, { type: 'audit', cert: 'dsgvo' }), (e) => e instanceof GameError && /das Zertifikat DATEV-Experte oder Praxis-IT-Spezialist/.test(e.message));
   C.staff.push({ id: 9902, name: 'Tech', role: 'tech', skill: 5, sal: 100, certs: ['praxis'] });
   act(W, C.id, { type: 'audit', cert: 'dsgvo' });
   assert.ok(C[FIRM_CERTS.dsgvo.run]);

@@ -1,3 +1,5 @@
+import { disruptSite } from './availability.js';
+import { modelBonus } from './compute.js';
 // Hackerangriffe auf andere Firmen: Website verunstalten, Server lahmlegen, Geld per Phishing abzweigen.
 // Ob es klappt, hängt vom eigenen Security-Team und vom Schutz der anderen Firma ab (beides bleibt verdeckt).
 // Fliegt ein Angriff auf, kommt die Polizei erst Stunden später: hohe Strafe, Ruf weg, Beute zurück.
@@ -6,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { createRun, move, snapshot } from './locks.js';
 import { HACKS, HACK } from '../data.js';
 import { book } from '../finance.js';
-import { GameError, rnd, ri, clamp, own, eur, clog, news, pop, chron, adm, hasCert, hasIso, PROTECT_HOURS, contractsOf, realPlayer, TEST_BLOCK, value } from './core.js';
+import { GameError, rnd, ri, clamp, own, eur, clog, news, pop, chron, adm, hasCert, hasIso, PROTECT_HOURS, lastVisit, contractsOf, realPlayer, TEST_BLOCK, value } from './core.js';
 
 const present = (e, W) => !(e.sickUntil > W.t) && !(e.trainUntil > W.t) && !(e.busyUntil > W.t);
 
@@ -30,14 +32,11 @@ export function hackGuard(F, W) {
     if (e.role === 'admin') admin = Math.max(admin, e.skill);
   }
   const fw = hasCert(F, 'fw3') ? 3 : hasCert(F, 'fw2') ? 2 : hasCert(F, 'fw1') ? 1 : 0;
-  return Math.max(sec, admin * 0.4) + fw * 0.7 + (hasCert(F, 'security') ? 1.5 : 0) + (hasIso(F) ? 3 : 0);
+  return modelBonus(F, 'shield') * 12 + Math.max(sec, admin * 0.4) + fw * 0.7 + (hasCert(F, 'security') ? 1.5 : 0) + (hasIso(F) ? 3 : 0);
 }
 
 // Grober Eindruck, wie gut eine Firma geschützt ist (nur mit eigener Security sichtbar)
 export const guardText = (g) => (g < 2 ? 'Sieht ziemlich offen aus' : g < 5 ? 'Ordentlich abgesichert' : g < 8 ? 'Gut geschützt' : 'Eine Festung');
-
-// Wann der Chef der anderen Firma zuletzt da war (Schutz für Spieler, die gerade nicht reinschauen)
-const lastVisit = (F) => Math.max(F.seen?.t ?? 0, F.lastAct ?? 0);
 
 // Warum ein Angriff gerade nicht geht ('' = geht)
 export function hackBlock(C, W, F) {
@@ -120,9 +119,11 @@ function finish(W, C, F, s, outcome, now) {
       const hit = contractsOf(W, F.id).slice(0, s.locks.at(-1).hits);
       for (const [, ct] of hit) ct.sat = Math.max(0, ct.sat - ri(5, 10));
       if (!hit.length) F.rep = Math.max(0, F.rep - 2);
-      clog(F, W, `Eure Server waren stundenlang lahmgelegt (DDoS). ${hit.length ? 'Die Wartungskunden kamen nicht durch und sind sauer.' : 'Zum Glück hatte noch niemand etwas Wichtiges vor.'}`, 'ko');
+      clog(F, W, hit.length ? 'DDoS auf die Firmenserver. Wartungskunden kamen nicht durch und sind sauer.' : 'DDoS auf die Firmenserver. Die schlechte Erreichbarkeit kostet dich Ruf.', 'ko');
+      const interrupted = disruptSite(F, W);
       news(W, 'hackDdos', { f: F.name });
       msg = hit.length ? `Server offline. Betroffene Wartungskunden: ${hit.length}.` : 'Server offline. Das Ziel hat keine Wartungskunden und verliert Ruf.';
+      if (interrupted) msg += ' Auch das Rechenzentrum ist vorübergehend offline.';
     } else {
       loot = Math.round(clamp(F.cash * 0.08 * (1 - trace / 200), 0, 1500 + 1000 * F.lvl));
       if (loot > 0) {

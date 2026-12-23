@@ -1,12 +1,14 @@
+import { stepLab } from './lab.js';
+import { compute, modelBonus, hardware } from './compute.js';
 // Takt einer Firma: Geldfluss, Löhne, Stimmung, Tickets im Servicedesk.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as YR from '../year.js';
-import { CAREFUL, REVIEW, PACE_TRAIN, careFactor, ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
+import { CAREFUL, REVIEW, PACE_TRAIN, AZUBI, careFactor, ROLES, SERVICES, CERTS, BUILDINGS, DISTRICTS, TRAITS, owlPace, ROOMS, KRITIS, FIRM_CERTS, RZ, EXTRA, SALES_OFFICE } from '../data.js';
 import { TICKETS, FLAVOR } from '../texts.js';
 import { book, noteFin } from '../finance.js';
 import {
   rnd, ri, pick, spice, clamp, eur, XP_PER_LEVEL, SAL_UP, nextId, chron, clog, worldLog, news, avail, holdsTicket, startPlan, pop, mentorIn,
-  freeStaff, customer, sz, ctLoad, msLoad, fcStaffOk, fcStaffName, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady, salesOffice
+  freeStaff, seated, customer, sz, ctLoad, msLoad, fcStaffOk, fcStaffName, AUDIT_FINDINGS, certPower, payroll, stageOf, dailyCost, maxStaff, seatFree, value, seasonFor, currentEvent, adm, softLvl, hasExtra, rzReady, salesOffice
 } from './core.js';
 import { tkRecent, msHas, msBy, msDisrupt } from './market.js';
 import { planStaff, finishProject, checkLevel, hire, incident, leave } from './staff.js';
@@ -14,6 +16,7 @@ import { pushOf, stepDecisions, creditRoom, stepBank, projectEvent } from './bos
 import { specWork, botSpec } from './spec.js';
 import { fcGranted, stepSurveil, finishSurveil } from './audit.js';
 import { stepTemp } from './temp.js';
+import { stepAzubis } from './azubi.js';
 
 // ---------- Simulation ----------
 
@@ -53,16 +56,16 @@ export function noteWorked(C, W, e, h) {
 export function staffWork(C, W, e, h, mentor, drain = 1) {
   e.mot = Math.max(15, e.mot - (C.rooms.lounge ? 0.15 : 0.25) * h * ((e.certs || []).length ? 0.85 : 1) * drain * (hasExtra(C, 'kantine') ? EXTRA.kantine : 1));
   YR.noteWork(C, e, h);
-  e.xp += h * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentor ? 1.3 : 1);
+  e.xp += h * (e.azubi ? AZUBI.xp : 1) * (1 + modelBonus(C, 'tutor')) * (C.rooms.schulung ? 1.5 : 1) * (e.trait === 'talent' ? 1.6 : 1) * (mentor ? 1.3 : 1);
   noteWorked(C, W, e, h);
   // Leihkräfte lernen bei dir nichts dazu
-  if (!e.temp && e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (Gehalt +${SAL_UP} € pro Tag).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
+  if (!e.temp && e.xp >= XP_PER_LEVEL * e.skill && e.skill < 10) { e.xp = 0; e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; if (!e.azubi) e.sal += SAL_UP; clog(C, W, `${e.name} hat dazugelernt und ist eine Stufe besser geworden (${e.azubi ? 'das Gehalt steigt nach der Ausbildung' : `Gehalt +${SAL_UP} € pro Tag`}).${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
 }
 
 // Richtlinie „Automatisch Bewerber einstellen“: wen sie nehmen würde und, wenn niemanden, warum nicht.
 // Der Grund steht in den Richtlinien, damit man sieht, ob die Gehaltsgrenze, die Plätze oder die Bewerber fehlen.
 export function autoHirePick(C, W) {
-  if (C.staff.length >= maxStaff(C)) return { a: null, why: 'full' };
+  if (seated(C).length >= maxStaff(C)) return { a: null, why: 'full' };
   if (C.cash <= 0) return { a: null, why: 'cash' };
   if (C.bridge) return { a: null, why: 'bridge' };
   const roles = (C.pol.hireRoles?.length ? C.pol.hireRoles : Object.keys(ROLES)).filter((r) => r !== 'dev' || softLvl(C))
@@ -79,7 +82,28 @@ export function stepCompany(C, W, h) {
   noteFlow(C, W);
   noteFin(C, W, value);
   book(C, 'geh', -(payroll(C) / 24) * h);
-  book(C, 'miete', -((dailyCost(C) - payroll(C)) / 24) * h);
+  const ai = compute(C);
+  book(C, 'miete', -((dailyCost(C) - payroll(C) - ai.cost) / 24) * h);
+  // Bei Fertigstellung mitten im Schritt nur die Restzeit zum neuen Tarif buchen.
+  const build = C.rz?.aiBuild;
+  let gpuUpgrade = null;
+  const after = build && W.t >= build.until ? Math.min(h, W.t - build.until) : 0;
+  if (build && W.t >= build.until) {
+    const oldUnits = hardware(C).requests / 1000;
+    C.rz.aiLevel = ai.level + 1;
+    delete C.rz.aiBuild;
+    gpuUpgrade = { before: h - after, units: hardware(C).requests / 1000 - oldUnits };
+    chron(C, W, '🗄️', `Eigene KI auf Stufe ${C.rz.aiLevel}`);
+    clog(C, W, `Deine KI läuft jetzt auf Stufe ${C.rz.aiLevel}. Die neue Leistung wird ab sofort abgerechnet.`, 'ok');
+  }
+  if (ai.level || after) {
+    const active = compute(C);
+    const revenue = (ai.revenue * (h - after) + active.revenue * after) / 24;
+    book(C, 'ki', revenue);
+    book(C, 'kibetrieb', -(ai.cost * (h - after) + active.cost * after) / 24);
+    C.earned += revenue;
+  }
+  if (C.rz?.lab) stepLab(C, W, h, gpuUpgrade);
   if (C.cash < 0) book(C, 'zins', -(-C.cash * 0.01 / 24) * h); // Überziehungszinsen: 1 % pro Spieltag im Minus
   stepBank(C, W, h);
   for (const P of [...C.projects]) {
@@ -91,14 +115,14 @@ export function stepCompany(C, W, h) {
       staffWork(C, W, e, h, mentorIn(C, W, P, e));
       if (e.trait === 'katastrophe' && rnd() < 0.025 * h * careFactor(e)) incident(C, W, e, P);
     }
-    P.done += rate * specWork(C, P.s) * h; // Spezialisierung: im Schwerpunkt etwas schneller
+    P.done += rate * specWork(C, P.s) * (1 + modelBonus(C, 'plan')) * h; // Spezialisierung: im Schwerpunkt etwas schneller
     // Einmal pro größerem Projekt: vielleicht eine Entscheidung (Zusatzwunsch, Hardware, Zusatzproblem, Auslagern)
     if (!C.bot && !P.ev && P.work >= 4 && P.done >= P.work * 0.25 && P.done < P.work * 0.8) { P.ev = true; projectEvent(C, W, P); }
     if (!P.late && W.t > P.due) { P.late = true; C.rep = Math.max(0, C.rep - (C.lvl === 1 ? 3 : 6)); /* auf Stufe 1 sind die Kunden noch nachsichtiger */ YR.noteFlop(C, W, P.price * 0.3, `Das Projekt bei ${customer(W, P.c).name} wurde nicht rechtzeitig fertig.`); clog(C, W, `Verspätung bei ${customer(W, P.c).name}: Der Termin ist überschritten, dein Ruf leidet. Weise mehr Leute zu.${spice(FLAVOR.late, 0.5, { c: customer(W, P.c).name })}`, 'ko'); }
     if (P.done >= P.work) finishProject(C, W, P);
   }
   if (C.pol.autoAssign && W.t >= (C.planAt || 0)) { C.planAt = W.t + 0.5; planStaff(C, W); }
-  if (!C.bot) stepTemp(C, W); // Leihkräfte: Laune halten, abgelaufene zurückgeben
+  if (!C.bot) { stepTemp(C, W); stepAzubis(C, W); } // Leihkräfte zurückgeben, Azubis auslernen lassen
   const wev = currentEvent(W);
   for (const e of [...C.staff]) {
     if (!e.pid) e.mot = Math.min(100, e.mot + (C.rooms.kueche ? 1.2 : 0.6) * h);
@@ -116,7 +140,7 @@ export function stepCompany(C, W, h) {
       if (!C.bot) clog(C, W, e.care >= CAREFUL.factor.length - 1 ? `${e.name} kommt vom zweiten Sorgfaltstraining zurück und prüft jetzt alles doppelt. Bei Kunden geht nur noch selten etwas schief, ganz ausschließen kannst du es nie.` : `${e.name} hat das Sorgfaltstraining hinter sich und arbeitet beim Kunden spürbar vorsichtiger. Ein zweites Training würde noch mehr bringen.`, 'ok');
     }
     if (e.trainUntil && e.trainUntil <= W.t && e.trainCert) { const k = e.trainCert; e.trainUntil = 0; delete e.trainCert; (e.certs ||= []).includes(k) || e.certs.push(k); e.mot = Math.min(100, e.mot + 15); if (!C.bot) clog(C, W, `${e.name} hat bestanden: ${CERTS[k].name} und ist sichtlich stolz.${CERTS[k].gate ? ` Damit kannst du jetzt ${CERTS[k].gate.map((x) => SERVICES[x].name).join(' und ')} anbieten.` : ''} Bei diesen Themen geht es jetzt schneller, und Kunden schätzen das.`, 'ok'); }
-    if (e.trainUntil && e.trainUntil <= W.t) { e.trainUntil = 0; if (e.skill < 10) { e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; e.sal += SAL_UP; } clog(C, W, `${e.name} hat die Schulung abgeschlossen und ist eine Stufe besser geworden.${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
+    if (e.trainUntil && e.trainUntil <= W.t) { e.trainUntil = 0; if (e.skill < 10) { e.skill++; e.claimed = (e.claimed ?? e.skill) + 1; if (!e.azubi) e.sal += SAL_UP; } clog(C, W, `${e.name} hat die Schulung abgeschlossen und ist eine Stufe besser geworden.${spice(FLAVOR.learned, 0.35, { n: e.name })}`, 'ok'); }
     if (e.plan && avail(e, W) && !holdsTicket(e, W)) startPlan(C, W, e);
     if (!e.founder && !(e.sickUntil > W.t) && rnd() < 0.0015 * h * (wev?.sick || 1) * (hasExtra(C, 'fitness') ? EXTRA.fitness : 1)) {
       e.sickUntil = W.t + ri(6, 14);
@@ -167,7 +191,7 @@ export function stepCompany(C, W, h) {
     if (au.surv) { finishSurveil(C, W, k); continue; }
     if (!fcStaffOk(C, A)) {
       book(C, 'schul', Math.round((au.paid ?? A.price) / 2)); C[A.run] = null;
-      if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das ${fcStaffName(A)}. Die Hälfte der Kosten kommt zurück.`, 'ko');
+      if (!C.bot) clog(C, W, `Das Audit für ${A.name} ist geplatzt: Niemand im Team hat mehr das Zertifikat ${fcStaffName(A)}. Die Hälfte der Kosten kommt zurück.`, 'ko');
     } else if (!au.redo && rnd() < 0.25) {
       au.redo = true; au.end = W.t + 12;
       if (!C.bot) clog(C, W, `Die Auditoren für ${A.name} haben ein paar Mängel gefunden.${spice(AUDIT_FINDINGS, 0.7)} Nachprüfung in 12 Spielstunden, ohne Zusatzkosten.`, 'ask');
@@ -186,7 +210,7 @@ export function stepCompany(C, W, h) {
     if (br.until && W.t >= br.until) { br.until = 0; chron(C, W, '📍', `Niederlassung im Stadtteil ${DISTRICTS[br.d].name} eröffnet`); clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); news(W, 'branch', { f: C.name, d: DISTRICTS[br.d].name }); }
   }
 
-  if (C.pol.autoHire && C.staff.length < maxStaff(C)) {
+  if (C.pol.autoHire && seated(C).length < maxStaff(C)) {
     if (!C.bot) {
       const { a } = autoHirePick(C, W);
       if (a) { const e = hire(C, W, a); clog(C, W, `Richtlinie: ${e.name} automatisch eingestellt (${ROLES[e.role]}, ${eur(e.sal)} pro Tag).`, 'auto'); }
@@ -211,7 +235,7 @@ export const TICKET_RATE = 0.022;
 // Kunden ohne Helpdesk-Flatrate zahlen jedes erledigte Ticket nach Aufwand. Hat es zu lange gedauert, gibt es Kulanz:
 // einmal ungeduldig = halber Preis, danach kostenlos.
 export const TICKET_HOUR = 12;
-export const ticketBill = (W, t) => (msHas(W, t.c, 'helpdesk') || t.late >= 2 ? 0 : Math.max(5, Math.round((t.work * TICKET_HOUR * (t.late ? 0.5 : 1)) / 5) * 5));
+export const ticketBill = (W, t) => (t.move || msHas(W, t.c, 'helpdesk') || t.late >= 2 ? 0 : Math.max(5, Math.round((t.work * TICKET_HOUR * (t.late ? 0.5 : 1)) / 5) * 5));
 export function patience(W, cu) {
   let p = PATIENCE[cu.d] / (0.8 + 0.2 * sz(cu));
   if (cu.persona === 'ungeduldig') p *= 0.6;
@@ -261,7 +285,7 @@ export function supportBalance(W, C) {
   for (const [cid, ct] of Object.entries(W.contracts)) if (ct.co === C.id) load += ticketDemand(W, cid);
   const rz = rzReady(C) ? RZ.load : 1; // eigenes Rechenzentrum: Managed Services machen weniger Arbeit
   for (const [cid, s] of msBy(W, C.id)) { const cu = customer(W, cid); if (cu) load += MS_UPKEEP * msLoad(cu, s) * rz; }
-  const workers = ticketWorkers(C, W), cap = 0.15 + workers.reduce((a, e) => a + ticketSpeed(e), 0);
+  const workers = ticketWorkers(C, W), cap = 0.15 + workers.reduce((a, e) => a + ticketSpeed(e), 0) * (1 + modelBonus(C, 'desk'));
   // Die Rechnung schaut nur auf diesen Moment: Sitzen alle in Projekten, ist die Kapazität fast null, obwohl
   // vielleicht gar kein Ticket offen ist. Wirklich überlastet ist der Servicedesk erst, wenn Tickets auf jemanden warten.
   const open = (W.tickets || []).filter((t) => t.co === C.id && !t.done), queue = open.filter((t) => !t.who).length;
