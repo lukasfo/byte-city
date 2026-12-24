@@ -29,28 +29,28 @@ export function createPort(K) {
     else if (kind === 1) { F.box(x, h, zg, w, rh * .3, .035, col); F.box(x, h + rh * .3, zg, w * .56, rh * .85, .035, col); for (const s of [-1, 1]) F.box(x + s * w * .36, h + rh * .3, zg, w * .16, rh * .34, .04, trim); F.box(x, h + rh * 1.15, zg, w * .64, .025, .05, trim); }
     else { F.box(x, h, zg, w, rh * .55, .035, col); F.box(x, h + rh * .55, zg, w * .7, rh * .35, .035, col); F.cyl(x, h + rh * .9, zg, w * .2, .035, trim, 8); F.box(x, h + rh * .52, zg, w + .012, .016, .045, trim); }
     F.box(x, h + rh * .72, zf + .04, .014, .014, .1, '#6b4a33'); // Balken mit Haken für den Flaschenzug
-    const n = Math.max(2, Math.round(h / .15)), q = T(x, 0, z), S = K.frame(M, q[0], q[2], F.rot, F.s, q[1]);
-    for (let i = 1; i < n; i++) windows(S, w, d, .04 + i * (h - .04) / n, 2, 'f', { w: w * .27, h: .085, col: P.win, sillCol: trim });
-    for (let i = 0; i < n; i++) windows(S, w, d, .05 + i * (h - .04) / n, 2, 'b', { w: w * .25, h: .08, col: P.win, sillCol: trim });
-    for (let i = 1; i < n; i += 2) { windows(S, w, d, .04 + i * (h - .04) / n, 2, 'r', { w: .06, h: .08 }); }
+    const n = Math.max(2, Math.round(h / .17)), q = T(x, 0, z), S = K.frame(M, q[0], q[2], F.rot, F.s, q[1]);
+    for (let i = 1; i < n; i++) windows(S, w, d, .04 + i * (h - .04) / n, 2, 'f', { w: w * .25, h: .1, col: P.win, sillCol: trim });
+    for (let i = 0; i < n; i++) windows(S, w, d, .05 + i * (h - .04) / n, 2, 'b', { w: w * .24, h: .095, col: P.win, sillCol: trim });
+    for (let i = 1; i < n; i += 2) { windows(S, w, d, .04 + i * (h - .04) / n, 2, 'r', { w: .07, h: .095 }); }
     windows(S, w, d - .03, h + rh * .2, 1, 'f', { w: w * .24, h: .07, cross: false });
-    door(F, x - w * .18, zf, pick(['#1f5a4a', '#7a2b2b', '#24406b', '#c9a24a'], r(2)), .07, .15);
-    windows(S, w * .5, d, .05, 1, 'f', { w: .06, h: .08 });
+    door(F, x - w * .18, zf, pick(['#1f5a4a', '#7a2b2b', '#24406b', '#c9a24a'], r(2)), .085, .16);
+    windows(S, w * .5, d, .05, 1, 'f', { w: .075, h: .095 });
     F.box(x - w * .18, 0, zf + .04, .11, .025, .07, '#b9b2a4');
   }
   const BRICK = ['#a8503c', '#c4694a', '#8c3f35', '#d9a066', '#e8c9a0', '#7f8f8a', '#e7ded0', '#5f7f8f', '#c98f8f'];
   function gracht(F, r) {
-    const three = r(3) < .55, W = .94 / (three ? 3 : 2), k0 = Math.floor(r(4) * BRICK.length);
-    for (let i = 0; i < (three ? 3 : 2); i++) canalHouse(F, -.47 + W * (i + .5), W - .006, .3 + Math.floor(r(10 + i) * 3) * .085, BRICK[(k0 + i * 2 + Math.floor(r(14 + i) * 2)) % BRICK.length], Math.floor(r(20 + i) * 3), (k) => r(30 + i * 5 + k));
+    const W = .74 / 2, k0 = Math.floor(r(4) * BRICK.length); // zwei Häuser füllen das Grundstück
+    for (let i = 0; i < 2; i++) canalHouse(F, -.37 + W * (i + .5), W - .005, .36 + Math.floor(r(10 + i) * 3) * .085, BRICK[(k0 + i * 2 + Math.floor(r(14 + i) * 2)) % BRICK.length], Math.floor(r(20 + i) * 3), (k) => r(30 + i * 5 + k));
   }
   function speicher(F, r, o = {}) {
-    const w = .8, d = .52, floors = o.floors || 4 + Math.floor(r(1) * 2), h = floors * .13 + .03, col = o.col || pick(['#8e3f33', '#9c4a3a', '#7d382f', '#a5553f'], r(2)), cop = pick(['#5fa08c', '#4f8f7e', '#5c6670'], r(3)), z = -.03, zf = z + d / 2;
+    const w = .72, d = .52, fh = .155, floors = o.floors || 4 + Math.floor(r(1) * 2), h = floors * fh + .03, col = o.col || pick(['#8e3f33', '#9c4a3a', '#7d382f', '#a5553f'], r(2)), cop = pick(['#5fa08c', '#4f8f7e', '#5c6670'], r(3)), z = -.03, zf = z + d / 2;
     F.box(0, 0, z, w, h, d, col); F.box(0, 0, z, w + .012, .05, d + .012, '#6f6a62');
     const S = K.sub(F, 0, z, 1);
     for (let i = 0; i < floors; i++) {
-      windows(S, w, d, .05 + i * .13, 5, 'f', { w: .062, h: .08, skip: (k) => k === 2, cross: false, sillCol: '#d9c3a0', frame: '#e9dcc3' }); for (const [face, m] of [['r', 3], ['b', 5]]) windows(S, w, d, .05 + i * .13, m, face, { w: .062, h: .08, cross: false, sillCol: '#d9c3a0', frame: '#e9dcc3' });
-      F.box(0, .045 + i * .13, zf + .004, .1, .095, .012, i ? '#3f6b5c' : '#4a3a30'); if (i) F.box(0, .04 + i * .13, zf + .02, .12, .01, .04, '#5c4a3c');
-      F.box(0, .04 + i * .13 - .008, z, w + .01, .01, d + .01, shade(col, 1.18));
+      windows(S, w, d, .05 + i * fh, 5, 'f', { w: .062, h: .1, skip: (k) => k === 2, cross: false, sillCol: '#d9c3a0', frame: '#e9dcc3' }); for (const [face, m] of [['r', 3], ['b', 5]]) windows(S, w, d, .05 + i * fh, m, face, { w: .062, h: .1, cross: false, sillCol: '#d9c3a0', frame: '#e9dcc3' });
+      F.box(0, .045 + i * fh, zf + .004, .1, .115, .012, i ? '#3f6b5c' : '#4a3a30'); if (i) F.box(0, .04 + i * fh, zf + .02, .12, .01, .04, '#5c4a3c');
+      F.box(0, .04 + i * fh - .008, z, w + .01, .01, d + .01, shade(col, 1.18));
     }
     F.gable(0, h, z, w + .04, d + .06, .2, cop, col);
     F.box(0, h, zf - .05, .22, .15, .12, col); F.box(0, h + .15, zf - .04, .25, .03, .16, cop); F.box(0, h + .1, zf + .05, .018, .018, .1, '#3b332c'); // Lukenhaus mit Seilwinde
@@ -58,10 +58,10 @@ export function createPort(K) {
     if (r(5) < .5) F.box(.3, h + .1, z - .06, .06, .16, .06, shade(col, .8));
   }
   function fischer(F, r, o = {}) {
-    const w = .44, d = .36, h = .2, z = -.06, col = o.col || pick(['#b8322a', '#2f6f9f', '#e8b23a', '#f1ece0', '#3f8a6a', '#d9764a'], r(1)), roof = pick(['#4a5058', '#6b4038', '#3f5a6b'], r(2)), S = K.sub(F, 0, z, 1), trim = '#ffffff';
+    const w = .5, d = .38, h = .25, z = -.06, col = o.col || pick(['#b8322a', '#2f6f9f', '#e8b23a', '#f1ece0', '#3f8a6a', '#d9764a'], r(1)), roof = pick(['#4a5058', '#6b4038', '#3f5a6b'], r(2)), S = K.sub(F, 0, z, 1), trim = '#ffffff';
     F.box(0, 0, z, w, h, d, col); for (const [x, q] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) F.box(x * w / 2, 0, z + q * d / 2, .022, h, .022, trim);
-    F.gable(0, h, z, w + .07, d + .07, .2, roof, col); windows(S, w, d, .08, 2, 'f', { skip: (i) => !i, w: .075, h: .08 }); windows(S, w, d, .08, 2, 'r', { w: .07, h: .08 }); windows(S, w, d, h + .05, 1, 'r', { w: .06, h: .06 });
-    door(F, -w / 4, z + d / 2, pick(['#ffffff', '#24406b', '#7a2b2b'], r(3)), .08, .15, roof); K.chimney(F, .1, h + .08, z - .05, h + .26);
+    F.gable(0, h, z, w + .07, d + .07, .2, roof, col); windows(S, w, d, .08, 2, 'f', { skip: (i) => !i, w: .085, h: .1 }); windows(S, w, d, .08, 2, 'r', { w: .07, h: .08 }); windows(S, w, d, h + .05, 1, 'r', { w: .06, h: .06 });
+    door(F, -w / 4, z + d / 2, pick(['#ffffff', '#24406b', '#7a2b2b'], r(3)), .09, .16, roof); K.chimney(F, .1, h + .08, z - .05, h + .26);
     const k = r(4);
     if (k < .35) { for (const x of [-.36, -.1, .16]) F.box(x, 0, .36, .014, .17, .014, '#8a6a4a'); F.box(-.1, .16, .36, .54, .01, .01, '#8a6a4a'); for (let i = 0; i < 8; i++) F.box(-.33 + i * .062, .09, .36, .03, .065, .006, i % 3 ? '#b9c6cf' : '#d9b49a'); } // Fische zum Trocknen
     else if (k < .7) { F.box(.1, .015, .33, .34, .05, .12, pick(['#2f6fd6', '#d9483b', '#f1ece0'], r(5)), '#e9dcc3'); F.box(.1, .05, .33, .26, .016, .07, '#a8714e'); F.box(.29, .02, .33, .06, .04, .06, '#e9dcc3'); } // Ruderboot
@@ -85,8 +85,8 @@ export function createPort(K) {
     } else if (c.district === 'speicher') { speicher(F, r, { floors: 5, col: '#a5492f' }); board(.44, .6, .245, bright); }
     else if (c.district === 'moewenkai') {
       if (/werft/.test(n)) B.shipyard(F, r);
-      else if (/pension|leuchtturm|kneipe/.test(n)) { fischer(K.sub(F, -.03, .04, 1.45), r, { col: pick(['#f1ece0', '#2f6f9f', '#b8322a'], r(64)) }); board(.4, .3, .25, bright); }
-      else { fischer(K.sub(F, -.12, 0, 1.2), r); F.box(.29, 0, .12, .24, .2, .22, '#f7f1e4', bright); K.awning(F, .29, .2, .232, .26, [bright, '#ffffff']); glow(.02 + r(65) * .3 + .1, () => F.box(.29, .08, .234, .18, .08, .006, P.win)); F.cyl(.1, 0, .4, .04, .05, '#ffffff', 7); F.cyl(.1, .05, .4, .005, .1, '#999', 4); F.cone(.1, .14, .4, .1, .05, bright, 8); }
+      else if (/pension|leuchtturm|kneipe/.test(n)) { fischer(K.sub(F, -.03, .03, 1.2), r, { col: pick(['#f1ece0', '#2f6f9f', '#b8322a'], r(64)) }); board(.4, .3, .25, bright); }
+      else { fischer(K.sub(F, -.12, 0, .95), r); F.box(.29, 0, .12, .24, .2, .22, '#f7f1e4', bright); K.awning(F, .29, .2, .232, .26, [bright, '#ffffff']); glow(.02 + r(65) * .3 + .1, () => F.box(.29, .08, .234, .18, .08, .006, P.win)); F.cyl(.1, 0, .4, .04, .05, '#ffffff', 7); F.cyl(.1, .05, .4, .005, .1, '#999', 4); F.cone(.1, .14, .4, .1, .05, bright, 8); }
     } else {
       if (/dock|schiff|schlepper/.test(n)) B.shipyard(F, r);
       else if (/kühl/.test(n)) B.coldstore(F, r);
@@ -130,7 +130,7 @@ export function createPort(K) {
   /* ---------- Unbewegtes ---------- */
   // busy: Felder mit Kunden und Firmen, die zeichnet map3d.js selbst
   function fill(S, G, busy) {
-    const SC = 1.02, wall = '#a39a8c', wall2 = '#8b8377';
+    const SC = 1.02, HOUSE = K.SC, wall = '#a39a8c', wall2 = '#8b8377';
     const base = { gracht: '#cdb79c', speicher: '#bfae98', fischer: '#d9cbb0', container: '#a9a79f' }, style = { grachten: 'gracht', speicher: 'speicher', moewenkai: 'fischer', container: 'container' };
     for (const [x, y] of portTiles('#=.,s')) {
       const c = portAt(x, y), T = K.frame(G, x, y), r = (k) => hxy(x, y, k), st = style[portDistrict(x, y)], wet = D4.filter(([dx, dy]) => isPortWater(x + dx, y + dy) || (portAt(x + dx, y + dy) === null && !(y + dy < PORT.y0 || x + dx >= PORT.x0 + PORT.w)));
@@ -158,13 +158,13 @@ export function createPort(K) {
       // Grundstücke wie in der Stadt: Wiese bis an den Rand, gepflastert nur unter den Häusern
       const plot = () => {
         if (busyHere) { pave(K.grass(x, y)); return; }
-        const nearRoad = D4.some(([dx, dy]) => isPortRoad(x + dx, y + dy)), nearBusy = D4.some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy))), F = K.frame(S, x, y, K.facing(x, y), SC), q = (k) => r(100 + k), g = r(6);
+        const nearRoad = D4.some(([dx, dy]) => isPortRoad(x + dx, y + dy)), nearBusy = D4.some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy))), F = K.frame(S, x, y, K.facing(x, y), SC), H = K.frame(S, x, y, K.facing(x, y), HOUSE), q = (k) => r(100 + k), g = r(6);
         const green = () => K.lot(G, S, x, y, K.weighted([['park', 5], ['grove', 4], ['meadow', 5], ['allot', 1.5], ['orchard', 1], ['playground', .5]], r(7)));
         if (!nearRoad || (nearBusy && g < .3)) { if (st === 'container') { pave(base[st]); stack(F, q, true); } else green(); return; }
-        if (st === 'gracht') { if (g < .9) { pave(base[st]); if (g < .8) gracht(F, q); else market(F, q); } else green(); }
-        else if (st === 'speicher') { if (g >= .8 && g < .9) { green(); return; } pave(base[st]); if (g < .68) speicher(F, q); else if (g < .8) crates(F, q); else gracht(F, q); }
-        else if (st === 'fischer') { if (g < .74) { pave(K.grass(x, y)); fischer(F, q); } else green(); }
-        else { pave(base[st]); if (g < .74) stack(F, q, true); else if (g < .87) mast(F, 0, 0); else B.warehouse(F, q); }
+        if (st === 'gracht') { if (g < .9) { pave(base[st]); if (g < .8) gracht(H, q); else market(F, q); } else green(); }
+        else if (st === 'speicher') { if (g >= .8 && g < .9) { green(); return; } pave(base[st]); if (g < .68) speicher(H, q); else if (g < .8) crates(F, q); else gracht(H, q); }
+        else if (st === 'fischer') { if (g < .74) { pave(K.grass(x, y)); fischer(H, q); } else green(); }
+        else { pave(base[st]); if (g < .74) stack(F, q, true); else if (g < .87) mast(F, 0, 0); else B.warehouse(H, q); }
       };
       if (c === ',') pave('#b9b2a4'); else if (c === '.') plot();
       for (const [dx, dy] of wet) {
