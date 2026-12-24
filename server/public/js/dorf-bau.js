@@ -1,7 +1,7 @@
 /*
  * Byte City – die Dörfer mit Kunden zeichnen: eigene Landstraßen vom Stadtrand, Häuser an der Dorfstraße, Felder ringsum und die
  * Baustelle, die beim Verlegen der Glasfaser am Straßenrand entlangwandert. Grundriss in dorf-karte.js. Die beiden Dörfer an der
- * Landstraße nach Salzhaven zeichnet port.js, ihre Baustellen und Verteilerkästen kommen von hier. Gerechnet wird wie in der Stadt flach in Kartenfeldern.
+ * Landstraße nach Salzhafen zeichnet port.js, ihre Baustellen und Verteilerkästen kommen von hier. Gerechnet wird wie in der Stadt flach in Kartenfeldern.
  */
 import { HAUS } from './bauweise.js';
 import { VILLAGES, laneDist } from './dorf-karte.js';
@@ -26,7 +26,7 @@ export function createHamlets(K) {
     const lo = Math.min(v.from, v.to), hi = Math.max(v.from, v.to);
     for (const [k, d] of inside) {
       const [x, y] = k.split(',').map(Number), r = (q) => hxy(x, y, q); if (Math.abs(y - v.main) <= 2 && x >= lo && x <= hi) continue; // zeichnet hamlet()
-      const h = (cx, cy) => ([[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => !land(cx + a, cy + b)) ? -.05 : laneDist(cx - .5, cy - .5) < 1 && (cx < lo || cx > hi + 1) ? -.03 : 0); // am Dorfrand bündig, unter der Straße etwas tiefer
+      const h = (cx, cy) => ([[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => !land(cx + a, cy + b)) ? -.05 : laneDist(cx - .5, cy - .5) < .88 && (cx < lo || cx > hi + 1) ? -.03 : 0); // am Dorfrand bündig, unter der Straße etwas tiefer
       const edge = [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => !land(x + a, y + b)));
       if (edge || d < 1.6 || r(5) < smooth(4, 8, d) * .7) {
         G.quad([x - .5, h(x, y + 1), y + .5], [x + .5, h(x + 1, y + 1), y + .5], [x + .5, h(x + 1, y), y - .5], [x - .5, h(x, y), y - .5], K.grass(x, y));

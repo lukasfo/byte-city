@@ -4,6 +4,7 @@
  * das Werkzeug laufen lassen, es sucht den Weg übers Wasser.
  */
 import { BALL, REGIONS, axes, clamp, dirAt, dirOf, dot, latLon, norm, toPlanet, toWorld } from './planet-gelaende.js';
+import { unsway } from './schwung.js';
 import { HAFEN, RUND } from './seewege.js';
 
 const c = REGIONS[0], ll = ([lat, lon]) => dirOf(lat, lon);
@@ -34,7 +35,8 @@ export function circle(d, r) {
 export function onMap(d, t) {
   const w = toWorld(d), h = toWorld(t), r = Math.hypot(w[0], w[2]), a = Math.atan2(r, w[1]); if (a > 3.08) return null;
   const u = r < 1e-6 ? 1 : w[0] / r, v = r < 1e-6 ? 0 : w[2] / r, p = h[0] * u * w[1] - h[1] * r + h[2] * v * w[1], q = h[2] * u - h[0] * v;
-  return { x: a * BALL * u, z: a * BALL * v, u, v, k: a < .02 ? 1 : a / Math.sin(a), turn: Math.atan2(p * u - q * v, p * v + q * u) };
+  const [x, z] = unsway(a * BALL * u, a * BALL * v);
+  return { x, z, u, v, k: a < .02 ? 1 : a / Math.sin(a), turn: Math.atan2(p * u - q * v, p * v + q * u) };
 }
 
 /* ---------- Luft ---------- */
@@ -49,5 +51,5 @@ export const birds = () => [[[33, 4], [43, 20], [50, 12], [44, -2]], [[20, 36], 
 
 /* ---------- Wasser ---------- */
 export const SEEWAYS = () => ({ hafen: Object.values(HAFEN).map((P) => track(P.map(ll))), rund: Object.values(RUND).map((P) => track(P.map(ll), true)) });
-// Wo Wale auftauchen: vor Salzhaven und auf den Weltmeeren
+// Wo Wale auftauchen: vor Salzhafen und auf den Weltmeeren
 export const WHALES = [ofMap(8, 168), ofMap(34, 184), ...[[10, 5], [18, -70], [-8, -112], [0, -118], [20, 92], [0, 125], [20, 165], [72, 62], [64, -30], [-52, -20], [-48, 160]].map(ll)];

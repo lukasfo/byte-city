@@ -9,13 +9,13 @@ Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-System
 
 ![Byte City im Spiel: eigene Firmenzentrale in der Stadt und Bereich Software](docs/screenshots/spiel.webp)
 
-| Der ganze Planet | Hafenstadt Salzhaven |
+| Der ganze Planet | Hafenstadt Salzhafen |
 | --- | --- |
-| ![Der Planet mit Funkelfurt und Salzhaven](docs/screenshots/planet.webp) | ![Salzhaven mit Grachten, Leuchtturm und Containerhafen](docs/screenshots/hafen.webp) |
+| ![Der Planet mit Funkelfurt und Salzhafen](docs/screenshots/planet.webp) | ![Salzhafen mit Grachten, Leuchtturm und Containerhafen](docs/screenshots/hafen.webp) |
 
 ## Features
 
-- **Gemeinsame Welt:** ein frei drehbarer Planet mit der Hauptstadt Funkelfurt und der Hafenstadt Salzhaven, Tag und Nacht im Lauf der Spieluhr, alle Firmen auf einer Karte, verdeckte Angebote auf Kundenanfragen, Abwerben von Kunden und Mitarbeitern
+- **Gemeinsame Welt:** ein frei drehbarer Planet mit der Hauptstadt Funkelfurt und der Hafenstadt Salzhafen, Tag und Nacht im Lauf der Spieluhr, alle Firmen auf einer Karte, verdeckte Angebote auf Kundenanfragen, Abwerben von Kunden und Mitarbeitern
 - **Aufbau:** von der Garage zum Tech-Campus, Stadtteile, die sich mit der Firmenstufe öffnen, Räume, Niederlassungen und Managed Services
 - **Softwaresparte:** optional eine Softwarebude für Auftragsentwicklung, später ein Entwicklerhaus mit eigenem Produkt im Abo
 - **Eigene Firmenlogos:** Spieler laden ihr eigenes Logo hoch, es erscheint auf der Karte, an der Firmenzentrale, in der Rangliste und am Infoscreen. Die Verwaltung kann einzelne Logos entfernen oder eigene Logos ganz abschalten

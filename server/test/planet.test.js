@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { REGIONS, nearRegion, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, iceland, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt, moonAt, skyPlace, MONTH, villages, atVillage } from '../public/js/planet-gelaende.js';
+import { sway, unsway } from '../public/js/schwung.js';
 import { COUNTRY, inPort, isPortRoad, portTiles } from '../public/js/port-karte.js';
 import { freshWorld } from './helpers.js';
 
@@ -26,15 +27,15 @@ test('die Karte des Spiels passt in ihre Region', () => {
   assert.equal(W.map.w, REGIONS[0].w); assert.equal(W.map.h, REGIONS[0].h);
 });
 
+const plus = (a, b) => a.map((v, i) => v + b[i]);
 test('Kartenpunkte kommen auf der Kugel an und wieder zurück', () => {
-  near(dirAt(0, 0), [0, 1, 0]);
   for (const p of [[3, -7], [-40, 32], [120, 260], [-600, 500]]) {
     const d = dirAt(...p); near([Math.hypot(...d)], [1]); near(mapAt(d), p, 1e-6);
     near(toWorld(toPlanet(d)), d);
-    assert.ok(Math.abs(Math.acos(d[1]) * BALL - Math.hypot(...p)) < 1e-6, 'Abstand zur Kartenmitte bleibt gleich');
+    assert.ok(Math.abs(Math.acos(d[1]) * BALL - Math.hypot(...plus(p, sway(...p)))) < 1e-6, 'Abstand zur Kartenmitte bleibt nach dem Schwung gleich');
   }
   near(toWorld(dirOf(REGIONS[0].lat, REGIONS[0].lon)), [0, 1, 0]);
-  const at = placer(REGIONS[0]); near(toWorld(at(80, 32)), dirAt(40 * BALL / R, 0)); // Osten der Region ist Osten der Karte
+  const at = placer(REGIONS[0]); near(toWorld(at(80, 32)), dirAt(...unsway(40 * BALL / R, 0)), 1e-6); // Osten der Region ist Osten der Karte
 });
 
 test('nur Kacheln vor dem Horizont, nah fein und fern grob', () => {
@@ -109,7 +110,7 @@ test('Dörfer stehen verstreut auf ebenem Land, nicht in Städten, im Hafen oder
   assert.ok(list.some((v) => Math.hypot(flat(v.d)[0] - 40, flat(v.d)[1] - 60) < 80), 'auch im Umland');
 });
 
-test('Salzhaven: Wasser in Kanälen und Hafen, festes Land unter der Landstraße', () => {
+test('Salzhafen: Wasser in Kanälen und Hafen, festes Land unter der Landstraße', () => {
   for (const [x, y] of portTiles('~')) if (y > 106) assert.ok(terrain(sphere(x, y)) < 0, `${x}, ${y} ist Wasser`);
   for (const [x, y] of COUNTRY) assert.ok(terrain(sphere(x, y)) >= .05, `${x}, ${y} ist Land`);
   assert.ok(isPortRoad(40, 104));

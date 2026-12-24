@@ -1,4 +1,4 @@
-// Salzhaven: die Hafenstadt südlich von Funkelfurt, eigene Kunden ab Stufe 31, alte Welten werden ergänzt
+// Salzhafen: die Hafenstadt südlich von Funkelfurt, eigene Kunden ab Stufe 31, alte Welten werden ergänzt
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, view } from '../src/game/world.js';
@@ -9,7 +9,7 @@ import { freeLot } from '../src/game/world/customers.js';
 import { PORT_DISTRICTS, PORT_RECTS, GATES, COUNTRY, portAt, portDistrict, portTiles, isPortRoad, isPortWater, inPort, countryDist } from '../public/js/port-karte.js';
 import { freshWorld } from './helpers.js';
 
-test('Salzhaven: Stadtteile lückenlos, alle Straßen hängen zusammen', () => {
+test('Salzhafen: Stadtteile lückenlos, alle Straßen hängen zusammen', () => {
   for (const [x, y] of portTiles('~#=.,s')) {
     const d = PORT_DISTRICTS.filter((k) => { const r = PORT_RECTS[k]; return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1; });
     assert.deepEqual(d, [portDistrict(x, y)], `${x},${y}`);
@@ -39,7 +39,7 @@ test('neue Welt hat Kunden in allen vier Stadtteilen, auf Bauland an einer Stra�
   assert.ok(v.map.districts.some((d) => d.id === 'container' && d.style === 'container' && !d.unlocked));
 });
 
-test('eine alte Welt bekommt Salzhaven einmal dazu, alles Alte bleibt', () => {
+test('eine alte Welt bekommt Salzhafen einmal dazu, alles Alte bleibt', () => {
   const { W } = freshWorld();
   delete W.port; W.customers = W.customers.filter((c) => !atPort(c)); W.plots = W.plots.filter((p) => !atPort(p));
   const before = W.customers.map((c) => `${c.id}:${c.name}:${c.x},${c.y}`);
@@ -47,11 +47,15 @@ test('eine alte Welt bekommt Salzhaven einmal dazu, alles Alte bleibt', () => {
   assert.deepEqual(W.customers.slice(0, before.length).map((c) => `${c.id}:${c.name}:${c.x},${c.y}`), before);
   const n = W.customers.filter(atPort).length; assert.ok(n >= 20);
   assert.equal(new Set(W.customers.map((c) => c.id)).size, W.customers.length, 'keine doppelten Nummern');
-  assert.ok(W.log.some((l) => /Salzhaven/.test(l.text ?? l.x ?? JSON.stringify(l))));
+  assert.ok(W.log.some((l) => /Salzhafen/.test(l.text ?? l.x ?? JSON.stringify(l))));
   advance(W, .1);
   assert.equal(W.customers.filter(atPort).length, n);
 });
 
+test('alte Meldungen nennen die Hafenstadt mit dem neuen Namen', () => {
+  const { W } = freshWorld(); delete W.salzhafen; W.log.unshift({ id: 1, t: 0, text: 'Weg nach Salzhaven frei' }); advance(W, .1);
+  assert.ok(W.log.some((l) => l.text === 'Weg nach Salzhafen frei')); assert.ok(!W.log.some((l) => /Salzhaven/.test(l.text)));
+});
 test('Rathaus und Flughafen alter Welten bekommen den neuen Stadtnamen', () => {
   const { W } = freshWorld(); advance(W, .1);
   const old = W.customers.filter((c) => c.kind === 'cityhall' || c.kind === 'airport'); assert.equal(old.length, 2);

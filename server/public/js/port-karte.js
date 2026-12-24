@@ -1,9 +1,9 @@
 /*
- * Byte City – Salzhaven, die Hafenstadt am Meer südlich von Funkelfurt. Reine Daten und Rechnung ohne three.js: Der Server setzt
+ * Byte City – Salzhafen, die Hafenstadt am Meer südlich von Funkelfurt. Reine Daten und Rechnung ohne three.js: Der Server setzt
  * danach Kunden und Grundstücke, die Karte zeichnet danach. Felder zählen im selben Raster weiter wie in Funkelfurt, die
  * Hafenstadt liegt also einfach weiter unten (y ab 104). Dazwischen verläuft die Landstraße.
  */
-export const PORT = { name: 'Salzhaven', x0: 28, y0: 104, w: 48, h: 36 };
+export const PORT = { name: 'Salzhafen', x0: 28, y0: 104, w: 48, h: 36 };
 export const PORT_RECTS = { // Stadtteile, zusammen lückenlos
   grachten: { x0: 28, y0: 104, x1: 55, y1: 122 },
   speicher: { x0: 56, y0: 104, x1: 75, y1: 119 },
@@ -45,6 +45,11 @@ export const CRANES = [[40, 23, 0], [40, 27, 1], [40, 31, 2], [30, 24, 3]].map((
 export const portAt = (x, y) => G[y - PORT.y0]?.[x - PORT.x0] ?? null;
 export const isPortRoad = (x, y) => { const c = portAt(x, y); return c === '#' || c === '='; };
 export const isPortWater = (x, y) => { const c = portAt(x, y); return c === '~' || c === '='; };
+// Ecke eines Wasserfelds, in der zwei Ufer zusammenstoßen: [dx, dy] zeigt aufs Land. Dort läuft die Kaimauer schräg statt im Winkel
+export function portCorner(x, y) {
+  if (portAt(x, y) !== '~') return null; const land = (dx, dy) => '.,#'.includes(portAt(x + dx, y + dy) ?? '~'), w = land(-1, 0), e = land(1, 0), n = land(0, -1), s = land(0, 1);
+  return (w !== e) && (n !== s) ? [e ? 1 : -1, s ? 1 : -1] : null;
+}
 export const portTiles = (chars) => { const out = []; G.forEach((row, y) => row.forEach((c, x) => { if (chars.includes(c)) out.push([x + PORT.x0, y + PORT.y0]); })); return out; };
 export const portText = () => G.map((r) => r.join('')).join('\n');
 

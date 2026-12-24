@@ -7,24 +7,25 @@ export const HALL = { x: -51, y: 4.2, w: 3.4, d: 2.8, h: 4.4, door: -.75 }; // M
 export const PADS = [{ x: -61, y: 4.4 }, { x: -61, y: 14.2 }]; // Startrampen
 export const WAY = 9.2; // auf dieser Höhe fährt die Rakete von der Halle zu den Rampen
 // Zufahrt vom Ende der Dorfstraße in Kuhglockental bis zum Tor
-export const ROAD = Array.from({ length: 23 }, (_, i) => { const t = i / 22, u = 1 - t, b = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [[-32.5, 22], [-39.5, 22], [-37.5, 11.5], [-44.5, 11.5]].reduce((a, p, k) => [a[0] + p[0] * b[k], a[1] + p[1] * b[k]], [0, 0]); });
+export const JOINT = [-32, 22]; // letzte Straßenkachel von Kuhglockental, dort geht die Zufahrt nach Westen weiter
+const course = (n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t, b = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [[-32.5, 22], [-39.5, 22], [-37.5, 11.5], [-44.5, 11.5]].reduce((a, p, k) => [a[0] + p[0] * b[k], a[1] + p[1] * b[k]], [0, 0]); });
+export const ROAD = course(22), DRIVE = course(72); // grob zum Rechnen, fein zum Zeichnen
 // Felder außerhalb des Geländes, innen 0
 export const spaceOut = (x, y) => Math.hypot(Math.max(SPACE.x0 - x, x - SPACE.x0 - SPACE.w, 0), Math.max(SPACE.y0 - y, y - SPACE.y0 - SPACE.h, 0));
 
-/* ---------- Startplan: ein Startplatz je Takt, durchnummeriert. Alle Spieler sehen denselben Start zur selben Zeit. ---------- */
-// Sekunden: ROLL Fahrt zur Rampe, LIFT Abheben, GONE außer Sicht, danach ist bis zum nächsten Takt Ruhe
-export const TAKT = 240, PLAN = { ROLL: 55, LIFT: 165, GONE: 212 };
+/* ---------- Startplan: Alle TAKT Sekunden startet Space-Z selbst, zur vollen Stunde. Alle Spieler sehen denselben Start. ---------- */
+export const TAKT = 3600;
+// Sekunden: so lange vor dem Start rollt die Rakete los (OUT), so lange fährt sie (ROLL), so lange ist sie nach dem Abheben zu sehen (GONE)
+export const PLAN = { OUT: 1200, ROLL: 90, GONE: 47 };
 const COLORS = ['#f0672c', '#2f6fd6', '#3aa365', '#7a4fd1', '#d9483b', '#1f9ea8'];
-// Noch startet nur Space-Z selbst. Später kommen gebuchte Starts als Liste dazu: [{ slot, color, co }], color ist die Farbe der Rakete.
+// Der laufende oder nächste Start. booked: zusätzliche Starts, die Spieler später kaufen können, [{ at, color, co }] mit at = Startzeit in
+// Sekunden, color = Farbe der Rakete, co = Firma. T: Sekunden seit dem Abheben, davor negativ
 export function launchAt(t, booked = []) {
-  const slot = Math.floor(t / TAKT), b = booked.find((q) => q.slot === slot), n = COLORS.length;
-  return { slot, s: t - slot * TAKT, pad: ((slot % PADS.length) + PADS.length) % PADS.length, color: b?.color || COLORS[((slot % n) + n) % n], co: b?.co || null };
+  const n = Math.ceil((t - PLAN.GONE) / TAKT), k = COLORS.length, own = booked.filter((b) => b.at > t - PLAN.GONE && b.at < n * TAKT).sort((a, b) => a.at - b.at)[0];
+  return own ? { at: own.at, T: t - own.at, pad: Math.abs(n + 1) % PADS.length, color: own.color, co: own.co ?? null } : { at: n * TAKT, T: t - n * TAKT, pad: Math.abs(n) % PADS.length, color: COLORS[((n % k) + k) % k], co: null };
 }
-// Kurzer Text fürs Schild, solange eine Rakete unterwegs zur Rampe ist, dort steht oder startet
-export function launchText(q) {
-  const left = Math.ceil(PLAN.LIFT - q.s); if (left > 0) return q.s < PLAN.ROLL ? 'Rakete rollt zur Rampe' : `Start in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-  return q.s < PLAN.GONE ? 'Rakete gestartet' : '';
-}
+// Was die Anzeigetafel zeigt: Minuten und Sekunden bis zum Start, vier Ziffern
+export function countdown(T) { const s = Math.max(0, Math.ceil(-T)); return String(Math.min(99, Math.floor(s / 60))).padStart(2, '0') + String(s % 60).padStart(2, '0'); }
 // Weg der Rakete von der Halle zur Rampe, k von 0 bis 1
 export function rollAt(k, pad) {
   const P = PADS[pad], x = HALL.x + HALL.door, way = [[x, HALL.y + .3], [x, WAY], [P.x, WAY], [P.x, P.y]], L = way.slice(1).map((p, i) => Math.hypot(p[0] - way[i][0], p[1] - way[i][1])); let d = Math.max(0, Math.min(1, k)) * L.reduce((a, b) => a + b);

@@ -271,7 +271,7 @@ export const DISTRICTS = {
     focus: 'auf einen guten Ruf, und der Preis muss passen', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan', 'kasse', 'internet'] },
   ausflug: { name: 'Ausflugsgebiet', lvl: 28, style: 'leisure', w: { p: 0.3, q: 0.32, r: 0.23, z: 0.15 },
     focus: 'darauf, dass am Wochenende alles läuft', services: ['stoerung', 'gastwlan', 'kasse', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'netz', 'mdm', 'digital', 'kamera', 'glasfaser', 'video', 'dsgvo', 'richtfunk'] },
-  // Salzhaven, die Hafenstadt südlich von Funkelfurt (Grundriss in public/js/port-karte.js)
+  // Salzhafen, die Hafenstadt südlich von Funkelfurt (Grundriss in public/js/port-karte.js)
   grachten: { name: 'Grachtenviertel', lvl: 37, style: 'gracht', w: { p: 0.22, q: 0.3, r: 0.33, z: 0.15 },
     focus: 'auf einen guten Ruf, dann auf Qualität', services: ['netz', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'gastwlan', 'kasse', 'datev', 'dsgvo', 'mfa', 'server', 'video', 'digital', 'kamera', 'hausnetz'] },
   moewenkai: { name: 'Möwenkai', lvl: 31, style: 'fischer', w: { p: 0.38, q: 0.26, r: 0.18, z: 0.18 },

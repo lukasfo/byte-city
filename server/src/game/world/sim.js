@@ -399,7 +399,7 @@ function stepWorld(W, h) {
   }
   // 2.0.0: Die Stadt heißt Funkelfurt, Rathaus und Flughafen bestehender Welten ziehen mit
   for (const cu of W.customers) if (cu.kind === 'cityhall') cu.name = CITYHALL.name; else if (cu.kind === 'airport') cu.name = AIRPORT.name;
-  // 2.0.0: Salzhaven, die Hafenstadt südlich von Funkelfurt. Es kommen nur Kunden und Grundstücke dazu, alles andere bleibt.
+  // 2.0.0: Salzhafen, die Hafenstadt südlich von Funkelfurt. Es kommen nur Kunden und Grundstücke dazu, alles andere bleibt.
   if (!W.port) {
     W.port = true;
     if (!W.customers.some(atPort)) {
@@ -407,8 +407,13 @@ function stepWorld(W, h) {
         nextId: Math.max(0, ...W.customers.map((c) => c.id)) + 1 };
       const add = generateCity((W.seed || 1) + 443, PORT_DISTRICTS, keep);
       W.customers.push(...add.customers.map((cu) => ({ ...cu, since: W.t }))); W.plots.push(...add.plots);
-      worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Salzhaven, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 31 bekommst du dort Aufträge.');
+      worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Salzhafen, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 31 bekommst du dort Aufträge.');
     }
+  }
+  // 2.0.13: Die Hafenstadt hieß bis dahin Salzhaven, alte Meldungen bekommen den neuen Namen
+  if (!W.salzhafen) {
+    W.salzhafen = true;
+    for (const l of [W.log, ...Object.values(W.companies).map((C) => C.log)].flat()) if (l?.text) l.text = l.text.replaceAll('Salzhaven', 'Salzhafen');
   }
   // 2.0.0: Betriebe in den Dörfern im Umland, die Dörfer brauchen erst Glasfaser
   if (!W.villages) {

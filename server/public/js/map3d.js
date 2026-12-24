@@ -17,7 +17,7 @@ import { PORT, GATES, COUNTRY, countryDist, inPort, portTiles } from './port-kar
 import { VILLAGES, LINKS, laneDist } from './dorf-karte.js';
 import { createHamlets } from './dorf-bau.js';
 import { createSpace } from './raumfahrt.js';
-import { SPACE, launchAt, launchText, spaceOut } from './raumfahrt-karte.js';
+import { SPACE, JOINT, spaceOut } from './raumfahrt-karte.js';
 import { createTravel } from './planet-reise.js';
 import { createPort } from './port.js';
 import { createVillages } from './doerfer.js';
@@ -1530,7 +1530,6 @@ const kit = { hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub
   trees(S, x, y, n, r) { const F = frame(S, x, y); for (let i = 0; i < n; i++) plantTree(F, tries((a) => [(r(i * 20 + a) - .5) * .7, (r(i * 20 + 10 + a) - .5) * .7]), (k) => r(90 + i * 5 + k), r(80 + i) < .2 ? 'bush' : 'round'); } };
 const port = createPort(kit), towns = createVillages(kit), hamlets = createHamlets(kit), space = createSpace(kit), travel = createTravel({ ...kit, plane: (F, col) => plane(F, col), cargo: port.cargo });
 const SPACE_SIGN = { name: SPACE.name, x: SPACE.x0 + 10, y: SPACE.y0 + 6, h: 0 };
-let spaceNews = ''; // Countdown unter dem Schild
 const country = (x, y) => (y >= H - .5 && y <= PORT.y0 ? countryDist(x, y) : Infinity); // Abstand zur Landstraße
 function build() {
   const S = new Mesher(true), G = new Mesher(true, true);
@@ -1621,7 +1620,7 @@ function meadow(G) {
 
 // Hier geht eine Landstraße ab: Kachel -> [Verbindung, Richtung nach draußen, bin ich am Stadtende?]
 const exits = new Map(LINKS.flatMap((l) => [[l.a + '', [l, l.dir, true]], [l.b + '', [l, l.dir.map((k) => -k), false]]]));
-const exitTo = (x, y, dx, dy) => { const e = exits.get(x + ',' + y); return !!e && e[1][0] === dx && e[1][1] === dy; };
+const exitTo = (x, y, dx, dy) => { if (dx < 0 && x === JOINT[0] && y === JOINT[1]) return true; const e = exits.get(x + ',' + y); return !!e && e[1][0] === dx && e[1][1] === dy; };
 function road(T, x, y) {
   T.box(0, -.02, 0, 1, .02, 1, P.road);
   const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y) || exitTo(x, y, 1, 0), w: isRoad(x - 1, y) || exitTo(x, y, -1, 0), s: isRoad(x, y + 1) || exitTo(x, y, 0, 1), nn: isRoad(x, y - 1) || (ex && y === 0) || exitTo(x, y, 0, -1) }, cnt = n.e + n.w + n.s + n.nn;
@@ -3493,10 +3492,9 @@ function drawOverlay(now) {
   const tilePx = h / (70 / state.zoom), small = tilePx < 14, K = TV ? Math.max(1.2, h / 800) : 1; // Infoscreen: größere Schrift für den Abstand
   drawRegions(K); if (far > FAR) return;
   // Namen der Dörfer, klein und nur in mittlerer Entfernung
-  if (tilePx > 7 && tilePx < 60 && far < .05) for (const v of [...towns.names(), SPACE_SIGN]) {
+  if (tilePx > 7 && tilePx < 60 && far < .05) for (const v of towns.names()) {
     const [x, y] = toScreen(v.x, v.h, v.y); if (x < -60 || x > w + 60 || y < -20 || y > h + 20) continue;
     octx.font = `700 ${11 * K}px Nunito, system-ui, sans-serif`; octx.lineWidth = 3 * K; octx.strokeStyle = 'rgba(255,255,255,.8)'; octx.fillStyle = '#4d6655'; octx.strokeText(v.name, x, y); octx.fillText(v.name, x, y);
-    if (v === SPACE_SIGN && spaceNews) { octx.strokeText(spaceNews, x, y + 15 * K); octx.fillText(spaceNews, x, y + 15 * K); }
   }
   // gesperrte Stadtteile
   if (far < .05) for (const d of districts) if (d.unlocked === false) {
@@ -3613,7 +3611,7 @@ function ui() {
   ov = document.createElement('canvas'); ov.className = 'bcmap3d-ov'; parent.appendChild(ov); octx = ov.getContext('2d');
   tip = document.createElement('div'); tip.className = 'bcmap3d-tip'; parent.appendChild(tip);
   const box = document.createElement('div'); box.className = 'bcmap-zoom';
-  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Stadt zeigen, noch einmal: ganzer Planet" title="Ganze Stadt, noch einmal: ganzer Planet">Alles</button><button type="button" data-z="town" aria-label="Zur anderen Stadt" title="Zwischen Funkelfurt und Salzhaven wechseln">⚓</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
+  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Stadt zeigen, noch einmal: ganzer Planet" title="Ganze Stadt, noch einmal: ganzer Planet">Alles</button><button type="button" data-z="town" aria-label="Zur anderen Stadt" title="Zwischen Funkelfurt und Salzhafen wechseln">⚓</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
   // Zahnrad und Einstellungen liegen auch in der Leiste: nur Knöpfe mit data-z zoomen
   box.addEventListener('click', (e) => { const z = e.target.closest('button[data-z]'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; const f = state.zoom < fitZoom * .95 ? 1.8 : 1.35; if (z.dataset.z === 'in') zoomAt(w, h, f); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / f); else if (z.dataset.z === 'town') flyTo(cityView(!atHarbour())); else if (z.dataset.z === 'rev') { if (!(revOn && popWasOpen)) setRevier(!revOn); } else flyAll(); });
   // War das Einstellungsmenü offen, verdeckt es die Legende nur: dann den Klick aufs Revier nicht als Ausschalten werten
@@ -3851,7 +3849,7 @@ function loop(now) {
   }
   if (hamlets.step(gameTime(), now)) dirty = true;
   travel.step(now / 1000, dt, cv.clientHeight * state.zoom / 70);
-  { const t = Date.now() / 1000 + (window.__spaceT || 0), s = launchText(launchAt(t)); space.step(t, cv.clientHeight * state.zoom / 70); if (s !== spaceNews) { spaceNews = s; if (atSpace()) overlayDirty = true; } }
+  space.step(Date.now() / 1000 + (window.__spaceT || 0), cv.clientHeight * state.zoom / 70);
   port.step(now / 1000, dt, SKYU.uLights.value, far < .9 && Math.hypot(state.tx - PORT.x0 - PORT.w / 2, state.tz - PORT.y0 - PORT.h / 2) < 40 + 70 / state.zoom * Math.max(1, aspect()));
   // Schärfe erst umstellen, wenn die Karte ruht: Dabei entstehen alle Zeichenflächen neu, das ruckelt mitten im Zoomen
   if (!TV && now - lastInput > 250 && !cine && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer

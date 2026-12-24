@@ -8,10 +8,11 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 |---|---|
 | `map3d.js` | die Stadtkarte mit allem, was sich bewegt, dazu Kamera, Bedienung und Schilder. Rechnet flach in Kartenfeldern. |
 | `kugel.js` | biegt beim Zeichnen alles auf die Kugel und prüft Blickfeld und Horizont |
+| `schwung.js` | gibt Straßen und Städten Kurven: verschiebt Kartenfelder beim Biegen, getestet in `test/schwung.test.js` |
 | `planet.js` | Gelände, Wälder, Eisschollen und Weltraum |
 | `planet-licht.js` | Tag und Nacht nach Ort, Lichtpunkte für Fenster und Laternen |
-| `port-karte.js` | Grundriss der Hafenstadt Salzhaven und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
-| `port.js` | zeichnet Salzhaven und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
+| `port-karte.js` | Grundriss der Hafenstadt Salzhafen und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
+| `port.js` | zeichnet Salzhafen und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
 | `dorf-karte.js` | Grundriss der sechs Dörfer mit Kunden: Straßen, Grundstücke, Leitungen, nutzen Server und Karte gemeinsam |
 | `dorf-bau.js` | zeichnet diese Dörfer, ihre Felder, die Glasfaser-Baustellen und Verteilerkästen |
 | `dorf-strasse.js` | Fahrbahn, Laternen und Schilder aller Landstraßen |
@@ -34,6 +35,8 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 
 ## Flach rechnen, rund zeichnen
 
+- Städte sehen geschwungen aus, das Raster darunter ist gerade: `sway()` in `schwung.js` verschiebt jeden Ort um ein paar Felder, bevor er auf die Kugel kommt. Es steckt in `dirAt()` und `mapAt()` und gleichlautend im Shader. Spielstände, Verkehr und Klicks merken davon nichts. Neue Bauten brauchen nichts Besonderes. Nach einer Änderung an den Wellen `tools/seewege.mjs` neu laufen lassen.
+- Kanalecken laufen schräg: `portCorner()` in `port-karte.js` findet sie, `port.js` füllt sie mit einem Dreieck.
 - Server, Verkehr, Tiere, Schilder und Schatten kennen nur die flache Karte. Gebogen wird im Vertex-Shader, für alle Materialien auf einmal. Neue Gebäude und Fahrzeuge brauchen nichts Besonderes.
 - Der Schatten wird flach gerechnet und muss deshalb nicht neu entstehen, wenn sich die Kamera bewegt. Das Licht kommt überall auf dem Planeten aus derselben Richtung wie in der Stadt.
 - An jedem Ort gilt das Licht der Uhrzeit, die dort gerade ist. Stadt und Gelände rechnen das selbst (`planet-licht.js`), es liegt kein Bild darüber. Derselbe Ort hat deshalb aus jeder Entfernung dieselben Farben. Bezug ist die Kartenmitte: `sunAt()` stellt die Sonne so, dass es dort so spät ist wie auf der Spieluhr.
@@ -45,21 +48,21 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Küsten, Strandränder, Fels- und Schneegrenzen werden beim Bauen der Kacheln genau an der Linie zerschnitten, damit sie auch bei groben Dreiecken glatt sind.
 - Grate und Rinnen im Bergland kommen aus `crag()`. Kacheln mit Bergen sind auch aus der Nähe doppelt so fein geteilt, flaches Land nicht.
 
-## Salzhaven und die Dörfer
+## Salzhafen und die Dörfer
 
-- Salzhaven ist keine eigene Region, sondern zählt im Raster von Funkelfurt weiter (Felder ab y 104). So gelten Kamera, Verkehr, Kunden und Biegung unverändert. Der Grundriss steht als Textraster in `port-karte.js`. Alte Spielstände bekommen Kunden und Grundstücke beim Laden einmalig dazu.
+- Salzhafen ist keine eigene Region, sondern zählt im Raster von Funkelfurt weiter (Felder ab y 104). So gelten Kamera, Verkehr, Kunden und Biegung unverändert. Der Grundriss steht als Textraster in `port-karte.js`. Alte Spielstände bekommen Kunden und Grundstücke beim Laden einmalig dazu.
 - Küste, Wasserhöhe und der ebene Streifen unter der Landstraße kommen aus `shore()` und `portLift()` in `planet-gelaende.js`.
-- Rund um Salzhaven und die Landstraße legt `fields()` in `port.js` Wiesen, Felder und Höfe an, mit denselben Bausteinen wie in der Stadt (`lot()` in `map3d.js`). Weiter draußen übernimmt das Gelände des Planeten.
+- Rund um Salzhafen und die Landstraße legt `fields()` in `port.js` Wiesen, Felder und Höfe an, mit denselben Bausteinen wie in der Stadt (`lot()` in `map3d.js`). Weiter draußen übernimmt das Gelände des Planeten.
 - Nah heranzoomen kann man überall auf dem Planeten gleich weit. Außerhalb der gebauten Karte zielt die Kamera auf die Höhe des Geländes (`groundAt()` in `map3d.js`), damit auch Berge in der Bildmitte bleiben. Der Schatten gilt immer für die Stadt im Blick.
 - Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen.
-- Sechs Dörfer haben Kunden (`VILLAGES` in `dorf-karte.js`). Zwei liegen an der Landstraße nach Salzhaven, vier haben eine eigene Straße vom Stadtrand und zählen im Raster von Funkelfurt weiter, auch mit negativen Feldern. `LINKS` beschreibt alle Übergänge aus der Stadt hinaus, Verkehr und Firmenwagen nutzen sie. `shore()` hält das Land entlang der Straßen eben und trocken.
+- Sechs Dörfer haben Kunden (`VILLAGES` in `dorf-karte.js`). Zwei liegen an der Landstraße nach Salzhafen, vier haben eine eigene Straße vom Stadtrand und zählen im Raster von Funkelfurt weiter, auch mit negativen Feldern. `LINKS` beschreibt alle Übergänge aus der Stadt hinaus, Verkehr und Firmenwagen nutzen sie. `shore()` hält das Land entlang der Straßen eben und trocken.
 - Glasfaser: Der Server kennt je Dorf Beginn und Ende des Baus (`fiber.js`), die Karte zeigt an der passenden Stelle eine wandernde Baustelle (Bagger, offener Graben, frische Erde, erstes Gras). Fertige Leitungen liegen unter der Erde, am Ortseingang steht ein Verteilerkasten in der Farbe der Firma.
 
 ## Space-Z
 
-- Der Raumhafen zählt wie Salzhaven im Raster von Funkelfurt weiter (`SPACE`, Felder um x −55, y 10). `shore()` hält die Landzunge trocken und eben.
-- Startplan: Die Uhr teilt sich in Startplätze zu je `TAKT` Sekunden, fortlaufend nummeriert (`slot`). Rampe, Farbe und Ablauf folgen allein aus der Nummer, darum sehen alle denselben Start.
-- Vorbereitet für gebuchte Starts: `launchAt(t, booked)` nimmt eine Liste `{ slot, color, co }` entgegen und gibt Firma und Farbe an die Rakete weiter. Zum Buchen fehlen noch Server, Spielstand und Oberfläche.
+- Der Raumhafen zählt wie Salzhafen im Raster von Funkelfurt weiter (`SPACE`, Felder um x −55, y 10). `shore()` hält die Landzunge trocken und eben.
+- Startplan: Alle `TAKT` Sekunden (zur vollen Stunde) startet Space-Z selbst. Rampe, Farbe und Ablauf folgen allein aus der Uhrzeit, darum sehen alle denselben Start. Die Tafeln an der Montagehalle zeigen den Countdown.
+- Vorbereitet für gekaufte Starts: `launchAt(t, booked)` nimmt eine Liste `{ at, color, co }` entgegen, jeder Eintrag ist ein zusätzlicher Start zwischen den stündlichen. Zum Kaufen fehlen noch Server, Spielstand und Oberfläche. Zwei Starts sollten mindestens `PLAN.GONE` plus Rollzeit auseinanderliegen.
 
 ## Unterwegs
 
