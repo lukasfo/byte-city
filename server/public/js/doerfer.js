@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { BALL, toWorld, mapAt, villages } from './planet-gelaende.js';
+import { HAUS } from './bauweise.js';
 import { STOPS } from './port-karte.js';
 import { VILLAGES } from './dorf-karte.js';
 import { windowsOf, lightPoints } from './planet-licht.js';
@@ -14,7 +15,7 @@ const FORMS = 7;
 export function createVillages(K) {
   const { hxy, pick, shade, B, frame } = K;
   function plan(seed) {
-    const M = new K.Mesher(), G = frame(M, 0, 0), r = (k) => hxy(seed, k, 131), lamps = [], F = (x, z, rot = 0, s = 1.12) => frame(M, x, z, rot, s), grass = K.grass(39, 40);
+    const M = new K.Mesher(), G = frame(M, 0, 0), r = (k) => hxy(seed, k, 131), lamps = [], F = (x, z, rot = 0, s = HAUS) => frame(M, x, z, rot, s), grass = K.grass(39, 40);
     const len = 3.4 + r(1) * 1.5, side = (r(2) - .5) * 3, lane = '#cdb58a';
     G.box(0, -.02, 0, len * 2, .032, .42, lane); G.box(side, -.02, 1.9, .36, .03, 3.6, lane);
     const yard = (x, z) => G.box(x, -.02, z, 1.06, .028, 1.02, shade(grass, 1.04 + r(Math.round(x * 7 + z * 3 + 60)) * .06));

@@ -18,7 +18,7 @@ export default [
     rules,
   },
   {
-    files: ['public/js/map3d.js', 'public/js/kugel.js', 'public/js/planet*.js', 'public/js/port*.js', 'public/js/doerfer.js', 'public/js/dorf*.js', 'public/js/seewege.js'],
+    files: ['public/js/map3d.js', 'public/js/kugel.js', 'public/js/planet*.js', 'public/js/port*.js', 'public/js/doerfer.js', 'public/js/dorf*.js', 'public/js/seewege.js', 'public/js/bauweise.js'],
     languageOptions: { sourceType: 'module' },
   },
 ];

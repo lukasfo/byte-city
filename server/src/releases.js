@@ -34,6 +34,46 @@ export const RELEASES = [
     fixes: [],
   },
   {
+    version: '2.0.6',
+    date: '2026-12-24',
+    title: 'Glasfaser unter der Erde',
+    features: [
+      { title: 'Schönere Baustellen', text: 'Legst du Glasfaser in ein Dorf, zieht jetzt eine richtige Baustelle die Straße entlang: Der Bagger gräbt, das Rohr kommt in den Graben, und dahinter wächst wieder Gras. Ist alles fertig, liegt die Leitung unter der Erde, wo sie hingehört. Am Ortseingang steht dann ein Verteilerkasten in der Farbe der Firma, die gebaut hat.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.5',
+    date: '2026-12-24',
+    title: 'Überall ganz nah ran',
+    features: [
+      { title: 'Nah heranzoomen, wo du willst', text: 'Bisher ging das nur in den Städten und an der Landstraße. Jetzt kommst du überall auf dem Planeten so nah heran, auch an das kleinste Dorf, an Berggipfel und an die Eisinseln. Ja, man kann jetzt Kühe zählen.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.4',
+    date: '2026-12-24',
+    title: 'Echte Inseln am Nord- und Südpol',
+    features: [
+      { title: 'Zwei Eisinseln', text: 'Die weißen Flecken an den Polen haben mir selbst nicht gefallen, sie sind weg. Jetzt liegt an jedem Pol eine Eisinsel mit eigener Küste, Gletschern und Bergen, und im Meer ringsum treiben Eisschollen und Eisberge. Die Schiffe fahren brav außen herum, ich habe da mal einen Film gesehen.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.3',
+    date: '2026-12-24',
+    title: 'Salzhaven ist gewachsen',
+    intro: 'Neben Funkelfurt sah Salzhaven ein bisschen nach Modelleisenbahn aus. Also habe ich noch einmal nachgemessen.',
+    features: [
+      { title: 'Häuser in der richtigen Größe', text: 'Grachtenhäuser, Speicher und Fischerhütten in Salzhaven sind jetzt so groß wie die Häuser in Funkelfurt. Auch in den Dörfern habe ich nachgebessert. Deine Kunden bleiben, wo sie sind, nur den Kopf stößt sich an der Haustür keiner mehr.' },
+    ],
+    fixes: [
+      'Die Container im Hafen sind wieder bunt und gestapelt. Zwischendurch waren alle rot und lagen nebeneinander.',
+      'In den Dörfern an der Landstraße steht kein Bauernhof mehr halb in der Kirche.',
+    ],
+  },
+  {
     version: '2.0.2',
     date: '2026-12-24',
     title: 'Aufträge bleiben das Hauptgeschäft',

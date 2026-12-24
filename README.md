@@ -159,6 +159,8 @@ server/
 
 Das Spielkonzept mit Regeln und Balancing steht in [docs/KONZEPT.md](docs/KONZEPT.md).
 
+So sehen Häuser auf der Karte aus und so groß sind sie: [docs/BAUWEISE.md](docs/BAUWEISE.md).
+
 ### Versionen und Neuigkeiten
 
 Byte City zählt Versionen als `MAJOR.MINOR.PATCH`. Jede Änderung, die Spieler bemerken, bekommt eine neue Version und einen kurzen Eintrag in [server/src/releases.js](server/src/releases.js):

@@ -37,7 +37,9 @@ export function setLight(hour, lean, key, at) {
 export const LIGHT = `uniform sampler2D uDay; uniform vec3 uRef, uSunD, uEve;
   float bcSun( vec3 d ) { float n = sin( d.x * 7.0 + 2.0 * sin( d.z * 5.0 + 1.0 ) ) * 0.5 + sin( d.y * 11.0 + 2.0 * sin( d.x * 9.0 ) ) * 0.3 + sin( d.z * 19.0 + 3.0 * sin( d.y * 13.0 ) ) * 0.2;
     return dot( d, uSunD ) + n * 0.075 * smoothstep( 0.96, 0.88, d.y ); }
-  vec4 bcLight( vec3 d ) { float x = bcSun( d ) * 0.5 + 0.5; return mix( texture2D( uDay, vec2( x, 0.25 ) ), texture2D( uDay, vec2( x, 0.75 ) ), smoothstep( -0.12, 0.12, dot( d, uEve ) ) ); }`;
+  // An den Polen steht die Sonne immer am Horizont. Statt Dauer-Abendrot liegt dort ein kühles Dämmerlicht
+  vec4 bcLight( vec3 d ) { float x = bcSun( d ) * 0.5 + 0.5; vec4 c = mix( texture2D( uDay, vec2( x, 0.25 ) ), texture2D( uDay, vec2( x, 0.75 ) ), smoothstep( -0.12, 0.12, dot( d, uEve ) ) );
+    c.rgb = mix( c.rgb, dot( c.rgb, vec3( 0.3, 0.5, 0.2 ) ) * vec3( 1.08, 1.14, 1.22 ), 0.85 * smoothstep( 0.86, 0.96, abs( dot( d, vec3( ${[NORTH.x, NORTH.y, NORTH.z].map((v) => v.toFixed(5)).join(', ')} ) ) ) ) ); return c; }`;
 
 /* ---------- Lichtpunkte ---------- */
 const PU = { uPx: { value: 1 }, uPr: { value: 1 }, uBias: { value: 0 } };

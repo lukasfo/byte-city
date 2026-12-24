@@ -54,7 +54,20 @@ export function terrain(d) {
     const dist = Math.acos(Math.min(1, c)) * R, k = 1 - smooth(s.rad * 1.5, s.rad * 2.4, dist);
     t = mix(t, LAND, k);
   }
-  return shore(d, t);
+  return Math.abs(d[1]) > OPEN ? polar(d, t) : shore(d, t);
+}
+/* Eisinseln: An beiden Polen liegt offenes Meer und mittendrin eine Insel mit zerklüfteter Küste, Gletschern und Bergen. */
+const OPEN = .86; // ab hier (Sinus der Breite) weicht das Land dem Polarmeer
+// Felder bis zur Küste der Eisinsel, innen positiv. Weit weg von den Polen null.
+export function iceland(d) {
+  const y = Math.abs(d[1]); if (y < OPEN) return null; const s = d[1] > 0 ? 0 : 5.5, n = (f) => noise(d[0] * f + s, d[1] * f - s, d[2] * f + s);
+  return 58 + n(7) * 34 + n(19) * 13 + n(52) * 5 - Math.acos(Math.min(1, y)) * R;
+}
+function polar(d, t) {
+  const sea = mix(t, -.24, smooth(OPEN, .925, Math.abs(d[1]))), c = iceland(d); if (c < -30) return sea;
+  if (c <= 0) return Math.max(sea, c * .008);
+  const ridge = 1 - 2 * Math.abs(noise(d[0] * 16 + 2.7, d[1] * 16, d[2] * 16 - 4.1) + noise(d[0] * 47, d[1] * 47 + 3.3, d[2] * 47) * .3) + noise(d[0] * 90, d[1] * 90, d[2] * 90) * .22;
+  return Math.min(.05, c * .045) + Math.min(.13, c * .008) + smooth(9, 38, c) * Math.max(0, ridge - .15) * .6;
 }
 // Geländewert unter einem Kartenfeld
 export const terrainAt = (x, y) => terrain(toPlanet(dirAt(x - (REGIONS[0].w - 1) / 2, y - (REGIONS[0].h - 1) / 2)));
