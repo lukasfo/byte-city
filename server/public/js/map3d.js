@@ -1627,10 +1627,38 @@ function meadow(G) {
 // Hier geht eine Landstraße ab: Kachel -> [Verbindung, Richtung nach draußen, bin ich am Stadtende?]
 const exits = new Map(LINKS.flatMap((l) => [[l.a + '', [l, l.dir, true]], [l.b + '', [l, l.dir.map((k) => -k), false]]]));
 const exitTo = (x, y, dx, dy) => { if (dx < 0 && x === JOINT[0] && y === JOINT[1]) return true; const e = exits.get(x + ',' + y); return !!e && e[1][0] === dx && e[1][1] === dy; };
-function road(T, x, y) {
-  T.box(0, -.02, 0, 1, .02, 1, P.road);
+// Kurven und Straßenenden sind rund. Alles um den Punkt (cx, cz), Winkel a0 bis a1, r0/r1 = innerer und äußerer Radius, h = Höhe
+function arc(T, cx, cz, a0, a1, r0, r1, h, col, seg = 7) {
+  const p = (r, a, y = h) => T.T(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r);
+  for (let i = 0; i < seg; i++) {
+    const a = a0 + (a1 - a0) * i / seg, b = a0 + (a1 - a0) * (i + 1) / seg;
+    if (r0 > 0) T.M.quad(p(r0, b), p(r1, b), p(r1, a), p(r0, a), col); else T.M.tri(p(0, a), p(r1, b), p(r1, a), col);
+    if (h > .01) { T.M.quad(p(r1, a), p(r1, b), p(r1, b, -.02), p(r1, a, -.02), col); if (r0 > 0) T.M.quad(p(r0, b), p(r0, a), p(r0, a, -.02), p(r0, b, -.02), col); }
+  }
+}
+// Zwickel zwischen dem runden Gehweg und der Ecke des Felds
+function nook(T, cx, cz, a0, r, col, seg = 7) {
+  const s = Math.sign(Math.cos(a0 + Math.PI / 4)), u = Math.sign(Math.sin(a0 + Math.PI / 4)), c = T.T(cx + s * r, 0, cz + u * r), p = (a) => T.T(cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r);
+  for (let i = 0; i < seg; i++) T.M.tri(c, p(a0 + Math.PI / 2 * i / seg), p(a0 + Math.PI / 2 * (i + 1) / seg), col);
+}
+function road(T, x, y, square) {
   const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y) || exitTo(x, y, 1, 0), w: isRoad(x - 1, y) || exitTo(x, y, -1, 0), s: isRoad(x, y + 1) || exitTo(x, y, 0, 1), nn: isRoad(x, y - 1) || (ex && y === 0) || exitTo(x, y, 0, -1) }, cnt = n.e + n.w + n.s + n.nn;
   // Gehweg an den Seiten ohne Straße, Bordstein
+  const wild = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => dirt.has((x + dx) + ',' + (y + dy))), sx = n.e ? 1 : -1, sz = n.s ? 1 : -1, Q = Math.PI / 2;
+  if (!square && !wild && cnt === 2 && n.e !== n.w && n.s !== n.nn) { // Kurve um die innere Ecke
+    const cx = sx * .5, cz = sz * .5, a0 = sx > 0 ? (sz > 0 ? Math.PI : Q) : sz > 0 ? -Q : 0, ring = (r0, r1, h, col) => arc(T, cx, cz, a0, a0 + Q, r0, r1, h, col);
+    ring(.145, .855, 0, P.road); ring(0, .14, .025, P.walk); ring(.14, .15, .03, P.curb); ring(.85, .86, .03, P.curb); ring(.86, 1, .025, P.walk); nook(T, cx, cz, a0, 1, grassAt(x, y));
+    for (const k of [.2, .7]) arc(T, cx, cz, a0 + Q * k - .11, a0 + Q * k + .22, .4825, .5175, .002, P.line, 2);
+    if (hxy(x, y, 21) < .35) { const w = a0 + Q / 2, lx = cx + Math.cos(w) * .93, lz = cz + Math.sin(w) * .93, ix = cx + Math.cos(w) * .86, iz = cz + Math.sin(w) * .86; T.cyl(lx, 0, lz, .012, .36, '#4a4f58', 5); T.box((lx + ix) / 2, .36, (lz + iz) / 2, .07, .02, .07, '#4a4f58'); GLOW = 1 / 255; T.box(ix, .345, iz, .04, .015, .04, '#fff3b0'); GLOW = 0; lampSpots.push(T.T(ix, 0, iz)); }
+    return;
+  }
+  if (!square && !wild && cnt === 1) { // Straßenende: halbrund
+    const a = n.e ? 0 : n.s ? Q : n.w ? Math.PI : -Q, F = frame(T.M, x, y, -a);
+    F.box(.25, -.02, 0, .5, .02, .72, P.road); for (const s of [-1, 1]) { F.box(.25, -.02, s * .43, .5, .045, .14, P.walk); F.box(.25, -.02, s * .355, .5, .05, .012, P.curb); }
+    arc(F, 0, 0, Q, 3 * Q, 0, .355, 0, P.road, 10); arc(F, 0, 0, Q, 3 * Q, .35, .362, .03, P.curb, 10); arc(F, 0, 0, Q, 3 * Q, .36, .5, .025, P.walk, 10); nook(F, 0, 0, Q, .5, grassAt(x, y)); nook(F, 0, 0, Math.PI, .5, grassAt(x, y));
+    return;
+  }
+  T.box(0, -.02, 0, 1, .02, 1, P.road);
   const side = (dx, dz, along) => { T.box(dx * .43, -.02, dz * .43, along ? 1 : .14, .045, along ? .14 : 1, P.walk); T.box(dx * .355, -.02, dz * .355, along ? 1 : .012, .05, along ? .012 : 1, P.curb); };
   const way = (dx, dy) => dirt.has((x + dx) + ',' + (y + dy)); // hier geht ein Feldweg weiter, ohne Bordstein
   if (!n.e && !way(1, 0)) side(1, 0, false); if (!n.w && !way(-1, 0)) side(-1, 0, false); if (!n.s && !way(0, 1)) side(0, 1, true); if (!n.nn && !way(0, -1)) side(0, -1, true);

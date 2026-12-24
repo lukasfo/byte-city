@@ -136,7 +136,7 @@ export function createPort(K) {
     for (const [x, y] of portTiles('#=.,spg')) {
       const c = portAt(x, y), T = K.frame(G, x, y), r = (k) => hxy(x, y, k), st = style[portDistrict(x, y)], wet = D4.filter(([dx, dy]) => isPortWater(x + dx, y + dy) || (y + dy >= PORT.y0 + PORT.h && portRim(x + dx, y + dy) < -1)).filter(([dx, dy]) => { const q = portCorner(x + dx, y + dy); return !q || (dx ? q[0] !== -dx : q[1] !== -dy); });
       if (c === '=') {
-        K.road(T, x, y);
+        K.road(T, x, y, true);
         const alongX = isPortRoad(x + 1, y) && isPortRoad(x - 1, y), F = K.frame(S, x, y, alongX ? Math.PI / 2 : 0);
         for (const s of [-.48, .48]) { F.box(s, -.03, 0, .045, .05, 1, '#c9b79c'); for (let i = 0; i < 4; i++) F.box(s, .02, -.375 + i * .25, .02, .09, .02, '#e8e4da'); F.box(s, .105, 0, .026, .018, 1, '#e8e4da'); }
         if ((x === PORT.x0 + 12 && y === PORT.y0 + 5) || (x === PORT.x0 + 5 && y === PORT.y0 + 11)) drawbridge(F);
