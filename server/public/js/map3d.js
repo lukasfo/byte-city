@@ -1427,6 +1427,7 @@ const grassAt = (x, y) => { const n = Math.sin(x * .31 + y * .17) * .5 + Math.si
 const roadGap = (x, y) => { for (let r = 1; r < 5; r++) for (let i = -r; i <= r; i++) if (isRoad(x + i, y - r) || isRoad(x + i, y + r) || isRoad(x - r, y + i) || isRoad(x + r, y + i)) return r; return 5; }; // Abstand zur nächsten Straße, höchstens 5
 const isRoad = (x, y) => roads.has(x + ',' + y), isWater = (x, y) => water.has(x + ',' + y), inMap = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const LOTS = {
+  homes: [['house', 9], ['bungalow', 6], ['rowhouses', 6], ['duplex', 5], ['modern', 5], ['lhouse', 4], ['villa', 3], ['apartment', 5], ['timber', 3], ['shop', 2], ['cafe', 1.5], ['kita', .8], ['playground', 3], ['park', 6], ['allot', 5], ['grove', 5], ['meadow', 5]],
   rural: [['radiomast', .8], ['meadow', 30], ['crop', 22], ['grove', 14], ['orchard', 7], ['pasture', 7], ['hay', 6], ['house', 3], ['farmhouse', 3], ['barn', 3], ['timber', 2], ['bungalow', 1], ['allot', 1], ['lhouse', 2], ['dairy', 1], ['forestry', .8], ['forge', .5], ['contractor', .5], ['windmill', 1], ['greenhouse', 1], ['stable', 1], ['vineyard', 1], ['church', .6], ['turbine', .8], ['watertower', .4], ['solar', .6], ['camping', .4]],
   town: [['radiomast', .4], ['meadow', 26], ['park', 12], ['grove', 12], ['allot', 5], ['playground', 3], ['square', 3], ['orchard', 4], ['house', 4], ['lhouse', 2], ['duplex', 2], ['villa', 3], ['bungalow', 3], ['boutique', 2], ['townhall', .4], ['fitness', .5], ['forge', .3], ['modern', 2], ['rowhouses', 3], ['timber', 2], ['apartment', 3], ['altbau', 3], ['shop', 3], ['cafe', 2], ['kiosk', 1], ['gas', .8], ['church', .8], ['firestation', .6], ['police', .4], ['post', .6], ['supermarket', 1], ['bank', .6], ['kita', 1], ['library', .4], ['sports', .8], ['tennis', .6], ['pool', .4], ['carwash', .4]],
   campus: [['datacenter', 1.2], ['meadow', 22], ['park', 18], ['grove', 14], ['playground', 6], ['square', 5], ['apartment', 4], ['modern', 4], ['villa', 3], ['bungalow', 3], ['tower', 3], ['cafe', 2], ['research', 2], ['hightech', 2], ['pharma', 1], ['fitness', 1], ['kita', 1], ['sports', 1], ['tennis', 1], ['library', 1], ['solar', .6]],
@@ -1482,7 +1483,9 @@ function fillStatic(S, G) {
 
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
-    if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y) || (y >= H && country(x, y) < 1.4) || laneDist(x, y, 2) < 1.5) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
+    const arm = inMap(x, y) ? 9 : armGap(x, y);
+    if (!inMap(x, y) && arm === 0) { road(frame(G, x, y, 0, 1, .008), x, y); continue; }
+    if (!inMap(x, y) && !(arm < 3 && onIsland(x, y) && !dirt.has(x + ',' + y))) { if (!onIsland(x, y) || inRim(x, y) || (y >= H && country(x, y) < 1.4) || laneDist(x, y, 2) < 1.5) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
       // vereinzelt Höfe und Häuschen auch außerhalb, damit die Bebauung ausfranst
       if (out <= 8 && rr(46) < .09 - out * .01) { lot(T, M, x, y, pick(['crop', 'crop', 'hay', 'pasture'], rr(47)), 'rural', rr); continue; }
       if (out <= 7 && rr(40) < .06 - out * .007) { const st = styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))), kind = st === 'industry' ? 'warehouse' : st === 'city' ? 'apartment' : pick(['house', 'farmhouse', 'barn', 'bungalow', 'timber'], rr(41)); T.box(0, 0, 0, .94, .008, .94, shade(grassAt(x, y), 1.05)); B[kind](M(x, y, rr(42) < .5 ? 0 : Math.PI / 2, SC), (k) => rr(43 + k)); continue; }
@@ -1499,19 +1502,19 @@ function fillStatic(S, G) {
     }
     if (isRoad(x, y)) { road(T, x, y); continue; }
     if (dirt.has(x + ',' + y)) { T.box(0, -.02, 0, 1, .02, 1, grassAt(x, y)); dirtPath(T, dirt.get(x + ',' + y), x, y); continue; }
-    const style = styleOf(x, y);
+    const style = x >= 74 && armGap(x, y) < 3 ? 'homes' : styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y)));
     if (busy.has(x + ',' + y)) { T.box(0, -.02, 0, 1, .02, 1, grassAt(x, y)); continue; }
     let type = treeSet.has(x + ',' + y) && rr(8) < .6 ? (style === 'rural' ? 'grove' : 'park') : weighted(LOTS[style] || LOTS.town, rr(1));
     const nearRoad = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isRoad(x + dx, y + dy));
     const nearBusy = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy)));
     if (type === 'parking' && !nearRoad) type = style === 'industry' ? 'warehouse' : 'park';
     // Zum Inselrand hin läuft die Bebauung in Wiese und Wald aus, damit keine harte Kante entsteht
-    const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
+    const edge = armGap(x, y) < 3 ? 9 : Math.min(x, y, W - 1 - x, H - 1 - y);
     const fr = 3.2 + 2.2 * Math.sin(x * .37 + y * .23) + 1.2 * Math.sin(x * .11 - y * .41 + 2);
     if (edge < fr && rr(77) > edge / fr + .05) type = rr(78) < .55 ? 'grove' : 'meadow';
     // Häuser stehen an Straßen. Weiter weg werden es weniger, dort liegen Gärten, Parks, Felder und Wald, und die Stadt franst von selbst aus
     const far = roadGap(x, y), core = style === 'city' || style === 'oldtown';
-    if (far > 1 && rr(79) < (far === 2 ? .35 : far === 3 ? .75 : .95)) type = far > 3 && edge < 14 ? pick(['grove', 'grove', 'meadow', 'crop', 'pasture', 'hay'], rr(80)) : pick(core ? ['park', 'park', 'grove', 'allot'] : ['meadow', 'grove', 'orchard', 'allot', 'park', 'crop'], rr(80));
+    if (far > 1 && rr(79) < (far === 2 && style === 'homes' ? .1 : far === 2 ? .35 : far === 3 ? .75 : .95)) type = far > 3 && edge < 14 ? pick(['grove', 'grove', 'meadow', 'crop', 'pasture', 'hay'], rr(80)) : pick(core ? ['park', 'park', 'grove', 'allot'] : ['meadow', 'grove', 'orchard', 'allot', 'park', 'crop'], rr(80));
     if (NEEDS_ROAD.test(type) && !nearRoad) type = style === 'city' ? 'apartment' : style === 'industry' ? 'warehouse' : 'house';
     // Rund um Kunden und Firmen bleibt es frei, damit sie herausstechen
     if (nearBusy && !/meadow|crop|grove|park|pasture|hay|orchard|allot/.test(type)) type = style === 'rural' || style === 'industry' ? 'meadow' : 'park';
@@ -1558,6 +1561,23 @@ function winLights(k, S) {
 /* ---------- Ausfransen: Straßen enden nicht alle auf einer Linie ----------
    Straßen, die bis an den Kartenrand laufen, enden unterschiedlich: manche hören früher auf und gehen als
    Feldweg weiter, andere laufen als Feldweg noch ein Stück auf die Insel hinaus. */
+/* Stadtteile, die über den Kartenrand hinauswachsen, damit die Stadt nicht am Rechteck aufhört: Straßen und Häuser als Kulisse.
+   Der erste Punkt ist die letzte Straßenkachel auf der Karte. Endet dort keine Straße, entfällt der Zug. Züge, die draußen beginnen, müssen einen früheren kreuzen. */
+const ARMS = [
+  [[79, 29], [88, 29]], [[79, 38], [88, 38]], [[84, 25], [84, 42]], [[84, 34], [88, 34]], // neues Wohnviertel im Osten
+  [[33, 63], [33, 69]], [[33, 67], [26, 67]], // Vorstadt nach Süden
+  [[0, 30], [-8, 30]], // das Dorf zieht sich an seiner Straße nach Westen
+];
+let arms = new Set();
+const armGap = (x, y) => { for (let r = 0; r < 4; r++) for (let i = -r; i <= r; i++) for (const k of [[x + i, y - r], [x + i, y + r], [x - r, y + i], [x + r, y + i]]) if (arms.has(k + '')) return r; return 9; };
+function growArms() {
+  arms = new Set();
+  for (const [a, ...rest] of ARMS) {
+    let [x, y] = a; const way = [a + '']; for (const [u, v] of rest) while (x !== u || y !== v) { x += Math.sign(u - x); y += Math.sign(v - y); way.push(x + ',' + y); }
+    if (inMap(...a) ? !isRoad(...a) : !way.some((k) => arms.has(k))) continue; // hinge in der Luft
+    if (inMap(...a)) rimExit.add(way.shift()); for (const k of way) arms.add(k);
+  }
+}
 let dirt = new Map(), thin = new Map(); // "x,y" -> Achse ('x' oder 'y') und Breite des Feldwegs
 // An Straßen, an denen Kunden oder Firmen liegen, wird nicht gekürzt
 // Konzerne und Stadion belegen 3×3 Kacheln, alle anderen Kunden eine
@@ -4047,7 +4067,8 @@ function layout(v) {
   roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
   water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y)); waterDepth();
   busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y), ...(v.map.sites || []).map(([x, y]) => x + ',' + y)]);
-  rimLayout(); for (const l of LINKS) rimExit.add(l.a + ''); fray();
+  rimLayout(); for (const l of LINKS) rimExit.add(l.a + ''); growArms(); fray();
+  for (const k of arms) { roads.add(k); dirt.delete(k); }
   for (const [x, y] of portTiles('#=')) roads.add(x + ',' + y);
   for (const k of laneTiles.keys()) roads.add(k);
   const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);

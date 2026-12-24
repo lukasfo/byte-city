@@ -92,7 +92,8 @@ export function gridTiles() { // das Raster, wie es bis 2.0.13 gebaut wurde
 }
 
 /* Straßenplan: wenige Hauptstraßen vom Kern zu den Toren, dazwischen Nebenstraßen, die meist an einer anderen Straße enden, statt sie
-   zu kreuzen. Blöcke verschieden groß, die Ecken der Karte bleiben frei. Bewusst ruhig: gerade Stücke, eine Kurve nur, wo sie Sinn hat. */
+   zu kreuzen. Blöcke verschieden groß, die Ecken der Karte bleiben frei. Bewusst ruhig: gerade Stücke, eine Kurve nur, wo sie Sinn hat.
+   Wo eine Straße bis an den Kartenrand reicht, wächst die Stadt dahinter weiter: ARMS in map3d.js. */
 const STREETS = [
   // Hauptstraßen: Kuhglockental - Innenstadt - Brezelheim, Flughafen - Hafen, Innenstadt - Moosbergen, Hinterholzen
   [[0, 20], [46, 20], [46, 14], [64, 14], [64, 7], [79, 7]], [[40, 0], [40, 63]],
@@ -102,11 +103,11 @@ const STREETS = [
   // Innenstadt und Altstadt
   [[46, 14], [46, 4], [64, 4], [64, 7]], [[52, 4], [52, 20], [64, 20]], [[58, 4], [58, 14]], [[64, 14], [64, 29]], [[70, 7], [70, 13], [75, 13], [75, 20], [64, 20]],
   // Dorf und Industrie
-  [[8, 20], [8, 40], [20, 40]], [[4, 30], [20, 30]], [[14, 30], [14, 36]], [[20, 20], [20, 40]], [[29, 20], [29, 40]], [[29, 31], [40, 31]],
+  [[8, 20], [8, 40], [20, 40]], [[0, 30], [20, 30]], [[14, 30], [14, 36]], [[20, 20], [20, 40]], [[29, 20], [29, 40]], [[29, 31], [40, 31]],
   // Technologiepark und Ausflugsgebiet
-  [[40, 29], [51, 29]], [[58, 29], [74, 29]], [[71, 29], [71, 45], [60, 45]],
+  [[40, 29], [51, 29]], [[58, 29], [79, 29]], [[71, 38], [79, 38]], [[71, 29], [71, 45], [60, 45]],
   // Weiler und Vorstadt
-  [[8, 40], [8, 58]], [[27, 40], [27, 55], [20, 55], [20, 52]], [[27, 47], [40, 47]], [[33, 47], [33, 58]], [[27, 55], [33, 55]],
+  [[8, 40], [8, 58]], [[27, 40], [27, 55], [20, 55], [20, 52]], [[27, 47], [40, 47]], [[33, 47], [33, 63]], [[27, 55], [33, 55]],
 ];
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const key = (x, y) => y * MAP_W + x, onMap = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;
