@@ -369,9 +369,9 @@ function stepWorld(W, h) {
       worldLog(W, '🗺️ Die Insel ist gewachsen: Rechts neben der Innenstadt liegt jetzt die Altstadt mit ihren Gassen, darunter ein großes Ausflugsgebiet mit viel Platz im Grünen.');
     }
   }
-  // 1.8.4: Die Stadt heißt Funkelfurt, Rathaus und Flughafen bestehender Welten ziehen mit
+  // 2.0.0: Die Stadt heißt Funkelfurt, Rathaus und Flughafen bestehender Welten ziehen mit
   for (const cu of W.customers) if (cu.kind === 'cityhall') cu.name = CITYHALL.name; else if (cu.kind === 'airport') cu.name = AIRPORT.name;
-  // 1.8.4: Salzhaven, die Hafenstadt südlich von Funkelfurt. Es kommen nur Kunden und Grundstücke dazu, alles andere bleibt.
+  // 2.0.0: Salzhaven, die Hafenstadt südlich von Funkelfurt. Es kommen nur Kunden und Grundstücke dazu, alles andere bleibt.
   if (!W.port) {
     W.port = true;
     if (!W.customers.some(atPort)) {
