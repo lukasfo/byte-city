@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { mid, bend, hidden, setAxis, setShadow, ballInView, bendUniform, tone, haze, HAZE } from './kugel.js';
 import { HAUS } from './bauweise.js';
 import { LU, LIGHT, setLight, lightPoints, windowsOf, lightView } from './planet-licht.js';
-import { BALL, dirAt, mapAt, smooth } from './planet-gelaende.js';
+import { BALL, dirAt, mapAt, smooth, elevation, terrain, toPlanet } from './planet-gelaende.js';
 import { createPlanet } from './planet.js';
 import { PORT, GATES, COUNTRY, countryDist, inPort, portTiles } from './port-karte.js';
 import { VILLAGES, LINKS, laneDist } from './dorf-karte.js';
@@ -3279,7 +3279,7 @@ function pixelRatio() {
   // In der Stadt sieht 1,5 kaum anders aus als volle Dichte und kostet viel weniger. Von weiter weg zählt jeder Bildpunkt,
   // dort ist auch wenig zu zeichnen. Auf dem Handy erst weit draußen.
   const touch = matchMedia('(pointer: coarse)').matches;
-  if (!TV) return Math.min((!touch && outside(20)) || state.zoom < fitZoom * (touch ? .8 : 1.05) * (renderer.getPixelRatio() > 1.5 ? 1.15 : 1) ? 2 : 1.5, dpr);
+  if (!TV) return Math.min((!touch && state.zoom < 1.6 && outside(20)) || state.zoom < fitZoom * (touch ? .8 : 1.05) * (renderer.getPixelRatio() > 1.5 ? 1.15 : 1) ? 2 : 1.5, dpr);
   const px = Math.max(1, (cv.clientWidth || 1) * (cv.clientHeight || 1));
   return Math.max(Math.min(1, dpr), Math.floor(Math.min(tvSS, Math.sqrt(8.3e6 / px)) * 4) / 4);
 }
@@ -3325,12 +3325,17 @@ function resize() {
   fitZoom = Math.min(70 * a / (span * 1.8), 70 / (span * 1.3));
 }
 // Vom Stadtblick zum Planeten: 0 = schräg auf die Stadt wie immer, 1 = ganze Kugel in der Bildmitte
-const WILD = 1.55; // so nah darf man außerhalb der Karte höchstens heran
 const aspect = () => (cv.clientWidth || 1) / (cv.clientHeight || 1);
 const globeZoom = () => 70 * Math.min(1, aspect()) / (BALL * 2.26);
 const farK = () => smooth(Math.log(fitZoom * .72), Math.log(globeZoom() * 1.2), Math.log(state.zoom));
 const UP = new THREE.Vector3(0, 1, 0), camN = new THREE.Vector3(), camT = new THREE.Vector3(), camQ = new THREE.Quaternion(), camU = new THREE.Vector3(), camS = new THREE.Quaternion();
-let far = 0;
+let far = 0, lift = 0;
+// Höhe des Geländes am Blickpunkt, gemittelt über ein paar Felder. Darauf zielt die Kamera, sonst läge beim Heranzoomen statt des Bergs der Fuß im Bild
+function groundAt(x, z, wide) {
+  const k = 1 - far, out = k > 0 ? smooth(4, 40, awayFrom()) : 0; if (!out) return 0;
+  const h = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].reduce((s, [a, b]) => s + elevation(terrain(toPlanet(dirAt(x + a * wide, z + b * wide)))), 0) / 5;
+  return Math.max(0, h) * k * out;
+}
 function place() {
   resize(); far = farK();
   const p = state.pitch + (1.24 - state.pitch) * far, x = state.tx - mid.value.x, z = state.tz - mid.value.y;
@@ -3340,39 +3345,35 @@ function place() {
   camN.set(...dirAt(x, z)); camQ.setFromUnitVectors(UP, camN).multiply(camS.setFromAxisAngle(UP, state.turn)); // camN: oben am Blickpunkt
   DIR.set(Math.sin(state.yaw) * Math.cos(p), Math.sin(p), Math.cos(state.yaw) * Math.cos(p)).applyQuaternion(camQ);
   camU.copy(camN).addScaledVector(DIR, -camN.dot(DIR)).normalize();
-  bend(state.tx, 0, state.tz, camT).addScaledVector(camU, -BALL * Math.cos(p) * far);
+  lift = groundAt(x, z, Math.min(6, 12 / state.zoom)); bend(state.tx, lift, state.tz, camT).addScaledVector(camU, -BALL * Math.cos(p) * far);
   cam.position.copy(camT).addScaledVector(DIR, 120); cam.up.copy(camN); cam.lookAt(camT);
   cam.near = 70 - BALL * (1 - Math.sin(p)); cam.far = 170 + BALL * Math.sin(p); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); setAxis(DIR);
   skyMix = smooth(0, .45, far);
   sun.shadow.intensity = 1 - smooth(0, .5, far); // aus der Ferne wären es nur noch dunkle Punkte
 }
-// Nächster Ort, den man aus der Nähe ansehen kann: Stadt, Hafenstadt, Landstraße oder Dorf. m: so weit darf man daneben liegen
+// Nächste Stelle der gebauten Karte: Stadt, Hafenstadt, Landstraße oder Dorf. m: so weit darf man daneben liegen
 const boxed = (x, y, x0, y0, w, h, m) => [Math.max(x0 - m, Math.min(x0 + w + m, x)), Math.max(y0 - m, Math.min(y0 + h + m, y))];
 const WAYS = [...COUNTRY, ...VILLAGES.filter((v) => v.lane).flatMap((v) => v.road)];
 function nearPlace(x, y, m) {
   const c = WAYS.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a)), l = Math.hypot(x - c[0], y - c[1]), k = Math.min(1, (m + 4) / Math.max(l, 1e-6)), d = (p) => Math.hypot(p[0] - x, p[1] - y);
   return [boxed(x, y, 0, 0, W, H, m), boxed(x, y, PORT.x0, PORT.y0, PORT.w, PORT.h, m), [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]].reduce((a, b) => (d(b) < d(a) ? b : a));
 }
-const outside = (m = 4) => { const p = nearPlace(state.tx, state.tz, m); return Math.hypot(p[0] - state.tx, p[1] - state.tz) > .01; };
+const awayFrom = (m = 0) => { const p = nearPlace(state.tx, state.tz, m); return Math.hypot(p[0] - state.tx, p[1] - state.tz); }; // Abstand dorthin
+const outside = (m = 4) => awayFrom(m) > .01;
 const atHarbour = () => state.tz > (H + PORT.y0) / 2;
-function clampZoom(z) { return Math.max(globeZoom(), Math.min(outside() ? WILD : 14, z)); }
-// Nah bleibt man auf der Karte. Weiter draußen lässt sich der Planet frei drehen.
-function clampFocus() {
-  if (state.zoom > WILD) [state.tx, state.tz] = nearPlace(state.tx, state.tz, 4);
-}
-function goTo(x, z, zoom) { cine = null; [state.tx, state.tz] = nearPlace(x, z, 2); if (zoom) state.zoom = clampZoom(zoom); place(); }
+function clampZoom(z) { return Math.max(globeZoom(), Math.min(14, z)); }
+function goTo(x, z, zoom) { cine = null; state.tx = x; state.tz = z; if (zoom) state.zoom = clampZoom(zoom); place(); }
 // Bildschirm-Verschiebung in Welt-Verschiebung umrechnen (Panel-Versatz)
 function panPx(dx, dy) {
   const u = (cam.top - cam.bottom) / (cv.clientHeight || 1);
   const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw)), fwd = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
   const kk = 1 / Math.sin(state.pitch);
   state.tx += -dx * u * right.x + dy * u * kk * fwd.x; state.tz += -dx * u * right.z + dy * u * kk * fwd.z;
-  clampFocus();
 }
 // Ort auf der Kugel unter einem Bildpunkt (Richtung vom Mittelpunkt aus) oder null, wenn dort Himmel ist
 function under(sx, sy) {
   const p = new THREE.Vector3(sx / cv.clientWidth * 2 - 1, 1 - sy / cv.clientHeight * 2, -1).unproject(cam); p.x -= mid.value.x; p.y += BALL; p.z -= mid.value.y;
-  const b = p.dot(DIR), q = b * b - p.lengthSq() + BALL * BALL; if (q < 0) return null;
+  const b = p.dot(DIR), q = b * b - p.lengthSq() + (BALL + lift) ** 2; if (q < 0) return null;
   return p.addScaledVector(DIR, Math.sqrt(q) - b).normalize();
 }
 // Kamera um den Planeten drehen (r: Drehung in der Welt), ohne feste Pole und ohne Grenze
@@ -3381,7 +3382,7 @@ function orbit(r) {
   const q = r.clone().multiply(camQ); camV.copy(UP).applyQuaternion(q).normalize();
   const s = camS.setFromUnitVectors(UP, camV).invert().multiply(q), [x, z] = mapAt(camV.toArray());
   state.tx = mid.value.x + x; state.tz = mid.value.y + z; state.turn += wrapAngle(2 * Math.atan2(s.y, s.w) - state.turn);
-  clampFocus(); place();
+  place();
 }
 // Planet um eine Strecke auf dem Bildschirm weiterdrehen, egal wo der Zeiger steht
 function spin(dx, dy) {
@@ -3402,7 +3403,7 @@ function pull(grab, sx, sy) {
 function zoomAt(sx, sy, f, tox = sx, toy = sy) {
   // Punkt unter dem Finger bleibt stehen
   const nz = clampZoom(state.zoom * f), grab = under(sx, sy); cine = null;
-  state.zoom = nz; clampFocus(); place();
+  state.zoom = nz; place();
   if (far < .5) { if (grab) pull(grab, tox, toy); } else { if (grab) pull(grab, sx, sy); spin(tox - sx, toy - sy); }
 }
 function fit() { if (!cv) return; resize(); goTo((W - 1) / 2, (H - 1) / 2 + 2, fitZoom); }

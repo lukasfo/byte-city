@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.5',
+    date: '2026-12-24',
+    title: 'Überall ganz nah ran',
+    features: [
+      { title: 'Nah heranzoomen, wo du willst', text: 'Bisher ging das nur in den Städten und an der Landstraße. Jetzt kommst du überall auf dem Planeten so nah heran, auch an das kleinste Dorf, an Berggipfel und an die Eisinseln. Ja, man kann jetzt Kühe zählen.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.4',
     date: '2026-12-24',
     title: 'Echte Inseln am Nord- und Südpol',
