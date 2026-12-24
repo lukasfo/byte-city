@@ -18,6 +18,22 @@
 
 export const RELEASES = [
   {
+    version: '2.0.4',
+    date: '2026-12-24',
+    title: '100 Firmenstufen',
+    features: [
+      {
+        title: 'Von Stufe 1 bis Stufe 100',
+        text: 'Statt zehn großer Sprünge gibt es jetzt 100 kleinere Stufen. Stadtteile, Leistungen, Gebäude und alles andere habe ich darüber verteilt, damit öfter etwas Neues dazukommt. Deine Firma steht jetzt auf dem Zehnfachen ihrer alten Stufe, aus Stufe 4 wird also 40, und behält alles, was sie schon hat.',
+      },
+      {
+        title: 'Der Weg nach oben',
+        text: 'Im Bereich Firma klappst du mit „Alle Stufen und was sie bringen“ den ganzen Weg auf. Da siehst du, wo du stehst, was als Nächstes kommt und was du dafür brauchst. Ja, ich habe alle 100 Stufen einzeln sortiert.',
+      },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.1',
     date: '2026-12-24',
     title: 'Nichts mehr verpassen',

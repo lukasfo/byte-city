@@ -35,7 +35,7 @@ export function rentTemp(C, W, offerId, days) {
   if (!o) throw new GameError('Dieses Angebot gibt es nicht mehr. Schau dir die neuen an.');
   const d = Math.round(Number(days));
   if (!(d >= TEMP.days[0] && d <= TEMP.days[1])) throw new GameError(`Ausleihen geht für ${TEMP.days[0]} bis ${TEMP.days[1]} Spieltage.`);
-  if (temps(C).length >= tempMax(C)) throw new GameError(`Mehr als ${tempMax(C) === 1 ? 'eine Leihkraft' : `${tempMax(C)} Leihkräfte`} gleichzeitig vermittelt die Zeitarbeitsfirma dir ${C.lvl >= 4 ? 'nicht' : 'erst ab Stufe 4'}.`);
+  if (temps(C).length >= tempMax(C)) throw new GameError(`Mehr als ${tempMax(C) === 1 ? 'eine Leihkraft' : `${tempMax(C)} Leihkräfte`} gleichzeitig vermittelt die Zeitarbeitsfirma dir ${C.lvl >= TEMP.two ? 'nicht' : `erst ab Stufe ${TEMP.two}`}.`);
   if (C.cash < 0) throw new GameError('Mit negativem Kontostand verleiht dir niemand Personal.');
   if (C.bridge) throw new GameError(bridgeText(C, W));
   if (o.role === 'dev' && !softLvl(C)) throw new GameError('Für Entwickler brauchst du erst eine Softwarebude.');

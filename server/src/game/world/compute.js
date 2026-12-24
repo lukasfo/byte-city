@@ -1,4 +1,4 @@
-import { RZ } from '../data.js';
+import { RZ, OPEN } from '../data.js';
 // Eigene KI im Rechenzentrum. Alle Beträge gelten pro Spieltag.
 // Eine Leistungseinheit verarbeitet 1.000 Anfragen, der Absatz ist garantiert.
 const stages = [{ level: 0, requests: 0, revenue: 0, cost: 0, capital: 0 }];
@@ -7,7 +7,7 @@ for (let level = 1; level <= 30; level++) {
   const units = 100 + (level - 1) ** 2;
   const price = units * 100000;
   stages.push({
-    level, price, required: 8 + Math.floor((level - 1) / 10),
+    level, price, required: OPEN.ai + level - 1,
     hours: 24 + 4 * (level - 1),
     capital: prev.capital + price,
     requests: prev.requests + units * 1000,

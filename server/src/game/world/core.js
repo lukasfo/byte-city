@@ -3,7 +3,7 @@ import { compute, rackCapital, mirrorCost } from './compute.js';
 // Teil der Spiellogik, zusammengeführt in world.js.
 import { SPEEDS,
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, PLANS, LINK, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, VENUE_LVL, ONSITE, SALES_OFFICE
+  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, PLANS, LINK, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, ONSITE, SALES_OFFICE, OPEN, tier
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -83,7 +83,7 @@ export function createWorld({ generation = 1, speed = 'normal', bots = 3 } = {})
   const seed = Math.floor(Math.random() * 2 ** 31);
   const city = generateCity(seed);
   const W = {
-    v: WORLD_VERSION, generation, seed, t: 8, speed, lastReal: Date.now(), nid: 1, bal2: true, names2: true,
+    v: WORLD_VERSION, generation, seed, t: 8, speed, lastReal: Date.now(), nid: 1, bal2: true, names2: true, lvl100: true,
     map: { w: MAP_W, h: MAP_H, roads: city.roads, trees: city.trees, water: city.water },
     customers: city.customers, plots: city.plots,
     companies: {}, tenders: [], apps: [], contracts: {}, lastWinner: {}, busyUntil: {}, poachCooldown: {},
@@ -91,7 +91,7 @@ export function createWorld({ generation = 1, speed = 'normal', bots = 3 } = {})
   };
   for (let i = 0; i < 4; i++) W.apps.push(applicant(W));
   for (let i = 0; i < 6; i++) {
-    const c = pick(W.customers.filter((x) => DISTRICTS[x.d].lvl === 1 && !W.tenders.some((t) => t.c === x.id)));
+    const c = pick(W.customers.filter((x) => tier(DISTRICTS[x.d].lvl) === 1 && !W.tenders.some((t) => t.c === x.id)));
     if (c) newTender(W, c);
   }
   addVillages(W);
@@ -336,8 +336,9 @@ export const pop = (W, x, y, icon, text, C, priv = false) => fx(W, { type: 'pop'
 export const trip = (W, C, cu, icon, priv = false) => fx(W, { type: 'trip', firm: C.id, color: C.color, from: baseFor(C, cu), to: [cu.x, cu.y], icon }, priv ? C.id : null);
 
 // Wie weit Richtlinien automatisch bieten dürfen: Größere Aufträge bleiben Chefsache
-export const AUTO_BID_CAP = [0, 2000, 4000, 7000, 10000, 12000, 15000, 15000, 20000, 25000, 30000];
-export const autoBidCap = (C) => Math.min(C.pol.maxBudget || AUTO_BID_CAP[C.lvl], AUTO_BID_CAP[C.lvl]);
+const BID_CAP = [0, 2000, 4000, 7000, 10000, 12000, 15000, 15000, 20000, 25000, 30000]; // an den Zehnerstufen, dazwischen gleichmäßig
+export const autoBidMax = (lvl) => { const l = Math.max(10, lvl), i = Math.floor(l / 10), a = BID_CAP[i], b = BID_CAP[i + 1] ?? a; return Math.round((a + ((b - a) * (l % 10)) / 10) / 50) * 50; };
+export const autoBidCap = (C) => Math.min(C.pol.maxBudget || Infinity, autoBidMax(C.lvl));
 // Mentor im selben Projekt: die anderen lernen schneller (nicht der Mentor selbst)
 export const mentorIn = (C, W, P, e) => C.staff.some((x) => x !== e && x.pid === P.id && x.trait === 'mentor' && !(x.sickUntil > W.t));
 // Ab welcher Laune jemand wechselwillig ist. Mit Betriebs-Kita hängen die Leute mehr an der Firma.
@@ -429,12 +430,12 @@ export const certMs = (C, ms) => C.staff.some((e) => (e.certs || []).some((k) =>
 export const kursGroups = (cu) => Math.max(1, Math.min(10, Math.ceil((cu.seats ?? 6) / 12)));
 const minTeam = (cu) => (sz(cu) >= 3 ? Math.floor(sz(cu)) - 1 : 0);
 export const payroll = (C) => C.staff.reduce((a, e) => a + e.sal, 0);
-// Campus-Extras (Stufe 6): hat die Firma das Extra?
+// Campus-Extras: hat die Firma das Extra?
 export const hasExtra = (C, k) => !!C?.extras?.[k];
 export const extrasRent = (C) => Object.keys(C.extras || {}).reduce((a, k) => a + (EXTRAS[k]?.rent || 0), 0);
 export const hqRent = (C) => Math.round(BUILDINGS[stageOf(C)].rent * (hasExtra(C, 'solar') ? 1 - EXTRA.solar : 1));
 export const stageOf = (C) => C.stage || 1;
-// Eigenes Rechenzentrum (Stufe 6): fertig gebaut?
+// Eigenes Rechenzentrum: fertig gebaut?
 export const rzReady = (C) => !!C?.rz && !C.rz.until;
 // Vertriebsbüro: Stufe (0 = keins), Plätze nur für den Vertrieb, Kosten pro Tag
 export const salesOffice = (C) => C?.salesOffice || 0;
@@ -538,20 +539,20 @@ export function eventFor(W, s, d) {
   return applies(ev, s, d) ? ev : null;
 }
 
-// Ab dieser Stufe gehen kleinere Aufträge in Stadtteilen der Stufe 2 (Kleinstadt, Vorstadt, Altstadt) an kleinere Firmen
-export const SMALL_LOCK_LVL = 5;
+// Ab dieser Stufe gehen kleinere Aufträge in Stadtteilen des zweiten Zehners (Kleinstadt, Vorstadt, Altstadt) an kleinere Firmen
+export const SMALL_LOCK_LVL = OPEN.lock[1];
 export function lockReason(C, W, T) {
   const sv = SERVICES[T.s], cu = customer(W, T.c), dd = DISTRICTS[cu.d];
   if (offGrid(W, cu)) return 'Das Dorf hat noch kein Glasfaser. Erst wenn eine Leitung liegt, geht hier etwas.';
   if (T.direct && T.direct !== C.id) return 'Der Kunde fragt gerade nur bei seinem Stammdienstleister an.';
   if (T.big) {
-    if (C.lvl < 3) return 'Großaufträge gehen nur an etablierte Firmen (ab Stufe 3).';
+    if (C.lvl < OPEN.big) return `Großaufträge gehen nur an etablierte Firmen (ab Stufe ${OPEN.big}).`;
     // Leihkräfte zählen nicht für Mindestanforderungen
     const fit = C.staff.filter((e) => !e.temp && SERVICES[T.s].roles.includes(e.role)).length, need = Math.min(5, 1 + T.big.n);
     if (fit < need) return `Für so viele Kunden auf einmal brauchst du mindestens ${need} Mitarbeiter als ${SERVICES[T.s].roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
   }
   if (cu.kind === 'cityhall') {
-    if (sv.lm && C.lvl < LANDMARK.lvl) return `Wahrzeichen vergibt die Stadt erst an Digitalkonzerne (ab Stufe ${LANDMARK.lvl}).`;
+    if (sv.lm && C.lvl < sv.lvl) return `So ein Wahrzeichen vergibt die Stadt nur an ganz große Firmen (ab Stufe ${sv.lvl}).`;
     if (C.lvl < CITYHALL.lvl) return `Das Rathaus arbeitet nur mit großen Systemhäusern (ab Stufe ${CITYHALL.lvl}).`;
     const A = FIRM_CERTS[CITYHALL.cert];
     if (!C[A.has]) return `Für öffentliche Ausschreibungen braucht deine Firma das Firmenzertifikat ${A.name}. Das bekommst du über ein Audit (Bereich Firma).`;
@@ -562,11 +563,11 @@ export function lockReason(C, W, T) {
       if (C.projects.some((P) => SERVICES[P.s].lm)) return 'Du baust schon an einem Wahrzeichen. Erst das eine fertig machen.';
     }
   }
-  if (VENUES[cu.kind] && C.lvl < VENUE_LVL) return `Der ${VENUES[cu.kind].label} arbeitet erst mit Firmen ab Stufe ${VENUE_LVL} zusammen.`;
+  if (C.lvl < VENUES[cu.kind]?.lvl) return `Der ${VENUES[cu.kind].label} arbeitet erst mit Firmen ab Stufe ${VENUES[cu.kind].lvl} zusammen.`;
   if (sv.rz && !rzReady(C)) return `Dafür brauchst du ein eigenes ${RZ.name} (Bereich Firma, ab Stufe ${RZ.lvl}).`;
   if (cu.corp != null) {
     const K = CORPS[cu.corp];
-    if (C.lvl < 4) return 'Konzerne arbeiten erst mit Firmen ab Stufe 4 zusammen.';
+    if (C.lvl < OPEN.corp) return `Konzerne arbeiten erst mit Firmen ab Stufe ${OPEN.corp} zusammen.`;
     if (!sv.contract && (C.refs?.industrie || 0) < 2) return `${K.name} will Referenzen aus dem Industriegebiet sehen (${C.refs?.industrie || 0} von 2 Projekten).`;
     const techs = C.staff.filter((e) => e.role === 'tech').length;
     if (sv.contract && techs < ONSITE.minTech) return `${K.name} will regelmäßig Techniker vor Ort sehen. Für einen Wartungsvertrag brauchst du mindestens ${ONSITE.minTech} Techniker (du hast ${techs}).`;
@@ -579,8 +580,8 @@ export function lockReason(C, W, T) {
   // Branchen-Pflicht gilt für neue Kunden: Wer den Wartungsvertrag schon hat, darf ihn verlängern
   const kl = kritisLock(C, cu) || (T.incumbent === C.id ? '' : nicheLock(C, cu));
   if (kl) return kl;
-  if (dd.lvl === 1 && sv.lvl === 1 && C.lvl >= 3) return `Kleine Aufträge im Stadtteil ${dd.name} bleiben ab Stufe 3 den kleineren Firmen vorbehalten.`;
-  if (dd.lvl === 2 && sv.lvl <= 2 && C.lvl >= SMALL_LOCK_LVL && !T.big && cu.corp == null && cu.kind !== 'cityhall' && !VENUES[cu.kind]) return `Kleinere Aufträge im Stadtteil ${dd.name} bleiben ab Stufe ${SMALL_LOCK_LVL} den kleineren Firmen vorbehalten.`;
+  if (tier(dd.lvl) === 1 && tier(sv.lvl) === 1 && C.lvl >= OPEN.lock[0]) return `Kleine Aufträge im Stadtteil ${dd.name} bleiben ab Stufe ${OPEN.lock[0]} den kleineren Firmen vorbehalten.`;
+  if (tier(dd.lvl) === 2 && tier(sv.lvl) <= 2 && C.lvl >= SMALL_LOCK_LVL && !T.big && cu.corp == null && cu.kind !== 'cityhall' && !VENUES[cu.kind]) return `Kleinere Aufträge im Stadtteil ${dd.name} bleiben ab Stufe ${SMALL_LOCK_LVL} den kleineren Firmen vorbehalten.`;
   if (sv.contract) return '';
   const ref = cu.kind === 'cityhall' ? null : REF_FROM[cu.d], have = C.refs?.[ref] || 0; // das Rathaus prüft stattdessen ISO 9001
   if (ref && have < REF_NEED) return `Der Kunde will Referenzen aus dem Stadtteil ${DISTRICTS[ref].name} sehen (${have} von ${REF_NEED} Projekten).`;

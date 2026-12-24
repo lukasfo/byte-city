@@ -10,7 +10,7 @@ import { freshWorld, finiteNumbers } from './helpers.js';
 const prod = (W, k, name) => ({ k, name, ver: [2, 0], feat: 2, feats: ['api'], wishes: {}, revs: [], bugs: 5, tempo: 'normal', pct: 100, reps: [], since: 0, launched: W.t - 500, lastRel: W.t, job: null });
 const setup = () => {
   const { W, C } = freshWorld();
-  C.lvl = 6; C.cash = 1e5; C.rep = 5000; C.soft = { lvl: 3 }; C.decisions = [];
+  C.lvl = 60; C.cash = 1e5; C.rep = 5000; C.soft = { lvl: 3 }; C.decisions = [];
   C.prod = prod(W, 'kanzlei', 'Akte'); C.prod2 = prod(W, 'gastro', 'Kasse');
   const a = W.customers.filter((cu) => prodTarget('kanzlei', cu)).slice(0, 4), b = W.customers.filter((cu) => prodTarget('gastro', cu) && !a.includes(cu)).slice(0, 4);
   W.subs = {};

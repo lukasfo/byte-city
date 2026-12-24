@@ -12,7 +12,7 @@ const werkstatt = { id: -2, name: 'Kfz-Werkstatt Huber', kind: 'workshop', d: 'd
 
 function firm() {
   const { W, C } = freshWorld();
-  C.lvl = 4; C.cash = 1e5;
+  C.lvl = 40; C.cash = 1e5;
   C.staff.push({ id: 9901, name: 'Sec', role: 'sec', skill: 6, sal: 100, certs: ['secbase', 'security'] });
   return { W, C };
 }

@@ -14,7 +14,7 @@ const job = (W, C, cu, extra = {}) => { (W.onsite ||= []).push({ id: 1, c: cu.id
 test('Wartungsvertrag mit einem Konzern nur mit genug Technikern', () => {
   const { W, C } = freshWorld();
   advance(W, 0.2);
-  C.lvl = 4;
+  C.lvl = 40;
   const cu = corpOf(W), T = { id: 1, c: cu.id, s: 'wartung', bids: {} };
   assert.match(lockReason(C, W, T), /Techniker/);
   techs(C, ONSITE.minTech);

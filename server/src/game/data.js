@@ -30,159 +30,192 @@ export const SERVICES = {
   arbeitsplatz: { name: 'Arbeitsplätze einrichten', lvl: 1, work: 8, bud: [900, 1800], roles: ['tech'], rep: 7, mat: 0.45, ms: ['av', 'patch'] },
   backup: { name: 'Backup-Lösung einrichten', lvl: 1, work: 10, bud: [1200, 2400], roles: ['admin'], rep: 9, mat: 0.3, ms: ['backup'] },
   drucker: { name: 'Multifunktionsdrucker liefern und einrichten', lvl: 1, work: 5, bud: [800, 1600], roles: ['tech'], rep: 6, mat: 0.5, ms: ['print'] },
-  m365: { name: 'Umstellung auf Microsoft 365', lvl: 2, work: 24, bud: [3500, 6500], roles: ['berater', 'admin'], rep: 18, mat: 0.15, ms: ['m365'] },
-  netz: { name: 'Netzwerk und Firewall', lvl: 2, work: 20, bud: [3000, 5500], roles: ['admin', 'sec'], rep: 16, mat: 0.35, ms: ['firewall'] },
-  telefon: { name: 'Cloud-Telefonanlage', lvl: 2, work: 14, bud: [2000, 4000], roles: ['tech', 'admin'], rep: 12, mat: 0.3 },
-  datev: { name: 'DATEV-Kanzleiarbeitsplätze', lvl: 2, work: 16, bud: [2500, 4500], roles: ['admin', 'berater'], rep: 14, mat: 0.3, ms: ['backup'] },
-  security: { name: 'Endpoint- und E-Mail-Security', lvl: 2, work: 12, bud: [2000, 3800], roles: ['sec', 'admin'], rep: 13, mat: 0.25, ms: ['av'] },
-  tafeln: { name: 'Interaktive Tafeln für Klassenzimmer', lvl: 3, work: 18, bud: [4000, 7000], roles: ['tech'], rep: 14, mat: 0.5 },
-  schulnetz: { name: 'Schulnetz und WLAN', lvl: 3, work: 22, bud: [5000, 8500], roles: ['admin', 'tech'], rep: 17, mat: 0.4, ms: ['network'] },
-  iaas: { name: 'Server in die Cloud umziehen (IaaS)', lvl: 3, work: 30, bud: [7000, 12500], roles: ['admin'], rep: 22, mat: 0.2, room: 'serverraum', ms: ['backup'] },
-  digital: { name: 'Digitalisierungsberatung', lvl: 3, work: 22, bud: [5500, 10000], roles: ['berater'], rep: 20, mat: 0, ms: ['docu'] },
-  proddruck: { name: 'Produktionsdruck einrichten', lvl: 3, work: 16, bud: [4500, 8000], roles: ['tech'], rep: 15, mat: 0.5, ms: ['print'] },
-  soc: { name: 'Security-Monitoring rund um die Uhr', lvl: 4, work: 36, bud: [12000, 22000], roles: ['sec'], rep: 35, mat: 0.1, room: 'serverraum', ms: ['firewall', 'awareness'] },
-  rz: { name: 'Rechenzentrum modernisieren', lvl: 4, work: 56, bud: [21000, 37500], roles: ['admin', 'sec'], rep: 45, mat: 0.4, room: 'serverraum', ms: ['network', 'patch'] },
-  workplace: { name: 'Modern Workplace für 200 Plätze', lvl: 4, work: 44, bud: [16500, 28500], roles: ['berater', 'tech', 'admin'], rep: 38, mat: 0.4, ms: ['workplace'] },
+  m365: { name: 'Umstellung auf Microsoft 365', lvl: 20, work: 24, bud: [3500, 6500], roles: ['berater', 'admin'], rep: 18, mat: 0.15, ms: ['m365'] },
+  netz: { name: 'Netzwerk und Firewall', lvl: 17, work: 20, bud: [3000, 5500], roles: ['admin', 'sec'], rep: 16, mat: 0.35, ms: ['firewall'] },
+  telefon: { name: 'Cloud-Telefonanlage', lvl: 14, work: 14, bud: [2000, 4000], roles: ['tech', 'admin'], rep: 12, mat: 0.3 },
+  datev: { name: 'DATEV-Kanzleiarbeitsplätze', lvl: 18, work: 16, bud: [2500, 4500], roles: ['admin', 'berater'], rep: 14, mat: 0.3, ms: ['backup'] },
+  security: { name: 'Endpoint- und E-Mail-Security', lvl: 13, work: 12, bud: [2000, 3800], roles: ['sec', 'admin'], rep: 13, mat: 0.25, ms: ['av'] },
+  tafeln: { name: 'Interaktive Tafeln für Klassenzimmer', lvl: 22, work: 18, bud: [4000, 7000], roles: ['tech'], rep: 14, mat: 0.5 },
+  schulnetz: { name: 'Schulnetz und WLAN', lvl: 23, work: 22, bud: [5000, 8500], roles: ['admin', 'tech'], rep: 17, mat: 0.4, ms: ['network'] },
+  iaas: { name: 'Server in die Cloud umziehen (IaaS)', lvl: 27, work: 30, bud: [7000, 12500], roles: ['admin'], rep: 22, mat: 0.2, room: 'serverraum', ms: ['backup'] },
+  digital: { name: 'Digitalisierungsberatung', lvl: 26, work: 22, bud: [5500, 10000], roles: ['berater'], rep: 20, mat: 0, ms: ['docu'] },
+  proddruck: { name: 'Produktionsdruck einrichten', lvl: 21, work: 16, bud: [4500, 8000], roles: ['tech'], rep: 15, mat: 0.5, ms: ['print'] },
+  soc: { name: 'Security-Monitoring rund um die Uhr', lvl: 38, work: 36, bud: [12000, 22000], roles: ['sec'], rep: 35, mat: 0.1, room: 'serverraum', ms: ['firewall', 'awareness'] },
+  rz: { name: 'Rechenzentrum modernisieren', lvl: 39, work: 56, bud: [21000, 37500], roles: ['admin', 'sec'], rep: 45, mat: 0.4, room: 'serverraum', ms: ['network', 'patch'] },
+  workplace: { name: 'Modern Workplace für 200 Plätze', lvl: 32, work: 44, bud: [16500, 28500], roles: ['berater', 'tech', 'admin'], rep: 38, mat: 0.4, ms: ['workplace'] },
   // Erweiterung 2026-12: mehr klassische Systemhaus-Projekte
-  nas: { name: 'NAS-Speicher einrichten', lvl: 1, work: 7, bud: [700, 1400], roles: ['tech', 'admin'], rep: 5, mat: 0.5, ms: ['backup'] },
-  headsets: { name: 'Telefone und Headsets tauschen', lvl: 1, work: 5, bud: [500, 1000], roles: ['tech', 'desk'], rep: 2, mat: 0.6 },
-  hwtausch: { name: 'Alte PCs austauschen', lvl: 1, work: 9, bud: [1000, 2200], roles: ['tech'], rep: 6, mat: 0.55, ms: ['av', 'patch'] },
-  passwort: { name: 'Passwortmanager einführen', lvl: 2, work: 6, bud: [700, 1400], roles: ['admin', 'sec', 'berater'], rep: 4, mat: 0.15, ms: ['docu'] },
-  gastwlan: { name: 'Gäste-WLAN einrichten', lvl: 1, work: 5, bud: [600, 1200], roles: ['tech', 'admin'], rep: 3, mat: 0.4, ms: ['network'] },
-  mfa: { name: 'Zwei-Faktor-Anmeldung einführen', lvl: 2, work: 8, bud: [1500, 3000], roles: ['sec', 'admin'], rep: 9, mat: 0.1, ms: ['m365'] },
-  mdm: { name: 'Smartphones und Tablets verwalten (MDM)', lvl: 2, work: 10, bud: [1800, 3500], roles: ['admin', 'tech'], rep: 10, mat: 0.2, ms: ['patch'] },
-  os: { name: 'Umstieg auf ein neues Betriebssystem', lvl: 2, work: 12, bud: [2000, 4200], roles: ['tech', 'admin'], rep: 11, mat: 0.2, ms: ['patch'] },
-  kasse: { name: 'Kassensystem einrichten', lvl: 2, work: 8, bud: [1500, 3200], roles: ['tech'], rep: 8, mat: 0.5, ms: ['helpdesk'] },
-  praxis: { name: 'Praxissoftware und Kartenleser', lvl: 2, work: 10, bud: [2000, 4000], roles: ['admin', 'tech'], rep: 10, mat: 0.35, ms: ['backup'] },
-  server: { name: 'Server erneuern', lvl: 2, work: 14, bud: [3000, 6000], roles: ['admin'], rep: 14, mat: 0.5, ms: ['patch', 'backup'] },
-  dsgvo: { name: 'Datenschutz-Check', lvl: 2, work: 8, bud: [1500, 3000], roles: ['berater', 'sec'], rep: 9, mat: 0, ms: ['docu'] },
-  video: { name: 'Videokonferenzraum ausstatten', lvl: 3, work: 10, bud: [3000, 6000], roles: ['tech', 'berater'], rep: 12, mat: 0.55, ms: ['m365'] },
-  archiv: { name: 'Revisionssichere Archivierung', lvl: 3, work: 16, bud: [4000, 7500], roles: ['admin', 'berater'], rep: 15, mat: 0.25, ms: ['backup'] },
-  notfall: { name: 'IT-Notfallplan erstellen', lvl: 3, work: 17, bud: [4000, 8000], roles: ['berater', 'sec'], rep: 15, mat: 0, ms: ['docu'] },
-  kamera: { name: 'Kameras und Zutrittskontrolle anbinden', lvl: 3, work: 14, bud: [3500, 7000], roles: ['tech', 'sec'], rep: 13, mat: 0.5, ms: ['network'] },
-  glasfaser: { name: 'Glasfaseranschluss und neuer Router', lvl: 3, work: 8, bud: [2500, 5000], roles: ['admin', 'tech'], rep: 10, mat: 0.4, ms: ['firewall'] },
-  standorte: { name: 'Standorte vernetzen (SD-WAN)', lvl: 4, work: 30, bud: [10000, 18000], roles: ['admin', 'sec'], rep: 30, mat: 0.35, ms: ['network', 'firewall'] },
+  nas: { name: 'NAS-Speicher einrichten', lvl: 5, work: 7, bud: [700, 1400], roles: ['tech', 'admin'], rep: 5, mat: 0.5, ms: ['backup'] },
+  headsets: { name: 'Telefone und Headsets tauschen', lvl: 2, work: 5, bud: [500, 1000], roles: ['tech', 'desk'], rep: 2, mat: 0.6 },
+  hwtausch: { name: 'Alte PCs austauschen', lvl: 6, work: 9, bud: [1000, 2200], roles: ['tech'], rep: 6, mat: 0.55, ms: ['av', 'patch'] },
+  passwort: { name: 'Passwortmanager einführen', lvl: 11, work: 6, bud: [700, 1400], roles: ['admin', 'sec', 'berater'], rep: 4, mat: 0.15, ms: ['docu'] },
+  gastwlan: { name: 'Gäste-WLAN einrichten', lvl: 3, work: 5, bud: [600, 1200], roles: ['tech', 'admin'], rep: 3, mat: 0.4, ms: ['network'] },
+  mfa: { name: 'Zwei-Faktor-Anmeldung einführen', lvl: 16, work: 8, bud: [1500, 3000], roles: ['sec', 'admin'], rep: 9, mat: 0.1, ms: ['m365'] },
+  mdm: { name: 'Smartphones und Tablets verwalten (MDM)', lvl: 15, work: 10, bud: [1800, 3500], roles: ['admin', 'tech'], rep: 10, mat: 0.2, ms: ['patch'] },
+  os: { name: 'Umstieg auf ein neues Betriebssystem', lvl: 15, work: 12, bud: [2000, 4200], roles: ['tech', 'admin'], rep: 11, mat: 0.2, ms: ['patch'] },
+  kasse: { name: 'Kassensystem einrichten', lvl: 11, work: 8, bud: [1500, 3200], roles: ['tech'], rep: 8, mat: 0.5, ms: ['helpdesk'] },
+  praxis: { name: 'Praxissoftware und Kartenleser', lvl: 18, work: 10, bud: [2000, 4000], roles: ['admin', 'tech'], rep: 10, mat: 0.35, ms: ['backup'] },
+  server: { name: 'Server erneuern', lvl: 17, work: 14, bud: [3000, 6000], roles: ['admin'], rep: 14, mat: 0.5, ms: ['patch', 'backup'] },
+  dsgvo: { name: 'Datenschutz-Check', lvl: 16, work: 8, bud: [1500, 3000], roles: ['berater', 'sec'], rep: 9, mat: 0, ms: ['docu'] },
+  video: { name: 'Videokonferenzraum ausstatten', lvl: 21, work: 10, bud: [3000, 6000], roles: ['tech', 'berater'], rep: 12, mat: 0.55, ms: ['m365'] },
+  archiv: { name: 'Revisionssichere Archivierung', lvl: 27, work: 16, bud: [4000, 7500], roles: ['admin', 'berater'], rep: 15, mat: 0.25, ms: ['backup'] },
+  notfall: { name: 'IT-Notfallplan erstellen', lvl: 26, work: 17, bud: [4000, 8000], roles: ['berater', 'sec'], rep: 15, mat: 0, ms: ['docu'] },
+  kamera: { name: 'Kameras und Zutrittskontrolle anbinden', lvl: 23, work: 14, bud: [3500, 7000], roles: ['tech', 'sec'], rep: 13, mat: 0.5, ms: ['network'] },
+  glasfaser: { name: 'Glasfaseranschluss und neuer Router', lvl: 29, work: 8, bud: [2500, 5000], roles: ['admin', 'tech'], rep: 10, mat: 0.4, ms: ['firewall'] },
+  standorte: { name: 'Standorte vernetzen (SD-WAN)', lvl: 35, work: 30, bud: [10000, 18000], roles: ['admin', 'sec'], rep: 30, mat: 0.35, ms: ['network', 'firewall'] },
   // Nur bei Konzernen: riesige Projekte mit viel Arbeit
-  rollout: { name: 'Konzernweiter Arbeitsplatz-Rollout', lvl: 4, work: 78, bud: [44500, 78000], roles: ['tech', 'admin', 'berater'], rep: 60, mat: 0.4, corp: true, ms: ['workplace'] },
-  cloudmig: { name: 'Konzernweite Cloud-Migration', lvl: 4, work: 92, bud: [57500, 103500], roles: ['admin', 'sec'], rep: 70, mat: 0.15, room: 'serverraum', corp: true, ms: ['m365'] },
-  secaudit: { name: 'Security-Audit für alle Standorte', lvl: 4, work: 45, bud: [25000, 45000], roles: ['sec', 'berater'], rep: 45, mat: 0, corp: true, ms: ['awareness'] },
+  rollout: { name: 'Konzernweiter Arbeitsplatz-Rollout', lvl: 40, work: 78, bud: [44500, 78000], roles: ['tech', 'admin', 'berater'], rep: 60, mat: 0.4, corp: true, ms: ['workplace'] },
+  cloudmig: { name: 'Konzernweite Cloud-Migration', lvl: 40, work: 92, bud: [57500, 103500], roles: ['admin', 'sec'], rep: 70, mat: 0.15, room: 'serverraum', corp: true, ms: ['m365'] },
+  secaudit: { name: 'Security-Audit für alle Standorte', lvl: 40, work: 45, bud: [25000, 45000], roles: ['sec', 'berater'], rep: 45, mat: 0, corp: true, ms: ['awareness'] },
   // Nur beim Stadion (venue): Spieltags-IT für viele Zuschauer
-  stadionwlan: { name: 'WLAN für die ganze Tribüne', lvl: 3, work: 30, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 26, mat: 0.45, venue: true, ms: ['network'] },
-  ticketscan: { name: 'Ticketscanner an den Drehkreuzen', lvl: 3, work: 16, bud: [5000, 9000], roles: ['tech', 'admin'], rep: 16, mat: 0.5, venue: true, ms: ['helpdesk'] },
-  stadionkasse: { name: 'Kassen und Bezahlkarten für die Imbissbuden', lvl: 3, work: 14, bud: [4500, 8000], roles: ['tech'], rep: 14, mat: 0.5, venue: true, ms: ['helpdesk'] },
-  videowand: { name: 'Netz für Anzeigetafel und Videowand', lvl: 3, work: 18, bud: [6000, 11000], roles: ['tech', 'admin'], rep: 18, mat: 0.45, venue: true, ms: ['network'] },
-  presse: { name: 'Pressetribüne mit schnellem Internet', lvl: 3, work: 10, bud: [3000, 5500], roles: ['admin', 'tech'], rep: 10, mat: 0.3, venue: true, ms: ['firewall'] },
+  stadionwlan: { name: 'WLAN für die ganze Tribüne', lvl: 24, work: 30, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 26, mat: 0.45, venue: true, ms: ['network'] },
+  ticketscan: { name: 'Ticketscanner an den Drehkreuzen', lvl: 24, work: 16, bud: [5000, 9000], roles: ['tech', 'admin'], rep: 16, mat: 0.5, venue: true, ms: ['helpdesk'] },
+  stadionkasse: { name: 'Kassen und Bezahlkarten für die Imbissbuden', lvl: 24, work: 14, bud: [4500, 8000], roles: ['tech'], rep: 14, mat: 0.5, venue: true, ms: ['helpdesk'] },
+  videowand: { name: 'Netz für Anzeigetafel und Videowand', lvl: 24, work: 18, bud: [6000, 11000], roles: ['tech', 'admin'], rep: 18, mat: 0.45, venue: true, ms: ['network'] },
+  presse: { name: 'Pressetribüne mit schnellem Internet', lvl: 24, work: 10, bud: [3000, 5500], roles: ['admin', 'tech'], rep: 10, mat: 0.3, venue: true, ms: ['firewall'] },
   // Nur im Tierpark (venue): Tickets, Kameras an den Gehegen, und der Zaun am Dino-Gehege muss halten
-  zooticket: { name: 'Online-Tickets und Drehkreuze am Zooeingang', lvl: 4, work: 18, bud: [6500, 11500], roles: ['tech', 'admin'], rep: 18, mat: 0.5, venue: true, ms: ['helpdesk'] },
-  gehegecam: { name: 'Live-Kameras in den Gehegen (mit Dino-Stream)', lvl: 4, work: 20, bud: [7000, 12500], roles: ['tech', 'admin'], rep: 20, mat: 0.5, venue: true, ms: ['network'] },
-  zoowlan: { name: 'WLAN im ganzen Tierpark', lvl: 4, work: 28, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 24, mat: 0.45, venue: true, ms: ['network'] },
-  tierpflege: { name: 'Software für Tierpflege und Fütterungsplan', lvl: 4, work: 16, bud: [5500, 9500], roles: ['berater', 'admin'], rep: 16, mat: 0.1, venue: true, ms: ['docu'] },
-  zaun: { name: 'Überwachung für den Elektrozaun am Dino-Gehege', lvl: 4, work: 22, bud: [9000, 15000], roles: ['sec', 'admin'], rep: 24, mat: 0.4, venue: true, ms: ['firewall'] },
+  zooticket: { name: 'Online-Tickets und Drehkreuze am Zooeingang', lvl: 33, work: 18, bud: [6500, 11500], roles: ['tech', 'admin'], rep: 18, mat: 0.5, venue: true, ms: ['helpdesk'] },
+  gehegecam: { name: 'Live-Kameras in den Gehegen (mit Dino-Stream)', lvl: 33, work: 20, bud: [7000, 12500], roles: ['tech', 'admin'], rep: 20, mat: 0.5, venue: true, ms: ['network'] },
+  zoowlan: { name: 'WLAN im ganzen Tierpark', lvl: 33, work: 28, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 24, mat: 0.45, venue: true, ms: ['network'] },
+  tierpflege: { name: 'Software für Tierpflege und Fütterungsplan', lvl: 33, work: 16, bud: [5500, 9500], roles: ['berater', 'admin'], rep: 16, mat: 0.1, venue: true, ms: ['docu'] },
+  zaun: { name: 'Überwachung für den Elektrozaun am Dino-Gehege', lvl: 33, work: 22, bud: [9000, 15000], roles: ['sec', 'admin'], rep: 24, mat: 0.4, venue: true, ms: ['firewall'] },
   // Nur im Freizeitpark (venue): Fahrgeschäfte, Wartezeiten und das Foto in der Abfahrt
-  parkticket: { name: 'Tageskarten und Scanner am Parkeingang', lvl: 4, work: 18, bud: [6500, 11500], roles: ['tech', 'admin'], rep: 18, mat: 0.5, venue: true, ms: ['helpdesk'] },
-  fahrnetz: { name: 'Abgeschottetes Netz für die Fahrgeschäfte', lvl: 4, work: 26, bud: [10000, 17000], roles: ['sec', 'admin'], rep: 26, mat: 0.35, venue: true, ms: ['firewall'] },
-  wartezeit: { name: 'Wartezeiten-Anzeigen und Park-App', lvl: 4, work: 20, bud: [7000, 12500], roles: ['tech', 'admin'], rep: 20, mat: 0.4, venue: true, ms: ['network'] },
-  parkwlan: { name: 'WLAN im ganzen Freizeitpark', lvl: 4, work: 28, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 24, mat: 0.45, venue: true, ms: ['network'] },
-  fotopoint: { name: 'Fotostation an der Achterbahn', lvl: 4, work: 12, bud: [4000, 7000], roles: ['tech'], rep: 12, mat: 0.55, venue: true, ms: ['helpdesk'] },
+  parkticket: { name: 'Tageskarten und Scanner am Parkeingang', lvl: 36, work: 18, bud: [6500, 11500], roles: ['tech', 'admin'], rep: 18, mat: 0.5, venue: true, ms: ['helpdesk'] },
+  fahrnetz: { name: 'Abgeschottetes Netz für die Fahrgeschäfte', lvl: 36, work: 26, bud: [10000, 17000], roles: ['sec', 'admin'], rep: 26, mat: 0.35, venue: true, ms: ['firewall'] },
+  wartezeit: { name: 'Wartezeiten-Anzeigen und Park-App', lvl: 36, work: 20, bud: [7000, 12500], roles: ['tech', 'admin'], rep: 20, mat: 0.4, venue: true, ms: ['network'] },
+  parkwlan: { name: 'WLAN im ganzen Freizeitpark', lvl: 36, work: 28, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 24, mat: 0.45, venue: true, ms: ['network'] },
+  fotopoint: { name: 'Fotostation an der Achterbahn', lvl: 36, work: 12, bud: [4000, 7000], roles: ['tech'], rep: 12, mat: 0.55, venue: true, ms: ['helpdesk'] },
   // Kundenschulungen: Der Kunde bucht einen Kurs für seine Leute, gehalten im eigenen Schulungsraum (kurs = Schulung)
-  kurs365: { name: 'Schulung: Microsoft 365 für Einsteiger', lvl: 2, work: 6, bud: [900, 1700], roles: ['berater'], rep: 6, mat: 0, room: 'schulung', kurs: true, ms: ['m365'] },
-  kursphish: { name: 'Schulung: Phishing erkennen', lvl: 2, work: 5, bud: [800, 1500], roles: ['berater', 'sec'], rep: 6, mat: 0, room: 'schulung', kurs: true, ms: ['awareness'] },
-  kursdsgvo: { name: 'Schulung: Datenschutz im Büro', lvl: 2, work: 5, bud: [800, 1500], roles: ['berater', 'sec'], rep: 5, mat: 0, room: 'schulung', kurs: true, ms: ['docu'] },
-  kursdatev: { name: 'Schulung: DATEV im Kanzleialltag', lvl: 2, work: 7, bud: [1100, 2000], roles: ['berater'], rep: 7, mat: 0, room: 'schulung', kurs: true, ms: ['backup'] },
-  kursazubi: { name: 'Schulung: IT-Grundlagen für Azubis', lvl: 2, work: 8, bud: [1200, 2200], roles: ['berater'], rep: 7, mat: 0, room: 'schulung', kurs: true, ms: ['helpdesk'] },
-  kurstafel: { name: 'Lehrerschulung: Interaktive Tafeln', lvl: 3, work: 6, bud: [1000, 1900], roles: ['berater', 'tech'], rep: 7, mat: 0, room: 'schulung', kurs: true },
+  kurs365: { name: 'Schulung: Microsoft 365 für Einsteiger', lvl: 20, work: 6, bud: [900, 1700], roles: ['berater'], rep: 6, mat: 0, room: 'schulung', kurs: true, ms: ['m365'] },
+  kursphish: { name: 'Schulung: Phishing erkennen', lvl: 14, work: 5, bud: [800, 1500], roles: ['berater', 'sec'], rep: 6, mat: 0, room: 'schulung', kurs: true, ms: ['awareness'] },
+  kursdsgvo: { name: 'Schulung: Datenschutz im Büro', lvl: 19, work: 5, bud: [800, 1500], roles: ['berater', 'sec'], rep: 5, mat: 0, room: 'schulung', kurs: true, ms: ['docu'] },
+  kursdatev: { name: 'Schulung: DATEV im Kanzleialltag', lvl: 18, work: 7, bud: [1100, 2000], roles: ['berater'], rep: 7, mat: 0, room: 'schulung', kurs: true, ms: ['backup'] },
+  kursazubi: { name: 'Schulung: IT-Grundlagen für Azubis', lvl: 14, work: 8, bud: [1200, 2200], roles: ['berater'], rep: 7, mat: 0, room: 'schulung', kurs: true, ms: ['helpdesk'] },
+  kurstafel: { name: 'Lehrerschulung: Interaktive Tafeln', lvl: 22, work: 6, bud: [1000, 1900], roles: ['berater', 'tech'], rep: 7, mat: 0, room: 'schulung', kurs: true },
   // Nur beim Flughafen (venue): Terminal-IT
-  checkin: { name: 'Check-in-Automaten in der Abflughalle', lvl: 3, work: 18, bud: [6000, 11000], roles: ['tech', 'admin'], rep: 18, mat: 0.5, venue: true, ms: ['helpdesk'] },
-  terminalwlan: { name: 'WLAN für Terminal und Wartebereiche', lvl: 3, work: 26, bud: [8000, 14000], roles: ['admin', 'tech'], rep: 24, mat: 0.4, venue: true, ms: ['network'] },
-  fids: { name: 'Anzeigetafeln für Abflug und Ankunft', lvl: 3, work: 16, bud: [5000, 9500], roles: ['tech', 'admin'], rep: 16, mat: 0.45, venue: true, ms: ['network'] },
-  gepaeck: { name: 'Netz für die Gepäckscanner', lvl: 3, work: 20, bud: [7000, 12000], roles: ['admin', 'sec'], rep: 20, mat: 0.35, venue: true, ms: ['firewall'] },
-  towerleitung: { name: 'Ausfallsichere Leitung zum Tower', lvl: 3, work: 14, bud: [6000, 10000], roles: ['admin', 'sec'], rep: 16, mat: 0.3, venue: true, ms: ['firewall'] },
+  checkin: { name: 'Check-in-Automaten in der Abflughalle', lvl: 28, work: 18, bud: [6000, 11000], roles: ['tech', 'admin'], rep: 18, mat: 0.5, venue: true, ms: ['helpdesk'] },
+  terminalwlan: { name: 'WLAN für Terminal und Wartebereiche', lvl: 28, work: 26, bud: [8000, 14000], roles: ['admin', 'tech'], rep: 24, mat: 0.4, venue: true, ms: ['network'] },
+  fids: { name: 'Anzeigetafeln für Abflug und Ankunft', lvl: 28, work: 16, bud: [5000, 9500], roles: ['tech', 'admin'], rep: 16, mat: 0.45, venue: true, ms: ['network'] },
+  gepaeck: { name: 'Netz für die Gepäckscanner', lvl: 28, work: 20, bud: [7000, 12000], roles: ['admin', 'sec'], rep: 20, mat: 0.35, venue: true, ms: ['firewall'] },
+  towerleitung: { name: 'Ausfallsichere Leitung zum Tower', lvl: 28, work: 14, bud: [6000, 10000], roles: ['admin', 'sec'], rep: 16, mat: 0.3, venue: true, ms: ['firewall'] },
   // Softwareentwicklung: nur für Firmen mit Softwarebude (soft), kinds = welche Kundenarten so etwas anfragen
-  web: { name: 'Firmen-Webseite mit Kontaktformular', lvl: 1, work: 10, bud: [1200, 2500], roles: ['dev'], rep: 7, mat: 0, soft: true, kinds: ['workshop', 'shop', 'farm', 'house', 'townhouse', 'school'] },
-  webshop: { name: 'Kleiner Webshop', lvl: 2, work: 20, bud: [3000, 6000], roles: ['dev'], rep: 12, mat: 0, soft: true, kinds: ['shop', 'farm'] },
-  flow: { name: 'Abläufe automatisieren (Formulare, Freigaben)', lvl: 2, work: 14, bud: [2500, 5000], roles: ['dev'], rep: 10, mat: 0, soft: true, kinds: ['townhouse', 'house', 'office', 'school'] },
-  api: { name: 'Schnittstelle Warenwirtschaft zu Buchhaltung', lvl: 3, work: 18, bud: [4000, 7500], roles: ['dev'], rep: 15, mat: 0, soft: true, kinds: ['factory', 'office', 'townhouse'] },
-  app: { name: 'Kunden-App fürs Handy', lvl: 3, work: 36, bud: [9000, 16000], roles: ['dev'], rep: 26, mat: 0, soft: true, kinds: ['shop', 'office', 'factory'] },
-  portal: { name: 'Kundenportal für Großkunden', lvl: 4, work: 60, bud: [20000, 35000], roles: ['dev'], rep: 42, mat: 0, soft: true, kinds: ['office', 'factory'] },
-  newsletter: { name: 'Newsletter und Kundenkonto einrichten', lvl: 1, work: 8, bud: [900, 2000], roles: ['dev'], rep: 6, mat: 0, soft: true, kinds: ['shop', 'workshop', 'house'] },
-  oldprog: { name: 'Altes Programm wieder flottmachen', lvl: 1, work: 8, bud: [1000, 2200], roles: ['dev'], rep: 6, mat: 0, soft: true, kinds: ['workshop', 'farm', 'shop', 'factory'] },
-  booking: { name: 'Onlinebuchung für Gäste', lvl: 1, work: 12, bud: [1800, 3500], roles: ['dev'], rep: 8, mat: 0, soft: true, kinds: ['shop', 'house', 'farm'] },
-  barrierefrei: { name: 'Webseite barrierefrei machen', lvl: 2, work: 10, bud: [2000, 4000], roles: ['dev'], rep: 9, mat: 0, soft: true, kinds: ['townhouse', 'school', 'office', 'house'] },
-  dbmove: { name: 'Alte Datenbank umziehen', lvl: 2, work: 16, bud: [3000, 6000], roles: ['dev'], rep: 11, mat: 0, soft: true, kinds: ['office', 'factory', 'townhouse'] },
-  schulapp: { name: 'Vertretungsplan-App für die Schule', lvl: 2, work: 14, bud: [2500, 5000], roles: ['dev'], rep: 10, mat: 0, soft: true, kinds: ['school'] },
-  dashboard: { name: 'Kennzahlen-Dashboard für die Chefetage', lvl: 3, work: 22, bud: [5500, 9500], roles: ['dev'], rep: 16, mat: 0, soft: true, kinds: ['factory', 'office'] },
-  intranet: { name: 'Intranet für die Belegschaft', lvl: 3, work: 28, bud: [7000, 12000], roles: ['dev'], rep: 20, mat: 0, soft: true, kinds: ['office', 'factory', 'school'] },
-  maschinen: { name: 'Maschinendaten auswerten', lvl: 4, work: 40, bud: [14000, 24000], roles: ['dev'], rep: 30, mat: 0, soft: true, kinds: ['factory'] },
-  // Stufe 6 (IT-Konzern): große Vorhaben für Industrie, Innenstadt und Konzerne. rz = braucht ein eigenes Rechenzentrum
-  ki: { name: 'KI-Assistenten im Unternehmen einführen', lvl: 6, work: 40, bud: [18000, 32000], roles: ['berater', 'admin'], rep: 40, mat: 0.15, ms: ['m365', 'docu'] },
-  zerotrust: { name: 'Zero-Trust-Umbau der ganzen IT', lvl: 6, work: 60, bud: [28000, 50000], roles: ['sec', 'admin'], rep: 55, mat: 0.2, ms: ['firewall', 'sla'] },
-  notfallrz: { name: 'Ausweich-Rechenzentrum für den Notfall', lvl: 6, work: 66, bud: [32000, 56000], roles: ['admin', 'sec'], rep: 60, mat: 0.4, rz: true, ms: ['rzhost', 'backup'] },
-  kurski: { name: 'Schulung: KI sicher im Arbeitsalltag', lvl: 6, work: 8, bud: [2000, 3600], roles: ['berater'], rep: 8, mat: 0, room: 'schulung', kurs: true, ms: ['awareness'] },
+  web: { name: 'Firmen-Webseite mit Kontaktformular', lvl: 7, work: 10, bud: [1200, 2500], roles: ['dev'], rep: 7, mat: 0, soft: true, kinds: ['workshop', 'shop', 'farm', 'house', 'townhouse', 'school'] },
+  webshop: { name: 'Kleiner Webshop', lvl: 12, work: 20, bud: [3000, 6000], roles: ['dev'], rep: 12, mat: 0, soft: true, kinds: ['shop', 'farm'] },
+  flow: { name: 'Abläufe automatisieren (Formulare, Freigaben)', lvl: 16, work: 14, bud: [2500, 5000], roles: ['dev'], rep: 10, mat: 0, soft: true, kinds: ['townhouse', 'house', 'office', 'school'] },
+  api: { name: 'Schnittstelle Warenwirtschaft zu Buchhaltung', lvl: 22, work: 18, bud: [4000, 7500], roles: ['dev'], rep: 15, mat: 0, soft: true, kinds: ['factory', 'office', 'townhouse'] },
+  app: { name: 'Kunden-App fürs Handy', lvl: 28, work: 36, bud: [9000, 16000], roles: ['dev'], rep: 26, mat: 0, soft: true, kinds: ['shop', 'office', 'factory'] },
+  portal: { name: 'Kundenportal für Großkunden', lvl: 37, work: 60, bud: [20000, 35000], roles: ['dev'], rep: 42, mat: 0, soft: true, kinds: ['office', 'factory'] },
+  newsletter: { name: 'Newsletter und Kundenkonto einrichten', lvl: 9, work: 8, bud: [900, 2000], roles: ['dev'], rep: 6, mat: 0, soft: true, kinds: ['shop', 'workshop', 'house'] },
+  oldprog: { name: 'Altes Programm wieder flottmachen', lvl: 8, work: 8, bud: [1000, 2200], roles: ['dev'], rep: 6, mat: 0, soft: true, kinds: ['workshop', 'farm', 'shop', 'factory'] },
+  booking: { name: 'Onlinebuchung für Gäste', lvl: 10, work: 12, bud: [1800, 3500], roles: ['dev'], rep: 8, mat: 0, soft: true, kinds: ['shop', 'house', 'farm'] },
+  barrierefrei: { name: 'Webseite barrierefrei machen', lvl: 18, work: 10, bud: [2000, 4000], roles: ['dev'], rep: 9, mat: 0, soft: true, kinds: ['townhouse', 'school', 'office', 'house'] },
+  dbmove: { name: 'Alte Datenbank umziehen', lvl: 19, work: 16, bud: [3000, 6000], roles: ['dev'], rep: 11, mat: 0, soft: true, kinds: ['office', 'factory', 'townhouse'] },
+  schulapp: { name: 'Vertretungsplan-App für die Schule', lvl: 17, work: 14, bud: [2500, 5000], roles: ['dev'], rep: 10, mat: 0, soft: true, kinds: ['school'] },
+  dashboard: { name: 'Kennzahlen-Dashboard für die Chefetage', lvl: 25, work: 22, bud: [5500, 9500], roles: ['dev'], rep: 16, mat: 0, soft: true, kinds: ['factory', 'office'] },
+  intranet: { name: 'Intranet für die Belegschaft', lvl: 27, work: 28, bud: [7000, 12000], roles: ['dev'], rep: 20, mat: 0, soft: true, kinds: ['office', 'factory', 'school'] },
+  maschinen: { name: 'Maschinendaten auswerten', lvl: 34, work: 40, bud: [14000, 24000], roles: ['dev'], rep: 30, mat: 0, soft: true, kinds: ['factory'] },
+  // Große Vorhaben kurz vor dem IT-Konzern für Industrie, Innenstadt und Konzerne. rz = braucht ein eigenes Rechenzentrum
+  ki: { name: 'KI-Assistenten im Unternehmen einführen', lvl: 54, work: 40, bud: [18000, 32000], roles: ['berater', 'admin'], rep: 40, mat: 0.15, ms: ['m365', 'docu'] },
+  zerotrust: { name: 'Zero-Trust-Umbau der ganzen IT', lvl: 57, work: 60, bud: [28000, 50000], roles: ['sec', 'admin'], rep: 55, mat: 0.2, ms: ['firewall', 'sla'] },
+  notfallrz: { name: 'Ausweich-Rechenzentrum für den Notfall', lvl: 59, work: 66, bud: [32000, 56000], roles: ['admin', 'sec'], rep: 60, mat: 0.4, rz: true, ms: ['rzhost', 'backup'] },
+  kurski: { name: 'Schulung: KI sicher im Arbeitsalltag', lvl: 52, work: 8, bud: [2000, 3600], roles: ['berater'], rep: 8, mat: 0, room: 'schulung', kurs: true, ms: ['awareness'] },
   // Nur beim Rathaus (hall): öffentliche Ausschreibungen, der günstigste Preis gewinnt
-  buergeramt: { name: 'Bürgeramt online: Termine und Anträge', lvl: 5, work: 30, bud: [10000, 18000], roles: ['admin', 'berater'], rep: 26, mat: 0.15, hall: true, ms: ['helpdesk'] },
-  eakte: { name: 'Elektronische Akte für alle Ämter', lvl: 5, work: 40, bud: [14000, 24000], roles: ['berater', 'admin'], rep: 32, mat: 0.15, hall: true, ms: ['docu', 'backup'] },
-  ratsnetz: { name: 'Netz und WLAN im Rathaus erneuern', lvl: 5, work: 24, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 22, mat: 0.4, hall: true, ms: ['network'] },
-  wahl: { name: 'IT für die Kommunalwahl', lvl: 5, work: 16, bud: [7000, 12000], roles: ['admin', 'sec', 'tech'], rep: 20, mat: 0.3, hall: true, ms: ['firewall'] },
-  // Wahrzeichen (lm): riesige Vorhaben der Stadt, jedes nur einmal pro Welt, erst ab Stufe 7 (Digitalkonzern). Vergibt das Rathaus.
-  inselwlan: { name: 'Freies WLAN für die ganze Insel', lvl: 7, work: 110, bud: [150000, 210000], roles: ['admin', 'tech'], rep: 160, mat: 0.4, lm: true, hall: true },
-  internet: { name: 'Internetanschluss einrichten', lvl: 2, work: 6, bud: [900, 1800], roles: ['tech', 'admin'], rep: 6, mat: 0.25, ms: ['network'] },
-  hausnetz: { name: 'Glasfaser im ganzen Haus verteilen', lvl: 3, work: 10, bud: [3000, 5500], roles: ['tech', 'admin'], rep: 11, mat: 0.35, ms: ['network'] },
-  richtfunk: { name: 'Richtfunkstrecke aufs Nachbargebäude', lvl: 3, work: 12, bud: [3500, 6500], roles: ['tech', 'admin'], rep: 12, mat: 0.35, ms: ['network'] },
-  standleitung: { name: 'Standleitung zwischen zwei Standorten', lvl: 4, work: 20, bud: [8000, 14000], roles: ['admin', 'tech'], rep: 20, mat: 0.3, ms: ['network', 'sla'] },
-  glasfaserring: { name: 'Glasfaserring rund um die Insel', lvl: 7, work: 120, bud: [160000, 230000], roles: ['admin', 'tech', 'sec'], rep: 170, mat: 0.45, lm: true, hall: true },
-  leitstelle: { name: 'Neue Leitstelle für Feuerwehr und Rettungsdienst', lvl: 7, work: 100, bud: [140000, 200000], roles: ['admin', 'sec', 'tech'], rep: 150, mat: 0.35, lm: true, hall: true },
+  buergeramt: { name: 'Bürgeramt online: Termine und Anträge', lvl: 47, work: 30, bud: [10000, 18000], roles: ['admin', 'berater'], rep: 26, mat: 0.15, hall: true, ms: ['helpdesk'] },
+  eakte: { name: 'Elektronische Akte für alle Ämter', lvl: 49, work: 40, bud: [14000, 24000], roles: ['berater', 'admin'], rep: 32, mat: 0.15, hall: true, ms: ['docu', 'backup'] },
+  ratsnetz: { name: 'Netz und WLAN im Rathaus erneuern', lvl: 41, work: 24, bud: [9000, 16000], roles: ['admin', 'tech'], rep: 22, mat: 0.4, hall: true, ms: ['network'] },
+  wahl: { name: 'IT für die Kommunalwahl', lvl: 44, work: 16, bud: [7000, 12000], roles: ['admin', 'sec', 'tech'], rep: 20, mat: 0.3, hall: true, ms: ['firewall'] },
+  // Wahrzeichen (lm): riesige Vorhaben der Stadt, jedes nur einmal pro Welt. Vergibt das Rathaus.
+  inselwlan: { name: 'Freies WLAN für die ganze Insel', lvl: 62, work: 110, bud: [150000, 210000], roles: ['admin', 'tech'], rep: 160, mat: 0.4, lm: true, hall: true },
+  internet: { name: 'Internetanschluss einrichten', lvl: 12, work: 6, bud: [900, 1800], roles: ['tech', 'admin'], rep: 6, mat: 0.25, ms: ['network'] },
+  hausnetz: { name: 'Glasfaser im ganzen Haus verteilen', lvl: 29, work: 10, bud: [3000, 5500], roles: ['tech', 'admin'], rep: 11, mat: 0.35, ms: ['network'] },
+  richtfunk: { name: 'Richtfunkstrecke aufs Nachbargebäude', lvl: 29, work: 12, bud: [3500, 6500], roles: ['tech', 'admin'], rep: 12, mat: 0.35, ms: ['network'] },
+  standleitung: { name: 'Standleitung zwischen zwei Standorten', lvl: 35, work: 20, bud: [8000, 14000], roles: ['admin', 'tech'], rep: 20, mat: 0.3, ms: ['network', 'sla'] },
+  glasfaserring: { name: 'Glasfaserring rund um die Insel', lvl: 67, work: 120, bud: [160000, 230000], roles: ['admin', 'tech', 'sec'], rep: 170, mat: 0.45, lm: true, hall: true },
+  leitstelle: { name: 'Neue Leitstelle für Feuerwehr und Rettungsdienst', lvl: 70, work: 100, bud: [140000, 200000], roles: ['admin', 'sec', 'tech'], rep: 150, mat: 0.35, lm: true, hall: true },
   // Neuvergabe eines Wartungsvertrags (kein Projekt, nur der laufende Vertrag)
   wartung: { name: 'Wartungsvertrag', lvl: 1, work: 0, bud: [0, 0], roles: ['desk', 'tech', 'admin'], rep: 0, mat: 0, contract: true },
 };
 
-// Firmenstufen: steigen durch Erfolg und schalten Stadtteile, Leistungen und Gebäude-Ausbau frei
-export const LEVELS = [
+// Firmenstufen 1 bis 100: steigen durch Erfolg und schalten Stadtteile, Leistungen und Gebäude-Ausbau frei.
+// Alle zehn Stufen gibt es einen neuen Namen. Die Bedingungen stehen an den Zehnern fest (RANKS), dazwischen
+// steigen sie gleichmäßig an. rep = Ruf, done = fertige Projekte, earned = Umsatz, contracts = Wartungsverträge, value = Firmenwert
+const RANKS = [
   null,
   { name: 'Garagen-Startup' },
-  { name: 'Kleines Systemhaus', need: 'Ruf 60 und 5 fertige Projekte' },
-  { name: 'IT-Dienstleister', need: 'Ruf 400 und 20.000 € Umsatz' },
-  { name: 'Regionales Systemhaus', need: 'Ruf 1.500 und 10 Wartungsverträge' },
-  { name: 'Systemhaus-Gruppe', need: 'Ruf 3.000 und Firmenwert 1,5 Mio. €' },
-  { name: 'IT-Konzern', need: 'Ruf 6.000, Firmenwert 3 Mio. €, ISO 27001 und ein Konzern als Wartungskunde' },
-  { name: 'Digitalkonzern', need: 'Ruf 12.000 und Firmenwert 8 Mio. €' },
-  { name: 'Technologiekonzern', rep: 25000, value: 20000000, need: 'Ruf 25.000 und Firmenwert 20 Mio. €' },
-  { name: 'Global Player', rep: 50000, value: 50000000, need: 'Ruf 50.000 und Firmenwert 50 Mio. €' },
-  { name: 'Tech-Imperium', rep: 100000, value: 150000000, need: 'Ruf 100.000 und Firmenwert 150 Mio. €' },
+  { name: 'Kleines Systemhaus', rep: 60 },
+  { name: 'IT-Dienstleister', rep: 400 },
+  { name: 'Regionales Systemhaus', rep: 1500, value: 400000 }, // value nur als Startpunkt für die Stufen danach
+  { name: 'Systemhaus-Gruppe', rep: 3000, value: 1500000 },
+  { name: 'IT-Konzern', rep: 6000, value: 3000000 },
+  { name: 'Digitalkonzern', rep: 12000, value: 8000000 },
+  { name: 'Technologiekonzern', rep: 25000, value: 20000000 },
+  { name: 'Global Player', rep: 50000, value: 40000000 },
+  { name: 'Tech-Imperium', rep: 100000, value: 80000000 },
 ];
-// Voraussetzungen für Stufe 6 (Computer-Firmen bleiben auf Stufe 5)
-export const LVL6 = { rep: 6000, value: 3000000 };
-// Voraussetzungen für Stufe 7
-export const LVL7 = { rep: 12000, value: 8000000 };
+export const MAX_LVL = 100;
+export const BOT_MAX_LVL = 50; // Computer-Firmen steigen nicht weiter auf
+// rank = in welchem Zehner die Firma steht (unter Stufe 20 noch 1), tier = zu welchem Zehner eine Freischaltung gehört
+export const rank = (lvl) => Math.max(1, Math.floor(lvl / 10));
+export const tier = (lvl) => Math.ceil(lvl / 10);
+export const isNewbie = (C) => C.lvl < 20; // solange die Firma noch ein Garagen-Startup ist, gelten Erleichterungen
+const nice = (v) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
+const levelNeed = (l) => {
+  if (l <= 20) return { rep: Math.round(10 + (50 * (l - 1)) / 19), done: Math.floor(l / 4) };
+  const to = tier(l), a = RANKS[to - 1], b = RANKS[to], f = (l - (to - 1) * 10) / 10;
+  const grow = (k) => (f === 1 ? b[k] : nice(a[k] * (b[k] / a[k]) ** f));
+  if (to === 3) return { rep: grow('rep'), earned: 5000 + 1500 * (l - 20) };
+  if (to === 4) return { rep: grow('rep'), contracts: l - 30 };
+  return { rep: grow('rep'), value: grow('value'), ...(l === 60 ? { iso: true, corp: true } : {}) };
+};
+const euro = (v) => (v >= 1e6 ? `${(v / 1e6).toLocaleString('de-DE')} Mio. €` : `${v.toLocaleString('de-DE')} €`);
+const needText = (n) => {
+  const x = [`Ruf ${n.rep.toLocaleString('de-DE')}`];
+  if (n.done) x.push(`${n.done} ${n.done === 1 ? 'fertiges Projekt' : 'fertige Projekte'}`);
+  if (n.earned) x.push(`${euro(n.earned)} Umsatz`);
+  if (n.contracts) x.push(`${n.contracts} ${n.contracts === 1 ? 'Wartungsvertrag' : 'Wartungsverträge'}`);
+  if (n.value) x.push(`Firmenwert ${euro(n.value)}`);
+  if (n.iso) x.push('ISO 27001');
+  if (n.corp) x.push('ein Konzern als Wartungskunde');
+  return x.length > 1 ? `${x.slice(0, -1).join(', ')} und ${x.at(-1)}` : x[0];
+};
+export const LEVELS = Array.from({ length: MAX_LVL + 1 }, (_, l) => {
+  if (!l) return null;
+  const name = RANKS[rank(l)].name;
+  if (l === 1) return { name };
+  const n = levelNeed(l);
+  return { name, ...n, need: needText(n) };
+});
 
 // Gebäudestufen des Firmensitzes: werden gekauft und gebaut, sobald die Firmenstufe reicht.
 // max = Arbeitsplätze, rent = laufende Kosten pro Tag, hours = Bauzeit in Spielstunden, bonus = Punkte bei Anfragen
 export const BUILDINGS = [
   null,
   { name: 'Garage', zu: 'zur', ein: 'eine', lvl: 1, price: 0, hours: 0, max: 3, rent: 60, bonus: 0, text: 'Der Anfang: ein Schreibtisch, ein Lötkolben und viel Kaffee.' },
-  { name: 'Ladenbüro', zu: 'zum', ein: 'ein', lvl: 2, price: 8000, hours: 8, max: 6, rent: 250, bonus: 0.01, text: 'Kleines Büro mit Schaufenster und Kundentheke. Kunden sehen: Hier sitzt ein richtiges Systemhaus.' },
-  { name: 'Bürohaus', zu: 'zum', ein: 'ein', lvl: 3, price: 30000, hours: 16, max: 10, rent: 800, bonus: 0.02, text: 'Drei Etagen, eigene Werkstatt und Parkplätze für die Servicewagen.' },
-  { name: 'Firmenzentrale', zu: 'zur', ein: 'eine', lvl: 4, price: 90000, hours: 24, max: 16, rent: 2000, bonus: 0.03, text: 'Glasbau mit leuchtendem Logo auf dem Dach. Großkunden kommen gern zu Besuch.' },
-  { name: 'Tech-Campus', zu: 'zum', ein: 'ein', lvl: 5, price: 250000, hours: 48, max: 25, rent: 4000, bonus: 0.04, text: 'Turm mit Nebengebäuden und Hubschrauberlandeplatz. Das Wahrzeichen der Stadt.' },
+  { name: 'Ladenbüro', zu: 'zum', ein: 'ein', lvl: 20, price: 8000, hours: 8, max: 6, rent: 250, bonus: 0.01, text: 'Kleines Büro mit Schaufenster und Kundentheke. Kunden sehen: Hier sitzt ein richtiges Systemhaus.' },
+  { name: 'Bürohaus', zu: 'zum', ein: 'ein', lvl: 30, price: 30000, hours: 16, max: 10, rent: 800, bonus: 0.02, text: 'Drei Etagen, eigene Werkstatt und Parkplätze für die Servicewagen.' },
+  { name: 'Firmenzentrale', zu: 'zur', ein: 'eine', lvl: 40, price: 90000, hours: 24, max: 16, rent: 2000, bonus: 0.03, text: 'Glasbau mit leuchtendem Logo auf dem Dach. Großkunden kommen gern zu Besuch.' },
+  { name: 'Tech-Campus', zu: 'zum', ein: 'ein', lvl: 50, price: 250000, hours: 48, max: 25, rent: 4000, bonus: 0.04, text: 'Turm mit Nebengebäuden und Hubschrauberlandeplatz. Das Wahrzeichen der Stadt.' },
 ];
 
 // Niederlassungen: kleines Büro in einem anderen Stadtteil, bringt dort den Nähe-Bonus und 2 Arbeitsplätze
-export const BRANCH = { price: 20000, lvl: 3, rent: 300, hours: 12, max: 2 };
-// Campus-Extras (ab Stufe 6 mit Tech-Campus): einmal kaufen, sichtbar auf dem Firmengelände, kleine verdeckte Wirkung.
+// at = ab diesen Stufen je eine Niederlassung mehr
+export const BRANCH = { price: 20000, lvl: 30, at: [30, 39, 48, 59, 65], rent: 300, hours: 12, max: 2 };
+export const branchMax = (lvl) => BRANCH.at.filter((l) => l <= lvl).length;
+// Campus-Extras (mit Tech-Campus, jedes ab seiner Stufe): einmal kaufen, sichtbar auf dem Firmengelände, kleine verdeckte Wirkung.
 // rent = laufende Kosten pro Tag (Solardach: spart stattdessen Miete)
 export const EXTRAS = {
-  solar: { name: 'Solardach', icon: '🔋', price: 60000, rent: 0, text: 'Module auf allen Dächern. Senkt die laufenden Kosten des Firmensitzes.' },
-  kantine: { name: 'Kantine', icon: '🍽️', price: 45000, rent: 400, text: 'Warmes Essen für alle. Die Leute bleiben bei langen Projekten besser gelaunt.' },
-  kita: { name: 'Betriebs-Kita', icon: '🎒', price: 70000, rent: 500, text: 'Mit Spielplatz im Hof. Deine Leute hängen an der Firma und lassen sich schwerer abwerben.' },
-  fitness: { name: 'Fitnessraum', icon: '🏃', price: 35000, rent: 250, text: 'Laufbänder mit Blick auf den Teich. Deine Leute sind seltener krank.' },
+  solar: { name: 'Solardach', icon: '🔋', lvl: 56, price: 60000, rent: 0, text: 'Module auf allen Dächern. Senkt die laufenden Kosten des Firmensitzes.' },
+  kantine: { name: 'Kantine', icon: '🍽️', lvl: 53, price: 45000, rent: 400, text: 'Warmes Essen für alle. Die Leute bleiben bei langen Projekten besser gelaunt.' },
+  kita: { name: 'Betriebs-Kita', icon: '🎒', lvl: 58, price: 70000, rent: 500, text: 'Mit Spielplatz im Hof. Deine Leute hängen an der Firma und lassen sich schwerer abwerben.' },
+  fitness: { name: 'Fitnessraum', icon: '🏃', lvl: 51, price: 35000, rent: 250, text: 'Laufbänder mit Blick auf den Teich. Deine Leute sind seltener krank.' },
 };
-export const EXTRA = { lvl: 6, stage: 5, solar: 0.3, kantine: 0.8, kita: 12, fitness: 0.6 };
-// Eigenes Rechenzentrum (ab Stufe 6): eigenes Grundstück, Hosting als Managed Service, weniger Betreuungsaufwand
-export const RZ = { name: 'Rechenzentrum', lvl: 6, price: 400000, hours: 72, rent: 3500, load: 0.75,
+export const EXTRA = { lvl: 51, stage: 5, solar: 0.3, kantine: 0.8, kita: 12, fitness: 0.6 };
+// Eigenes Rechenzentrum: eigenes Grundstück, Hosting als Managed Service, weniger Betreuungsaufwand
+export const RZ = { name: 'Rechenzentrum', lvl: 55, price: 400000, hours: 72, rent: 3500, load: 0.75,
   d: ['industrie', 'gewerbe', 'technologiepark', 'seeufer', 'innenstadt'],
   text: 'Eigenes Rechenzentrum mit Kühltürmen und Notstrom. Kunden-Server laufen bei dir (Hosting als Managed Service), die Betreuung aller Managed Services wird leichter.' };
 // Rathaus: ein besonderer Kunde pro Welt. Öffentliche Ausschreibungen: Unter den zugelassenen Angeboten gewinnt der günstigste Preis.
 export const CITYHALL = {
-  name: 'Rathaus Funkelfurt', icon: '🏛️', lvl: 5, cert: 'iso9001', scale: 4, d: ['innenstadt', 'stadt', 'vorstadt', 'seeufer', 'gewerbe'],
+  name: 'Rathaus Funkelfurt', icon: '🏛️', lvl: 41, cert: 'iso9001', scale: 4, d: ['innenstadt', 'stadt', 'vorstadt', 'seeufer', 'gewerbe'],
   services: ['buergeramt', 'eakte', 'ratsnetz', 'wahl', 'security', 'notfall', 'archiv', 'arbeitsplatz', 'm365', 'stoerung'],
   hint: 'Die Stadtverwaltung. Schreibt öffentlich aus: Wer zugelassen ist und am günstigsten anbietet, gewinnt.',
   lines: [
@@ -198,57 +231,57 @@ export const LANDMARKS = {
   glasfaserring: { name: 'Glasfaser-Knoten', icon: '🔌', text: 'Der Knotenpunkt des Glasfaserrings, mit leuchtendem Logo.' },
   leitstelle: { name: 'Leitstelle', icon: '🚨', text: 'Die Leitstelle für Feuerwehr und Rettungsdienst, gebaut und betreut von dir.' },
 };
-export const LANDMARK = { lvl: 7, bonus: 0.02, gap: [96, 168], fit: 6, d: ['innenstadt', 'stadt', 'seeufer', 'vorstadt', 'technologiepark', 'gewerbe'] };
+export const LANDMARK = { lvl: 62, bonus: 0.02, gap: [96, 168], fit: 6, d: ['innenstadt', 'stadt', 'seeufer', 'vorstadt', 'technologiepark', 'gewerbe'] };
 
 // Hackerangriffe auf andere Firmen. Braucht jemanden aus der Security im Team.
 // cost = Werkzeug aus dem Darknet (auch bei Misserfolg weg), odds = Zu- oder Abschlag auf die Erfolgschance,
 // heat = Zuschlag auf das Risiko, erwischt zu werden. Wer erwischt wird, zahlt HACK.fine + HACK.fineLvl * Stufe.
 export const HACKS = {
-  deface: { name: 'Website verunstalten', icon: '🖌️', cost: 800, odds: 0.1, heat: 0, text: 'Peinliche Bilder auf der Startseite. Der Ruf der Firma leidet.' },
-  ddos: { name: 'Server lahmlegen (DDoS)', icon: '🌊', cost: 1200, odds: 0, heat: 0.03, text: 'Stundenlang ist niemand erreichbar. Die Kunden der Firma werden unzufrieden.' },
-  phish: { name: 'Phishing-Mail an die Buchhaltung', icon: '🎣', cost: 1500, odds: -0.1, heat: 0.07, text: 'Eine gefälschte Rechnung. Wenn sie bezahlt wird, landet das Geld bei dir.' },
+  deface: { name: 'Website verunstalten', icon: '🖌️', lvl: 16, cost: 800, odds: 0.1, heat: 0, text: 'Peinliche Bilder auf der Startseite. Der Ruf der Firma leidet.' },
+  ddos: { name: 'Server lahmlegen (DDoS)', icon: '🌊', lvl: 18, cost: 1200, odds: 0, heat: 0.03, text: 'Stundenlang ist niemand erreichbar. Die Kunden der Firma werden unzufrieden.' },
+  phish: { name: 'Phishing-Mail an die Buchhaltung', icon: '🎣', lvl: 20, cost: 1500, odds: -0.1, heat: 0.07, text: 'Eine gefälschte Rechnung. Wenn sie bezahlt wird, landet das Geld bei dir.' },
 };
 // down: Angriffe nur auf Firmen mit mindestens diesem Anteil am eigenen Firmenwert (kein Hacken nach unten)
-export const HACK = { lvl: 2, cool: 12, shield: 24, fine: 6000, fineLvl: 3000, rep: 10, window: 168, down: 0.3 };
+export const HACK = { lvl: 16, cool: 12, shield: 24, fine: 6000, fineLvl: 300, rep: 10, window: 168, down: 0.3 };
 
 // Stadtteile: Freischaltung, Kartenstil, Gewichtung beim Angebotsvergleich
 // p = Preis, q = Team-Qualität, r = Ruf, z = freie Kapazität
 export const DISTRICTS = {
   dorf: { name: 'Dorf', lvl: 1, style: 'rural', w: { p: 0.4, q: 0.28, r: 0.15, z: 0.17 },
     focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security', 'nas', 'headsets', 'hwtausch', 'passwort'] },
-  stadt: { name: 'Kleinstadt', lvl: 2, style: 'town', w: { p: 0.35, q: 0.25, r: 0.25, z: 0.15 },
+  stadt: { name: 'Kleinstadt', lvl: 11, style: 'town', w: { p: 0.35, q: 0.25, r: 0.25, z: 0.15 },
     focus: 'auf den Preis und einen guten Ruf', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'headsets', 'internet'] },
-  gewerbe: { name: 'Gewerbegebiet', lvl: 3, style: 'industry', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
+  gewerbe: { name: 'Gewerbegebiet', lvl: 21, style: 'industry', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
     focus: 'auf Preis, Qualität und Ruf gleichermaßen', services: ['netz', 'telefon', 'm365', 'security', 'proddruck', 'iaas', 'digital', 'arbeitsplatz', 'backup', 'mfa', 'mdm', 'os', 'server', 'video', 'archiv', 'notfall', 'kamera', 'glasfaser', 'hausnetz', 'richtfunk'] },
-  industrie: { name: 'Industriegebiet', lvl: 4, style: 'industry', w: { p: 0.15, q: 0.35, r: 0.35, z: 0.15 },
+  industrie: { name: 'Industriegebiet', lvl: 34, style: 'industry', w: { p: 0.15, q: 0.35, r: 0.35, z: 0.15 },
     focus: 'auf Qualität und Ruf, der Preis ist zweitrangig', services: ['soc', 'rz', 'workplace', 'iaas', 'netz', 'security', 'digital', 'proddruck', 'archiv', 'notfall', 'kamera', 'video', 'mdm', 'standorte', 'server', 'ki', 'zerotrust', 'notfallrz', 'standleitung'] },
   // Erweiterung 2026-12: fünf Stadtteile rund um die alte Karte
-  weiler: { name: 'Weiler', lvl: 1, style: 'rural', w: { p: 0.42, q: 0.26, r: 0.14, z: 0.18 },
+  weiler: { name: 'Weiler', lvl: 4, style: 'rural', w: { p: 0.42, q: 0.26, r: 0.14, z: 0.18 },
     focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security', 'nas', 'headsets', 'hwtausch', 'passwort', 'gastwlan'] },
-  vorstadt: { name: 'Vorstadt', lvl: 2, style: 'town', w: { p: 0.36, q: 0.26, r: 0.22, z: 0.16 },
+  vorstadt: { name: 'Vorstadt', lvl: 15, style: 'town', w: { p: 0.36, q: 0.26, r: 0.22, z: 0.16 },
     focus: 'auf den Preis und darauf, dass man sich kennt', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan', 'internet'] },
-  technologiepark: { name: 'Technologiepark', lvl: 3, style: 'campus', w: { p: 0.25, q: 0.35, r: 0.25, z: 0.15 },
+  technologiepark: { name: 'Technologiepark', lvl: 25, style: 'campus', w: { p: 0.25, q: 0.35, r: 0.25, z: 0.15 },
     focus: 'vor allem auf Qualität', services: ['netz', 'iaas', 'digital', 'security', 'm365', 'telefon', 'arbeitsplatz', 'backup', 'mfa', 'mdm', 'video', 'notfall', 'glasfaser', 'archiv', 'hausnetz', 'standleitung'] },
-  seeufer: { name: 'Seeufer', lvl: 3, style: 'lake', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
+  seeufer: { name: 'Seeufer', lvl: 23, style: 'lake', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
     focus: 'auf Qualität und einen guten Ruf', services: ['netz', 'telefon', 'm365', 'iaas', 'security', 'digital', 'arbeitsplatz', 'backup', 'gastwlan', 'kasse', 'mdm', 'video', 'kamera', 'glasfaser', 'dsgvo'] },
-  innenstadt: { name: 'Innenstadt', lvl: 4, style: 'city', w: { p: 0.15, q: 0.3, r: 0.4, z: 0.15 },
+  innenstadt: { name: 'Innenstadt', lvl: 32, style: 'city', w: { p: 0.15, q: 0.3, r: 0.4, z: 0.15 },
     focus: 'auf einen guten Ruf, dann auf Qualität', services: ['soc', 'workplace', 'rz', 'iaas', 'm365', 'security', 'digital', 'datev', 'archiv', 'notfall', 'video', 'mdm', 'standorte', 'kasse', 'kamera', 'ki', 'zerotrust', 'notfallrz', 'standleitung'] },
   // Erweiterung 1.5.9: rechts neben der alten Karte
-  altstadt: { name: 'Altstadt', lvl: 2, style: 'oldtown', w: { p: 0.33, q: 0.27, r: 0.25, z: 0.15 },
+  altstadt: { name: 'Altstadt', lvl: 18, style: 'oldtown', w: { p: 0.33, q: 0.27, r: 0.25, z: 0.15 },
     focus: 'auf einen guten Ruf, und der Preis muss passen', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan', 'kasse', 'internet'] },
-  ausflug: { name: 'Ausflugsgebiet', lvl: 3, style: 'leisure', w: { p: 0.3, q: 0.32, r: 0.23, z: 0.15 },
+  ausflug: { name: 'Ausflugsgebiet', lvl: 28, style: 'leisure', w: { p: 0.3, q: 0.32, r: 0.23, z: 0.15 },
     focus: 'darauf, dass am Wochenende alles läuft', services: ['stoerung', 'gastwlan', 'kasse', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'netz', 'mdm', 'digital', 'kamera', 'glasfaser', 'video', 'dsgvo', 'richtfunk'] },
   // Salzhaven, die Hafenstadt südlich von Funkelfurt (Grundriss in public/js/port-karte.js)
-  grachten: { name: 'Grachtenviertel', lvl: 4, style: 'gracht', w: { p: 0.22, q: 0.3, r: 0.33, z: 0.15 },
+  grachten: { name: 'Grachtenviertel', lvl: 37, style: 'gracht', w: { p: 0.22, q: 0.3, r: 0.33, z: 0.15 },
     focus: 'auf einen guten Ruf, dann auf Qualität', services: ['netz', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'gastwlan', 'kasse', 'datev', 'dsgvo', 'mfa', 'server', 'video', 'digital', 'kamera', 'hausnetz'] },
-  moewenkai: { name: 'Möwenkai', lvl: 4, style: 'fischer', w: { p: 0.38, q: 0.26, r: 0.18, z: 0.18 },
+  moewenkai: { name: 'Möwenkai', lvl: 31, style: 'fischer', w: { p: 0.38, q: 0.26, r: 0.18, z: 0.18 },
     focus: 'auf den Preis und darauf, dass schnell jemand da ist', services: ['stoerung', 'arbeitsplatz', 'backup', 'telefon', 'gastwlan', 'kasse', 'security', 'nas', 'kamera', 'm365', 'netz', 'mdm'] },
-  speicher: { name: 'Speicherstadt', lvl: 5, style: 'speicher', w: { p: 0.17, q: 0.38, r: 0.3, z: 0.15 },
+  speicher: { name: 'Speicherstadt', lvl: 43, style: 'speicher', w: { p: 0.17, q: 0.38, r: 0.3, z: 0.15 },
     focus: 'vor allem auf Qualität', services: ['iaas', 'digital', 'security', 'archiv', 'netz', 'mdm', 'video', 'notfall', 'soc', 'ki', 'zerotrust', 'workplace', 'dsgvo', 'glasfaser', 'standleitung'] },
-  container: { name: 'Containerhafen', lvl: 5, style: 'container', w: { p: 0.18, q: 0.32, r: 0.25, z: 0.25 },
+  container: { name: 'Containerhafen', lvl: 46, style: 'container', w: { p: 0.18, q: 0.32, r: 0.25, z: 0.25 },
     focus: 'auf Qualität und darauf, dass sofort jemand Zeit hat', services: ['soc', 'rz', 'iaas', 'netz', 'security', 'kamera', 'standorte', 'server', 'notfall', 'digital', 'mdm', 'glasfaser', 'proddruck', 'notfallrz', 'richtfunk'] },
   // Dörfer im Umland (Lage in public/js/dorf-karte.js): Hier fragt erst jemand an, wenn eine Firma Glasfaser dorthin gelegt hat
-  doerfer: { name: 'Dörfer', lvl: 3, style: 'rural', w: { p: 0.36, q: 0.26, r: 0.2, z: 0.18 },
+  doerfer: { name: 'Dörfer', lvl: 29, style: 'rural', w: { p: 0.36, q: 0.26, r: 0.2, z: 0.18 },
     focus: 'auf den Preis und darauf, dass wirklich jemand vorbeikommt', services: ['stoerung', 'arbeitsplatz', 'backup', 'telefon', 'm365', 'security', 'nas', 'passwort', 'gastwlan', 'kasse', 'server', 'mdm', 'kamera', 'hwtausch', 'internet', 'hausnetz', 'dsgvo'] },
 };
 
@@ -372,8 +405,8 @@ export const PACE_TRAIN = { cost: 1200, hours: 16, pace: 0.85 };
 // Stufe (skill), keine Eigenschaft, keine Zertifikate, brauchen keinen Platz im Büro, lassen sich nicht schulen oder
 // abwerben und zählen nicht für Mindestanforderungen an das Team. Angebote: offers Stück, neu alle refresh Spielstunden, nur Rollen aus roles,
 // dazu immer ein Entwickler, wenn die Firma eine Softwarebude hat.
-export const TEMP = { lvl: 2, markup: 1.7, fee: 1, days: [1, 5], offers: 3, refresh: 24, skill: [3, 6], mot: 75,
-  roles: ['tech', 'admin', 'sec', 'berater', 'desk'], max: (lvl) => (lvl >= 4 ? 2 : 1) };
+export const TEMP = { lvl: 15, two: 31, markup: 1.7, fee: 1, days: [1, 5], offers: 3, refresh: 24, skill: [3, 6], mot: 75,
+  roles: ['tech', 'admin', 'sec', 'berater', 'desk'], max: (lvl) => (lvl >= 31 ? 2 : 1) };
 // Rückkehrer: better = Chance, dass sich eine schlechte Eigenschaft gebessert hat, learn = Chance auf Weiterbildung
 // (eine Stufe mehr oder ein neues Zertifikat)
 export const BOOMERANG = { better: 0.35, learn: 0.3 };
@@ -391,20 +424,20 @@ export const chatty = (e) => e?.trait === 'plaudertasche' && !e.bond && !e.calm;
 
 // Räume im Firmengebäude: einmal kaufen, wirken dauerhaft
 export const ROOMS = {
-  kueche: { name: 'Kaffeeküche', price: 3000, lvl: 1, text: 'Motivation erholt sich doppelt so schnell.' },
-  schulung: { name: 'Schulungsraum', price: 6000, lvl: 2, text: 'Mitarbeiter sammeln 50 % mehr Erfahrung, Schulungen sind günstiger. Kunden können hier Kurse für ihre Leute buchen.' },
-  serverraum: { name: 'Serverraum', price: 12000, lvl: 3, text: 'Voraussetzung für Cloud-Server, Security-Monitoring und Rechenzentrum. Macht das Hosting eines eigenen Software-Produkts günstiger und hält Saisonspitzen aus.' },
-  lounge: { name: 'Lounge', price: 15000, lvl: 3, text: 'Mitarbeiter verlieren bei Projekten weniger Motivation.' },
+  kueche: { name: 'Kaffeeküche', price: 3000, lvl: 2, text: 'Motivation erholt sich doppelt so schnell.' },
+  schulung: { name: 'Schulungsraum', price: 6000, lvl: 14, text: 'Mitarbeiter sammeln 50 % mehr Erfahrung, Schulungen sind günstiger. Kunden können hier Kurse für ihre Leute buchen.' },
+  serverraum: { name: 'Serverraum', price: 12000, lvl: 27, text: 'Voraussetzung für Cloud-Server, Security-Monitoring und Rechenzentrum. Macht das Hosting eines eigenen Software-Produkts günstiger und hält Saisonspitzen aus.' },
+  lounge: { name: 'Lounge', price: 15000, lvl: 25, text: 'Mitarbeiter verlieren bei Projekten weniger Motivation.' },
 };
 
 // Vertriebsbüro: eigene Arbeitsplätze nur für den Vertrieb, in Stufen ausbaubar. Ab Stufe 1 bessere Chancen bei Anfragen.
 // seats = Plätze für den Vertrieb insgesamt, rent = laufende Kosten pro Tag, price = Kosten für diese Stufe
 export const SALES_OFFICE = [
   null,
-  { name: 'Vertriebsbüro', lvl: 2, price: 8000, seats: 1, rent: 40, text: 'Ein Schreibtisch mit Telefon und Kundenkartei, nur für den Vertrieb. Deine Angebote kommen bei Anfragen besser an.' },
-  { name: 'Vertriebsbüro für zwei', lvl: 3, price: 15000, seats: 2, rent: 90, text: 'Ein zweiter Platz und ein kleiner Besprechungstisch für Kundentermine.' },
-  { name: 'Vertriebsabteilung', lvl: 4, price: 30000, seats: 4, rent: 180, text: 'Eine eigene Etage mit vier Plätzen für ein Vertriebsteam.' },
-  { name: 'Vertriebszentrale', lvl: 5, price: 60000, seats: 6, rent: 300, text: 'Sechs Plätze, ein Showroom und ein eigener Fuhrpark für die Kundenbesuche.' },
+  { name: 'Vertriebsbüro', lvl: 13, price: 8000, seats: 1, rent: 40, text: 'Ein Schreibtisch mit Telefon und Kundenkartei, nur für den Vertrieb. Deine Angebote kommen bei Anfragen besser an.' },
+  { name: 'Vertriebsbüro für zwei', lvl: 22, price: 15000, seats: 2, rent: 90, text: 'Ein zweiter Platz und ein kleiner Besprechungstisch für Kundentermine.' },
+  { name: 'Vertriebsabteilung', lvl: 35, price: 30000, seats: 4, rent: 180, text: 'Eine eigene Etage mit vier Plätzen für ein Vertriebsteam.' },
+  { name: 'Vertriebszentrale', lvl: 45, price: 60000, seats: 6, rent: 300, text: 'Sechs Plätze, ein Showroom und ein eigener Fuhrpark für die Kundenbesuche.' },
 ];
 
 // ---------- Softwaresparte ----------
@@ -412,9 +445,9 @@ export const SALES_OFFICE = [
 // max = zusätzliche Arbeitsplätze, rent = laufende Kosten pro Tag, hours = Bauzeit in Spielstunden
 export const SOFT = [
   null,
-  { name: 'Softwarebude', lvl: 1, price: 5000, hours: 4, rent: 100, max: 2, text: 'Ein Bauwagen auf dem Firmengelände: zwei Schreibtische, viel Kabel und eine Kaffeemaschine. Hier entstehen Webseiten, Shops und Apps für Kunden.' },
-  { name: 'Entwicklerhaus', lvl: 3, price: 20000, hours: 12, rent: 300, max: 4, text: 'Ein eigenes Gebäude im Technologiepark für ein ganzes Entwicklerteam. Hier baust du ein eigenes Software-Produkt, das Kunden im Abo nutzen.' },
-  { name: 'Software-Zentrale', lvl: 6, price: 250000, hours: 48, rent: 1200, max: 8, text: 'Das Entwicklerhaus bekommt einen zweiten Flügel mit Platz für ein großes Team. Damit kannst du zwei eigene Produkte gleichzeitig entwickeln und anbieten.' },
+  { name: 'Softwarebude', lvl: 7, price: 5000, hours: 4, rent: 100, max: 2, text: 'Ein Bauwagen auf dem Firmengelände: zwei Schreibtische, viel Kabel und eine Kaffeemaschine. Hier entstehen Webseiten, Shops und Apps für Kunden.' },
+  { name: 'Entwicklerhaus', lvl: 25, price: 20000, hours: 12, rent: 300, max: 4, text: 'Ein eigenes Gebäude im Technologiepark für ein ganzes Entwicklerteam. Hier baust du ein eigenes Software-Produkt, das Kunden im Abo nutzen.' },
+  { name: 'Software-Zentrale', lvl: 60, price: 250000, hours: 48, rent: 1200, max: 8, text: 'Das Entwicklerhaus bekommt einen zweiten Flügel mit Platz für ein großes Team. Damit kannst du zwei eigene Produkte gleichzeitig entwickeln und anbieten.' },
 ];
 export const SOFT_DISTRICT = 'technologiepark';
 export const SOFT_SHARE = 0.18; // Anteil der Anfragen, die Software betreffen, sobald es in der Stadt eine Softwarebude gibt
@@ -646,34 +679,34 @@ export const pkgOk = (sv) => !!sv && !sv.contract && !sv.kurs;
 // need = Grundinteresse je Gebäudeart (0 bis 1, Standard 0.35). Die Wirkung steht in world.js (MS_EFFECT).
 // Preis und Aufwand wachsen mit der Zahl der Arbeitsplätze. per: 'site' = eher pro Standort, wächst deutlich langsamer.
 export const MANAGED = {
-  av: { name: 'Managed Virenschutz', icon: '🛡️', lvl: 1, fee: 12, load: 0.2, roles: ['tech', 'sec', 'desk', 'admin'],
+  av: { name: 'Managed Virenschutz', icon: '🛡️', lvl: 3, fee: 12, load: 0.2, roles: ['tech', 'sec', 'desk', 'admin'],
     text: 'Virenschutz mit Überwachung. Wehrt viele Angriffe ab.', need: { workshop: 0.45, shop: 0.5, house: 0.6, townhouse: 0.65, school: 0.6, office: 0.65, factory: 0.6, farm: 0.3 } },
-  patch: { name: 'Monitoring & Patch-Management', icon: '📈', lvl: 1, fee: 18, load: 0.35, roles: ['admin', 'tech', 'desk'],
+  patch: { name: 'Monitoring & Patch-Management', icon: '📈', lvl: 5, fee: 18, load: 0.35, roles: ['admin', 'tech', 'desk'],
     text: 'Rund um die Uhr überwacht, Updates werden geprüft und eingespielt. Viel weniger Störungen, Lücken und Notfälle.', need: { workshop: 0.35, shop: 0.4, townhouse: 0.55, house: 0.5, school: 0.5, office: 0.6, factory: 0.7, farm: 0.15 } },
-  backup: { name: 'Managed Backup', icon: '💾', lvl: 1, fee: 15, load: 0.3, roles: ['admin', 'tech'],
+  backup: { name: 'Managed Backup', icon: '💾', lvl: 4, fee: 15, load: 0.3, roles: ['admin', 'tech'],
     text: 'Tägliche Sicherung mit Rücksicherungstest. Rettet den Tag nach einem Angriff.', need: { workshop: 0.35, shop: 0.35, townhouse: 0.75, house: 0.65, school: 0.45, office: 0.7, factory: 0.55, farm: 0.25 } },
-  helpdesk: { name: 'Helpdesk-Flatrate', icon: '🎧', lvl: 1, fee: 21, load: 0.6, roles: ['desk', 'tech'],
+  helpdesk: { name: 'Helpdesk-Flatrate', icon: '🎧', lvl: 9, fee: 21, load: 0.6, roles: ['desk', 'tech'],
     text: 'Anrufen, so oft man will, Tickets sind inklusive. Kunden werden deutlich zufriedener, braucht aber Servicedesk.', need: { workshop: 0.4, shop: 0.45, townhouse: 0.5, house: 0.55, school: 0.6, office: 0.55, factory: 0.45, farm: 0.3 } },
-  docu: { name: 'IT-Dokumentation', icon: '📒', lvl: 1, fee: 6, per: 'site', load: 0.1, roles: ['berater', 'admin', 'tech'],
+  docu: { name: 'IT-Dokumentation', icon: '📒', lvl: 8, fee: 6, per: 'site', load: 0.1, roles: ['berater', 'admin', 'tech'],
     text: 'Alles aufgeschrieben, Passwörter im Tresor. Etwas zufriedenere Kunden.', need: { townhouse: 0.5, house: 0.35, school: 0.4, office: 0.45, factory: 0.4 } },
-  firewall: { name: 'Managed Firewall', icon: '🧱', lvl: 2, fee: 18, per: 'site', load: 0.25, roles: ['sec', 'admin'],
+  firewall: { name: 'Managed Firewall', icon: '🧱', lvl: 17, fee: 18, per: 'site', load: 0.25, roles: ['sec', 'admin'],
     text: 'Firewall wird gepflegt und überwacht. Starker Schutz gegen Angriffe.', need: { workshop: 0.25, shop: 0.3, townhouse: 0.6, house: 0.55, school: 0.5, office: 0.65, factory: 0.7, farm: 0.15 } },
-  m365: { name: 'Microsoft-365-Betreuung', icon: '☁️', lvl: 2, fee: 12, load: 0.3, roles: ['berater', 'admin', 'desk'],
+  m365: { name: 'Microsoft-365-Betreuung', icon: '☁️', lvl: 20, fee: 12, load: 0.3, roles: ['berater', 'admin', 'desk'],
     text: 'Konten, Lizenzen und Teams werden betreut. Zufriedenere Anwender.', need: { workshop: 0.3, shop: 0.3, townhouse: 0.6, house: 0.5, school: 0.55, office: 0.65, factory: 0.5 } },
-  print: { name: 'Managed Print', icon: '🖨️', lvl: 1, fee: 9, load: 0.15, roles: ['tech'],
+  print: { name: 'Managed Print', icon: '🖨️', lvl: 6, fee: 9, load: 0.15, roles: ['tech'],
     text: 'Toner kommt von allein, die Geräte werden gewartet. Weniger Ärger am Drucker.', need: { workshop: 0.3, shop: 0.4, townhouse: 0.55, house: 0.45, school: 0.55, office: 0.6, factory: 0.5, farm: 0.15 } },
-  network: { name: 'Managed Network', icon: '🌐', lvl: 3, fee: 18, per: 'site', load: 0.3, roles: ['admin'],
+  network: { name: 'Managed Network', icon: '🌐', lvl: 23, fee: 18, per: 'site', load: 0.3, roles: ['admin'],
     text: 'WLAN, Switches und Leitungen in einer Hand. Weniger Störungen.', need: { school: 0.65, office: 0.55, factory: 0.7, townhouse: 0.35, house: 0.3 } },
-  awareness: { name: 'Security-Awareness', icon: '🎣', lvl: 3, fee: 10, load: 0.15, roles: ['sec', 'berater'],
+  awareness: { name: 'Security-Awareness', icon: '🎣', lvl: 26, fee: 10, load: 0.15, roles: ['sec', 'berater'],
     text: 'Schulungen und Phishing-Tests für die Belegschaft. Weniger erfolgreiche Angriffe.', need: { townhouse: 0.5, house: 0.45, school: 0.45, office: 0.6, factory: 0.55 } },
-  workplace: { name: 'Managed Workplace', icon: '🖥️', lvl: 3, fee: 33, load: 0.7, roles: ['tech', 'desk'],
+  workplace: { name: 'Managed Workplace', icon: '🖥️', lvl: 28, fee: 33, load: 0.7, roles: ['tech', 'desk'],
     text: 'Geräte zur Miete inklusive Betreuung und Austausch. Teuer, aber Kunden lieben es.', need: { townhouse: 0.4, house: 0.4, school: 0.55, office: 0.5, factory: 0.45 } },
-  rzhost: { name: 'Hosting im eigenen Rechenzentrum', icon: '🗄️', lvl: 6, fee: 45, load: 0.2, roles: ['admin'], rz: true,
+  rzhost: { name: 'Hosting im eigenen Rechenzentrum', icon: '🗄️', lvl: 55, fee: 45, load: 0.2, roles: ['admin'], rz: true,
     text: 'Die Server des Kunden laufen in deinem Rechenzentrum. Bringt jeden Tag gutes Geld, braucht ein eigenes Rechenzentrum.', need: { office: 0.6, factory: 0.65, townhouse: 0.4, house: 0.35, school: 0.35, shop: 0.15, workshop: 0.15 } },
-  sla: { name: 'Notfall-SLA 24/7', icon: '🚑', lvl: 4, fee: 30, per: 'site', load: 0.4, roles: ['admin', 'sec', 'desk'],
+  sla: { name: 'Notfall-SLA 24/7', icon: '🚑', lvl: 38, fee: 30, per: 'site', load: 0.4, roles: ['admin', 'sec', 'desk'],
     text: 'Garantierte Reaktionszeit, auch nachts. Notfälle erledigt dein Team dann von selbst.', need: { factory: 0.75, office: 0.6, house: 0.5, townhouse: 0.35, school: 0.3 } },
   // Nur für Kunden, bei denen die Firma selbst Software gebaut hat (siehe world/pflege.js). Jede weitere Software macht die Pflege teurer.
-  softcare: { name: 'Software-Pflege', icon: '🧑‍💻', lvl: 1, fee: 20, per: 'site', load: 0.15, roles: ['dev'], soft: true,
+  softcare: { name: 'Software-Pflege', icon: '🧑‍💻', lvl: 7, fee: 20, per: 'site', load: 0.15, roles: ['dev'], soft: true,
     text: 'Updates, kleine Änderungen und Fehlerbehebung für Software, die du dort gebaut hast. Der Kunde kommt eher mit dem nächsten Wunsch zu dir.', need: { workshop: 0.6, shop: 0.7, farm: 0.55, house: 0.65, townhouse: 0.7, school: 0.65, office: 0.75, factory: 0.75 } },
 };
 // Komplettangebot „Alles aus einer Hand“ (world/komplett.js): min = so viele Dienste müssen noch bei anderen laufen, sat = nötige Zufriedenheit mit der eigenen
@@ -740,31 +773,31 @@ export const SALES_CERT = 2, ARCH_PACE = 1.15;
 // Firmenzertifikate: bekommt die ganze Firma über ein Audit (Bereich Firma). has/run = Felder im Firmenzustand.
 // staff = Mitarbeiterzertifikat, ohne das die Firma das Zertifikat nicht bekommt und es ruht.
 export const FIRM_CERTS = {
-  iso9001: { name: 'ISO 9001', icon: '✅', price: 5000, hours: 16, lvl: 2, has: 'iso9', run: 'audit9',
+  iso9001: { name: 'ISO 9001', icon: '✅', price: 5000, hours: 16, lvl: 20, has: 'iso9', run: 'audit9',
     text: 'Firmenzertifikat für Qualitätsmanagement. Läuft mal etwas schief, sind deine Kunden etwas nachsichtiger.' },
-  iso27001: { name: 'ISO 27001', icon: '🏅', price: 12000, hours: 24, lvl: 3, staff: 'security', has: 'iso', run: 'audit', sec: true,
+  iso27001: { name: 'ISO 27001', icon: '🏅', price: 12000, hours: 24, lvl: 27, staff: 'security', has: 'iso', run: 'audit', sec: true,
     text: 'Firmenzertifikat für Informationssicherheit. Ohne das sprechen Kraftwerke, Kliniken und Co. gar nicht erst mit dir.' },
   // needFc = Firmenzertifikat, das gelten muss (sonst kein Audit, und das Zertifikat ruht)
-  tisax: { name: 'TISAX', icon: '🚗', price: 15000, hours: 24, lvl: 4, staff: 'security', needFc: 'iso27001', has: 'tisax', run: 'auditT', sec: true,
+  tisax: { name: 'TISAX', icon: '🚗', price: 15000, hours: 24, lvl: 38, staff: 'security', needFc: 'iso27001', has: 'tisax', run: 'auditT', sec: true,
     text: 'Firmenzertifikat für die Autoindustrie. Zulieferer im Industriegebiet arbeiten nur mit TISAX-Firmen und zahlen gut, die Volksflitzer Werke ziehen sie vor.' },
   // staff als Liste: eines der Mitarbeiterzertifikate reicht
-  dsgvo: { name: 'Datenschutz-geprüft', icon: '🔐', price: 6000, hours: 16, lvl: 2, staff: ['datev2', 'praxis'], has: 'dsgvo', run: 'auditD',
+  dsgvo: { name: 'Datenschutz-geprüft', icon: '🔐', price: 6000, hours: 16, lvl: 19, staff: ['datev2', 'praxis'], has: 'dsgvo', run: 'auditD',
     text: 'Firmenzertifikat für Datenschutz. Arztpraxen, Kanzleien, Notariate und Steuerberater wählen dich lieber und bleiben dir eher treu.' },
   // BSI IT-Grundschutz: Schulen, Rathaus und städtische Betriebe ziehen zertifizierte Firmen vor (keine Pflicht)
-  bsi: { name: 'BSI IT-Grundschutz', icon: '🏛️', price: 9000, hours: 20, lvl: 3, staff: 'secbase', has: 'bsi', run: 'auditB', sec: true,
+  bsi: { name: 'BSI IT-Grundschutz', icon: '🏛️', price: 9000, hours: 20, lvl: 26, staff: 'secbase', has: 'bsi', run: 'auditB', sec: true,
     text: 'Firmenzertifikat nach dem Standard der Behörden. Schulen, das Rathaus und städtische Betriebe wählen dich lieber und bleiben dir eher treu.' },
   // Green IT: weniger laufende Kosten für das Rechenzentrum (GREEN.rz), nachhaltige Kunden ziehen zertifizierte Firmen vor
-  green: { name: 'Green IT', icon: '🌱', price: 7000, hours: 16, lvl: 3, has: 'green', run: 'auditG',
+  green: { name: 'Green IT', icon: '🌱', price: 7000, hours: 16, lvl: 30, has: 'green', run: 'auditG',
     text: 'Firmenzertifikat für sparsame, nachhaltige IT. Dein Rechenzentrum kostet weniger, und Bioläden, Hofläden und Solarfirmen wählen dich lieber.' },
   // Netzbetreiber: darf Glasfaser in die Dörfer legen (FIBER)
-  isp: { name: 'Netzbetreiber', icon: '📡', price: 8000, hours: 18, lvl: 3, staff: 'fiber1', has: 'isp', run: 'auditI',
+  isp: { name: 'Netzbetreiber', icon: '📡', price: 8000, hours: 18, lvl: 29, staff: 'fiber1', has: 'isp', run: 'auditI',
     text: 'Firmenzertifikat für eigene Leitungen. Damit legst du Glasfaser in die Dörfer im Umland und bekommst dort jeden Tag Netzentgelt.' },
   // Mittelstandspartner: nur für kleine Firmen (höchstens MSP.staff eigene Leute). Kleine Kunden (Größe bis MSP.size)
   // ziehen sie vor. Wächst die Firma darüber hinaus, ist das Siegel weg.
-  msp: { name: 'Mittelstandspartner', icon: '🤝', price: 2500, hours: 8, lvl: 2, has: 'msp', run: 'auditM', small: true,
+  msp: { name: 'Mittelstandspartner', icon: '🤝', price: 2500, hours: 8, lvl: 16, has: 'msp', run: 'auditM', small: true,
     text: 'Siegel für kleine IT-Firmen. Kleine Kunden wie Bäckereien, Handwerker und Praxen wählen dich lieber und bleiben dir eher treu. Gilt nur, solange deine Firma klein ist.' },
   // Ausbildungsbetrieb: erlaubt Azubis (siehe AZUBI); das Audit braucht jemanden mit Trainer-Schein
-  ausb: { name: 'Ausbildungsbetrieb', icon: '🎒', price: 3000, hours: 12, lvl: 2, staff: 'trainer', has: 'ausb', run: 'auditA',
+  ausb: { name: 'Ausbildungsbetrieb', icon: '🎒', price: 3000, hours: 12, lvl: 19, staff: 'trainer', has: 'ausb', run: 'auditA',
     text: 'Deine Firma darf ausbilden. Azubis sind günstig und können anfangs wenig, lernen aber schnell und bleiben nach der Ausbildung als Fachkraft.' },
 };
 // Branchen, die bestimmte Firmenzertifikate verlangen oder bevorzugen. Erkannt wird der Kunde am Namen (re) und an der
@@ -788,7 +821,7 @@ export const MSP = { staff: 8, size: 1.5, pref: 0.07, keep: 0.05 };
 // Ausbildung dauert days Spieltage, danach normales Gehalt für ihre Stufe. Höchstens max(Firmenstufe) gleichzeitig.
 // Angebote: offers Stück, neu alle refresh Spielstunden, Rollen aus roles (Entwickler nur mit Softwarebude).
 export const AZUBI = { skill: 1, sal: 0.45, xp: 2.5, days: 10, offers: 2, refresh: 72, roles: ['tech', 'admin', 'desk', 'sec', 'berater', 'dev'],
-  max: (lvl) => (lvl >= 4 ? 3 : 2) };
+  three: 36, max: (lvl) => (lvl >= 36 ? 3 : 2) };
 // Überwachungsaudit: Wer ein Firmenzertifikat hat, wird regelmäßig wieder geprüft (every Spielstunden, kostet share vom
 // Preis, dauert hours). Durchgefallen ist man bei zu vielen verspäteten Tickets (late, ab minTk erledigten Tickets),
 // zu vielen Schäden bei Kunden (incidents) oder, bei Sicherheits-Zertifikaten (sec), einem aufgeflogenen Hackerangriff.
@@ -817,7 +850,7 @@ export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [
   altstadt: [1, 1.5, 2, 2.5], ausflug: [1.5, 2, 2.5, 3], grachten: [2, 2.5, 3, 3.5], moewenkai: [1.5, 2, 2.5, 3], speicher: [3, 3.5, 4, 5], container: [3.5, 4, 4.5, 5], doerfer: [1, 1.5, 1.5, 2] };
 // Glasfaser in die Dörfer: Grundpreis plus Preis je Feld, dazu die Bauzeit. fee = Netzentgelt pro Spieltag für den, der gebaut hat,
 // bid = kleiner Vorteil bei Anfragen im eigenen Netz (verdeckt), fast = Bautempo mit Schwerpunkt Internetanbieter
-export const FIBER = { lvl: 3, base: 12000, field: 250, hours: 24, fieldHours: 0.5, fast: 0.8, fee: 400, bid: 0.02, way: 1.3 };
+export const FIBER = { lvl: 29, base: 12000, field: 250, hours: 24, fieldHours: 0.5, fast: 0.8, fee: 400, bid: 0.02, way: 1.3 };
 // Ab welcher Stufe ein Stadtteil Referenzen aus dem vorherigen will
 export const REF_FROM = { gewerbe: 'stadt', industrie: 'gewerbe', technologiepark: 'stadt', seeufer: 'stadt', innenstadt: 'gewerbe', ausflug: 'stadt', speicher: 'grachten', container: 'grachten' };
 export const REF_NEED = 2;
@@ -837,11 +870,10 @@ export const STADIUM = {
   ],
 };
 
-// Tierpark und Freizeitpark: je einer pro Welt im Ausflugsgebiet, 5×5 Kacheln, Anfragen wie beim Stadion, aber erst ab Stufe 4.
+// Tierpark und Freizeitpark: je einer pro Welt im Ausflugsgebiet, 5×5 Kacheln, Anfragen wie beim Stadion, aber erst ab der Stufe in lvl.
 // Auf der Karte läuft im Tierpark ein Dino herum, im Freizeitpark fährt die Achterbahn.
-export const VENUE_LVL = 4;
 export const ZOO = {
-  kind: 'zoo', name: 'Tierpark Urzeitwald', icon: '🦕', d: ['ausflug', 'seeufer', 'weiler'], scale: 4, label: 'Tierpark',
+  kind: 'zoo', lvl: 33, name: 'Tierpark Urzeitwald', icon: '🦕', d: ['ausflug', 'seeufer', 'weiler'], scale: 4, label: 'Tierpark',
   services: ['zooticket', 'gehegecam', 'zoowlan', 'tierpflege', 'zaun', 'kasse', 'kamera', 'stoerung'],
   hint: 'Elefanten, Giraffen und ein echter Dino. Fällt die Kamera am Dino-Gehege aus, rufen sofort hundert Eltern an.',
   open: 'Im Ausflugsgebiet hat der {n} eröffnet. Der Star ist ein Dino, der durch sein Gehege stapft. Niemand weiß so genau, wo er herkommt.',
@@ -853,7 +885,7 @@ export const ZOO = {
   ],
 };
 export const PARK = {
-  kind: 'park', name: 'Freizeitpark Loopingland', icon: '🎢', d: ['ausflug', 'seeufer', 'technologiepark'], scale: 4, label: 'Freizeitpark',
+  kind: 'park', lvl: 36, name: 'Freizeitpark Loopingland', icon: '🎢', d: ['ausflug', 'seeufer', 'technologiepark'], scale: 4, label: 'Freizeitpark',
   services: ['parkticket', 'fahrnetz', 'wartezeit', 'parkwlan', 'fotopoint', 'kasse', 'kamera', 'stoerung'],
   hint: 'Achterbahn, Riesenrad und Zuckerwatte. Steht die Bahn wegen der IT, ist die Schlange bis zum Parkplatz lang.',
   open: 'Im Ausflugsgebiet hat der {n} eröffnet. Die Achterbahn rattert schon, man hört das Kreischen bis in die Altstadt.',
@@ -879,7 +911,11 @@ export const AIRPORT = {
   ],
 };
 
-// Konzerne: wenige, sehr große Kunden mit Augenzwinkern. Ab Stufe 4, hohe Anforderungen, viel Arbeit und viel Geld.
+// Weitere Freischaltungen: Konzerne, Großaufträge, Flurfunk, Stadion und Flughafen (deren Aufträge haben eigene Stufen), KI-Labor.
+// GPU-Ausbau n geht ab Stufe ai + n - 1. Ab lock[0] / lock[1] gehen kleine Aufträge in den ersten Stadtteilen an kleinere Firmen.
+export const OPEN = { rumors: 12, stadium: 24, big: 26, airport: 28, corp: 40, ai: 71, lock: [30, 50] };
+
+// Konzerne: wenige, sehr große Kunden mit Augenzwinkern. Hohe Anforderungen, viel Arbeit und viel Geld.
 // d = bevorzugte Stadtteile (der erste, den es in der Welt gibt, wird genommen), cert = Pflicht-Zertifikat für alle Aufträge
 export const CORPS = [
   { name: 'Elchheim Möbel', icon: '🫎', d: ['gewerbe', 'seeufer'], look: 'store', cert: 'microsoft', services: ['rollout', 'workplace', 'netz', 'security', 'ki'], hint: 'Möbel zum Selbstaufbauen, IT bitte fertig aufgebaut' },
@@ -913,11 +949,11 @@ export const AREAS = {
   branche: { name: 'Branchen-IT (Kanzlei, Schule, Praxis)', icon: '🏫', services: ['datev', 'praxis', 'tafeln', 'schulnetz'] },
   software: { name: 'Softwareentwicklung', icon: '🧑‍💻', services: ['web', 'webshop', 'flow', 'api', 'app', 'portal', 'newsletter', 'oldprog', 'booking', 'barrierefrei', 'dbmove', 'schulapp', 'dashboard', 'intranet', 'maschinen'] },
 };
-// Spezialisierung ab Stufe 3: ein Schwerpunkt (strong = Leistungsbereiche oben), bewusst leicht gehalten.
+// Spezialisierung: ein Schwerpunkt (strong = Leistungsbereiche oben), bewusst leicht gehalten.
 // bid = kleiner Vorteil in der Angebotswertung (etwa so viel wie jemand im Vertrieb, kleiner als der Zufall bei jeder Anfrage),
 // work = Projekte im Schwerpunkt etwas schneller. Keine Nachteile in anderen Bereichen, damit alle weiter überall gegeneinander bieten.
 // Spieler sehen nur die Texte, nie die Zahlen. Erste Wahl kostenlos, ein Wechsel kostet Geld und geht erst nach einer Sperrfrist.
-export const SPEC = { lvl: 3, bid: 0.02, work: 1.1, switchPrice: 25000, switchCool: 336 };
+export const SPEC = { lvl: 30, bid: 0.02, work: 1.1, switchPrice: 25000, switchCool: 336 };
 export const SPECS = {
   security: {
     name: 'Security-Spezialist', icon: '🛡️', strong: ['security'],

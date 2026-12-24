@@ -13,14 +13,14 @@ import { freshWorld } from './helpers.js';
 const trainer = () => ({ id: 95000, name: 'T', role: 'berater', skill: 5, sal: 500, mot: 80, pid: 0, certs: ['trainer'], worked: 100 });
 const ready = () => {
   const { W, C } = freshWorld();
-  C.lvl = 2; C.stage = 3; C.cash = 1e5; C.staff.push(trainer());
+  C.lvl = 20; C.stage = 3; C.cash = 1e5; C.staff.push(trainer());
   C.ausb = true; fcGranted(C, W, 'ausb');
   return { W, C };
 };
 
 test('Ohne Ausbildungsbetrieb keine Azubis, das Audit braucht einen Trainer', () => {
   const { W, C } = freshWorld();
-  C.lvl = 2; C.cash = 1e5;
+  C.lvl = 20; C.cash = 1e5;
   assert.deepEqual(azubiOffers(C, W), []);
   assert.throws(() => act(W, C.id, { type: 'azubi', offerId: 1 }), /Ausbildungsbetrieb/);
   assert.throws(() => act(W, C.id, { type: 'audit', cert: 'ausb' }), /Zertifikat/);

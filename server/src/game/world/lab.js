@@ -3,6 +3,7 @@ import { pilotSlot, contractView, startContract, stepContract } from './lab-cont
 import { trait, traitNote, customerView, customerChoice, stepCustomers } from './lab-customers.js';
 // Nur labView und LAB dürfen zum Browser. Talent, Schwächen und Testgrenzen bleiben hier.
 import { GameError, cleanName, clog, chron, rnd, eur } from './core.js';
+import { OPEN } from '../data.js';
 import { book } from '../finance.js';
 import { trainingFactor, trainingPower, activeModel, equipmentPrice, skillFor, learnedFields, experience } from './compute.js';
 
@@ -194,7 +195,7 @@ function pilotRewards(C, m) {
 }
 
 export function labAction(C, W, a) {
-  need(C.lvl >= 8 && C.rz && !C.rz.until && C.rz.aiLevel > 0, 'Du brauchst Firmenstufe 8 und einen aktiven KI-Cluster.');
+  need(C.lvl >= OPEN.ai && C.rz && !C.rz.until && C.rz.aiLevel > 0, `Du brauchst Firmenstufe ${OPEN.ai} und einen aktiven KI-Cluster.`);
   const l = C.rz.lab ||= newLab(), p = l.project;
   if (C.rz.outage && ['pilot', 'contract', 'start', 'study', 'incident'].includes(a.op)) throw new GameError('Dein Rechenzentrum ist gerade offline.');
   switch (a.op) {

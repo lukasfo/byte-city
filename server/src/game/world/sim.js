@@ -9,7 +9,7 @@ import * as GR from '../growth.js';
 import { STAY,
   JOBS,
   AREA_OF, ROLES, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
-  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP
+  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP, OPEN, MAX_LVL, tier, isNewbie
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
 import { generateCity, districtAt, seatsFor, customerName, freeAreas, roadTiles, footTiles, footR, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
@@ -244,7 +244,7 @@ function placeCorps(W, n = 4) {
   const order = CORPS.map((_, i) => i).sort(() => rnd() - 0.5).slice(0, n);
   let id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
   for (const i of order) {
-    const K = CORPS[i], d = K.d.find((x) => DISTRICTS[x] && areas.some((a) => a.d === x)) || areas.find((a) => DISTRICTS[a.d]?.lvl >= 3)?.d;
+    const K = CORPS[i], d = K.d.find((x) => DISTRICTS[x] && areas.some((a) => a.d === x)) || areas.find((a) => DISTRICTS[a.d] && tier(DISTRICTS[a.d].lvl) >= 3)?.d;
     const list = areas.filter((a) => a.d === d);
     if (!list.length) continue;
     const a = pick(list);
@@ -252,7 +252,7 @@ function placeCorps(W, n = 4) {
     // Rund um den Bau (5×5) nichts anderes mehr hinsetzen
     areas = areas.filter((b) => Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) > 3);
     if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - a.x), Math.abs(ty - a.y)) > 1);
-    worldLog(W, `${K.icon} ${K.name} eröffnet einen Standort im Stadtteil ${DISTRICTS[d].name}. Konzerne arbeiten nur mit großen Systemhäusern (ab Stufe 4).`, 'city');
+    worldLog(W, `${K.icon} ${K.name} eröffnet einen Standort im Stadtteil ${DISTRICTS[d].name}. Konzerne arbeiten nur mit großen Systemhäusern (ab Stufe ${OPEN.corp}).`, 'city');
   }
 }
 
@@ -307,10 +307,11 @@ function stepLandmarks(W) {
   const hall = W.customers.find((c) => c.kind === 'cityhall');
   if (!hall || W.t < (W.nextLandmark ?? 0)) return;
   W.nextLandmark = W.t + 6;
-  if (!Object.values(W.companies).some((C) => !C.bot && !C.test && C.lvl >= LANDMARK.lvl)) return;
+  const top = Math.max(0, ...Object.values(W.companies).filter((C) => !C.bot && !C.test).map((C) => C.lvl));
+  if (top < LANDMARK.lvl) return;
   if (W.tenders.some((T) => T.c === hall.id)) return;
   const taken = new Set([...(W.landmarks || []).map((L) => L.k), ...Object.values(W.companies).flatMap((C) => C.projects.map((P) => P.s))]);
-  const left = Object.keys(LANDMARKS).filter((k) => !taken.has(k));
+  const left = Object.keys(LANDMARKS).filter((k) => !taken.has(k) && SERVICES[k].lvl <= top); // nur, was schon jemand bauen darf
   if (!left.length) return;
   newTender(W, hall, pick(left));
   W.nextLandmark = W.t + ri(LANDMARK.gap[0], LANDMARK.gap[1]);
@@ -319,10 +320,22 @@ function stepLandmarks(W) {
 // Junge Spielerfirma (noch im Neulingsbonus) hat bei dieser Anfrage schon geboten
 const BOT_HOLD = 0.3, BOT_HOLD_LVL1 = 0.1;
 const STARTER_GAP = [8, 14]; // Stunden zwischen zwei Nachbarschafts-Anfragen
-// Bietet eine junge Spielerfirma mit, halten sich Computer-Firmen zurück, bei Firmen auf Stufe 1 noch deutlich mehr
-const botHold = (W, T) => Math.min(1, ...Object.keys(T.bids).map((id) => { const F = W.companies[id]; return !F || F.bot ? 1 : F.lvl === 1 ? BOT_HOLD_LVL1 : F.done < NEWBIE_END ? BOT_HOLD : 1; }));
+// Bietet eine junge Spielerfirma mit, halten sich Computer-Firmen zurück, bei Firmen unter Stufe 20 noch deutlich mehr
+const botHold = (W, T) => Math.min(1, ...Object.keys(T.bids).map((id) => { const F = W.companies[id]; return !F || F.bot ? 1 : isNewbie(F) ? BOT_HOLD_LVL1 : F.done < NEWBIE_END ? BOT_HOLD : 1; }));
+
+// 2026-12-24: Aus 10 Firmenstufen wurden 100. Bestehende Firmen stehen danach auf dem passenden Zehner und behalten alles.
+function toHundred(W) {
+  if (W.lvl100) return;
+  W.lvl100 = true;
+  for (const C of Object.values(W.companies)) {
+    C.lvl = Math.min(MAX_LVL, C.lvl * 10);
+    for (const x of C.chron || []) if (x.icon === '⭐') x.text = x.text.replace(/Stufe (\d+)/, (_, n) => `Stufe ${n * 10}`);
+    if (!C.bot) clog(C, W, `Es gibt jetzt 100 Firmenstufen statt 10. Deine Firma steht auf Stufe ${C.lvl} und behält alles, was sie schon freigeschaltet hat. Den ganzen Weg findest du im Bereich Firma.`, 'ok');
+  }
+}
 
 function stepWorld(W, h) {
+  toHundred(W);
   const year = Math.floor(W.t / 2016); // 12 Spielwochen = 1 Jahr
   W.t += h;
   if (Math.floor(W.t / 2016) > year) worldLog(W, `🎆 Frohes neues Jahr! Funkelfurt startet ins Jahr ${year + 2}. Über der Stadt knallt das Feuerwerk.`);
@@ -393,13 +406,13 @@ function stepWorld(W, h) {
         nextId: Math.max(0, ...W.customers.map((c) => c.id)) + 1 };
       const add = generateCity((W.seed || 1) + 443, PORT_DISTRICTS, keep);
       W.customers.push(...add.customers.map((cu) => ({ ...cu, since: W.t }))); W.plots.push(...add.plots);
-      worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Salzhaven, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 4 bekommst du dort Aufträge.');
+      worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Salzhaven, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 31 bekommst du dort Aufträge.');
     }
   }
   // 2.0.0: Betriebe in den Dörfern im Umland, die Dörfer brauchen erst Glasfaser
   if (!W.villages) {
     addVillages(W);
-    worldLog(W, '📡 Die Dörfer rund um Funkelfurt wollen schnelles Internet. Wer das Firmenzertifikat Netzbetreiber hat, kann ab Stufe 3 Glasfaser dorthin legen, danach vergeben Höfe, Praxen und Betriebe dort Aufträge.');
+    worldLog(W, '📡 Die Dörfer rund um Funkelfurt wollen schnelles Internet. Wer das Firmenzertifikat Netzbetreiber hat, kann ab Stufe 29 Glasfaser dorthin legen, danach vergeben Höfe, Praxen und Betriebe dort Aufträge.');
   }
   // Monitoring und Patch-Management sind seit 2026-12 ein Dienst (Schlüssel patch)
   if (!W.rmm) {
@@ -527,9 +540,9 @@ function stepWorld(W, h) {
     }
     if (C.opening.left <= 0) delete C.opening;
   }
-  // Nachbarschafts-Anfragen: Solange eine Spielerfirma auf Stufe 1 ist, kommt regelmäßig ein kleiner Auftrag direkt zu ihr
+  // Nachbarschafts-Anfragen: Solange eine Spielerfirma unter Stufe 20 ist, kommt regelmäßig ein kleiner Auftrag direkt zu ihr
   for (const C of Object.values(W.companies)) {
-    if (C.bot || C.test || C.lvl !== 1 || C.opening || W.t < (C.starterNext || 0)) continue;
+    if (C.bot || C.test || !isNewbie(C) || C.opening || W.t < (C.starterNext || 0)) continue;
     if (W.tenders.some((T) => T.starter && T.direct === C.id) || C.projects.length > C.staff.length) { C.starterNext = W.t + 2; continue; } // nicht stapeln, nicht überladen
     C.starterNext = W.t + (openingTender(W, C, true) ? ri(STARTER_GAP[0], STARTER_GAP[1]) : 3);
   }

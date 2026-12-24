@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, advance, view, addCompany, lockReason, GameError } from '../src/game/world.js';
-import { RZ, EXTRAS, LVL6, LVL7, LEVELS, CITYHALL } from '../src/game/data.js';
+import { RZ, EXTRAS, LEVELS, CITYHALL } from '../src/game/data.js';
 import { creditLimit } from '../src/game/world/boss.js';
 import { hackFine } from '../src/game/world/hack.js';
 import { autoBidCap, dailyCost, value, special } from '../src/game/world/core.js';
@@ -22,51 +22,52 @@ test('das Rathaus steht nach dem ersten Takt auf der Karte', () => {
   assert.equal(view(W, null).customers.find((c) => c.id === H.id).cityhall.icon, CITYHALL.icon);
 });
 
-test('Stufe 6 braucht Ruf, Firmenwert, ISO 27001 und einen Konzern, Computer-Firmen bleiben auf 5', () => {
+test('Stufe 60 braucht Ruf, Firmenwert, ISO 27001 und einen Konzern, Computer-Firmen bleiben auf 50', () => {
   const { W, C } = freshWorld();
   advance(W, 0.2);
-  C.lvl = 5; C.rep = LVL6.rep; C.cash = LVL6.value + 100000;
+  C.lvl = 59; C.rep = LEVELS[60].rep; C.cash = LEVELS[60].value + 100000;
   checkLevel(C, W);
-  assert.equal(C.lvl, 5, 'ohne ISO und Konzern kein Aufstieg');
+  assert.equal(C.lvl, 59, 'ohne ISO und Konzern kein Aufstieg');
   C.iso = true; C.staff[0].certs = ['secbase', 'security'];
   const corp = W.customers.find((c) => c.corp != null);
   W.contracts[corp.id] = { co: C.id, fee: 500, sat: 80, since: W.t };
   checkLevel(C, W);
-  assert.equal(C.lvl, 6);
+  assert.equal(C.lvl, 60);
   const B = Object.values(W.companies).find((x) => x.bot);
-  Object.assign(B, { lvl: 5, rep: LVL6.rep, cash: LVL6.value + 100000, iso: true });
+  Object.assign(B, { lvl: 50, rep: LEVELS[60].rep, cash: LEVELS[60].value + 100000, iso: true });
   B.staff[0].certs = ['secbase', 'security'];
   const corp2 = W.customers.filter((c) => c.corp != null)[1];
   W.contracts[corp2.id] = { co: B.id, fee: 500, sat: 80, since: W.t };
   checkLevel(B, W);
-  assert.equal(B.lvl, 5);
+  assert.equal(B.lvl, 50);
 });
 
-test('Stufe 7 braucht Ruf und Firmenwert, nur für Spielerfirmen', () => {
+test('Stufe 70 braucht Ruf und Firmenwert, nur für Spielerfirmen', () => {
   const { W, C } = freshWorld();
   advance(W, 0.2);
-  C.lvl = 6; C.rep = LVL7.rep - 1; C.cash = LVL7.value + 100000;
+  C.lvl = 69; C.rep = LEVELS[70].rep - 1; C.cash = LEVELS[70].value + 100000;
   checkLevel(C, W);
-  assert.equal(C.lvl, 6, 'zu wenig Ruf');
-  C.rep = LVL7.rep; C.cash = 1000;
+  assert.equal(C.lvl, 69, 'zu wenig Ruf');
+  C.rep = LEVELS[70].rep; C.cash = 1000;
   checkLevel(C, W);
-  assert.equal(C.lvl, 6, 'zu wenig Firmenwert');
-  C.cash = LVL7.value + 100000;
+  assert.equal(C.lvl, 69, 'zu wenig Firmenwert');
+  C.cash = LEVELS[70].value + 100000;
   checkLevel(C, W);
-  assert.equal(C.lvl, 7);
+  assert.equal(C.lvl, 70);
   assert.ok(view(W, C.id).me);
 });
 
-test('Stufen 8 bis 10 brauchen beide Schwellen und vergeben je ein Abzeichen', () => {
+test('Stufen 80 bis 100 brauchen beide Schwellen und vergeben je ein Abzeichen', () => {
   const { W, C } = freshWorld();
-  C.lvl = 7;
+  C.lvl = 70;
   C.badges = { lvl7: 0 };
   for (const [lvl, name, rep, target] of [
-    [8, 'Technologiekonzern', 25000, 20000000],
-    [9, 'Global Player', 50000, 50000000],
-    [10, 'Tech-Imperium', 100000, 150000000],
+    [80, 'Technologiekonzern', 25000, 20000000],
+    [90, 'Global Player', 50000, 40000000],
+    [100, 'Tech-Imperium', 100000, 80000000],
   ]) {
     assert.equal(LEVELS[lvl].name, name);
+    C.lvl = lvl - 1;
     C.rep = rep - 1;
     C.cash = target;
     checkLevel(C, W);
@@ -75,40 +76,40 @@ test('Stufen 8 bis 10 brauchen beide Schwellen und vergeben je ein Abzeichen', (
     C.cash += target - value(C, W) - 1;
     checkLevel(C, W);
     assert.equal(C.lvl, lvl - 1);
-    assert.equal(C.badges['lvl' + lvl], undefined);
+    assert.equal(C.badges['lvl' + lvl / 10], undefined);
     C.cash++;
     checkLevel(C, W);
     assert.equal(C.lvl, lvl);
     advance(W, 0.7);
-    assert.ok(C.badges['lvl' + lvl] > 0);
+    assert.ok(C.badges['lvl' + lvl / 10] > 0);
     assert.equal(C.badges.lvl7, 0);
     assert.ok(Number.isFinite(view(W, C.id).me.autoBidCap));
   }
   checkLevel(C, W);
-  assert.equal(C.lvl, 10);
-  assert.equal(LEVELS.length, 11);
+  assert.equal(C.lvl, 100);
+  assert.equal(LEVELS.length, 101);
 });
 
-test('Gebotsgrenze, Kreditrahmen und Geldstrafe steigen bis Stufe 10', () => {
+test('Gebotsgrenze, Kreditrahmen und Geldstrafe steigen bis Stufe 100', () => {
   const { W, C } = freshWorld();
-  C.lvl = 7;
+  C.lvl = 70;
   const base = creditLimit(C, W);
-  for (const [lvl, max] of [[7, 15000], [8, 20000], [9, 25000], [10, 30000]]) {
+  for (const [lvl, max] of [[70, 15000], [75, 17500], [80, 20000], [90, 25000], [100, 30000]]) {
     C.lvl = lvl;
     C.pol.maxBudget = 0;
     assert.equal(autoBidCap(C), max);
     C.pol.maxBudget = 8000;
     assert.equal(autoBidCap(C), 8000);
-    assert.equal(creditLimit(C, W), base + (lvl - 7) * 5000);
-    assert.equal(hackFine(C), 6000 + lvl * 3000);
+    assert.equal(creditLimit(C, W), base + (lvl - 70) * 500);
+    assert.equal(hackFine(C), 6000 + lvl * 300);
   }
 });
 
 test('eigenes Rechenzentrum: bauen, Kosten, Hosting freischalten', () => {
   const { W, C } = freshWorld();
-  C.lvl = 5; C.cash = RZ.price * 2;
+  C.lvl = 54; C.cash = RZ.price * 2;
   assert.throws(() => act(W, C.id, { type: 'rzbuild' }), GameError);
-  C.lvl = 6;
+  C.lvl = 55;
   const before = dailyCost(C), val = value(C, W);
   act(W, C.id, { type: 'rzbuild' });
   assert.ok(C.rz?.until > W.t);
@@ -124,12 +125,15 @@ test('eigenes Rechenzentrum: bauen, Kosten, Hosting freischalten', () => {
   assert.doesNotMatch(msBlock(C, W, cu, 'rzhost'), /Rechenzentrum/);
 });
 
-test('Campus-Extras gibt es nur mit Stufe 6 und Tech-Campus, Solardach spart Miete', () => {
+test('Campus-Extras gibt es nur mit passender Stufe und Tech-Campus, Solardach spart Miete', () => {
   const { W, C } = freshWorld();
-  C.cash = 1e6; C.lvl = 6; C.stage = 4;
+  C.cash = 1e6; C.lvl = 60; C.stage = 4;
   assert.throws(() => act(W, C.id, { type: 'extra', k: 'solar' }), GameError);
   C.stage = 5;
   assert.throws(() => act(W, C.id, { type: 'extra', k: 'toString' }), GameError);
+  C.lvl = 55;
+  assert.throws(() => act(W, C.id, { type: 'extra', k: 'solar' }), /ab Stufe 56/);
+  C.lvl = 60;
   const before = dailyCost(C);
   act(W, C.id, { type: 'extra', k: 'solar' });
   assert.ok(dailyCost(C) < before);
@@ -142,7 +146,7 @@ test('Rathaus: öffentliche Ausschreibung, der günstigste zugelassene Preis gew
   const { W, C } = freshWorld();
   advance(W, 0.2);
   const D = addCompany(W, { userId: 2, name: 'Zweite Firma' });
-  for (const F of [C, D]) { F.lvl = 5; F.iso9 = true; F.cash = 1e6; team(F, W, 4); }
+  for (const F of [C, D]) { F.lvl = 50; F.iso9 = true; F.cash = 1e6; team(F, W, 4); }
   C.rep = 5000; // besserer Ruf, aber teurer
   const H = hall(W);
   W.tenders = W.tenders.filter((T) => T.c !== H.id);
@@ -158,17 +162,17 @@ test('Rathaus: öffentliche Ausschreibung, der günstigste zugelassene Preis gew
   assert.match(lockReason(D, W, { c: H.id, s: 'ratsnetz' }), /ISO 9001/);
 });
 
-test('Wahrzeichen: erst ab Stufe 7, nach der Abgabe steht es für immer auf der Karte', () => {
+test('Wahrzeichen: erst ab Stufe 62, nach der Abgabe steht es für immer auf der Karte', () => {
   const { W, C } = freshWorld();
   advance(W, 0.2);
   const H = hall(W);
-  C.lvl = 6; C.iso9 = true; team(C, W, 7);
-  assert.match(lockReason(C, W, { c: H.id, s: 'inselwlan' }), /Stufe 7/);
-  // Ein IT-Konzern auf Stufe 6 bringt das Rathaus noch nicht dazu, Wahrzeichen auszuschreiben
+  C.lvl = 60; C.iso9 = true; team(C, W, 7);
+  assert.match(lockReason(C, W, { c: H.id, s: 'inselwlan' }), /Stufe 62/);
+  // Ein IT-Konzern auf Stufe 60 bringt das Rathaus noch nicht dazu, Wahrzeichen auszuschreiben
   W.tenders = W.tenders.filter((T) => T.c !== H.id); W.nextLandmark = 0;
   advance(W, 0.2);
   assert.ok(!W.tenders.some((x) => x.c === H.id && ['inselwlan', 'glasfaserring', 'leitstelle'].includes(x.s)));
-  C.lvl = 7;
+  C.lvl = 70;
   assert.equal(lockReason(C, W, { c: H.id, s: 'inselwlan' }), '');
   // Das Rathaus schreibt ein Wahrzeichen aus, sobald es einen Digitalkonzern gibt
   W.tenders = W.tenders.filter((T) => T.c !== H.id); W.nextLandmark = 0;
@@ -189,17 +193,17 @@ test('Wahrzeichen: erst ab Stufe 7, nach der Abgabe steht es für immer auf der 
   assert.ok(!W.tenders.some((x) => x.s === T.s));
 });
 
-test('Software-Zentrale: zwei eigene Produkte ab Stufe 6', () => {
+test('Software-Zentrale: zwei eigene Produkte ab Stufe 60', () => {
   const { W, C } = freshWorld({ bots: 1 });
-  C.lvl = 5; C.cash = 2000000; C.rep = 500; C.soft = { lvl: 2, x: 1, y: 1, d: 'technologiepark' };
+  C.lvl = 50; C.cash = 2000000; C.rep = 500; C.soft = { lvl: 2, x: 1, y: 1, d: 'technologiepark' };
   for (let i = 0; i < 6; i++) {
     const a = { id: 999200 + i, name: `Dev ${i}`, role: 'dev', skill: 5, claimed: 5, sal: 400, mot: 85, xp: 0, pid: 0, until: W.t + 50 };
     W.apps.push(a); act(W, C.id, { type: 'hire', appId: a.id });
   }
   act(W, C.id, { type: 'prodStart', k: 'termin', name: 'Eins' });
   assert.throws(() => act(W, C.id, { type: 'prodStart', k: 'schule' }), /zweites geht erst/);
-  assert.throws(() => act(W, C.id, { type: 'softBuild' }), /stufe 6/i);
-  C.lvl = 6;
+  assert.throws(() => act(W, C.id, { type: 'softBuild' }), /stufe 60/i);
+  C.lvl = 60;
   act(W, C.id, { type: 'softBuild' });
   advance(W, 49);
   assert.equal(C.soft.lvl, 3);

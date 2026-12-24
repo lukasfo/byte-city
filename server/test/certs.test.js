@@ -9,7 +9,7 @@ import { freshWorld } from './helpers.js';
 
 function setup() {
   const { W, C } = freshWorld({ bots: 0 });
-  C.lvl = Math.max(SERVICES.datev.lvl, 2);
+  C.lvl = SERVICES.datev.lvl;
   W.tenders = [];
   for (const cu of W.customers.filter((c) => c.services.includes('datev') && DISTRICTS[c.d].lvl <= C.lvl && c.corp == null)) {
     const T = newTender(W, cu, 'datev');

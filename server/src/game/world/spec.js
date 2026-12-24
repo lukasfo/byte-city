@@ -1,4 +1,4 @@
-// Spezialisierung: ab Stufe 3 wählt jede Firma einen Schwerpunkt (siehe SPECS in data.js).
+// Spezialisierung: ab Stufe SPEC.lvl wählt jede Firma einen Schwerpunkt (siehe SPECS in data.js).
 // Bewusst leicht: ein kleiner Vorteil in der Angebotswertung und etwas schnellere Projekte im Schwerpunkt.
 // Keine Nachteile in anderen Bereichen und keine weiteren Sonderwerte, damit Wettbewerb und Balancing bleiben, wie sie sind.
 import { SPEC, SPECS, AREA_OF } from '../data.js';
@@ -12,7 +12,7 @@ export const specWork = (C, s) => (strong(C, s) ? SPEC.work : 1);
 // Wann wieder gewechselt werden darf (null = erste Wahl)
 export const specNext = (C) => (specOf(C) && C.specAt != null ? C.specAt + SPEC.switchCool : null);
 
-// Computer-Firmen wählen ab Stufe 3 selbst, fest nach ihrer Nummer verteilt, damit die Stadt gemischt bleibt
+// Computer-Firmen wählen ab derselben Stufe selbst, fest nach ihrer Nummer verteilt, damit die Stadt gemischt bleibt
 export function botSpec(C) {
   if (!C.bot || C.spec || C.lvl < SPEC.lvl) return;
   const keys = Object.keys(SPECS);

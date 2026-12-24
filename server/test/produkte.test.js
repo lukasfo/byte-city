@@ -8,7 +8,7 @@ import { freshWorld, finiteNumbers } from './helpers.js';
 
 const setup = (k = 'kanzlei') => {
   const { W, C } = freshWorld();
-  C.lvl = 4; C.cash = 1e5; C.rep = 1000; C.soft = { lvl: 2 };
+  C.lvl = 40; C.cash = 1e5; C.rep = 1000; C.soft = { lvl: 2 };
   act(W, C.id, { type: 'prodStart', k, name: 'Testprodukt' });
   Object.assign(C.prod, { ver: [1, 0], launched: W.t - 400, job: null, lastRel: W.t });
   return { W, C, P: C.prod };

@@ -10,7 +10,7 @@ import { freshWorld, finiteNumbers } from './helpers.js';
 
 function setup() {
   const { W, C } = freshWorld({ bots: 0 });
-  Object.assign(C, { cash: 2e9, lvl: 10, rz: { aiLevel: 1, d: 'industrie', x: 1, y: 1, until: 0 } });
+  Object.assign(C, { cash: 2e9, lvl: 100, rz: { aiLevel: 1, d: 'industrie', x: 1, y: 1, until: 0 } });
   const send = (type, data) => act(W, C.id, { type, ...data });
   const mirror = () => send('site', { op: 'mirror', price: mirrorCost(C) });
   const rack = (index, price) => send('lab', { op: 'rack', index, price });

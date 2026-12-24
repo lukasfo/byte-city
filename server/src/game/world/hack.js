@@ -54,7 +54,7 @@ export function hackBlock(C, W, F) {
 }
 
 const recentOf = (C, W) => (C.hacks || []).filter((t) => W.t - t < HACK.window).length;
-export const hackFine = (C) => HACK.fine + HACK.fineLvl * C.lvl;
+export const hackFine = (C) => HACK.fine + HACK.fineLvl * Math.max(10, C.lvl);
 
 export function hackAct(W, C, a) {
   const now = Date.now(), run = W.breakins?.[C.id];
@@ -77,6 +77,7 @@ export function hackAct(W, C, a) {
   const why = hackBlock(C, W, F);
   if (why) throw new GameError(why);
   const h = HACKS[k];
+  if (C.lvl < h.lvl) throw new GameError(`${h.name} geht ab Stufe ${h.lvl}.`);
   if (C.cash < h.cost) throw new GameError(`Das Werkzeug dafür kostet ${eur(h.cost)}.`);
   const atk = hackPower(C, W), def = hackGuard(F, W), recent = recentOf(C, W);
   book(C, 'hack', -h.cost);
@@ -125,7 +126,7 @@ function finish(W, C, F, s, outcome, now) {
       msg = hit.length ? `Server offline. Betroffene Wartungskunden: ${hit.length}.` : 'Server offline. Das Ziel hat keine Wartungskunden und verliert Ruf.';
       if (interrupted) msg += ' Auch das Rechenzentrum ist vorübergehend offline.';
     } else {
-      loot = Math.round(clamp(F.cash * 0.08 * (1 - trace / 200), 0, 1500 + 1000 * F.lvl));
+      loot = Math.round(clamp(F.cash * 0.08 * (1 - trace / 200), 0, 1500 + 100 * Math.max(10, F.lvl)));
       if (loot > 0) {
         book(F, 'schad', -loot); book(C, 'hack', loot);
         clog(F, W, `Die Buchhaltung hat eine gefälschte Rechnung bezahlt: ${eur(loot)} sind weg. Wer dahintersteckt, ist unklar.`, 'ko');

@@ -42,7 +42,7 @@ test('Tickets haben in jedem Stadtteil eine Geduld', () => {
   for (const cu of W.customers) assert.ok(Number.isFinite(patience(W, cu)), cu.d);
 });
 
-test('Tierpark und Freizeitpark stehen im Ausflugsgebiet, frei von anderen Bauten, und brauchen Stufe 4', () => {
+test('Tierpark und Freizeitpark stehen im Ausflugsgebiet, frei von anderen Bauten, und brauchen genug Stufe', () => {
   const { W, C } = freshWorld();
   advance(W, 1);
   for (const kind of ['zoo', 'park']) {
@@ -54,8 +54,8 @@ test('Tierpark und Freizeitpark stehen im Ausflugsgebiet, frei von anderen Baute
       assert.ok(!W.customers.some((o) => o !== cu && o.x === cu.x + dx && o.y === cu.y + dy), `${kind}: kein anderer Kunde im Gelände`);
     }
     const T = { c: cu.id, s: cu.services[0], bids: {} };
-    C.lvl = 3; assert.match(lockReason(C, W, T) || '', /Stufe 4/);
-    C.lvl = 4; assert.doesNotMatch(lockReason(C, W, T) || '', /Stufe 4/);
+    C.lvl = 32; assert.match(lockReason(C, W, T) || '', /Stufe 3[36]/);
+    C.lvl = 40; assert.doesNotMatch(lockReason(C, W, T) || '', /Stufe 3[36]/);
   }
   const n = W.customers.length;
   advance(W, 2);

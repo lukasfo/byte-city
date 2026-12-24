@@ -12,7 +12,7 @@ import { freshWorld } from './helpers.js';
 function certified(k = 'iso27001') {
   const { W, C } = freshWorld();
   const A = FIRM_CERTS[k];
-  C.lvl = 3; C.cash = 1e5;
+  C.lvl = 30; C.cash = 1e5;
   if (A.staff) C.staff.push({ id: 9901, name: 'Sec', role: 'sec', skill: 6, sal: 100, certs: [A.staff] });
   C[A.has] = true; fcGranted(C, W, k);
   return { W, C, A, k };

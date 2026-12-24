@@ -201,7 +201,7 @@ export function testAction(W, C, a, demo = false) {
     }
     case 'level': {
       if (C.lvl >= LEVELS.length - 1) throw new GameError('Deine Firma ist schon auf der höchsten Stufe.');
-      C.lvl += 1;
+      C.lvl = a.step === 1 ? Math.min(LEVELS.length - 1, (Math.floor(C.lvl / 10) + 1) * 10) : C.lvl + 1; // 1 = bis zum nächsten Zehner
       msg = `Firmenstufe ${C.lvl}`;
       break;
     }

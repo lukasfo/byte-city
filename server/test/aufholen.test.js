@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { addCompany } from '../src/game/world.js';
 import { updateBotPush, catchUpOf, CATCH_UP } from '../src/game/world/boss.js';
 import { lockReason, SMALL_LOCK_LVL } from '../src/game/world/core.js';
-import { SERVICES, DISTRICTS } from '../src/game/data.js';
+import { SERVICES, DISTRICTS, tier } from '../src/game/data.js';
 import { freshWorld } from './helpers.js';
 
 test('Aufhol-Bonus: voll weit hinten, weg ab der Hälfte, nie für die größte Firma und nie für Computer-Firmen', () => {
@@ -30,10 +30,10 @@ test('Aufhol-Bonus erst, wenn die größte Firma schon richtig groß ist', () =>
   assert.equal(catchUpOf(C), 0);
 });
 
-test('Kleinere Aufträge in Stufe-2-Stadtteilen: gesperrt ab Stufe 5, offen bis Stufe 4', () => {
+test('Kleinere Aufträge in Stadtteilen wie der Altstadt: gesperrt ab Stufe 50, offen bis Stufe 49', () => {
   const { W, C } = freshWorld({ bots: 0 });
-  const cu = W.customers.find((c) => DISTRICTS[c.d].lvl === 2 && c.corp == null && c.kind !== 'cityhall' && c.services.some((s) => SERVICES[s].lvl <= 2 && !SERVICES[s].room && !SERVICES[s].soft));
-  const s = cu.services.find((x) => SERVICES[x].lvl <= 2 && !SERVICES[x].room && !SERVICES[x].soft);
+  const cu = W.customers.find((c) => tier(DISTRICTS[c.d].lvl) === 2 && c.corp == null && c.kind !== 'cityhall' && c.services.some((s) => SERVICES[s].lvl <= 20 && !SERVICES[s].room && !SERVICES[s].soft));
+  const s = cu.services.find((x) => SERVICES[x].lvl <= 20 && !SERVICES[x].room && !SERVICES[x].soft);
   const T = { c: cu.id, s, bids: {} };
   C.lvl = SMALL_LOCK_LVL;
   assert.match(lockReason(C, W, T), /kleineren Firmen vorbehalten/);

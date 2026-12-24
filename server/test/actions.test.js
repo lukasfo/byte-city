@@ -59,6 +59,8 @@ test('Räume kaufen: Geld reicht, Stufe zählt, Unsinn wird abgelehnt', () => {
   const { W, C } = freshWorld();
   assert.throws(() => act(W, C.id, { type: 'room', room: 'constructor' }), GameError);
   assert.throws(() => act(W, C.id, { type: 'room', room: 'lounge' }), GameError);
+  assert.throws(() => act(W, C.id, { type: 'room', room: 'kueche' }), GameError);
+  C.lvl = 2;
   act(W, C.id, { type: 'room', room: 'kueche' });
   assert.ok(C.rooms.kueche);
   assert.equal(C.cash, 5000);

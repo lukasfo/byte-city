@@ -4,7 +4,7 @@ import { computeView } from './compute.js';
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { FULL, CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { FULL, CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE, branchMax } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -210,7 +210,7 @@ export function act(W, companyId, a) {
       book(C, 'schul', e.plan.cost); delete e.plan;
       return `Vormerkung für ${e.name} gestrichen, das Geld ist zurück.`;
     }
-    // Spezialisierung ab Stufe 3: erste Wahl kostenlos, ein Wechsel kostet Geld und geht erst nach einer Sperrfrist
+    // Spezialisierung: erste Wahl kostenlos, ein Wechsel kostet Geld und geht erst nach einer Sperrfrist
     case 'spec': {
       const S = own(SPECS, a.spec);
       if (!S) throw new GameError('Unbekannte Spezialisierung');
@@ -323,6 +323,7 @@ export function act(W, companyId, a) {
       const X = own(EXTRAS, a.k);
       if (!X) throw new GameError('Unbekanntes Extra');
       if (C.lvl < EXTRA.lvl || stageOf(C) < EXTRA.stage) throw new GameError(`Campus-Extras gibt es ab Firmenstufe ${EXTRA.lvl} mit fertigem ${BUILDINGS[EXTRA.stage].name}.`);
+      if (C.lvl < X.lvl) throw new GameError(`${X.name} gibt es ab Stufe ${X.lvl}.`);
       if (hasExtra(C, a.k)) throw new GameError(`${X.name} hast du schon.`);
       if (C.cash < X.price) throw new GameError(`${X.name} kostet ${eur(X.price)}.`);
       book(C, 'ausb', -X.price); (C.extras ||= {})[a.k] = W.t;
@@ -335,7 +336,7 @@ export function act(W, companyId, a) {
       if (!d) throw new GameError('Unbekannter Stadtteil');
       if (atVillage(a)) throw new GameError('In den Dörfern gibt es keine Grundstücke für Firmen.');
       if (C.lvl < BRANCH.lvl) throw new GameError(`Niederlassungen gibt es ab Firmenstufe ${BRANCH.lvl}.`);
-      const maxBranches = Math.min(7, C.lvl) - 2;
+      const maxBranches = branchMax(C.lvl);
       if ((C.branches?.length || 0) >= maxBranches) throw new GameError(`Mit Stufe ${C.lvl} kannst du höchstens ${maxBranches} Niederlassung${maxBranches === 1 ? '' : 'en'} haben.`);
       if (d.lvl > C.lvl) throw new GameError(`Den Stadtteil ${d.name} schaltest du mit Stufe ${d.lvl} frei.`);
       if (C.d === a.d || C.branches?.some((b) => b.d === a.d)) throw new GameError(`Im Stadtteil ${d.name} bist du schon vertreten.`);

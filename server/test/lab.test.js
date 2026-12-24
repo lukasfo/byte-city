@@ -7,7 +7,7 @@ import { freshWorld, finiteNumbers } from './helpers.js';
 
 function setup() {
   const { W, C } = freshWorld({ bots: 0 });
-  C.lvl = 8; C.cash = 2e9;
+  C.lvl = 80; C.cash = 2e9;
   C.rz = { d: 'industrie', x: 1, y: 1, until: 0, aiLevel: 1 };
   const lab = () => C.rz.lab;
   const send = (op, data = {}) => act(W, C.id, { type: 'lab', op, ...data });
@@ -32,8 +32,8 @@ function setup() {
 
 test('Labor: Server prüft Freischaltung, Namen, Budget und wiederholte Befehle', () => {
   const { C, start, send, lab } = setup();
-  C.lvl = 7; assert.throws(() => start(), GameError);
-  C.lvl = 8; C.rz.until = 9; assert.throws(() => start(), GameError);
+  C.lvl = 70; assert.throws(() => start(), GameError);
+  C.lvl = 80; C.rz.until = 9; assert.throws(() => start(), GameError);
   C.rz.until = 0; C.rz.aiLevel = 0; assert.throws(() => start(), GameError);
   C.rz.aiLevel = 1;
   for (const opts of [{ field: '__proto__' }, { size: 'constructor' }, { name: '<>' }, { name: {} }, { name: 'a'.repeat(33) }, { share: 0 }, { share: -10 }, { parent: 5 }]) assert.throws(() => start(opts), GameError);
