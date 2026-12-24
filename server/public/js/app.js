@@ -1345,6 +1345,7 @@
       const info = [`ab ${eur(Math.min(...l.map((a) => a.sal)))} pro Tag`, l.some((a) => a.back) ? '🪃 Bekannte dabei' : '', seatOk(r) ? '' : r === 'dev' && !m.soft?.lvl ? 'braucht eine Softwarebude' : 'kein Platz frei'].filter(Boolean);
       return sec(`app-${r}`, `${esc(K.ROLES[r])} (${l.length})`, (ROLE_NOTE[r] ? `<p class="mute small" style="margin-top:0">${ROLE_NOTE[r]}</p>` : '') + l.map(row).join(''), false, info.join(' · '));
     }).join('');
+    const noApps = roleOrder.filter((r) => !apps.some((a) => a.role === r)); // eingestellt, Nachfolger lässt noch auf sich warten
     const market = blocked + (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? `<div class="card small"><b>Im Büro ist kein Platz mehr.</b> ${m.salesSeatFree ? 'Im Vertriebsbüro ist noch Platz für den Vertrieb. ' : ''}Freie Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb. Für alle anderen Rollen bau deinen Firmensitz aus.</div>` : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
       + appCompare(apps.filter((a) => cmpIds.includes(a.id)), m, (a) => canHire(a.role))
@@ -1353,7 +1354,8 @@
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
         <span class="row" style="gap:6px;flex-wrap:nowrap">${apps.length > 1 ? `<button class="chip" data-act="cmp" data-a="${a.id}" aria-pressed="${cmpIds.includes(a.id)}" title="Bis zu drei Bewerber nebeneinander ansehen">⚖️ Vergleichen</button>` : ''}
         <button class="btn small" data-act="hire" data-a="${a.id}" ${canHire(a.role) ? '' : 'disabled'}>Einstellen</button></span></div>${hireCalc(m, a.sal)}</div>`)
-        : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
+        : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'))
+      + (apps.length && noApps.length ? `<p class="mute small">Gerade niemand da: ${noApps.map((r) => esc(K.ROLES[r])).join(', ')}. In ein paar Spielstunden meldet sich wieder jemand.</p>` : '');
     h += sec('apps', '📮 Bewerber', market, false, apps.length ? `${apps.length}` : '');
     // Zeitarbeit: Leihkräfte für ein paar Spieltage, teurer, aber sofort einsatzbereit
     if (m.temp) {

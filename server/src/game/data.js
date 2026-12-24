@@ -18,8 +18,10 @@ export const ROLES = {
   sales: 'Vertrieb',
 };
 // Arbeitsmarkt: size = so viele Bewerber sollen es sein (bei sehr vielen Firmen perFirm + Zahl der Firmen), min = mindestens je Sparte
-// (sofort nachgefüllt), scarce = dasselbe beim Fachkräftemangel. Alle every Spielstunden kommen bis zu batch neue dazu.
-export const JOBS = { size: 20, perFirm: 4, min: 2, scarce: 1, every: 4, batch: 4 };
+// (sofort nachgefüllt, außer nach einer Einstellung), scarce = dasselbe beim Fachkräftemangel. Alle every Spielstunden kommen bis zu
+// batch neue dazu. gap = so viele Spielstunden bleibt eine Stelle auf der Liste frei, wenn jemand eingestellt wurde,
+// gapEmpty = höchstens so lange, wenn aus der Sparte sonst niemand mehr da ist.
+export const JOBS = { size: 20, perFirm: 4, min: 2, scarce: 1, every: 4, batch: 4, gap: [8, 24], gapEmpty: 4 };
 
 // mat = Anteil Hardware/Lizenzen am Budget (Einkauf beim Großhändler, wird bei Auftragsstart fällig)
 // lvl = ab welcher Firmenstufe, work = Arbeitsstunden bei einer Person Stufe 3, bud = Budgetspanne, rep = Ruf bei pünktlicher Abgabe
