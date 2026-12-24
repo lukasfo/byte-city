@@ -753,7 +753,7 @@
       const tag = v.state === 'done' ? '<span class="tag ok">✓ am Netz</span>' : v.state === 'build' ? '<span class="tag">im Bau</span>' : `<span>${eur(v.cost)}</span>`;
       let b = `<div class="card"><div class="row"><b>${esc(v.name)}</b>${tag}</div><div class="mute small">${v.n} Betriebe${v.drive ? ` · 🚐 Anfahrt ${dur(v.drive)}` : ''}${v.state === 'open' ? ` · Bauzeit etwa ${dur(v.hours)}` : ''}</div>`;
       if (v.state === 'done') b += `<div class="small">Leitung ${who || 'liegt'}${by ? ' gelegt' : ''}.</div>`;
-      if (v.state === 'build') b += `<div class="small">Leitung wird ${who} gelegt, fertig in ${dur(Math.max(0, v.end - t))}.</div><div class="bar"><i style="width:${Math.min(100, Math.max(0, (t - v.start) / (v.end - v.start) * 100))}%"></i></div>`;
+      if (v.state === 'build') b += `<div class="small">Leitung wird ${who} gelegt, fertig in ${dur(Math.max(0, v.end - t))}</div><div class="bar"><i style="width:${Math.min(100, Math.max(0, (t - v.start) / (v.end - v.start) * 100))}%"></i></div>`;
       const lay = v.state === 'open' ? `<button class="btn small" data-act="fiber" data-v="${v.id}" ${v.block || m.cash < v.cost ? 'disabled' : ''}>${!v.block && m.cash < v.cost ? `Noch ${eur(v.cost - m.cash)} sparen` : 'Leitung legen'}</button>` : '';
       return `${b}${v.block && m.fcerts?.isp?.active && m.lvl >= F.lvl ? `<div class="small mute">${esc(v.block)}</div>` : ''}<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">${lay}<button class="btn sec small" data-act="villagego" data-x="${v.x}" data-y="${v.y}">🔍 Auf der Karte</button></div></div>`;
     }).join('');

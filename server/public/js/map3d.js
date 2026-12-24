@@ -3167,6 +3167,7 @@ const laneTiles = new Map(VILLAGES.filter((v) => v.lane).flatMap((v) => v.tiles.
 const linkOf = (p) => (inPort(p[0], p[1]) ? LINKS[0] : laneTiles.get(p + '') || null);
 function roadPath(a, b) {
   const s = roadNear(a[0], a[1]), t = roadNear(b[0], b[1]);
+  if (!s && t && country(a[0], a[1]) < 3) return roadPath(b, a).reverse(); // Rückweg
   // Ziel in einem Dorf direkt an der Landstraße: dort anhalten, wo es am nächsten ist
   if (s && !t && country(b[0], b[1]) < 3) {
     const near = (p) => Math.hypot(p[0] - b[0], p[1] - b[1]), k = COUNTRY.reduce((m, p, i) => (near(p) < near(COUNTRY[m]) ? i : m), 0), south = inPort(s[0], s[1]);
