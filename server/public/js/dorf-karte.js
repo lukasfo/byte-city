@@ -9,11 +9,11 @@ import { GATES, COUNTRY, STOPS } from './port-karte.js';
 const LANES = [
   { id: 'kuhglockental', name: 'Kuhglockental', gate: [0, 20], knots: [[1, 20], [-1, 20], [-6, 20.2], [-12, 21.6], [-16, 22], [-18, 22], [-26, 22], [-33, 22], [-35, 22]], from: -20, to: -32, y: 22,
     lots: [[-22, 21], [-25, 23], [-27, 21], [-30, 23]] },
-  { id: 'hinterholzen', name: 'Hinterholzen', gate: [0, 52], knots: [[1, 52], [-1, 52], [-7, 52.6], [-14, 58], [-20, 62], [-22, 62], [-30, 62], [-37, 62], [-39, 62]], from: -24, to: -36, y: 62,
+  { id: 'hinterholzen', name: 'Hinterholzen', gate: [0, 52], knots: [[1, 52], [-1, 52], [-6, 52.5], [-10.5, 55], [-14.5, 59], [-18.5, 61.6], [-22, 62], [-30, 62], [-37, 62], [-39, 62]], from: -24, to: -36, y: 62,
     lots: [[-26, 63], [-28, 61], [-31, 63], [-34, 61]] },
-  { id: 'moosbergen', name: 'Moosbergen', gate: [79, 60], knots: [[78, 60], [80, 60], [86, 61], [92, 67], [96, 72], [98, 72], [106, 72], [113, 72], [115, 72]], from: 100, to: 112, y: 72,
+  { id: 'moosbergen', name: 'Moosbergen', gate: [79, 60], knots: [[78, 60], [80, 60], [85, 60.7], [89.5, 64], [93, 68.4], [96.5, 71.4], [99.5, 72], [106, 72], [113, 72], [115, 72]], from: 100, to: 112, y: 72,
     lots: [[102, 71], [105, 73], [107, 71], [110, 73]] },
-  { id: 'brezelheim', name: 'Brezelheim', gate: [79, 7], knots: [[78, 7], [80, 7], [87, 7.4], [95, 10.4], [102, 12], [104, 12], [112, 12], [119, 12], [121, 12]], from: 106, to: 118, y: 12,
+  { id: 'brezelheim', name: 'Brezelheim', gate: [79, 7], knots: [[78, 7], [80, 7], [87, 7.3], [93, 8.6], [98, 10.8], [101.5, 11.8], [105, 12], [112, 12], [119, 12], [121, 12]], from: 106, to: 118, y: 12,
     lots: [[108, 13], [110, 11], [113, 13], [116, 11]] },
 ];
 const curve = (K) => { // weiche Kurve durch die Stützpunkte, der erste und der letzte geben nur die Richtung vor
@@ -30,10 +30,16 @@ const village = (v, road, end) => { let n = road.findIndex(end); if (n < 0) n = 
 export const VILLAGES = [
   village({ id: 'kuckucksried', name: STOPS[0].name, gate: GATES[0], lots: [[50, 76], [48, 77], [48, 79], [50, 81]] }, COUNTRY, (p) => p[1] > 81),
   village({ id: 'kruemelbach', name: STOPS[1].name, gate: GATES[0], lots: [[34, 91], [31, 92], [31, 94], [34, 95]] }, COUNTRY, (p) => p[1] > 95),
-  ...LANES.map((v) => { const west = v.to < v.from; return { ...village(v, curve(v.knots), (p) => (west ? p[0] <= v.to + 2 : p[0] >= v.to - 2)), lane: true, main: v.y }; }),
+  // tiles: Straße im Dorf als gewöhnliche Straßenkacheln, way: die Landstraße dazwischen, von Kachelrand zu Kachelrand
+  ...LANES.map((v) => {
+    const dir = Math.sign(v.to - v.from), road = curve(v.knots), a = v.gate[0] + dir * .49, b = v.from - dir * .49;
+    const way = [[a, v.gate[1]], ...road.filter((p) => (p[0] - a) * dir > .3 && (b - p[0]) * dir > .3), [b, v.y]], tiles = Array.from({ length: Math.abs(v.to - v.from) + 1 }, (_, i) => [v.from + i * dir, v.y]);
+    return { ...village(v, road, (p) => (p[0] - v.to) * dir >= -2), lane: true, main: v.y, dir, way, tiles };
+  }),
 ];
+// Übergänge aus der Stadt hinaus: von Kachel a über die Straße way auf Kachel b, dir = Richtung aus der Stadt
+export const LINKS = [{ a: GATES[0], b: GATES[1], way: COUNTRY, dir: [0, 1] }, ...VILLAGES.filter((v) => v.lane).map((v) => ({ a: v.gate, b: v.tiles[0], way: v.way, dir: [v.dir, 0], id: v.id }))];
 export const villageOf = (id) => VILLAGES.find((v) => v.id === id) || null;
-export const LANE_GATES = LANES.map((v) => v.gate);
 // Abstand zur nächsten Dorfstraße (ohne die Landstraße zum Hafen) in Feldern
 const LEGS = VILLAGES.filter((v) => v.lane).map((v) => ({ legs: v.road.slice(1).map(([bx, by], i) => { const [ax, ay] = v.road[i], ux = bx - ax, uy = by - ay; return [ax, ay, ux, uy, ux * ux + uy * uy]; }),
   box: [Math.min(...v.road.map((p) => p[0])), Math.min(...v.road.map((p) => p[1])), Math.max(...v.road.map((p) => p[0])), Math.max(...v.road.map((p) => p[1]))] }));

@@ -28,6 +28,9 @@ export const RELEASES = [
       { title: 'Neues Logo', text: 'Byte City hat ein neues Logo: der Schriftzug vor dem Planeten, mit leuchtenden Fenstern in den Buchstaben. Du siehst es bei der Anmeldung, oben links im Spiel und im Browser-Tab.' },
       { title: 'Salzhaven, die Stadt am Meer', text: 'Südlich von Funkelfurt liegt jetzt eine Hafenstadt mit Grachten, Speichern, Containerhafen, Leuchtturm und Riesenrad. Ab Firmenstufe 4 warten dort eigene Kunden auf dich, vom Käsekontor bis zum Containerterminal. Der Knopf ⚓ auf der Karte bringt dich hin.' },
       { title: 'Landstraße und Dörfer', text: 'Eine befahrene Landstraße verbindet beide Städte, auch deine Firmenwagen sind darauf unterwegs. Überall auf dem Planeten stehen jetzt kleine Dörfer mit Kirche, Höfen und Feldern.' },
+      { title: 'Kunden in den Dörfern', text: 'Sechs Dörfer rund um Funkelfurt haben jetzt eigene Betriebe: Höfe, Werkstätten, Läden und Praxen. Vier davon erreichst du über neue Straßen. Die Anfahrt dauert länger als in der Stadt, dafür zahlen die Kunden mehr.' },
+      { title: 'Glasfaser verlegen', text: 'Bevor ein Dorf anfragt, braucht es eine Leitung. Lege sie unter Firma selbst oder warte, bis es eine andere Firma tut. Auf der Karte siehst du den Bagger arbeiten und das Kabel an der Straße entlang wachsen.' },
+      { title: 'Neuer Schwerpunkt Internetanbieter', text: 'Mit eigenen Zertifikaten und neuen Aufträgen, auch in der Stadt: Internetanschlüsse, Hausnetze, Richtfunk und Standleitungen. Wer darauf keine Lust hat, spielt weiter wie bisher.' },
       { title: 'Platz für später', text: 'Auf dem Planeten sind schon Flächen abgesteckt, auf denen noch nichts gebaut ist. In Funkelfurt ändert sich für deine Firma nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
     ],
     fixes: [

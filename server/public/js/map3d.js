@@ -13,6 +13,8 @@ import { LU, LIGHT, setLight, lightPoints, windowsOf, lightView } from './planet
 import { BALL, dirAt, mapAt, smooth } from './planet-gelaende.js';
 import { createPlanet } from './planet.js';
 import { PORT, GATES, COUNTRY, countryDist, inPort, portTiles } from './port-karte.js';
+import { VILLAGES, LINKS, laneDist } from './dorf-karte.js';
+import { createHamlets } from './dorf-bau.js';
 import { createPort } from './port.js';
 import { createVillages } from './doerfer.js';
 
@@ -1503,7 +1505,7 @@ function fillStatic(S, G) {
 
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
-    if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y) || (y >= H && country(x, y) < 1.4)) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
+    if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y) || (y >= H && country(x, y) < 1.4) || laneDist(x, y, 2) < 1.5) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
       // vereinzelt Höfe und Häuschen auch außerhalb, damit die Bebauung ausfranst
       if (out <= 8 && rr(46) < .09 - out * .01) { lot(T, M, x, y, pick(['crop', 'crop', 'hay', 'pasture'], rr(47)), 'rural', rr); continue; }
       if (out <= 7 && rr(40) < .06 - out * .007) { const st = styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))), kind = st === 'industry' ? 'warehouse' : st === 'city' ? 'apartment' : pick(['house', 'farmhouse', 'barn', 'bungalow', 'timber'], rr(41)); T.box(0, 0, 0, .94, .008, .94, shade(grassAt(x, y), 1.05)); B[kind](M(x, y, rr(42) < .5 ? 0 : Math.PI / 2, SC), (k) => rr(43 + k)); continue; }
@@ -1541,7 +1543,7 @@ function fillStatic(S, G) {
   }
 
   airport(G, S);
-  port.fill(S, G, busy);
+  port.fill(S, G, busy); hamlets.fill(S, G);
 }
 // Zeichner der Hafenstadt mit dem Werkzeug dieser Datei
 const kit = { hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub, road, facing, tree, Mesher, dispose, boat: (i) => makeBoat(i), birdGeo: () => birdGeo(), low: () => LOW, grass: (x, y) => grassAt(x, y), mesh: (M) => M.mesh(mat),
@@ -1550,7 +1552,7 @@ const kit = { hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub
   lamp: (p) => lampSpots.push(p), weighted, inCity: (x, y) => inMap(x, y) || onIsland(x, y),
   lot: (G, S, x, y, type) => lot(frame(G, x, y), (a, b, rot, s) => frame(S, a, b, rot, s), x, y, type, 'rural', (k) => hxy(x, y, k)),
   trees(S, x, y, n, r) { const F = frame(S, x, y); for (let i = 0; i < n; i++) plantTree(F, tries((a) => [(r(i * 20 + a) - .5) * .7, (r(i * 20 + 10 + a) - .5) * .7]), (k) => r(90 + i * 5 + k), r(80 + i) < .2 ? 'bush' : 'round'); } };
-const port = createPort(kit), towns = createVillages(kit);
+const port = createPort(kit), towns = createVillages(kit), hamlets = createHamlets(kit);
 const country = (x, y) => (y >= H - .5 && y <= PORT.y0 ? countryDist(x, y) : Infinity); // Abstand zur Landstraße
 function build() {
   const S = new Mesher(true), G = new Mesher(true, true);
@@ -1639,10 +1641,12 @@ function meadow(G) {
   for (let i = 0; i < rows.length; i++) { const a = rows[i], b = rows[(i + 1) % rows.length]; for (let k = 0; k <= steps; k++) G.quad(a[k], b[k], b[k + 1], a[k + 1], grassAt(Math.round(a[k][0]), Math.round(a[k][2]))); }
 }
 
-const gate = (x, y) => GATES.findIndex((g) => g[0] === x && g[1] === y); // hier beginnt die Landstraße
+// Hier geht eine Landstraße ab: Kachel -> [Verbindung, Richtung nach draußen, bin ich am Stadtende?]
+const exits = new Map(LINKS.flatMap((l) => [[l.a + '', [l, l.dir, true]], [l.b + '', [l, l.dir.map((k) => -k), false]]]));
+const exitTo = (x, y, dx, dy) => { const e = exits.get(x + ',' + y); return !!e && e[1][0] === dx && e[1][1] === dy; };
 function road(T, x, y) {
   T.box(0, -.02, 0, 1, .02, 1, P.road);
-  const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y), w: isRoad(x - 1, y), s: isRoad(x, y + 1) || gate(x, y) === 0, nn: isRoad(x, y - 1) || (ex && y === 0) || gate(x, y) === 1 }, cnt = n.e + n.w + n.s + n.nn;
+  const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y) || exitTo(x, y, 1, 0), w: isRoad(x - 1, y) || exitTo(x, y, -1, 0), s: isRoad(x, y + 1) || exitTo(x, y, 0, 1), nn: isRoad(x, y - 1) || (ex && y === 0) || exitTo(x, y, 0, -1) }, cnt = n.e + n.w + n.s + n.nn;
   // Gehweg an den Seiten ohne Straße, Bordstein
   const side = (dx, dz, along) => { T.box(dx * .43, -.02, dz * .43, along ? 1 : .14, .045, along ? .14 : 1, P.walk); T.box(dx * .355, -.02, dz * .355, along ? 1 : .012, .05, along ? .012 : 1, P.curb); };
   const way = (dx, dy) => dirt.has((x + dx) + ',' + (y + dy)); // hier geht ein Feldweg weiter, ohne Bordstein
@@ -2749,9 +2753,9 @@ function newVehicle(mesh, pts, vmax, extra) { return { mesh, pts, i: 0, d: 0, v:
 function extendRoam(v) {
   const P = v.pts;
   while (P.length - v.i < 5) {
-    const cur = P[P.length - 1], prev = P[P.length - 2], g = gate(cur[0], cur[1]);
-    // am Stadttor geht es über die Landstraße in die andere Stadt
-    if (g >= 0 && isRoad(prev[0], prev[1])) { P.push(...(g ? [...COUNTRY].reverse() : COUNTRY), GATES[1 - g]); continue; }
+    const cur = P[P.length - 1], prev = P[P.length - 2], g = exits.get(cur + '');
+    // am Stadtrand geht es über die Landstraße in die andere Stadt oder ab und zu ins Dorf, von dort immer zurück
+    if (g && isRoad(prev[0], prev[1]) && (!g[0].id || !g[2] || Math.random() < .5)) { P.push(...(g[2] ? g[0].way : [...g[0].way].reverse()), g[2] ? g[0].b : g[0].a); continue; }
     const opts = D4.map(([dx, dy]) => [cur[0] + dx, cur[1] + dy]).filter(([a, b]) => isRoad(a, b) && !(a === prev[0] && b === prev[1]));
     P.push(opts.length ? opts[Math.floor(Math.random() * opts.length)] : prev);
   }
@@ -3158,12 +3162,20 @@ function roadNear(x, y) {
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (isRoad(x + dx, y + dy)) { const d = Math.abs(dx) + Math.abs(dy) + (dy > 0 || dx > 0 ? -.1 : 0); if (d < bd) { bd = d; best = [x + dx, y + dy]; } }
   return best;
 }
+// Über welche Landstraße liegt diese Straßenkachel? null = in der Stadt
+const laneTiles = new Map(VILLAGES.filter((v) => v.lane).flatMap((v) => v.tiles.map((t) => [t + '', LINKS.find((l) => l.id === v.id)])));
+const linkOf = (p) => (inPort(p[0], p[1]) ? LINKS[0] : laneTiles.get(p + '') || null);
 function roadPath(a, b) {
   const s = roadNear(a[0], a[1]), t = roadNear(b[0], b[1]);
+  // Ziel in einem Dorf direkt an der Landstraße: dort anhalten, wo es am nächsten ist
+  if (s && !t && country(b[0], b[1]) < 3) {
+    const near = (p) => Math.hypot(p[0] - b[0], p[1] - b[1]), k = COUNTRY.reduce((m, p, i) => (near(p) < near(COUNTRY[m]) ? i : m), 0), south = inPort(s[0], s[1]);
+    return [...roadPath(a, GATES[south ? 1 : 0]).slice(0, -1), ...(south ? COUNTRY.slice(k).reverse() : COUNTRY.slice(0, k + 1)), b];
+  }
   if (!s || !t) return [a, b];
-  // In die andere Stadt: bis zum Stadttor, über die Landstraße und von dort weiter
-  const ps = inPort(s[0], s[1]) ? 1 : 0;
-  if (ps !== (inPort(t[0], t[1]) ? 1 : 0)) return [...roadPath(a, GATES[ps]).slice(0, -1), ...(ps ? [...COUNTRY].reverse() : COUNTRY), ...roadPath(GATES[1 - ps], b).slice(1)];
+  // In die andere Stadt oder in ein Dorf: bis zum Stadtrand, über die Landstraße und von dort weiter
+  const ps = linkOf(s), pt = linkOf(t);
+  if (ps !== pt) return ps ? [...roadPath(a, ps.b).slice(0, -1), ...[...ps.way].reverse(), ...roadPath(ps.a, b).slice(1)] : [...roadPath(a, pt.a).slice(0, -1), ...pt.way, ...roadPath(pt.b, b).slice(1)];
   // Zum Flughafen: über die Zufahrt bis auf den Parkplatz
   if (b[1] < 0 && AP?.route) { const r = roadPath(a, [AP.rx, 0]); return [...r.slice(0, -1), [AP.rx, 0], ...AP.route]; }
   const key = (p) => p[0] + ',' + p[1], prev = new Map([[key(s), null]]), q = [s];
@@ -3314,9 +3326,10 @@ function applyQuality() {
   document.documentElement.classList.toggle('bc-gfx-low', LOW);
   resize();
 }
-let townBtn = null, sunHome = null; // Der Schatten gilt für die Stadt, die man gerade ansieht
+let townBtn = null, sunHome = null; // Der Schatten gilt für die Gegend, die man gerade ansieht: Stadt, Hafen oder die Dörfer links und rechts
+const sunSpot = () => (atHarbour() ? [PORT.x0 + PORT.w / 2, 0, PORT.y0 + PORT.h / 2] : [state.tx < -8 ? -14 : state.tx > W + 8 ? W + 14 : W / 2, 0, H / 2]);
 function placeSun() {
-  const c = sunHome = new THREE.Vector3(...(atHarbour() ? [PORT.x0 + PORT.w / 2, 0, PORT.y0 + PORT.h / 2] : [W / 2, 0, H / 2])), ext = Math.max(W, H) * .78;
+  const c = sunHome = new THREE.Vector3(...sunSpot()), ext = Math.max(W, H) * .78;
   sun.position.set(c.x - 30, 60, c.z + 42); sun.target.position.copy(c);
   Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 200 });
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02;
@@ -3358,10 +3371,11 @@ function place() {
   skyMix = smooth(0, .45, far);
   sun.shadow.intensity = 1 - smooth(0, .5, far); // aus der Ferne wären es nur noch dunkle Punkte
 }
-// Nächster Ort, den man aus der Nähe ansehen kann: Stadt, Hafenstadt oder Landstraße. m: so weit darf man daneben liegen
+// Nächster Ort, den man aus der Nähe ansehen kann: Stadt, Hafenstadt, Landstraße oder Dorf. m: so weit darf man daneben liegen
 const boxed = (x, y, x0, y0, w, h, m) => [Math.max(x0 - m, Math.min(x0 + w + m, x)), Math.max(y0 - m, Math.min(y0 + h + m, y))];
+const WAYS = [...COUNTRY, ...VILLAGES.filter((v) => v.lane).flatMap((v) => v.road)];
 function nearPlace(x, y, m) {
-  const c = COUNTRY.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a)), l = Math.hypot(x - c[0], y - c[1]), k = Math.min(1, (m + 4) / Math.max(l, 1e-6)), d = (p) => Math.hypot(p[0] - x, p[1] - y);
+  const c = WAYS.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a)), l = Math.hypot(x - c[0], y - c[1]), k = Math.min(1, (m + 4) / Math.max(l, 1e-6)), d = (p) => Math.hypot(p[0] - x, p[1] - y);
   return [boxed(x, y, 0, 0, W, H, m), boxed(x, y, PORT.x0, PORT.y0, PORT.w, PORT.h, m), [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]].reduce((a, b) => (d(b) < d(a) ? b : a));
 }
 const outside = (m = 4) => { const p = nearPlace(state.tx, state.tz, m); return Math.hypot(p[0] - state.tx, p[1] - state.tz) > .01; };
@@ -3848,9 +3862,10 @@ function loop(now) {
   if (cine) stepCine(now, dt);
   stepMovers(dt); stepShuttles(dt); stepAnims(now); stepFireworks(now, dt); stepRevier(dt);
   if (follow) stepFollow(now, dt);
-  if (sunHome && (sunHome.z > H) !== atHarbour()) { // andere Stadt im Blick
+  if (sunHome && sunHome.distanceToSquared(new THREE.Vector3(...sunSpot())) > 1) { // andere Gegend im Blick
     placeSun(); renderer.shadowMap.needsUpdate = true; if (townBtn) townBtn.textContent = atHarbour() ? '🏙️' : '⚓';
   }
+  if (hamlets.step(gameTime(), now)) dirty = true;
   port.step(now / 1000, dt, SKYU.uLights.value, far < .9 && Math.hypot(state.tx - PORT.x0 - PORT.w / 2, state.tz - PORT.y0 - PORT.h / 2) < 40 + 70 / state.zoom * Math.max(1, aspect()));
   // Schärfe erst umstellen, wenn die Karte ruht: Dabei entstehen alle Zeichenflächen neu, das ruckelt mitten im Zoomen
   if (!TV && now - lastInput > 250 && !cine && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
@@ -3986,7 +4001,7 @@ function init(canvas, pickHandler, opts = {}) {
   catch (e) { renderer = null; if (window.BCMapHint) window.BCMapHint(); return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   sceneS = new THREE.Scene(); scene = new THREE.Scene();
-  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland, keepFree: (x, y) => inPort(x, y, 9) || country(x, y) < 9, small: matchMedia('(pointer: coarse)').matches, size: () => [W, H] });
+  planet = createPlanet(sceneS, scene, { baum, grass: grassAt, season: seasonCol, snow: () => (SEASON === 'winter' ? SEASON_K : 0), low: () => LOW, onIsland, keepFree: (x, y) => inPort(x, y, 9) || country(x, y) < 9 || laneDist(x, y, 9) < 8, small: matchMedia('(pointer: coarse)').matches, size: () => [W, H] });
   hemi = new THREE.HemisphereLight('#fff0d4', '#b09a6c', 1.25); sceneS.add(hemi);
   sun = new THREE.DirectionalLight('#ffe2b4', 1.75); sun.castShadow = true; sceneS.add(sun); sceneS.add(sun.target); setShadow(sun);
   // gleiches Licht für die bewegte Ebene, ohne Schatten
@@ -4016,8 +4031,9 @@ function layout(v) {
   roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
   water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y)); waterDepth();
   busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y), ...(v.map.sites || []).map(([x, y]) => x + ',' + y)]);
-  rimLayout(); rimExit.add(GATES[0] + ''); fray();
+  rimLayout(); for (const l of LINKS) rimExit.add(l.a + ''); fray();
   for (const [x, y] of portTiles('#=')) roads.add(x + ',' + y);
+  for (const k of laneTiles.keys()) roads.add(k);
   const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);
   styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';
 }
@@ -4051,6 +4067,7 @@ function update(v) {
   else districts = v.map.districts || districts;
   if (sLock !== sigLock) { sigLock = sLock; districts = v.map.districts || []; buildLocks(); }
   if (sSel !== sigSel) { sigSel = sSel; buildRings(); }
+  hamlets.sync(v.villages, sceneS, scene);
   if (v.events) addEvents(v.events, performance.now());
   // Firmensitz ausgebaut: kurz feiern
   const ps = new Map(v.firms.map((f) => [f.id + (f.branch || f.dev ? '@' + f.x + ',' + f.y : ''), [f.stage || 1, !!f.construction, f]]));
