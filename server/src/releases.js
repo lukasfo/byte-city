@@ -12,6 +12,8 @@
 //
 // Texte: für Spieler geschrieben, nicht für Entwickler. Erklären, was sich für sie ändert und warum,
 // ein bis drei Sätze pro Punkt, keine internen Namen oder Zahlen aus dem Code.
+// Ton: persönlich in der Ich-Form, denn das Spiel entwickelt eine Einzelperson. Nie „wir“, kein
+// Werbeton, ab und zu ein kleiner Spaß (siehe CLAUDE.md).
 // Reine Verwaltungs- und Technikänderungen gehören nicht hierher.
 
 export const RELEASES = [
@@ -19,24 +21,25 @@ export const RELEASES = [
     version: '2.0.0',
     date: '2026-12-23',
     title: 'Byte City liegt jetzt auf einem Planeten',
+    intro: 'Eigentlich wollte ich nur den Kartenrand etwas schöner machen. Jetzt gibt es einen ganzen Planeten. Ich baue Byte City allein, deshalb freue ich mich über jeden, der sich die neue Welt anschaut. Und falls irgendwo ein Baum im Meer steht: Sag mir über „Fehler melden“ Bescheid.',
     features: [
-      { title: 'Ein ganzer Planet', text: 'Zoome aus der Stadt heraus, bis du die ganze Kugel siehst, und drehe sie mit dem Finger oder der Maus frei in jede Richtung. Rund um deine Stadt gibt es jetzt Küsten, Wälder und Berge, und am Stadtrand gehen Straßen in Feldwege, Äcker und Wald über. Der Knopf „Alles“ zeigt die ganze Stadt, ein zweiter Druck den ganzen Planeten.' },
-      { title: 'Tag und Nacht aus dem All', text: 'Von weit oben siehst du jetzt, wo gerade Tag und wo Nacht ist. Die Grenze wandert mit der Spieluhr, auf der dunklen Seite leuchten die Fenster und Laternen deiner Stadt, und Wolken ziehen über Land und Meer.' },
-      { title: 'Sonne, Mond und Sterne', text: 'Hinter dem Planeten stehen jetzt Sonne und Mond vor einem Sternenhimmel mit Milchstraße. Beide stehen fest am Himmel: Drehst du den Planeten, wandern sie mit den Sternen aus dem Bild und wieder hinein. Die Sonne steht immer auf der Tagseite, und der Mond nimmt über vier Spielwochen zu und wieder ab.' },
-      { title: 'Neuer Anmeldebildschirm', text: 'Hinter der Anmeldung dreht sich jetzt ein Planet mit Wolken, leuchtenden Städten auf der Nachtseite und Datenleitungen von Stadt zu Stadt.' },
-      { title: 'Orte mit eigenen Namen', text: 'Das Spiel heißt weiter Byte City, deine Stadt darin heißt jetzt Funkelfurt. Auch die Hafenstadt und alle Dörfer auf dem Planeten haben eigene Namen, und die Zeitung erscheint als Funkelfurter Bote.' },
-      { title: 'Neues Logo', text: 'Byte City hat ein neues Logo: der Schriftzug vor dem Planeten, mit leuchtenden Fenstern in den Buchstaben. Du siehst es bei der Anmeldung, oben links im Spiel und im Browser-Tab.' },
-      { title: 'Salzhaven, die Stadt am Meer', text: 'Südlich von Funkelfurt liegt jetzt eine Hafenstadt mit Grachten, Speichern, Containerhafen, Leuchtturm und Riesenrad. Ab Firmenstufe 4 warten dort eigene Kunden auf dich, vom Käsekontor bis zum Containerterminal. Der Knopf ⚓ auf der Karte bringt dich hin.' },
-      { title: 'Landstraße und Dörfer', text: 'Eine befahrene Landstraße verbindet beide Städte, auch deine Firmenwagen sind darauf unterwegs. Überall auf dem Planeten stehen jetzt kleine Dörfer mit Kirche, Höfen und Feldern.' },
-      { title: 'Kunden in den Dörfern', text: 'Sechs Dörfer rund um Funkelfurt haben jetzt eigene Betriebe: Höfe, Werkstätten, Läden und Praxen. Vier davon erreichst du über neue Straßen. Die Anfahrt dauert länger als in der Stadt, dafür zahlen die Kunden mehr.' },
-      { title: 'Glasfaser verlegen', text: 'Bevor ein Dorf anfragt, braucht es eine Leitung. Lege sie unter Firma selbst oder warte, bis es eine andere Firma tut. Auf der Karte siehst du den Bagger arbeiten und das Kabel an der Straße entlang wachsen.' },
-      { title: 'Neuer Schwerpunkt Internetanbieter', text: 'Mit eigenen Zertifikaten und neuen Aufträgen, auch in der Stadt: Internetanschlüsse, Hausnetze, Richtfunk und Standleitungen. Wer darauf keine Lust hat, spielt weiter wie bisher.' },
-      { title: 'Unterwegs auf dem Planeten', text: 'Flugzeuge starten in Funkelfurt, fliegen einmal um die Welt und landen wieder. Containerschiffe fahren von Salzhaven übers Meer, und Heißluftballons treiben über das Land. Mit etwas Glück entdeckst du auch Wale, Zugvögel und Rehe.' },
-      { title: 'Platz für später', text: 'Auf dem Planeten sind schon Flächen abgesteckt, auf denen noch nichts gebaut ist. In Funkelfurt ändert sich für deine Firma nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
+      { title: 'Ein ganzer Planet', text: 'Ich habe deiner Stadt eine Weltkugel gebaut, mit Küsten, Wäldern und Bergen. Zoome heraus, bis du sie ganz siehst, und drehe sie mit dem Finger oder der Maus in jede Richtung. Der Knopf „Alles“ zeigt die ganze Stadt, ein zweiter Druck den ganzen Planeten. Flache-Erde-Fans müssen jetzt leider stark sein.' },
+      { title: 'Tag und Nacht aus dem All', text: 'Von weit oben siehst du, wo gerade Tag und wo Nacht ist. Auf der dunklen Seite leuchten die Fenster und Laternen deiner Stadt, und Wolken ziehen über Land und Meer. Wer da nachts noch Licht hat, arbeitet vermutlich in der IT.' },
+      { title: 'Sonne, Mond und Sterne', text: 'Hinter dem Planeten findest du jetzt Sonne, Mond und einen Sternenhimmel mit Milchstraße. Drehst du den Planeten, wandern sie aus dem Bild und wieder hinein. Der Mond nimmt über vier Spielwochen zu und wieder ab, ganz ohne Diät.' },
+      { title: 'Neuer Anmeldebildschirm', text: 'Hinter der Anmeldung dreht sich jetzt ein Planet mit Wolken, leuchtenden Städten und Datenleitungen von Stadt zu Stadt. Falls dir dein Passwort gerade nicht einfällt, hast du wenigstens etwas zum Anschauen.' },
+      { title: 'Orte mit eigenen Namen', text: 'Das Spiel heißt weiter Byte City, deine Stadt darin habe ich Funkelfurt getauft. Auch die Hafenstadt und alle Dörfer haben eigene Namen, und die Zeitung erscheint als Funkelfurter Bote.' },
+      { title: 'Neues Logo', text: 'Ich habe Byte City ein neues Logo spendiert: der Schriftzug vor dem Planeten, mit leuchtenden Fenstern in den Buchstaben. Du siehst es bei der Anmeldung, oben links im Spiel und im Browser-Tab.' },
+      { title: 'Salzhaven, die Stadt am Meer', text: 'Südlich von Funkelfurt liegt jetzt eine Hafenstadt mit Grachten, Speichern, Leuchtturm und Riesenrad. Ab Firmenstufe 4 warten dort eigene Kunden auf dich, vom Käsekontor bis zum Containerterminal. Auch Käse braucht schließlich ein Backup. Der Knopf ⚓ auf der Karte bringt dich hin.' },
+      { title: 'Landstraße und Dörfer', text: 'Eine befahrene Landstraße verbindet beide Städte, auch deine Firmenwagen sind darauf unterwegs. Und überall auf dem Planeten habe ich kleine Dörfer verteilt, mit Kirche, Höfen und Feldern.' },
+      { title: 'Kunden in den Dörfern', text: 'In sechs Dörfern rund um Funkelfurt gibt es jetzt Kunden für dich: Höfe, Werkstätten, Läden und Praxen. Die Anfahrt dauert länger als in der Stadt, dafür zahlen sie mehr. „Haben Sie es schon mal aus- und wieder eingeschaltet?“ gilt auch auf dem Land.' },
+      { title: 'Glasfaser verlegen', text: 'Bevor ein Dorf anfragt, braucht es eine Leitung. Lege sie unter Firma selbst oder warte, bis es eine andere Firma tut. Auf der Karte siehst du den Bagger arbeiten und das Kabel an der Straße entlang wachsen. Im Spiel geht der Ausbau sogar voran.' },
+      { title: 'Neuer Schwerpunkt Internetanbieter', text: 'Werde selbst zum Internetanbieter, mit eigenen Zertifikaten und neuen Aufträgen, auch in der Stadt: Internetanschlüsse, Hausnetze, Richtfunk und Standleitungen. Keine Lust darauf? Dann spielst du einfach weiter wie bisher.' },
+      { title: 'Unterwegs auf dem Planeten', text: 'Ein leerer Himmel war mir zu langweilig. Jetzt fliegen Flugzeuge um die Welt, Containerschiffe fahren von Salzhaven übers Meer, und Heißluftballons treiben über das Land. Mit etwas Glück entdeckst du auch Wale, Zugvögel und Rehe. IT-Support brauchen die zum Glück nicht.' },
+      { title: 'Platz für später', text: 'Ich habe auf dem Planeten schon Flächen abgesteckt, auf denen noch nichts gebaut ist. In Funkelfurt ändert sich für deine Firma nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
     ],
     fixes: [
       'Zufriedene Wartungskunden bleiben jetzt meistens bei dir, auch wenn eine andere Firma dort einen Auftrag erledigt. Komplettkunden behältst du dann mit allen Diensten, solange sie nicht unzufrieden sind.',
-      'Wechselt ein Kunde doch, steht alles in einer Meldung: warum er geht und welche Dienste er mitnimmt.',
+      'Wechselt ein Kunde doch, bekommst du alles in einer Meldung: warum er geht und welche Dienste er mitnimmt. Schlussmachen per Einzelnachricht ist damit vorbei.',
       'Beim Herauszoomen tauchen keine Bäume mehr plötzlich auf, und die Karte läuft flüssiger.',
     ],
   },

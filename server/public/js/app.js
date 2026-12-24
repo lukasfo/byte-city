@@ -2453,7 +2453,7 @@
       ${r.fixes?.length ? `<h4>🔧 Fehlerbehebungen</h4><ul class="rellist">${r.fixes.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</section>`;
   }
   function newsModal(list) {
-    return `<h2>🎉 Neu in Byte City</h2><p class="mute small" style="margin-top:-4px">Seit deinem letzten Besuch hat sich etwas getan.</p>
+    return `<h2>🎉 Neu in Byte City</h2><p class="mute small" style="margin-top:-4px">Seit deinem letzten Besuch habe ich weitergebaut.</p>
       ${list.map(releaseHtml).join('')}
       <div class="modfoot"><button class="btn" data-act="news-ok">Gelesen, weiter geht's</button></div>`;
   }
