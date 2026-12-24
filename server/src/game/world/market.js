@@ -3,7 +3,7 @@ import { modelBonus } from './compute.js';
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { FULL, SOFTCARE_MORE, ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK, FIBER, tier, isNewbie } from '../data.js';
+import { FULL, SOFTCARE_MORE, ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK, FIBER, tier, isNewbie, fame } from '../data.js';
 import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -172,6 +172,9 @@ export function retender(W, cu, ct) {
 
 // Software-Aufträge, die zu diesem Kunden passen (Gebäudeart, höchstens einen Zehner über dem Stadtteil)
 export const softFor = (cu) => (special(cu) ? [] : Object.keys(SERVICES).filter((k) => SERVICES[k].soft && SERVICES[k].kinds.includes(cu.kind) && tier(SERVICES[k].lvl) <= tier(DISTRICTS[cu.d].lvl) + 1));
+// Kunden, die eine junge Firma direkt fragen, warten geduldig auf ein Angebot (Spielstunden), damit auch dran ist,
+// wer nur ein paar Mal am Tag reinschaut. Liegt das Angebot vor, entscheiden sie bald (siehe placeBid).
+const FIRST_WAIT = [40, 56], FIRST_DECIDE = [3, 6];
 export function newTender(W, cu, s, opener, starter) {
   // Gibt es in der Stadt eine Softwarebude, fragen Kunden ab und zu auch Software an
   if (!s && !opener && rnd() < SOFT_SHARE * (Object.values(W.companies).some((C) => softLvl(C)) ? 1 : 0.4)) { const soft = softFor(cu); if (soft.length) s = pick(soft); } // ohne Bude in der Stadt seltener, dann stehen sie gesperrt in der Liste
@@ -207,13 +210,13 @@ export function newTender(W, cu, s, opener, starter) {
     adm(W, 'direkt', `Folgeauftrag ${cu.name} bei ${opener.name}: ${sv.name}, Budget ${eur(T.bud)}`, opener.id);
   } else if (opener && starter) {
     // Nachbarschafts-Anfrage: Solange eine Firma unter Stufe 20 ist, fragen Kunden aus der Gegend ab und zu direkt an
-    T.direct = opener.id; T.starter = true; T.end = W.t + ri(10, 16);
+    T.direct = opener.id; T.starter = true; T.end = W.t + ri(...FIRST_WAIT);
     clog(opener, W, `🏠 ${cu.name} braucht Hilfe bei einer kleinen Sache und fragt direkt bei dir an: ${sv.name}. Bei einem fairen Preis ist der Auftrag so gut wie sicher.${spice(FLAVOR.starter, 0.5)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Fragt bei dir an', opener, true);
     adm(W, 'start', `Nachbarschafts-Anfrage an ${opener.name}: ${cu.name} (${H ? `Kunde von ${H.name}` : 'ohne Dienstleister'}), ${sv.name}, Budget ${eur(T.bud)}`, opener.id, H?.id);
   } else if (opener) {
     // Eröffnungs-Anfrage: Der Kunde will die neue Firma ausprobieren
-    T.direct = opener.id; T.opening = true; T.end = W.t + ri(10, 16);
+    T.direct = opener.id; T.opening = true; T.end = W.t + ri(...FIRST_WAIT);
     if (!opener.openStat?.sent) { T.quick = true; T.end = W.t + QUICK_HOURS; } // erste Anfrage: kurze Frist, Zusage sofort beim Angebot, kurzer Einsatz
     clog(opener, W, T.quick
       ? `🎉 Dein erster Kunde! ${cu.name} hat gehört, dass ${opener.name} neu in der Stadt ist, und braucht schnell Hilfe: ${sv.name}. Gib unter Anfragen ein Angebot ab, der Kunde sagt bei einem fairen Preis sofort zu.`
@@ -400,6 +403,9 @@ function resolveDirect(W, T) {
   news(W, 'job', { c: cu.name, s: SERVICES[T.s].name });
 }
 
+// Aufschlag für den guten Namen großer Firmen. Nicht bei Software und nicht im Rathaus, dort zählt nur der Preis.
+export const fameFor = (C, T) => (T.pub || SERVICES[T.s].soft ? 1 : fame(C.lvl));
+
 export function resolveTender(W, T) {
   if (T.direct) return resolveDirect(W, T);
   W.tenders = W.tenders.filter((x) => x !== T);
@@ -430,7 +436,7 @@ export function resolveTender(W, T) {
   noteRivals(W, WC, sc.slice(1).map((x) => W.companies[x.id]), cu);
   if (SERVICES[T.s].contract) { adm(W, 'wartung', `Wartung ${cu.name}: ${WC.name} gewinnt. Angebote: ${bidders}`, ...sc.map((x) => x.id)); return resolveContractTender(W, T, sc); }
   const pkg = pkgKey(T, T.bids[win.id].pkg), PK = PACKAGES[pkg];
-  const price = Math.round((T.bud * T.bids[win.id].pct * PK.price) / 1000) * 10;
+  const price = Math.round((T.bud * T.bids[win.id].pct * PK.price * fameFor(WC, T)) / 1000) * 10;
   const work = projectWork(W, T, pkg);
   const way = driveHours(WC, cu); // Anfahrt ins Dorf, erst danach geht die Arbeit los
   const P = { id: nextId(W), c: T.c, s: T.s, price, work, done: 0, ...(way ? { way, way0: way } : {}), due: W.t + projectHours(WC, work) + way * 1.5, late: false, start: W.t, pct: T.bids[win.id].pct, ...(T.big ? { big: T.big } : {}), ...(pkgOk(sv) && !T.quick ? { pkg } : {}) };
@@ -493,4 +499,5 @@ export function placeBid(W, C, T, pct, pkg) {
   if (isNew) { const cu = customer(W, T.c); pop(W, cu.x, cu.y, 'bid', `Angebot ${pct} %`, C, true); }
   // Erste Anfrage einer neuen Firma: Der Kunde entscheidet sofort
   if (quick) resolveTender(W, T);
+  else if (isNew && T.direct === C.id && (T.starter || T.opening)) T.end = Math.min(T.end, W.t + ri(...FIRST_DECIDE));
 }

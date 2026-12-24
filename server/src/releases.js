@@ -41,6 +41,20 @@ export const RELEASES = [
     ],
   },
   {
+    version: '2.0.12',
+    date: '2026-12-24',
+    title: 'Fairer Start, weniger Marathon',
+    features: [
+      { title: 'Dein guter Name zahlt sich aus', text: 'Ab Stufe 61 legen Kunden bei Projekten etwas auf deinen Preis drauf, mit jeder Stufe ein bisschen mehr. So merkst du auch weit oben, dass es vorangeht, ohne dass du den anderen gleich davonfliegst.' },
+      { title: 'Ganz nach oben in vernünftiger Zeit', text: 'Für die Stufen über 70 brauchst du weniger Firmenwert als bisher. Ich habe nachgerechnet, und der alte Weg hätte eher für deine Enkel gepasst.' },
+      { title: 'Kleine Firmen kommen besser voran', text: 'Neben einer viel größeren Firma gewinnst du Wartungskunden jetzt leichter für dich. Außerdem brauchst du für die Stufen 31 bis 40 nur noch halb so viele Wartungsverträge. Wer später einsteigt, bleibt dort nicht mehr hängen.' },
+      { title: 'Mehr Geduld mit Neulingen', text: 'Kunden, die am Anfang direkt bei dir anfragen, warten jetzt deutlich länger auf dein Angebot. Du musst also nicht mehr alle zwei Stunden reinschauen. Hast du geboten, sagen sie dafür schnell Bescheid.' },
+    ],
+    fixes: [
+      'Bei der Rückzahlung für alte KI-Käufe zählt jetzt mit, was deine KI damit schon verdient hat. Sonst hätten ein paar Firmen auf einen Schlag uneinholbar viel Geld gehabt.',
+    ],
+  },
+  {
     version: '2.0.11',
     date: '2026-12-24',
     title: 'Ankündigungen bleiben stehen',

@@ -2,7 +2,7 @@
 // zusammengesucht, damit Anzeige, Aufstiegsmeldung und Spielregeln nie auseinanderlaufen.
 import {
   LEVELS, MAX_LVL, rank, SERVICES, MANAGED, DISTRICTS, FIRM_CERTS, ROOMS, BUILDINGS, SALES_OFFICE, SOFT, EXTRAS, RZ, CITYHALL, LANDMARKS,
-  HACKS, TEMP, AZUBI, SPEC, FIBER, BRANCH, VENUES, STADIUM, AIRPORT, OPEN,
+  HACKS, TEMP, AZUBI, SPEC, FIBER, BRANCH, FAME, VENUES, STADIUM, AIRPORT, OPEN,
 } from './data.js';
 
 let path = null;
@@ -35,6 +35,7 @@ export function levelPath() {
   add(RZ.lvl, '🗄️', `Eigenes ${RZ.name}`, true);
   for (const x of Object.values(EXTRAS)) add(x.lvl, x.icon, x.name);
   for (const [k, x] of Object.entries(LANDMARKS)) add(SERVICES[k].lvl, x.icon, `Wahrzeichen ${x.name}`, true);
+  add(FAME.from, '⭐', 'Guter Name: Kunden zahlen für Projekte mehr, mit jeder Stufe etwas');
   add(OPEN.ai, '🤖', 'KI-Labor', true);
   for (let l = OPEN.ai; l <= MAX_LVL; l++) add(l, '🗄️', `GPU-Ausbau ${l - OPEN.ai + 1}`);
   for (const s of Object.values(SERVICES)) if (!s.contract) path[s.lvl - 1].jobs.push({ name: s.name, ...(s.soft ? { soft: true } : {}) });
