@@ -13,7 +13,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 | `port-karte.js` | Grundriss der Hafenstadt Salzhaven und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
 | `port.js` | zeichnet Salzhaven und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
 | `doerfer.js` | Dörfer auf dem ganzen Planeten |
-| `planet-himmel.js` | Wolken, Spiegelung im Meer und Lufthülle |
+| `planet-himmel.js` | Wolken, Spiegelung im Meer und Lufthülle, dahinter der Weltraum mit Sternen, Milchstraße, Sonne und Mond |
 | `planet-gelaende.js` | Regionen, Geländeformel, Auswahl der Kacheln, Umrechnung Karte und Kugel. Reine Mathematik, getestet in `test/planet.test.js`. |
 
 ## Aufbau der Welt
