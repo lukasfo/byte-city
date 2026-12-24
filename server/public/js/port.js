@@ -267,8 +267,8 @@ export function createPort(K) {
     F.box(0, .06, -2.3, .84, .62, .42, '#ffffff', '#e8e4da'); for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) glow(.08 + hxy(i, k, 5) * .85, () => { F.box(-.33 + k * .13, .14 + i * .13, -2.086, .07, .06, .005, P.win); if (k < 3) F.box(.423, .14 + i * .13, -2.42 + k * .12, .005, .06, .06, P.win); });
     F.box(0, .68, -2.3, .96, .06, .2, '#ffffff'); F.cyl(0, .68, -2.42, .09, .22, '#d9483b', 8); F.cyl(0, .06, 2.7, .015, .4, '#ffffff', 4); glow(.012, () => F.box(0, .46, 2.7, .03, .03, .03, '#e8473f')); glow(.005, () => F.box(0, .78, -2.18, .04, .04, .04, '#fff3b0'));
   }
-  function stack(F, z, no, oz = 0) { for (let x = 0; x < 4; x++) { const n = 1 + Math.floor(hxy(x, z + no * 9, 8) * 3.4); for (let l = 0; l < n; l++) { const c = BOX[Math.floor(hxy(x, (z + no * 9) * 5 + l, 11) * BOX.length)]; F.box(-.315 + x * .21, .06 + l * .115, oz, .2, .11, .42, c, shade(c, 1.1)); } } }
-  const cargo = (F, no) => { hull(F); for (let z = 0; z < 9; z++) stack(F, z, no, -1.8 + z * .46); };
+  function deckRow(F, z, no, oz = 0) { for (let x = 0; x < 4; x++) { const n = 1 + Math.floor(hxy(x, z + no * 9, 8) * 3.4); for (let l = 0; l < n; l++) { const c = BOX[Math.floor(hxy(x, (z + no * 9) * 5 + l, 11) * BOX.length)]; F.box(-.315 + x * .21, .06 + l * .115, oz, .2, .11, .42, c, shade(c, 1.1)); } } }
+  const cargo = (F, no) => { hull(F); for (let z = 0; z < 9; z++) deckRow(F, z, no, -1.8 + z * .46); };
   function animate(scene) {
     K.dispose(L?.g); const g = new THREE.Group(); L = { g, sails: [], cranes: [], cabins: [] };
     // Leuchtfeuer: zwei Lichtkegel, die nachts um den Turm laufen
@@ -287,7 +287,7 @@ export function createPort(K) {
     for (let i = 0; i < 12; i++) { const c = BOX[i % BOX.length], m = geo((F) => { F.box(0, -.17, 0, .13, .1, .15, c, '#ffffff'); F.box(0, -.07, 0, .015, .07, .015, '#8a929b'); glow(.15 + (i % 3) * .1, () => F.box(0, -.12, .077, .09, .04, .004, P.win)); }); g.add(m); L.cabins.push(m); }
     // Containerschiff
     L.ship = geo(hull);
-    L.load = []; for (let z = 0; z < 9; z++) { const m = geo((F) => stack(F, z, 0)); m.position.set(0, 0, -1.8 + z * .46); L.ship.add(m); L.load.push(m); }
+    L.load = []; for (let z = 0; z < 9; z++) { const m = geo((F) => deckRow(F, z, 0)); m.position.set(0, 0, -1.8 + z * .46); L.ship.add(m); L.load.push(m); }
     g.add(L.ship); 
     // Kranläufer mit Container
     for (const C of CRANES) { const c = BOX[(C.k * 2 + 1) % BOX.length], m = geo((F) => { F.box(0, 1.17, 0, .14, .06, .2, '#3a3f47'); }), box = geo((F) => { F.box(0, 0, 0, .2, .11, .44, c, shade(c, 1.1)); F.box(0, .11, 0, .16, .03, .3, '#f2c14e'); }), rope = geo((F) => { for (const z of [-.08, .08]) F.box(0, 0, z, .008, 1, .008, '#2a2e35'); }); g.add(m, box, rope); L.cranes.push({ C, m, box, rope }); }
