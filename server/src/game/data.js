@@ -147,15 +147,19 @@ const RANKS = [
   { name: 'Systemhaus-Gruppe', rep: 3000, value: 1500000 },
   { name: 'IT-Konzern', rep: 6000, value: 3000000 },
   { name: 'Digitalkonzern', rep: 12000, value: 8000000 },
-  { name: 'Technologiekonzern', rep: 25000, value: 20000000 },
-  { name: 'Global Player', rep: 50000, value: 40000000 },
-  { name: 'Tech-Imperium', rep: 100000, value: 80000000 },
+  { name: 'Technologiekonzern', rep: 25000, value: 14000000 },
+  { name: 'Global Player', rep: 50000, value: 25000000 },
+  { name: 'Tech-Imperium', rep: 100000, value: 40000000 },
 ];
 export const MAX_LVL = 100;
 export const BOT_MAX_LVL = 50; // Computer-Firmen steigen nicht weiter auf
 // rank = in welchem Zehner die Firma steht (unter Stufe 20 noch 1), tier = zu welchem Zehner eine Freischaltung gehört
 export const rank = (lvl) => Math.max(1, Math.floor(lvl / 10));
 export const tier = (lvl) => Math.ceil(lvl / 10);
+// Guter Name: Ab Stufe 61 legen Kunden bei normalen Projekten etwas drauf, pro Stufe ein Prozent vom Preis (Stufe 100: 40 %).
+// So wächst das Hauptgeschäft auch dann noch spürbar, wenn alle Arbeitsplätze besetzt sind.
+export const FAME = { from: 61, per: 0.01 };
+export const fame = (lvl) => 1 + Math.max(0, lvl - FAME.from + 1) * FAME.per;
 export const isNewbie = (C) => C.lvl < 20; // solange die Firma noch ein Garagen-Startup ist, gelten Erleichterungen
 const nice = (v) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
 const levelNeed = (l) => {
@@ -163,7 +167,7 @@ const levelNeed = (l) => {
   const to = tier(l), a = RANKS[to - 1], b = RANKS[to], f = (l - (to - 1) * 10) / 10;
   const grow = (k) => (f === 1 ? b[k] : nice(a[k] * (b[k] / a[k]) ** f));
   if (to === 3) return { rep: grow('rep'), earned: 5000 + 1500 * (l - 20) };
-  if (to === 4) return { rep: grow('rep'), contracts: l - 30 };
+  if (to === 4) return { rep: grow('rep'), contracts: Math.ceil((l - 30) / 2) };
   return { rep: grow('rep'), value: grow('value'), ...(l === 60 ? { iso: true, corp: true } : {}) };
 };
 const euro = (v) => (v >= 1e6 ? `${(v / 1e6).toLocaleString('de-DE')} Mio. €` : `${v.toLocaleString('de-DE')} €`);
@@ -719,7 +723,8 @@ export const FULL = { min: 2, sat: 65, pcts: [90, 95, 100], think: [20, 28], coo
   hours: 16, cut: 0.1, match: 0.2, talk: 0.12, talkSat: 10, talkDays: 2, talkMin: 200, bot: 0.5 };
 // Fremder Auftrag beim Wartungskunden (world/wechsel.js): Komplettkunden bleiben ab fullSat Zufriedenheit immer. Andere bleiben mit einer Chance,
 // die von from (nie) bis top (max) steigt. drop = so oft geht beim Wechsel jeder Dienst der alten Firma mit.
-export const STAY = { fullSat: 48, from: 50, top: 90, max: 0.8, drop: 0.5 };
+// small = so viel seltener bleibt er, wenn eine deutlich kleinere Spielerfirma den Auftrag erledigt hat (voller Aufhol-Bonus)
+export const STAY = { fullSat: 48, from: 50, top: 90, max: 0.8, drop: 0.5, small: 0.5 };
 export const SOFTCARE_MORE = 0.5; // Aufschlag auf die Pflege je weiterer Software beim selben Kunden
 // Folgeaufträge: worauf ein Kunde nach einer fertigen Software als Nächstes kommt
 export const FOLLOW = {

@@ -1,5 +1,6 @@
 // 2.0.2: GPUs, Trainingsracks und Forschung kosten viel weniger und bringen viel weniger ein.
-// Wer vorher zum alten Preis gekauft hat, bekommt einmalig den Unterschied zurück.
+// Wer vorher zum alten Preis gekauft hat, bekommt einmalig den Unterschied zurück, aber nur, was die KI nicht schon
+// eingespielt hat. Sonst lägen Firmen mit früher KI durch die Erstattung uneinholbar vorn.
 import { book } from '../finance.js';
 import { stages } from './compute.js';
 import { LAB } from './lab.js';
@@ -10,6 +11,9 @@ const OLD_RACKS = [15000000, 25000000, 40000000, 65000000, 100000000, 150000000]
 const sum = (list, n) => list.slice(0, n).reduce((a, b) => a + b, 0);
 // Früherer Gesamtpreis der ersten n GPU-Stufen
 const oldCapital = (n) => Array.from({ length: n }, (_, i) => (100 + i ** 2) * 100000).reduce((a, b) => a + b, 0);
+
+// Was die KI bisher nach Betriebskosten verdient hat (das Finanzbuch reicht 60 Spieltage zurück, länger gibt es die KI nicht)
+const aiProfit = (C) => Math.max(0, [...(C.fin?.days || []).map(([, d]) => d), C.fin?.cur || {}].reduce((a, d) => a + (d.ki || 0) + (d.kibetrieb || 0), 0));
 
 export function rebalanceAi(C, W) {
   const z = C.rz, l = z?.lab;
@@ -29,9 +33,13 @@ export function rebalanceAi(C, W) {
     if (l.incident) l.incident.price = Math.round(l.incident.price * SPENT);
   }
   if (z.outage?.fee) z.outage.fee = Math.round(z.outage.fee * SPENT);
-  back = Math.round(back);
+  back = Math.max(0, Math.round(back - aiProfit(C)));
+  if (!back) {
+    clog(C, W, '🗄️ KI-Hardware und Forschung sind viel günstiger geworden, dafür bringt die KI weniger ein. Deine alten Käufe hat die KI schon selbst wieder eingespielt.', 'ok');
+    return 0;
+  }
   // Kein Gewinn: Auf die Erstattung fällt keine Gewerbesteuer an
   book(C, 'amt', back);
-  clog(C, W, `🗄️ KI-Hardware und Forschung sind viel günstiger geworden, dafür bringt die KI weniger ein. Du bekommst den Unterschied zu deinen alten Preisen zurück: ${eur(back)}.`, 'ok');
+  clog(C, W, `🗄️ KI-Hardware und Forschung sind viel günstiger geworden, dafür bringt die KI weniger ein. Was deine alten Käufe zu viel gekostet und noch nicht eingespielt haben, bekommst du zurück: ${eur(back)}.`, 'ok');
   return back;
 }
