@@ -176,6 +176,16 @@ export function moonAt(hour, day) {
   return sunAt(hour - a / (2 * Math.PI) * 24, 14 * Math.sin(a + .9));
 }
 
+// FOV: Weitwinkel des Himmels. Was 90 Grad neben der Blickrichtung steht, liegt FOV Kugelradien neben der Mitte des Planeten.
+export const FOV = 1.75;
+// Platz am Himmel für die Richtung s im Blick (x rechts, y oben, z zur Kamera), in Kugelradien ab der Mitte des Planeten.
+// Dieselbe Abbildung wie skyDir() bei den Sternen: Sonne und Mond stehen fest zwischen ihnen und ziehen beim Drehen mit aus dem Bild.
+// Dritter Wert 0: steht hinter der Kamera
+export function skyPlace(s) {
+  const k = FOV / Math.max(1e-3, 1 - s[2]);
+  return [s[0] * k, s[1] * k, s[2] < .97 ? 1 : 0];
+}
+
 /* ---------- Dörfer ----------
    Gleichmäßig über den Planeten verteilte Plätze. Ein Dorf steht dort, wo das Land rundherum eben ist und weder eine Region noch
    Hafen oder Landstraße liegen. Rund um die beiden Städte kommen ein paar feste Plätze dazu. */
