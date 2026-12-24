@@ -164,7 +164,7 @@ export function generateCity(seed, only, keep) {
   const names = keep ? keep.names : new Set(), surnames = keep ? keep.surnames : new Set();
   let id = keep ? keep.nextId : 1;
   for (const d of Object.keys(DISTRICTS)) {
-    if (only && !only.includes(d)) continue;
+    if (!CUSTOMERS[d] || (only && !only.includes(d))) continue; // die Dörfer im Umland kommen extra dazu (fiber.js)
     const list = shuffle(cand[d]);
     // Grundstücke für Firmen brauchen Platz für große Gebäude
     for (const [x, y] of take(list, PLOTS[d], Math.max(3, SPACING[d]))) plots.push({ x, y, d });

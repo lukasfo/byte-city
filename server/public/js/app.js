@@ -376,11 +376,12 @@
   // In Listen: breite eigene Logos ohne Rahmen, alles andere wie gewohnt
   const logoBadge = (f, size) => (window.BCLogos ? window.BCLogos.badge(f.logo, f.color, size) : '');
   // Kamera zum Kunden fahren, dabei den Teil der Karte meiden, den das Panel verdeckt
-  function showOnMap(cid) {
-    const c = cid != null ? cust(cid) : S.firms.find((f) => f.mine); if (!c || !window.BCMap?.focus) return;
+  function showOnMap(cid) { focusAt(cid != null ? cust(cid) : S.firms.find((f) => f.mine)); }
+  function focusAt(c, zoom = 3.6) {
+    if (!c || !window.BCMap?.focus) return;
     const d = $('drawer').getBoundingClientRect(), m = $('map').getBoundingClientRect(), mobile = !matchMedia('(min-width: 761px)').matches;
     const offX = !mobile && ui.drawer ? Math.max(0, m.right - d.left) / 2 : 0, offY = mobile && ui.drawer ? Math.max(0, m.bottom - d.top) / 2 : 0;
-    BCMap.focus(c.x, c.y, 3.6, offX, offY);
+    BCMap.focus(c.x, c.y, zoom, offX, offY);
     pushMap();
   }
   window.addEventListener('bcmap-ready', () => pushMap()); // 3D-Karte kommt als Modul etwas später
@@ -400,6 +401,7 @@
     const colorOf = (id) => firm(id)?.color || null;
     BCMap.update({
       map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water, sites: S.map.sites },
+      villages: (S.villages || []).map((v) => ({ id: v.id, state: v.state, start: v.start, end: v.end, color: colorOf(v.co) })),
       clock: { t: S.t, speed: S.speed }, // Tageszeit und Jahreszeit auf der Karte
       customers: S.customers.map((c) => {
         return {
@@ -703,7 +705,7 @@
   // Spezialisierung: ab Stufe 3 einen Schwerpunkt wählen. Nur Texte, keine Zahlen (die bleiben verdeckt).
   function specSection(m) {
     const SP = K.SPEC, cur = m.spec && K.SPECS[m.spec];
-    if (m.lvl < SP.lvl) return `<p class="mute small" style="margin:0">Ab Stufe ${SP.lvl} wählst du einen Schwerpunkt: Security, Managed Services, Software oder Systemhaus. Er gibt dir in deinem Bereich einen kleinen Vorsprung.</p>`;
+    if (m.lvl < SP.lvl) return `<p class="mute small" style="margin:0">Ab Stufe ${SP.lvl} wählst du einen Schwerpunkt: Security, Managed Services, Software, Systemhaus oder Internetanbieter. Er gibt dir in deinem Bereich einen kleinen Vorsprung.</p>`;
     const wait = m.specNext != null && m.specNext > S.t ? Math.ceil((m.specNext - S.t) / 24) : 0;
     const intro = cur
       ? `Deine Firma ist <b>${cur.icon} ${esc(cur.name)}</b>. Ein Wechsel kostet ${eur(SP.switchPrice)}${wait ? ` und geht erst in ${wait === 1 ? 'einem Spieltag' : `${wait} Spieltagen`}` : ''}.`
@@ -733,14 +735,34 @@
   }
 
   /* ---------- Aufträge ---------- */
-  const SICON = { zooticket: '🎟️', gehegecam: '📹', zoowlan: '📶', tierpflege: '🐾', zaun: '⚡', parkticket: '🎟️', fahrnetz: '🎢', wartezeit: '⏱️', parkwlan: '📶', fotopoint: '📸', checkin: '🛄', terminalwlan: '📶', fids: '🪧', gepaeck: '🧳', towerleitung: '🗼', stadionwlan: '📶', ticketscan: '🎟️', stadionkasse: '🌭', videowand: '📺', presse: '🎙️', nas: '🗄️', headsets: '🎧', hwtausch: '🖥️', passwort: '🔑', gastwlan: '📶', mfa: '🔐', mdm: '📱', os: '🪟', kasse: '🛒', praxis: '💳', server: '🗄️', dsgvo: '📋', video: '📹', archiv: '🗃️', notfall: '🚨', kamera: '📷', glasfaser: '⚡', kurs365: '🎓', kursphish: '🎣', kursdsgvo: '🎓', kursdatev: '🎓', kursazubi: '🎓', kurstafel: '🎓', standorte: '🛰️', stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
+  const SICON = { glasfaser: '📡', internet: '📡', hausnetz: '🔌', richtfunk: '📡', standleitung: '🔗', zooticket: '🎟️', gehegecam: '📹', zoowlan: '📶', tierpflege: '🐾', zaun: '⚡', parkticket: '🎟️', fahrnetz: '🎢', wartezeit: '⏱️', parkwlan: '📶', fotopoint: '📸', checkin: '🛄', terminalwlan: '📶', fids: '🪧', gepaeck: '🧳', towerleitung: '🗼', stadionwlan: '📶', ticketscan: '🎟️', stadionkasse: '🌭', videowand: '📺', presse: '🎙️', nas: '🗄️', headsets: '🎧', hwtausch: '🖥️', passwort: '🔑', gastwlan: '📶', mfa: '🔐', mdm: '📱', os: '🪟', kasse: '🛒', praxis: '💳', server: '🗄️', dsgvo: '📋', video: '📹', archiv: '🗃️', notfall: '🚨', kamera: '📷', glasfaser: '⚡', kurs365: '🎓', kursphish: '🎣', kursdsgvo: '🎓', kursdatev: '🎓', kursazubi: '🎓', kurstafel: '🎓', standorte: '🛰️', stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
     tafeln: '🧑‍🏫', schulnetz: '📶', iaas: '🗄️', digital: '🧭', proddruck: '🏭', soc: '🚨', rz: '🏢', workplace: '🖥️', wartung: '🔧' };
   const sicon = (s) => SICON[s] || '💼';
+  // Dorf oder Stadtteil eines Kunden, für Dörfer dazu die Anfahrt
+  const villageName = (id) => S.villages?.find((v) => v.id === id)?.name || dname('doerfer');
+  const placeOf = (c) => (c.v ? villageName(c.v) : dname(c.d));
+  const driveText = (c) => (c.drive ? `🚐 Anfahrt ${dur(c.drive)}` : '');
+  // Dörfer ans Glasfasernetz anschließen (Bereich Firma)
+  function fiberSection(m) {
+    const t = now(), F = K.FIBER, own = S.villages.filter((v) => v.state === 'done' && v.co === m.id).length;
+    let h = `<p class="mute small" style="margin-top:0">In den Dörfern im Umland warten Höfe, Praxen und kleine Betriebe auf schnelles Internet. Erst wenn eine Leitung liegt, vergeben sie Aufträge, dann an alle Firmen ab Stufe ${F.lvl}. Wer die Leitung legt, bekommt dafür jeden Tag ${eur(F.fee)} Netzentgelt.</p>`;
+    if (!m.fcerts?.isp?.active) h += `<p class="small">Zum Verlegen braucht deine Firma das Firmenzertifikat ${hbLink(K.FIRM_CERTS.isp.name)} (weiter unten unter Firmenzertifikate).</p>`;
+    if (own) h += `<p class="small ok">📡 ${own === 1 ? 'Ein Dorf hängt' : `${own} Dörfer hängen`} an deinem Netz: ${eur(own * F.fee)} pro Tag.</p>`;
+    return h + S.villages.map((v) => {
+      const by = v.co && firm(v.co), who = by ? (by.mine ? 'von dir' : `von <b style="color:${by.color}">${esc(by.name)}</b>`) : '';
+      const tag = v.state === 'done' ? '<span class="tag ok">✓ am Netz</span>' : v.state === 'build' ? '<span class="tag">im Bau</span>' : `<span>${eur(v.cost)}</span>`;
+      let b = `<div class="card"><div class="row"><b>${esc(v.name)}</b>${tag}</div><div class="mute small">${v.n} Betriebe${v.drive ? ` · 🚐 Anfahrt ${dur(v.drive)}` : ''}${v.state === 'open' ? ` · Bauzeit etwa ${dur(v.hours)}` : ''}</div>`;
+      if (v.state === 'done') b += `<div class="small">Leitung ${who || 'liegt'}${by ? ' gelegt' : ''}.</div>`;
+      if (v.state === 'build') b += `<div class="small">Leitung wird ${who} gelegt, fertig in ${dur(Math.max(0, v.end - t))}</div><div class="bar"><i style="width:${Math.min(100, Math.max(0, (t - v.start) / (v.end - v.start) * 100))}%"></i></div>`;
+      const lay = v.state === 'open' ? `<button class="btn small" data-act="fiber" data-v="${v.id}" ${v.block || m.cash < v.cost ? 'disabled' : ''}>${!v.block && m.cash < v.cost ? `Noch ${eur(v.cost - m.cash)} sparen` : 'Leitung legen'}</button>` : '';
+      return `${b}${v.block && m.fcerts?.isp?.active && m.lvl >= F.lvl ? `<div class="small mute">${esc(v.block)}</div>` : ''}<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">${lay}<button class="btn sec small" data-act="villagego" data-x="${v.x}" data-y="${v.y}">🔍 Auf der Karte</button></div></div>`;
+    }).join('');
+  }
   // Info-Karte zu einem Kunden (für die Karte)
   function customerCard(c) {
     const holder = c.holder && firm(c.holder);
     const mine = holder && holder.mine;
-    let h = `<div class="card"><div class="row" style="padding-right:36px"><h3>${esc(c.name)}</h3><span class="tag">${dname(c.d)}</span></div>
+    let h = `<div class="card"><div class="row" style="padding-right:36px"><h3>${esc(c.name)}</h3><span class="tag">${esc(placeOf(c))}</span></div>
       ${personaLine(c)}${c.seats ? `<div class="small mute">👥 ${seatsText(c.seats)}</div>` : ''}`;
     if (holder) {
       h += `<div class="small" style="margin-top:8px">🔧 Wartung bei <b style="color:${holder.color}">${esc(holder.name)}</b>${mine ? ` · +${eur(c.fee)} pro Tag` : ''}</div>`;
@@ -749,8 +771,11 @@
       else if (c.poachable) h += '<div class="small">😟 Wirkt mit seinem Dienstleister nicht glücklich.</div>';
       if (c.poachable) h += poachButton(c);
       h += careBox(c) + msBox(c);
-    } else h += '<div class="mute small" style="margin-top:8px">Noch kein Wartungsvertrag. Wer hier einen Auftrag erledigt, bekommt ihn.</div>';
+    } else if (c.closed) h += `<div class="small" style="margin-top:8px">📡 ${esc(placeOf(c))} hat noch kein Glasfaser. Erst wenn jemand eine Leitung hierher legt, vergibt der Betrieb Aufträge.</div>
+      <button class="btn sec small" style="margin-top:8px" data-act="fiberopen">Zu den Leitungen</button>`;
+    else h += '<div class="mute small" style="margin-top:8px">Noch kein Wartungsvertrag. Wer hier einen Auftrag erledigt, bekommt ihn.</div>';
     if (c.app) h += `<div class="small" style="margin-top:8px">📱 Nutzt <b>${esc(c.app.name)}</b>${c.app.mod ? ` und <b>${esc(c.app.mod)}</b>` : ''} von <b style="color:${c.app.color}">${esc(c.app.firm)}</b>${c.app.stars != null ? ` · ${starTxt(c.app.stars)}` : ''}${c.app.mood ? ` · ${c.app.mood.icon} ${esc(c.app.mood.text)}` : ''}</div>`;
+    if (c.drive) h += `<div class="small mute" style="margin-top:6px">${driveText(c)}: Aufträge und Tickets hier dauern entsprechend länger.</div>`;
     const open = S.tenders.find((T) => T.c === c.id);
     if (open) h += `<button class="btn small wide" style="margin-top:10px" data-act="opentender" data-t="${open.id}">📋 Offene Anfrage: ${esc(svc(open.s).name)}</button>`;
     return `${h}</div>`;
@@ -848,7 +873,7 @@
         <span class="sicon" aria-hidden="true">${sicon(T.s)}</span>
         <span><b>${T.big ? `${T.big.icon} ${esc(T.big.title)}` : esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : T.big ? `${esc(sv.name)} für ${T.big.n} Kunden` : esc(sv.name)}</span></span>
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
-      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${T.niche && K.NICHES?.[T.niche] ? `<span class="tag">${K.NICHES[T.niche].icon} ${esc(K.NICHES[T.niche].name)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.lm ? '<span class="tag hot">🗼 Wahrzeichen</span>' : T.pub ? '<span class="tag">🏛️ Öffentliche Ausschreibung</span>' : ''}${c.kind === 'airport' ? '<span class="tag">✈️ Flughafen</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
+      <div class="meta"><span class="tag">${esc(placeOf(c))}</span>${c.drive ? `<span class="tag">${driveText(c)}</span>` : ''}${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${T.niche && K.NICHES?.[T.niche] ? `<span class="tag">${K.NICHES[T.niche].icon} ${esc(K.NICHES[T.niche].name)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.lm ? '<span class="tag hot">🗼 Wahrzeichen</span>' : T.pub ? '<span class="tag">🏛️ Öffentliche Ausschreibung</span>' : ''}${c.kind === 'airport' ? '<span class="tag">✈️ Flughafen</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
     let body = personaLine(c);
     if (T.pub) body += `<div class="small" style="margin-top:6px">🏛️ Öffentliche Ausschreibung: Unter allen zugelassenen Angeboten gewinnt der günstigste Preis. Ruf und Team zählen nur bei Gleichstand.${T.lm ? ' Wer das baut, setzt der Stadt ein Wahrzeichen: Es steht danach für immer in deiner Firmenfarbe auf der Karte.' : ''}</div>`;
@@ -1138,6 +1163,7 @@
       return `<div data-project="${P.id}" class="card${r === 2 ? ' risk' : ''}"><button class="row project-head" data-act="project-pool" data-p="${P.id}" aria-expanded="${ui.staffProject === P.id}"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}${P.pkg && P.pkg !== 'premium' && K.PACKAGES?.[P.pkg] ? ` · ${K.PACKAGES[P.pkg].icon} ${esc(K.PACKAGES[P.pkg].name)}` : ''}</span></span></span><b>${eur(P.price)}</b></button>
         <div class="bar"><i style="width:${pc}%"></i></div>
         <div class="mute small"><span title="${txt}" aria-label="${txt}">${dot}</span> ${Math.floor(pc)} % · ${P.late ? '<span class="ko">⏰ überfällig</span>' : `Abgabe in ${dur(P.due - t)}`}${r && !P.late ? ` · <span class="${cls}">${txt}</span>` : ''}</div>
+        ${P.way > 0 ? `<div class="small">🚐 ${team.length ? `Unterwegs nach ${esc(placeOf(cust(P.c)))}, noch ${dur(P.way)}` : `Erst ${dur(P.way)} Anfahrt nach ${esc(placeOf(cust(P.c)))}, dann geht es los`}</div>` : ''}
         ${projNotes(P)}
         ${projectTeam(P, team)}
       </div>`;
@@ -1507,7 +1533,7 @@
     h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. Kosten ${eur(br.price)}, ${eur(br.rent)} pro Tag. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}.`}</div>`;
     h += m.branches.map((b) => `<div class="small" style="margin-top:6px">${esc(dname(b.d))}${b.until ? ` · im Bau, fertig in ${dur(b.until - t)}` : ' · geöffnet'}</div>`).join('');
     if (m.lvl >= br.lvl && m.branches.length < maxBr) {
-      const options = Object.entries(K.DISTRICTS).filter(([id, d]) => d.lvl <= m.lvl && id !== m.d && !m.branches.some((b) => b.d === id));
+      const options = Object.entries(K.DISTRICTS).filter(([id, d]) => d.lvl <= m.lvl && id !== 'doerfer' && id !== m.d && !m.branches.some((b) => b.d === id));
       h += `<div class="chips">${options.map(([id, d]) => `<button class="chip" data-act="branch" data-d="${id}" ${m.cash < br.price ? 'disabled' : ''}>+ ${esc(d.name)}</button>`).join('') || '<span class="mute small">Kein weiterer Stadtteil frei.</span>'}</div>`;
     }
     return `${h}</div>`;
@@ -1954,7 +1980,7 @@
   // Kategorien aus dem Finanzbuch des Servers. fix = fällt regelmäßig an.
   const FIN_CAT = {
     ki: ['🗄️', 'KI-Anfragen', 1], kibetrieb: ['🗄️', 'KI-Betrieb', 1],
-    proj: ['🛠️', 'Projekte'], wart: ['🔧', 'Wartungsverträge', 1], ms: ['☁️', 'Managed Services', 1], tk: ['🎫', 'Tickets'], ziel: ['🎯', 'Wochenziele'],
+    proj: ['🛠️', 'Projekte'], wart: ['🔧', 'Wartungsverträge', 1], netz: ['📡', 'Netzentgelt', 1], ms: ['☁️', 'Managed Services', 1], tk: ['🎫', 'Tickets'], ziel: ['🎯', 'Wochenziele'],
     geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
     ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], team: ['🎉', 'Teamevents'], vert: ['🤝', 'Kundenpflege und Abwerben'],
     amt: ['🏛️', 'Stadtverwaltung (Ausgleich)'], zins: ['🏦', 'Überziehungszinsen'], kred: ['🏦', 'Kredit aufgenommen'], tilg: ['🏦', 'Kredit getilgt'], steuer: ['🏛️', 'Gewerbesteuer'], foerd: ['🏛️', 'Wirtschaftsförderung'],
@@ -2009,7 +2035,7 @@
     const F = ui.fin;
     if (!F || Date.now() - (ui.finAt || 0) > 30000) loadFin();
     if (!F) return '<p class="mute">Lädt …</p>';
-    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.ki || 0) + (fx.soft || 0), fixOut = fx.geh + fx.miete + (fx.kibetrieb || 0) + fx.filiale + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
+    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.netz || 0) + (fx.ki || 0) + (fx.soft || 0), fixOut = fx.geh + fx.miete + (fx.kibetrieb || 0) + fx.filiale + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
     let h = `<div class="fintiles"><div><span class="mute small">Kontostand</span><b class="${m.cash < 0 ? 'ko' : ''}">${eur(m.cash)}</b></div>
       <div><span class="mute small">Firmenwert</span><b>${eur(m.value)}</b></div>
       <div><span class="mute small">Schnitt pro Tag</span><b class="${m.avgNet < 0 ? 'ko' : m.avgNet > 0 ? 'ok' : ''}">${m.avgNet == null ? '–' : sgn(m.avgNet)}</b></div>
@@ -2023,6 +2049,7 @@
     const fout = [['geh', fx.geh, `${fx.gehN} ${fx.gehN === 1 ? 'Person' : 'Leute'}`], ['miete', fx.miete, 'Firmensitz']];
     if (fx.filialeN) fout.push(['miete', fx.filiale, `${fx.filialeN} ${fx.filialeN === 1 ? 'Niederlassung' : 'Niederlassungen'}`]);
     if (fx.softRent) fout.push(['miete', fx.softRent, fx.softName || 'Softwarebude']);
+    if (fx.netz) fin.push(['netz', fx.netz, `${fx.netzN} ${fx.netzN === 1 ? 'Dorf' : 'Dörfer'}`]);
     if (fx.ki) {
       fin.push(['ki', fx.ki, 'Rechenzentrum']);
       fout.push(['kibetrieb', fx.kibetrieb, 'Strom und Kühlung']);
@@ -2145,6 +2172,10 @@
     h += sec('fin', '📊 Finanzen', ui.secs.fin ? finSection(m) : '', false, m.avgNet == null ? '' : `${sgn(m.avgNet)} pro Tag`);
     if (K.SPECS) h += sec('spec', '🎯 Spezialisierung', specSection(m), false, m.spec ? `${K.SPECS[m.spec]?.icon || ''} ${K.SPECS[m.spec]?.name || ''}` : m.lvl >= K.SPEC.lvl ? '!' : `ab Stufe ${K.SPEC.lvl}`);
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), false, m.build ? 'im Bau' : '');
+    if (S.villages && K.FIBER) {
+      const mineB = S.villages.find((v) => v.state === 'build' && v.co === m.id), on = S.villages.filter((v) => v.state === 'done').length;
+      h += sec('fiber', '📡 Glasfaser in die Dörfer', fiberSection(m), false, m.lvl < K.FIBER.lvl ? `ab Stufe ${K.FIBER.lvl}` : mineB ? 'im Bau' : `${on} von ${S.villages.length} am Netz`);
+    }
     if (m.rz?.site) {
       const s = m.rz.site;
       h += sec('site', '🗄️ Rechenzentrum', sitePanel(m), false, s.outage ? 'Störung!' : s.build ? 'Reserve im Bau' : s.mirror ? 'Abgesichert' : 'Online');
@@ -2633,6 +2664,9 @@
       case 'plancert': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'plan', employeeId: id, cert: sel?.value }); return; }
       case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
       // Erste Wahl sofort, ein Wechsel kostet Geld und braucht einen zweiten Klick
+      case 'fiber': await act({ type: 'fiber', village: b.dataset.v }); return;
+      case 'villagego': focusAt({ x: Number(b.dataset.x), y: Number(b.dataset.y) }, 2.2); return;
+      case 'fiberopen': ui.sel = null; inspector(); openTab('firm'); ui.secs.fiber = true; renderAll(true); document.querySelector('[data-sec="fiber"]')?.scrollIntoView({ block: 'start' }); return;
       case 'spec': { const v = b.dataset.v; if (!me()?.spec || ui.confirm === `spec${v}`) { ui.confirm = ''; await act({ type: 'spec', spec: v }); return; } ui.confirm = `spec${v}`; break; }
       case 'room': await act({ type: 'room', room: b.dataset.r }); return;
       case 'salesoffice': await act({ type: 'salesoffice' }); return;

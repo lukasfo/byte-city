@@ -4,6 +4,7 @@
  * Richtungen sind Einheitsvektoren [x, y, z] vom Mittelpunkt aus, y zeigt zum Nordpol. Eine Einheit = ein Kartenfeld.
  */
 import { PORT, inPort, countryDist } from './port-karte.js';
+import { laneDist } from './dorf-karte.js';
 
 export const R = 400; // Radius in Kartenfeldern
 export const LAND = .16; // Geländewert, auf den Regionen eingeebnet werden
@@ -67,6 +68,7 @@ function shore(d, t) {
     const far = smooth(0, 6, Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w)), f = Math.max(PORT.y0 + 2.2 - y, x - PORT.x0 - PORT.w + 1.5) + far * (Math.sin(x * .33 + 1) * 1.6 + Math.sin(y * .27 + x * .11) * 1.8);
     t = mix(t, clamp(f * .025, -.3, LAND), k);
   }
+  const l = laneDist(x, y); if (l < 14) t = mix(t, clamp(t, .06, LAND), 1 - smooth(6, 14, l));
   if (x > 18 && x < 64 && y > 58 && y < 108) { const c = (1 - smooth(5, 14, countryDist(x, y))) * (1 - smooth(100, 104, y)); if (c > 0) t = mix(t, clamp(t, .06, LAND), c); }
   return t;
 }
@@ -77,7 +79,7 @@ export function portLift(d, t) {
 }
 // 1 mitten in einer Region, 0 weit weg: dort bleibt die Wiese ruhig, ohne Wald
 export function nearRegion(d) {
-  let k = 0;
+  const q = field(d), l = q ? laneDist(q[0], q[1], 24) : Infinity; let k = 1 - smooth(11, 23, l);
   for (const s of spots) { const c = dot(d, s.d); if (c > .8) k = Math.max(k, 1 - smooth(s.rad * 1.3, s.rad * 1.7, Math.acos(Math.min(1, c)) * R)); }
   return k;
 }

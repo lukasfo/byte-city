@@ -17,6 +17,7 @@ import { specWork, botSpec } from './spec.js';
 import { fcGranted, stepSurveil, finishSurveil } from './audit.js';
 import { stepTemp } from './temp.js';
 import { stepAzubis } from './azubi.js';
+import { driveHours } from './fiber.js';
 
 // ---------- Simulation ----------
 
@@ -115,7 +116,10 @@ export function stepCompany(C, W, h) {
       staffWork(C, W, e, h, mentorIn(C, W, P, e));
       if (e.trait === 'katastrophe' && rnd() < 0.025 * h * careFactor(e)) incident(C, W, e, P);
     }
-    P.done += rate * specWork(C, P.s) * (1 + modelBonus(C, 'plan')) * h; // Spezialisierung: im Schwerpunkt etwas schneller
+    // Aufträge im Dorf: Erst muss das Team hinfahren, die Zeit zählt nur, wenn jemand unterwegs ist
+    let on = h;
+    if (P.way > 0 && rate > 0) { on = Math.max(0, h - P.way); P.way = P.way - h > 0.001 ? P.way - h : 0; }
+    P.done += rate * specWork(C, P.s) * (1 + modelBonus(C, 'plan')) * on; // Spezialisierung: im Schwerpunkt etwas schneller
     // Einmal pro größerem Projekt: vielleicht eine Entscheidung (Zusatzwunsch, Hardware, Zusatzproblem, Auslagern)
     if (!C.bot && !P.ev && P.work >= 4 && P.done >= P.work * 0.25 && P.done < P.work * 0.8) { P.ev = true; projectEvent(C, W, P); }
     if (!P.late && W.t > P.due) { P.late = true; C.rep = Math.max(0, C.rep - (C.lvl === 1 ? 3 : 6)); /* auf Stufe 1 sind die Kunden noch nachsichtiger */ YR.noteFlop(C, W, P.price * 0.3, `Das Projekt bei ${customer(W, P.c).name} wurde nicht rechtzeitig fertig.`); clog(C, W, `Verspätung bei ${customer(W, P.c).name}: Der Termin ist überschritten, dein Ruf leidet. Weise mehr Leute zu.${spice(FLAVOR.late, 0.5, { c: customer(W, P.c).name })}`, 'ko'); }
@@ -230,7 +234,7 @@ export function stepCompany(C, W, h) {
 
 // ---------- Tickets (Servicedesk) ----------
 // Geduld in Spielstunden: Im Dorf darf es dauern, in der Industrie muss schnell jemand ran
-const PATIENCE = { dorf: 48, stadt: 24, gewerbe: 10, industrie: 5, weiler: 48, vorstadt: 24, technologiepark: 10, seeufer: 12, innenstadt: 6, altstadt: 24, ausflug: 16, grachten: 12, moewenkai: 20, speicher: 8, container: 5 };
+const PATIENCE = { dorf: 48, stadt: 24, gewerbe: 10, industrie: 5, weiler: 48, vorstadt: 24, technologiepark: 10, seeufer: 12, innenstadt: 6, altstadt: 24, ausflug: 16, grachten: 12, moewenkai: 20, speicher: 8, container: 5, doerfer: 30 };
 export const TICKET_RATE = 0.022;
 // Kunden ohne Helpdesk-Flatrate zahlen jedes erledigte Ticket nach Aufwand. Hat es zu lange gedauert, gibt es Kulanz:
 // einmal ungeduldig = halber Preis, danach kostenlos.
@@ -249,9 +253,9 @@ export function newTicket(W, C, cu, text) {
   if (W.tickets.filter((t) => t.c === cu.id).length >= 2) return;
   const own = TICKETS[cu.d] || [];
   const txt = text || pick(own.length && rnd() < 0.35 ? own : TICKETS.all);
-  const work = ri(1, 3) * (0.8 + 0.2 * sz(cu));
+  const way = driveHours(C, cu), work = ri(1, 3) * (0.8 + 0.2 * sz(cu)) + way; // ins Dorf muss erst jemand fahren, der Kunde zahlt die Anfahrt mit
   cu.tk = tkRecent(W, cu) + 1; cu.tkT = W.t;
-  W.tickets.push({ id: nextId(W), c: cu.id, co: C.id, at: W.t, due: W.t + patience(W, cu), left: work, work, txt, who: null, late: 0, sla: msHas(W, cu.id, 'sla'), roles: ticketRoles(txt) });
+  W.tickets.push({ id: nextId(W), c: cu.id, co: C.id, at: W.t, due: W.t + patience(W, cu), left: work, work, ...(way ? { way } : {}), txt, who: null, late: 0, sla: msHas(W, cu.id, 'sla'), roles: ticketRoles(txt) });
   if (!C.bot) pop(W, cu.x, cu.y, 'ticket', 'Ticket', C, true);
 }
 // Wer passt am besten zu einem Ticket? Grob aus dem Betreff abgeleitet.
@@ -278,7 +282,7 @@ const MS_UPKEEP = 0.05;
 export function ticketDemand(W, cid) {
   const cu = customer(W, Number(cid));
   if (!cu) return 0;
-  return TICKET_RATE * ctLoad(cu) * msDisrupt(W, cid) * (msHas(W, cid, 'helpdesk') ? 1.3 : 1) * (seasonFor(W, cu)?.ticket || 1) * 2 * (0.8 + 0.2 * sz(cu));
+  return (1 + driveHours(W.companies[W.contracts[cid]?.co], cu) / 2) * TICKET_RATE * ctLoad(cu) * msDisrupt(W, cid) * (msHas(W, cid, 'helpdesk') ? 1.3 : 1) * (seasonFor(W, cu)?.ticket || 1) * 2 * (0.8 + 0.2 * sz(cu));
 }
 export function supportBalance(W, C) {
   let load = 0;

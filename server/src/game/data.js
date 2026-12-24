@@ -123,6 +123,10 @@ export const SERVICES = {
   wahl: { name: 'IT für die Kommunalwahl', lvl: 5, work: 16, bud: [7000, 12000], roles: ['admin', 'sec', 'tech'], rep: 20, mat: 0.3, hall: true, ms: ['firewall'] },
   // Wahrzeichen (lm): riesige Vorhaben der Stadt, jedes nur einmal pro Welt, erst ab Stufe 7 (Digitalkonzern). Vergibt das Rathaus.
   inselwlan: { name: 'Freies WLAN für die ganze Insel', lvl: 7, work: 110, bud: [150000, 210000], roles: ['admin', 'tech'], rep: 160, mat: 0.4, lm: true, hall: true },
+  internet: { name: 'Internetanschluss einrichten', lvl: 2, work: 6, bud: [900, 1800], roles: ['tech', 'admin'], rep: 6, mat: 0.25, ms: ['network'] },
+  hausnetz: { name: 'Glasfaser im ganzen Haus verteilen', lvl: 3, work: 10, bud: [3000, 5500], roles: ['tech', 'admin'], rep: 11, mat: 0.35, ms: ['network'] },
+  richtfunk: { name: 'Richtfunkstrecke aufs Nachbargebäude', lvl: 3, work: 12, bud: [3500, 6500], roles: ['tech', 'admin'], rep: 12, mat: 0.35, ms: ['network'] },
+  standleitung: { name: 'Standleitung zwischen zwei Standorten', lvl: 4, work: 20, bud: [8000, 14000], roles: ['admin', 'tech'], rep: 20, mat: 0.3, ms: ['network', 'sla'] },
   glasfaserring: { name: 'Glasfaserring rund um die Insel', lvl: 7, work: 120, bud: [160000, 230000], roles: ['admin', 'tech', 'sec'], rep: 170, mat: 0.45, lm: true, hall: true },
   leitstelle: { name: 'Neue Leitstelle für Feuerwehr und Rettungsdienst', lvl: 7, work: 100, bud: [140000, 200000], roles: ['admin', 'sec', 'tech'], rep: 150, mat: 0.35, lm: true, hall: true },
   // Neuvergabe eines Wartungsvertrags (kein Projekt, nur der laufende Vertrag)
@@ -211,36 +215,39 @@ export const DISTRICTS = {
   dorf: { name: 'Dorf', lvl: 1, style: 'rural', w: { p: 0.4, q: 0.28, r: 0.15, z: 0.17 },
     focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security', 'nas', 'headsets', 'hwtausch', 'passwort'] },
   stadt: { name: 'Kleinstadt', lvl: 2, style: 'town', w: { p: 0.35, q: 0.25, r: 0.25, z: 0.15 },
-    focus: 'auf den Preis und einen guten Ruf', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'headsets'] },
+    focus: 'auf den Preis und einen guten Ruf', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'headsets', 'internet'] },
   gewerbe: { name: 'Gewerbegebiet', lvl: 3, style: 'industry', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
-    focus: 'auf Preis, Qualität und Ruf gleichermaßen', services: ['netz', 'telefon', 'm365', 'security', 'proddruck', 'iaas', 'digital', 'arbeitsplatz', 'backup', 'mfa', 'mdm', 'os', 'server', 'video', 'archiv', 'notfall', 'kamera', 'glasfaser'] },
+    focus: 'auf Preis, Qualität und Ruf gleichermaßen', services: ['netz', 'telefon', 'm365', 'security', 'proddruck', 'iaas', 'digital', 'arbeitsplatz', 'backup', 'mfa', 'mdm', 'os', 'server', 'video', 'archiv', 'notfall', 'kamera', 'glasfaser', 'hausnetz', 'richtfunk'] },
   industrie: { name: 'Industriegebiet', lvl: 4, style: 'industry', w: { p: 0.15, q: 0.35, r: 0.35, z: 0.15 },
-    focus: 'auf Qualität und Ruf, der Preis ist zweitrangig', services: ['soc', 'rz', 'workplace', 'iaas', 'netz', 'security', 'digital', 'proddruck', 'archiv', 'notfall', 'kamera', 'video', 'mdm', 'standorte', 'server', 'ki', 'zerotrust', 'notfallrz'] },
+    focus: 'auf Qualität und Ruf, der Preis ist zweitrangig', services: ['soc', 'rz', 'workplace', 'iaas', 'netz', 'security', 'digital', 'proddruck', 'archiv', 'notfall', 'kamera', 'video', 'mdm', 'standorte', 'server', 'ki', 'zerotrust', 'notfallrz', 'standleitung'] },
   // Erweiterung 2026-12: fünf Stadtteile rund um die alte Karte
   weiler: { name: 'Weiler', lvl: 1, style: 'rural', w: { p: 0.42, q: 0.26, r: 0.14, z: 0.18 },
     focus: 'vor allem auf den Preis', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'telefon', 'm365', 'security', 'nas', 'headsets', 'hwtausch', 'passwort', 'gastwlan'] },
   vorstadt: { name: 'Vorstadt', lvl: 2, style: 'town', w: { p: 0.36, q: 0.26, r: 0.22, z: 0.16 },
-    focus: 'auf den Preis und darauf, dass man sich kennt', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan'] },
+    focus: 'auf den Preis und darauf, dass man sich kennt', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan', 'internet'] },
   technologiepark: { name: 'Technologiepark', lvl: 3, style: 'campus', w: { p: 0.25, q: 0.35, r: 0.25, z: 0.15 },
-    focus: 'vor allem auf Qualität', services: ['netz', 'iaas', 'digital', 'security', 'm365', 'telefon', 'arbeitsplatz', 'backup', 'mfa', 'mdm', 'video', 'notfall', 'glasfaser', 'archiv'] },
+    focus: 'vor allem auf Qualität', services: ['netz', 'iaas', 'digital', 'security', 'm365', 'telefon', 'arbeitsplatz', 'backup', 'mfa', 'mdm', 'video', 'notfall', 'glasfaser', 'archiv', 'hausnetz', 'standleitung'] },
   seeufer: { name: 'Seeufer', lvl: 3, style: 'lake', w: { p: 0.3, q: 0.3, r: 0.25, z: 0.15 },
     focus: 'auf Qualität und einen guten Ruf', services: ['netz', 'telefon', 'm365', 'iaas', 'security', 'digital', 'arbeitsplatz', 'backup', 'gastwlan', 'kasse', 'mdm', 'video', 'kamera', 'glasfaser', 'dsgvo'] },
   innenstadt: { name: 'Innenstadt', lvl: 4, style: 'city', w: { p: 0.15, q: 0.3, r: 0.4, z: 0.15 },
-    focus: 'auf einen guten Ruf, dann auf Qualität', services: ['soc', 'workplace', 'rz', 'iaas', 'm365', 'security', 'digital', 'datev', 'archiv', 'notfall', 'video', 'mdm', 'standorte', 'kasse', 'kamera', 'ki', 'zerotrust', 'notfallrz'] },
+    focus: 'auf einen guten Ruf, dann auf Qualität', services: ['soc', 'workplace', 'rz', 'iaas', 'm365', 'security', 'digital', 'datev', 'archiv', 'notfall', 'video', 'mdm', 'standorte', 'kasse', 'kamera', 'ki', 'zerotrust', 'notfallrz', 'standleitung'] },
   // Erweiterung 1.5.9: rechts neben der alten Karte
   altstadt: { name: 'Altstadt', lvl: 2, style: 'oldtown', w: { p: 0.33, q: 0.27, r: 0.25, z: 0.15 },
-    focus: 'auf einen guten Ruf, und der Preis muss passen', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan', 'kasse'] },
+    focus: 'auf einen guten Ruf, und der Preis muss passen', services: ['stoerung', 'arbeitsplatz', 'backup', 'drucker', 'datev', 'm365', 'security', 'telefon', 'nas', 'hwtausch', 'passwort', 'mfa', 'os', 'server', 'dsgvo', 'gastwlan', 'kasse', 'internet'] },
   ausflug: { name: 'Ausflugsgebiet', lvl: 3, style: 'leisure', w: { p: 0.3, q: 0.32, r: 0.23, z: 0.15 },
-    focus: 'darauf, dass am Wochenende alles läuft', services: ['stoerung', 'gastwlan', 'kasse', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'netz', 'mdm', 'digital', 'kamera', 'glasfaser', 'video', 'dsgvo'] },
+    focus: 'darauf, dass am Wochenende alles läuft', services: ['stoerung', 'gastwlan', 'kasse', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'netz', 'mdm', 'digital', 'kamera', 'glasfaser', 'video', 'dsgvo', 'richtfunk'] },
   // Salzhaven, die Hafenstadt südlich von Funkelfurt (Grundriss in public/js/port-karte.js)
   grachten: { name: 'Grachtenviertel', lvl: 4, style: 'gracht', w: { p: 0.22, q: 0.3, r: 0.33, z: 0.15 },
-    focus: 'auf einen guten Ruf, dann auf Qualität', services: ['netz', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'gastwlan', 'kasse', 'datev', 'dsgvo', 'mfa', 'server', 'video', 'digital', 'kamera'] },
+    focus: 'auf einen guten Ruf, dann auf Qualität', services: ['netz', 'telefon', 'm365', 'security', 'backup', 'arbeitsplatz', 'gastwlan', 'kasse', 'datev', 'dsgvo', 'mfa', 'server', 'video', 'digital', 'kamera', 'hausnetz'] },
   moewenkai: { name: 'Möwenkai', lvl: 4, style: 'fischer', w: { p: 0.38, q: 0.26, r: 0.18, z: 0.18 },
     focus: 'auf den Preis und darauf, dass schnell jemand da ist', services: ['stoerung', 'arbeitsplatz', 'backup', 'telefon', 'gastwlan', 'kasse', 'security', 'nas', 'kamera', 'm365', 'netz', 'mdm'] },
   speicher: { name: 'Speicherstadt', lvl: 5, style: 'speicher', w: { p: 0.17, q: 0.38, r: 0.3, z: 0.15 },
-    focus: 'vor allem auf Qualität', services: ['iaas', 'digital', 'security', 'archiv', 'netz', 'mdm', 'video', 'notfall', 'soc', 'ki', 'zerotrust', 'workplace', 'dsgvo', 'glasfaser'] },
+    focus: 'vor allem auf Qualität', services: ['iaas', 'digital', 'security', 'archiv', 'netz', 'mdm', 'video', 'notfall', 'soc', 'ki', 'zerotrust', 'workplace', 'dsgvo', 'glasfaser', 'standleitung'] },
   container: { name: 'Containerhafen', lvl: 5, style: 'container', w: { p: 0.18, q: 0.32, r: 0.25, z: 0.25 },
-    focus: 'auf Qualität und darauf, dass sofort jemand Zeit hat', services: ['soc', 'rz', 'iaas', 'netz', 'security', 'kamera', 'standorte', 'server', 'notfall', 'digital', 'mdm', 'glasfaser', 'proddruck', 'notfallrz'] },
+    focus: 'auf Qualität und darauf, dass sofort jemand Zeit hat', services: ['soc', 'rz', 'iaas', 'netz', 'security', 'kamera', 'standorte', 'server', 'notfall', 'digital', 'mdm', 'glasfaser', 'proddruck', 'notfallrz', 'richtfunk'] },
+  // Dörfer im Umland (Lage in public/js/dorf-karte.js): Hier fragt erst jemand an, wenn eine Firma Glasfaser dorthin gelegt hat
+  doerfer: { name: 'Dörfer', lvl: 3, style: 'rural', w: { p: 0.36, q: 0.26, r: 0.2, z: 0.18 },
+    focus: 'auf den Preis und darauf, dass wirklich jemand vorbeikommt', services: ['stoerung', 'arbeitsplatz', 'backup', 'telefon', 'm365', 'security', 'nas', 'passwort', 'gastwlan', 'kasse', 'server', 'mdm', 'kamera', 'hwtausch', 'internet', 'hausnetz', 'dsgvo'] },
 };
 
 // Kundenarten je Stadtteil: [Name, Muster, Gebäudeart, eigene Leistungen (optional)]
@@ -316,6 +323,9 @@ export const NAME_PARTS = {
   container: [['Containerterminal', 'O', 'factory'], ['Schlepperflotte', 'P', 'workshop'], ['Kühlhaus', 'O', 'factory'], ['Seespedition', 'P', 'factory'], ['Trockendock', 'O', 'factory'],
     ['Zollagentur', 'P', 'office'], ['Bananenimport', 'P', 'factory'],
     [['Hafenmeisterei Backbord', 'Lotsenstation Kompassrose', 'Terminal Doppelhub', 'Schiffsausrüster Seemannsgarn', 'Tiefkühllager Packeis'], 'N', 'factory']],
+  doerfer: [['Hofladen', 'P', 'shop'], ['Landarztpraxis', 'P', 'office', ['praxis', 'dsgvo', 'arbeitsplatz', 'backup', 'telefon', 'internet', 'security']], ['Tierarztpraxis', 'P', 'office', ['praxis', 'arbeitsplatz', 'backup', 'telefon', 'internet', 'nas']],
+    ['Reiterhof', 'P', 'workshop'], ['Imkerei', 'P', 'workshop'], ['Sägewerk', 'P', 'workshop'], ['Milchhof', 'P', 'workshop'], ['Dorfbäckerei', 'P', 'shop'], ['Schreinerei', 'P', 'workshop'], ['Landmaschinen', 'P', 'workshop'], ['Baumschule', 'P', 'workshop'], ['Hebammenpraxis', 'P', 'office', ['praxis', 'dsgvo', 'arbeitsplatz', 'telefon', 'internet', 'backup']],
+    [['Gasthof Zur müden Kuh', 'Käserei Löchrig', 'Dorfladen Tante Trude', 'Töpferei Scherbenglück', 'Mosterei Fallobst', 'Alpakahof Wuschel', 'Kelterei Sauer macht lustig', 'Ferienhof Hahnenschrei'], 'N', 'shop']],
 };
 export const SURNAMES = ['Huber', 'Lang', 'Kaiser', 'Vogt', 'Berger', 'Krämer', 'Kurz', 'Wagner', 'Brandl', 'Seidl', 'Moser', 'Hofmann',
   'Winkler', 'Fuchs', 'Lehner', 'Bauer', 'Riedl', 'Schmid', 'Graf', 'Haas', 'Maier', 'Weber', 'Pichler', 'Stadler', 'Lindner', 'Roth',
@@ -696,6 +706,9 @@ export const CERTS = {
   net1: { name: 'Netzwerk Basis', icon: '🌐', roles: ['admin', 'tech'], cost: 600, hours: 12, topics: ['netz', 'gastwlan', 'schulnetz'], ms: ['network'] },
   net2: { name: 'Netzwerk Profi', icon: '🌐', roles: ['admin', 'tech'], cost: 1100, hours: 16, need: 'net1', topics: ['netz', 'gastwlan', 'schulnetz', 'glasfaser', 'kamera', 'ratsnetz', 'inselwlan'], ms: ['network'] },
   net3: { name: 'Netzwerk Experte', icon: '🌐', roles: ['admin'], cost: 1800, hours: 22, need: 'net2', topics: ['netz', 'schulnetz', 'glasfaser', 'standorte', 'rz', 'ratsnetz', 'inselwlan', 'glasfaserring'], ms: ['network'] },
+  // Glasfaser: für Anschlüsse und Leitungen, Voraussetzung für das Firmenzertifikat Netzbetreiber
+  fiber1: { name: 'Glasfaser-Techniker', icon: '🔌', roles: ['tech', 'admin'], cost: 900, hours: 14, need: 'net1', topics: ['glasfaser', 'internet', 'hausnetz', 'richtfunk'], ms: ['network'] },
+  fiber2: { name: 'Netzplaner', icon: '🔌', roles: ['tech', 'admin'], cost: 1500, hours: 20, need: 'fiber1', topics: ['glasfaser', 'hausnetz', 'richtfunk', 'standleitung', 'glasfaserring'], ms: ['network', 'sla'] },
   fw1: { name: 'Firewall Stufe 1', icon: '🧱', roles: ['sec', 'admin'], cost: 700, hours: 12, topics: ['netz', 'glasfaser'], ms: ['firewall'] },
   fw2: { name: 'Firewall Stufe 2', icon: '🧱', roles: ['sec', 'admin'], cost: 1300, hours: 18, need: 'fw1', topics: ['netz', 'glasfaser', 'standorte', 'security'], ms: ['firewall'] },
   fw3: { name: 'Firewall Stufe 3', icon: '🧱', roles: ['sec'], cost: 2000, hours: 24, need: 'fw2', topics: ['netz', 'standorte', 'soc', 'rz', 'security'], ms: ['firewall', 'sla'] },
@@ -741,6 +754,9 @@ export const FIRM_CERTS = {
   // Green IT: weniger laufende Kosten für das Rechenzentrum (GREEN.rz), nachhaltige Kunden ziehen zertifizierte Firmen vor
   green: { name: 'Green IT', icon: '🌱', price: 7000, hours: 16, lvl: 3, has: 'green', run: 'auditG',
     text: 'Firmenzertifikat für sparsame, nachhaltige IT. Dein Rechenzentrum kostet weniger, und Bioläden, Hofläden und Solarfirmen wählen dich lieber.' },
+  // Netzbetreiber: darf Glasfaser in die Dörfer legen (FIBER)
+  isp: { name: 'Netzbetreiber', icon: '📡', price: 8000, hours: 18, lvl: 3, staff: 'fiber1', has: 'isp', run: 'auditI',
+    text: 'Firmenzertifikat für eigene Leitungen. Damit legst du Glasfaser in die Dörfer im Umland und bekommst dort jeden Tag Netzentgelt.' },
   // Mittelstandspartner: nur für kleine Firmen (höchstens MSP.staff eigene Leute). Kleine Kunden (Größe bis MSP.size)
   // ziehen sie vor. Wächst die Firma darüber hinaus, ist das Siegel weg.
   msp: { name: 'Mittelstandspartner', icon: '🤝', price: 2500, hours: 8, lvl: 2, has: 'msp', run: 'auditM', small: true,
@@ -796,7 +812,10 @@ KRITIS.cert = FIRM_CERTS.iso27001;
 // Kundengröße je Stadtteil (Wirtschaft: Budget, Aufwand, Wartung, Supportlast). Die Karte nutzt weiter cu.size.
 export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [2, 2.5, 3, 3.5], industrie: [3, 3.5, 4, 5],
   weiler: [1, 1, 1, 1.5], vorstadt: [1, 1.5, 2, 2], technologiepark: [2, 2.5, 3, 3.5], seeufer: [2, 2.5, 3, 3.5], innenstadt: [3, 3.5, 4, 5],
-  altstadt: [1, 1.5, 2, 2.5], ausflug: [1.5, 2, 2.5, 3], grachten: [2, 2.5, 3, 3.5], moewenkai: [1.5, 2, 2.5, 3], speicher: [3, 3.5, 4, 5], container: [3.5, 4, 4.5, 5] };
+  altstadt: [1, 1.5, 2, 2.5], ausflug: [1.5, 2, 2.5, 3], grachten: [2, 2.5, 3, 3.5], moewenkai: [1.5, 2, 2.5, 3], speicher: [3, 3.5, 4, 5], container: [3.5, 4, 4.5, 5], doerfer: [1, 1.5, 1.5, 2] };
+// Glasfaser in die Dörfer: Grundpreis plus Preis je Feld, dazu die Bauzeit. fee = Netzentgelt pro Spieltag für den, der gebaut hat,
+// bid = kleiner Vorteil bei Anfragen im eigenen Netz (verdeckt), fast = Bautempo mit Schwerpunkt Internetanbieter
+export const FIBER = { lvl: 3, base: 12000, field: 250, hours: 24, fieldHours: 0.5, fast: 0.8, fee: 400, bid: 0.02, way: 1.3 };
 // Ab welcher Stufe ein Stadtteil Referenzen aus dem vorherigen will
 export const REF_FROM = { gewerbe: 'stadt', industrie: 'gewerbe', technologiepark: 'stadt', seeufer: 'stadt', innenstadt: 'gewerbe', ausflug: 'stadt', speicher: 'grachten', container: 'grachten' };
 export const REF_NEED = 2;
@@ -883,7 +902,8 @@ export const ONSITE = {
 export const AREAS = {
   support: { name: 'Support und Wartung', icon: '🛟', services: ['stoerung', 'wartung'] },
   arbeitsplatz: { name: 'Arbeitsplatz, Telefonie und Modern Work', icon: '💻', services: ['arbeitsplatz', 'hwtausch', 'm365', 'os', 'mdm', 'video', 'workplace', 'rollout', 'telefon', 'headsets', 'kasse', 'stadionkasse', 'ticketscan', 'checkin', 'fids', 'zooticket', 'parkticket', 'fotopoint', 'tierpflege', 'ki', 'buergeramt', 'eakte'] },
-  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'glasfaser', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung', 'zoowlan', 'gehegecam', 'parkwlan', 'wartezeit', 'ratsnetz', 'inselwlan', 'glasfaserring'] },
+  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung', 'zoowlan', 'gehegecam', 'parkwlan', 'wartezeit', 'ratsnetz', 'inselwlan'] },
+  isp: { name: 'Internet und Glasfaser', icon: '📡', services: ['glasfaser', 'internet', 'hausnetz', 'richtfunk', 'standleitung', 'glasfaserring'] },
   security: { name: 'Security', icon: '🛡️', services: ['security', 'mfa', 'passwort', 'soc', 'secaudit', 'notfall', 'kamera', 'zerotrust', 'wahl', 'leitstelle', 'zaun', 'fahrnetz'] },
   cloud: { name: 'Cloud und Datensicherung', icon: '☁️', services: ['iaas', 'cloudmig', 'backup', 'archiv', 'notfallrz'] },
   druck: { name: 'Drucken', icon: '🖨️', services: ['drucker', 'proddruck'] },
@@ -916,6 +936,11 @@ export const SPECS = {
     name: 'Systemhaus', icon: '🖥️', strong: ['arbeitsplatz', 'netz', 'druck'],
     text: 'Hardware liefern, Netze bauen, Arbeitsplätze einrichten: das klassische Handwerk der IT.',
     plus: 'Etwas bessere Chancen bei Arbeitsplätzen, Netzwerk und Druckern, und dein Team erledigt die Arbeit dort etwas schneller.',
+  },
+  isp: {
+    name: 'Internetanbieter', icon: '📡', strong: ['isp'],
+    text: 'Leitungen legen, Häuser anschließen, Dörfer ans Netz holen: Ohne euch bleibt der Bildschirm leer.',
+    plus: 'Etwas bessere Chancen bei Internet und Glasfaser, dein Team erledigt die Aufträge dort etwas schneller, und deine Leitungen in die Dörfer sind früher fertig.',
   },
 };
 export const AREA_OF = Object.fromEntries(Object.entries(AREAS).flatMap(([a, x]) => x.services.map((s) => [s, a])));

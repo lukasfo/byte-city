@@ -9,7 +9,7 @@ import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
+  TICKET_HOLD, atVillage, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
 } from './core.js';
 import { freeLot } from './customers.js';
 import { msInterest, msFits, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
@@ -22,6 +22,7 @@ import { specOf, specNext } from './spec.js';
 import { rentTemp, endTemp } from './temp.js';
 import { hireAzubi } from './azubi.js';
 import { fullOffer } from './komplett.js';
+import { layFiber } from './fiber.js';
 import { dropServices, lostText } from './wechsel.js';
 
 // Schulung erst, wenn sich die echte Stufe gezeigt hat
@@ -278,6 +279,7 @@ export function act(W, companyId, a) {
       clog(C, W, re ? `Die Nachprüfung für ${A.name} läuft (${eur(price)}, etwa ${hours} Spielstunden). Die Auditoren schauen, ob die Mängel behoben sind.` : `Die Auditoren für ${A.name} sind im Haus (${eur(price)}, etwa ${hours} Spielstunden). Sie schauen in jeden Schrank.`, 'ok');
       return re ? `Nachprüfung für ${A.name} gestartet` : `Audit für ${A.name} gestartet`;
     }
+    case 'fiber': return layFiber(C, W, a.village, GameError);
     case 'upgrade': {
       const nb = BUILDINGS[stageOf(C) + 1];
       if (!nb) throw new GameError('Dein Firmensitz ist schon ganz ausgebaut.');
@@ -331,6 +333,7 @@ export function act(W, companyId, a) {
     case 'branch': {
       const d = own(DISTRICTS, a.d);
       if (!d) throw new GameError('Unbekannter Stadtteil');
+      if (atVillage(a)) throw new GameError('In den Dörfern gibt es keine Grundstücke für Firmen.');
       if (C.lvl < BRANCH.lvl) throw new GameError(`Niederlassungen gibt es ab Firmenstufe ${BRANCH.lvl}.`);
       const maxBranches = Math.min(7, C.lvl) - 2;
       if ((C.branches?.length || 0) >= maxBranches) throw new GameError(`Mit Stufe ${C.lvl} kannst du höchstens ${maxBranches} Niederlassung${maxBranches === 1 ? '' : 'en'} haben.`);

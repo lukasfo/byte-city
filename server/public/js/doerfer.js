@@ -1,11 +1,13 @@
 /*
  * Byte City – Dörfer auf dem ganzen Planeten: bewohnte Landschaft zwischen den Städten. Wo eines steht, rechnet villages() in
  * planet-gelaende.js aus. Gezeichnet werden wenige Bauformen, die sich alle Dörfer teilen, das spart Speicher. Jedes Dorf wird so
- * gedreht und gedehnt, dass es nach dem Biegen (kugel.js) auf der Kugel seine echte Form hat. Kunden gibt es dort noch keine.
+ * gedreht und gedehnt, dass es nach dem Biegen (kugel.js) auf der Kugel seine echte Form hat. Kunden
+ * gibt es hier nicht, nur in den Dörfern aus dorf-karte.js. Die stehen neben der Stadt und haben eigene Straßen.
  */
 import * as THREE from 'three';
 import { BALL, toWorld, mapAt, villages } from './planet-gelaende.js';
 import { STOPS } from './port-karte.js';
+import { VILLAGES } from './dorf-karte.js';
 import { windowsOf, lightPoints } from './planet-licht.js';
 
 const FORMS = 7;
@@ -43,6 +45,7 @@ export function createVillages(K) {
       this.drop(); forms = Array.from({ length: FORMS }, (_, i) => plan(i + 1)); group = new THREE.Group(); const out = [];
       names = STOPS.map((v) => ({ name: v.name, x: v.at, y: (v.y0 + v.y1) / 2, h: 1.6 }));
       villages().forEach((v, i) => {
+        const own = VILLAGES.find((q) => q.name === v.name); if (own) { names.push({ name: v.name, x: own.x, y: own.main, h: 1.6 }); return; } // zeichnet dorf-bau.js
         const w = toWorld(v.d), [x, z] = mapAt(w), a = Math.hypot(x, z) / BALL, k = a < .02 ? 1 : a / Math.sin(a), u = a < .02 ? 1 : x / a / BALL, t = a < .02 ? 0 : z / a / BALL, f = forms[i % FORMS], m = new THREE.Mesh(f.geo, mat);
         // quer zur Kartenmitte dehnen, das Biegen staucht es wieder zurück
         const S = new THREE.Matrix4().set(u * u + k * t * t, 0, u * t * (1 - k), 0, 0, 1, 0, 0, u * t * (1 - k), 0, t * t + k * u * u, 0, 0, 0, 0, 1);

@@ -12,7 +12,10 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 | `planet-licht.js` | Tag und Nacht nach Ort, Lichtpunkte für Fenster und Laternen |
 | `port-karte.js` | Grundriss der Hafenstadt Salzhaven und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
 | `port.js` | zeichnet Salzhaven und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
-| `doerfer.js` | Dörfer auf dem ganzen Planeten |
+| `dorf-karte.js` | Grundriss der sechs Dörfer mit Kunden: Straßen, Grundstücke, Leitungen, nutzen Server und Karte gemeinsam |
+| `dorf-bau.js` | zeichnet diese Dörfer, ihre Felder und die Glasfaserleitungen |
+| `dorf-strasse.js` | Fahrbahn, Laternen und Schilder aller Landstraßen |
+| `doerfer.js` | Dörfer auf dem Rest des Planeten |
 | `planet-himmel.js` | Wolken, Spiegelung im Meer und Lufthülle, dahinter der Weltraum mit Sternen, Milchstraße, Sonne und Mond |
 | `planet-gelaende.js` | Regionen, Geländeformel, Auswahl der Kacheln, Umrechnung Karte und Kugel. Reine Mathematik, getestet in `test/planet.test.js`. |
 
@@ -42,7 +45,9 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Küste, Wasserhöhe und der ebene Streifen unter der Landstraße kommen aus `shore()` und `portLift()` in `planet-gelaende.js`.
 - Rund um Salzhaven und die Landstraße legt `fields()` in `port.js` Wiesen, Felder und Höfe an, mit denselben Bausteinen wie in der Stadt (`lot()` in `map3d.js`). Weiter draußen übernimmt das Gelände des Planeten.
 - Nah heranzoomen kann man in beiden Städten und entlang der Landstraße (`nearPlace()` in `map3d.js`). Der Schatten gilt immer für die Stadt im Blick.
-- Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen. Kunden gibt es dort noch keine.
+- Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen.
+- Sechs Dörfer haben Kunden (`VILLAGES` in `dorf-karte.js`). Zwei liegen an der Landstraße nach Salzhaven, vier haben eine eigene Straße vom Stadtrand und zählen im Raster von Funkelfurt weiter, auch mit negativen Feldern. `LINKS` beschreibt alle Übergänge aus der Stadt hinaus, Verkehr und Firmenwagen nutzen sie. Das Gelände hebt sich entlang der Straßen in `portLift()`.
+- Glasfaser: Der Server kennt je Dorf Beginn und Ende des Baus (`fiber.js`), die Karte zeigt das Stück der Leitung, das zur Spielzeit fertig ist.
 
 ## Nur zeichnen, was man sieht
 
