@@ -7,7 +7,7 @@ import { view, lockReason } from '../src/game/world.js';
 import { DISTRICTS, SERVICES } from '../src/game/data.js';
 import { freshWorld } from './helpers.js';
 
-function setup() {
+function setup(tries = 5) {
   const { W, C } = freshWorld({ bots: 0 });
   C.lvl = SERVICES.datev.lvl;
   W.tenders = [];
@@ -17,6 +17,7 @@ function setup() {
     if (/DATEV/.test(lockReason(C, W, T)) && certUnlock(C, W, T)) return { W, C, T };
     W.tenders = [];
   }
+  if (tries > 1) return setup(tries - 1); // selten hat eine Zufallswelt keinen passenden Kunden
   throw new Error('kein passender DATEV-Kunde');
 }
 

@@ -23,8 +23,8 @@ export const RELEASES = [
     title: 'Zwei Städte, neu gezeichnet',
     intro: 'Von oben sahen meine Städte aus wie mit dem Lineal gezogen. Waren sie auch.',
     features: [
-      { title: 'Salzhafen ist kein Quadrat mehr', text: 'Die Hafenstadt hat einen ganz neuen Grundriss: eine zerklüftete Küste mit Landzungen, gebogene Kanäle, verwinkelte Straßen, Parks und einen Marktplatz mit Brunnen. Stand dort etwas, wo jetzt Wasser oder Straße ist, ist es auf einen freien Platz im selben Stadtteil umgezogen. Die Umzugskisten habe ich getragen.' },
-      { title: 'Funkelfurt ohne Schachbrett', text: 'Das Straßennetz ist komplett neu und sieht jetzt gewachsen aus: Landstraßen führen in den dichten Stadtkern, dazwischen liegen kurze Gassen und Sackgassen, und Kurven sind endlich rund. Nach außen wird es lockerer, mit Gärten, Feldern und Wald. Deine Firma und deine Kunden stehen dort, wo sie immer standen.' },
+      { title: 'Salzhafen ist kein Quadrat mehr', text: 'Die Hafenstadt hat einen ganz neuen Grundriss: eine zerklüftete Küste mit Landzungen, gebogene Kanäle, Strände, Parks und einen Marktplatz mit Brunnen. Stand dort etwas, wo jetzt Wasser oder Straße ist, ist es auf einen freien Platz im selben Stadtteil umgezogen. Die Umzugskisten habe ich getragen.' },
+      { title: 'Funkelfurt ohne Schachbrett', text: 'Das Straßennetz ist neu und ruhiger: wenige Hauptstraßen, dazwischen verschieden lange Nebenstraßen mit runden Kurven. Nach außen wird die Stadt lockerer, mit Gärten, Feldern und Wald. Deine Firma und deine Kunden stehen dort, wo sie immer standen.' },
       { title: 'Aus Salzhaven wird Salzhafen', text: 'Eine Hafenstadt darf auch wie ein Hafen geschrieben werden.' },
     ],
     fixes: [],

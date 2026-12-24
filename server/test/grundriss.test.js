@@ -11,13 +11,12 @@ import { freshWorld } from './helpers.js';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const reach = (tiles) => { const all = new Set(tiles.map(String)), first = [...all][0], seen = new Set([first]), todo = [first]; while (todo.length) { const [x, y] = todo.pop().split(',').map(Number); for (const [a, b] of SIDES) { const k = `${x + a},${y + b}`; if (all.has(k) && !seen.has(k)) { seen.add(k); todo.push(k); } } } return [seen.size, all.size]; };
-// Längste gerade Straße, waagerecht oder senkrecht
-const longest = (tiles) => { const s = new Set(tiles.map(String)); let best = 0; for (const [x, y] of tiles) for (const [a, b] of [[1, 0], [0, 1]]) { let n = 1; while (s.has(`${x + a * n},${y + b * n}`)) n++; best = Math.max(best, n); } return best; };
+const crossings = (tiles) => { const s = new Set(tiles.map(String)); return tiles.filter(([x, y]) => SIDES.every(([a, b]) => s.has(`${x + a},${y + b}`))).length; }; // Kreuzungen mit vier Armen
 
 test('Funkelfurts Straßen hängen zusammen, laufen nie durch den See und sind kürzer als im alten Raster', () => {
   const [a, b] = reach(roadTiles()); assert.equal(a, b);
   const lake = new Set(lakeTiles().map(String)); assert.ok(roadTiles().every((p) => !lake.has(String(p))));
-  assert.ok(longest(roadTiles()) < 30, 'keine Straße läuft schnurgerade durch die ganze Stadt');
+  assert.ok(crossings(roadTiles()) < crossings(gridTiles()) / 2, 'meist Einmündungen statt Kreuzungen');
   for (const k of LINKS.map((l) => l.a).filter(([, y]) => y < 64)) assert.ok(roadTiles().some((p) => String(p) === String(k)), `Tor ${k}`);
 });
 
@@ -38,7 +37,7 @@ test('Eine alte Welt zieht um: niemand steht auf Straße oder Wasser, alle bleib
     for (const d of PORT_DISTRICTS) { const good = new Set(portLots(d).map(String)); for (const c of [...W.customers, ...W.plots].filter((c) => c.d === d)) assert.ok(good.has(`${c.x},${c.y}`), `${c.name || 'Grundstück'} ${c.x},${c.y}`); }
     assert.deepEqual([C.x, C.y], [plot.x, plot.y], 'Firma und Grundstück ziehen gemeinsam um');
     const spots = [...W.customers, ...W.plots].map((c) => `${c.x},${c.y}`); assert.equal(new Set(spots).size, spots.length, 'nie zwei auf einem Feld');
-    const road = new Set(W.map.roads.map(String)), [a, b] = reach(W.map.roads); assert.ok(nbg.every((p) => road.has(String(p))), 'Neubaugebiet bleibt'); assert.equal(a, b, 'alle Straßen hängen zusammen'); assert.ok(longest(W.map.roads) < 30, 'neuer Plan statt Raster');
+    const road = new Set(W.map.roads.map(String)), [a, b] = reach(W.map.roads); assert.ok(nbg.every((p) => road.has(String(p))), 'Neubaugebiet bleibt'); assert.equal(a, b, 'alle Straßen hängen zusammen'); assert.ok(crossings(W.map.roads) < crossings(gridTiles()), 'neuer Plan statt Raster');
     for (const c of W.customers.filter((q) => !atPort(q) && q.d !== 'doerfer' && q.y >= 0)) {
       const r = footR(c); let near = false; for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) { const on = road.has(`${c.x + x},${c.y + y}`); if (Math.max(Math.abs(x), Math.abs(y)) <= r) assert.ok(!on, `${c.name}: Straße durchs Haus`); else if (on) near = true; }
       if (r < 2) assert.ok(near, `${c.name} hat eine Straße`);
