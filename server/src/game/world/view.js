@@ -27,7 +27,7 @@ import { azubiOffers, azubiMax } from './azubi.js';
 import { SPEC, SPECS, FIBER } from '../data.js';
 import { levelPath } from '../path.js';
 import {
-  msFee, msBy, msInterest, msFits, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, pkgKey, CARE, careText,
+  msFee, msBy, msInterest, msFits, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, fameFor, pkgKey, CARE, careText,
   fairText
 } from './market.js';
 import { REACTIONS, creditRoom, pushOf, bridgeLeft, bridgeUntil } from './boss.js';
@@ -121,7 +121,7 @@ export function view(W, companyId, names = {}) {
       id: T.id, c: T.c, s: T.s, bud: T.bud, end: T.end, groups: T.groups || null, market: T.market || null, incumbent: T.incumbent || null,
       // Verdeckte Angebote: nur ein grober Eindruck, wie umkämpft es ist
       buzz: (() => { const n = Object.keys(T.bids).filter((id) => Number(id) !== companyId).length; return n === 0 ? 'Noch keine Konkurrenz in Sicht' : n <= 2 ? 'Es gibt Interessenten' : 'Heiß umkämpft'; })(),
-      myBid: C ? T.bids[C.id]?.pct ?? null : null, myPkg: C && T.bids[C.id] ? pkgKey(T, T.bids[C.id].pkg) : null, pkgs: pkgKey(T, 'basis') !== 'premium', lock: C ? lockReason(C, W, T) : 'Keine Firma', load: C && !lockReason(C, W, T) ? bidLoad(C, W, T) : null, mat: C ? materialCost(C, T, W) : 0,
+      myBid: C ? T.bids[C.id]?.pct ?? null : null, myPkg: C && T.bids[C.id] ? pkgKey(T, T.bids[C.id].pkg) : null, pkgs: pkgKey(T, 'basis') !== 'premium', lock: C ? lockReason(C, W, T) : 'Keine Firma', load: C && !lockReason(C, W, T) ? bidLoad(C, W, T) : null, mat: C ? materialCost(C, T, W) : 0, fame: C ? fameFor(C, T) : 1,
     })),
     // Flurfunk: wechselwillige Leute bei der Konkurrenz (nur vage Infos)
     rumors: C ? Object.values(W.companies).filter((F) => F !== C && W.t - F.created >= PROTECT_HOURS).flatMap((F) => F.staff

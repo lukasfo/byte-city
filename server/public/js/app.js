@@ -899,9 +899,10 @@
       const q = fit.length ? Math.max(...fit.map((e) => e.level)) : 0;
       const free = freeStaff(sv.roles).length;
       const pk = tPkg(T), PK = K.PACKAGES?.[pk] || { price: 1, mat: 1 };
-      const price = Math.round((T.bud * pct * PK.price) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10;
+      const price = Math.round((T.bud * pct * PK.price * (T.fame || 1)) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10;
       body += `<div class="small" style="margin-top:8px">Braucht ${sv.roles.map((r) => K.ROLES[r]).join(' oder ')}. ${q ? `Dein Bester dafür: ${q >= 9 ? 'ein echter Profi' : q >= 7 ? 'sehr erfahren' : q >= 5 ? 'solide erfahren' : q >= 3 ? 'ganz ordentlich' : 'noch Anfänger'}, ${free ? `${free} frei` : 'gerade alle beschäftigt'}.` : '<span class="ko">Du hast niemanden, der das kann.</span>'}</div>
         <div class="mute small">${K.DISTRICTS[c.d] ? `Kunden hier achten ${K.DISTRICTS[c.d].focus}.` : ''}${mat ? ` Hardware und Lizenzen kosten dich etwa ${eur(mat)}.` : ''}</div>
+        ${T.fame > 1 ? `<div class="small" style="margin-top:6px">⭐ Dein guter Name: Der Kunde legt ${Math.round((T.fame - 1) * 100)} % auf deinen Preis drauf.</div>` : ''}
         ${T.pkgs && K.PACKAGES ? pkgPicker(T, pk) : ''}
         ${bidLoadLine(T, pk)}
         <div class="bidrow"><input type="range" min="60" max="120" step="5" value="${pct}" data-t="${T.id}" aria-label="Preis in Prozent des Budgets">
@@ -2970,7 +2971,7 @@
     if (t.dataset.t) {
       const T = S.tenders.find((x) => x.id === Number(t.dataset.t)), v = Number(t.value);
       ui.draft[t.dataset.t] = v;
-      if (T) { const PK = K.PACKAGES?.[tPkg(T)] || { price: 1, mat: 1 }, price = Math.round((T.bud * v * PK.price) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10; t.nextElementSibling.textContent = `${v} % = ${eur(price)}${mat ? ` (Marge ${eur(price - mat)})` : ''}`; }
+      if (T) { const PK = K.PACKAGES?.[tPkg(T)] || { price: 1, mat: 1 }, price = Math.round((T.bud * v * PK.price * (T.fame || 1)) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10; t.nextElementSibling.textContent = `${v} % = ${eur(price)}${mat ? ` (Marge ${eur(price - mat)})` : ''}`; }
     }
     if (t.dataset.pol === 'pct') $('polpct').textContent = `${t.value} % vom Budget`;
     if (t.dataset.pol === 'msPct') $('polmspct').textContent = `${t.value} % vom üblichen Preis`;

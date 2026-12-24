@@ -311,7 +311,7 @@ Fortschritt läuft auf drei Achsen: **Firmenstufe** (was man darf), **Gebäude**
 | 1 | Garagen-Startup | Spielstart | Störungen, Arbeitsplätze, Backup, Drucker, Dorf |
 | 2 | Kleines Systemhaus | Ruf 60, 5 Projekte | Microsoft 365, Netzwerk, Security, Telefonie, DATEV, Kleinstadt, Ausbau zum Ladenbüro |
 | 3 | IT-Dienstleister | Ruf 400, 20.000 € Umsatz | Schul-IT, IaaS, Digitalisierungsberatung, Produktionsdruck, Gewerbegebiet, Bürohaus, 1 Niederlassung |
-| 4 | Regionales Systemhaus | Ruf 1.500, 10 Wartungsverträge | Security-Monitoring, Rechenzentrum, Modern Workplace, Industriegebiet, Firmenzentrale, 2 Niederlassungen |
+| 4 | Regionales Systemhaus | Ruf 1.500, 5 Wartungsverträge | Security-Monitoring, Rechenzentrum, Modern Workplace, Industriegebiet, Firmenzentrale, 2 Niederlassungen |
 | 5 | Systemhaus-Gruppe | Ruf 3.000, Firmenwert 1,5 Mio. € | Tech-Campus, 3 Niederlassungen |
 | 6 | IT-Konzern | Ruf 6.000, Firmenwert 3 Mio. €, ISO 27001, ein Konzern als Wartungskunde (nur Spieler) | Eigenes Rechenzentrum, Campus-Extras, Software-Zentrale (zweites Produkt), Wahrzeichen-Aufträge, KI-Einführung, Zero Trust, Notfall-RZ |
 

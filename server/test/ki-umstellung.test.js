@@ -53,3 +53,15 @@ test('KI bleibt auch im Vollausbau ein Nebengeschäft', () => {
   const day = compute(C), job = labView(C, W).contract;
   assert.ok(day.revenue - day.cost + job.fee / 3 < 150000, `${day.revenue - day.cost} + ${job.fee / 3}`);
 });
+
+test('Was die KI schon eingespielt hat, wird von der Erstattung abgezogen', () => {
+  const { W, C } = oldWorld({ aiLevel: 2 });
+  C.fin = { day: Math.floor(W.t / 24), cur: {}, days: [[0, { ki: 6000000, kibetrieb: -1000000 }, 0, 0]], pts: [] };
+  advance(W, 0.1);
+  assert.equal(refund(C), 20100000 - 248000 - 5000000);
+  const rich = oldWorld({ aiLevel: 2 });
+  rich.C.fin = { day: Math.floor(rich.W.t / 24), cur: {}, days: [[0, { ki: 90000000 }, 0, 0]], pts: [] };
+  advance(rich.W, 0.1);
+  assert.equal(refund(rich.C), 0);
+  assert.ok(rich.C.log.some((l) => /schon selbst wieder eingespielt/.test(JSON.stringify(l))));
+});
