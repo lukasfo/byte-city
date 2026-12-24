@@ -40,6 +40,15 @@ export const RELEASES = [
     ],
   },
   {
+    version: '2.0.11',
+    date: '2026-12-24',
+    title: 'Ankündigungen bleiben stehen',
+    features: [],
+    fixes: [
+      'Ankündigungen der Stadtverwaltung bleiben jetzt so lange offen, bis du „Alles klar“ drückst. Bisher waren sie nach dem Neuladen der Seite einfach weg, auch wenn du sie noch gar nicht gelesen hattest.',
+    ],
+  },
+  {
     version: '2.0.10',
     date: '2026-12-24',
     title: 'Space-Z hebt ab',

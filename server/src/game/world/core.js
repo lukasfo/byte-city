@@ -626,12 +626,14 @@ export function announce(W, text) {
   const t = cleanName(text, 200);
   if (t.length < 3) throw new GameError('Die Ankündigung ist zu kurz.');
   worldLog(W, `📢 Stadtverwaltung: ${t}`, 'admin');
-  W.announce = { id: W.log[0].id, at: Date.now(), text: t }; // jeder Spieler sieht sie einmal als Fenster
+  W.announce = { id: W.log[0].id, at: Date.now(), text: t };
   (W.announces ||= []).unshift({ id: W.log[0].id, at: W.announce.at, t: W.t, text: t });
   if (W.announces.length > 20) W.announces.length = 20;
   adm(W, 'neu', `Ankündigung an alle: ${t}`);
   return t;
 }
+// Ankündigungen, die ein Spieler noch nicht bestätigt hat (älteste zuerst)
+export const openAnnounces = (W, seenAt) => (W.announces || []).filter((a) => a.at > seenAt).map((a) => ({ id: a.id, at: a.at, text: a.text })).reverse();
 // Ankündigung zurücknehmen: verschwindet aus Fenster, Stadtmeldungen und Infoscreen
 export function unannounce(W, id) {
   const a = (W.announces || []).find((x) => x.id === Number(id));

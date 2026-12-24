@@ -58,7 +58,7 @@ export function touchUser(userId) {
 export async function userFromToken(token) {
   if (!token) return null;
   const { rows } = await pool.query(
-    'select u.id, u.username, u.display_name, u.is_admin, u.role, u.tester, u.notes_seen from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()',
+    'select u.id, u.username, u.display_name, u.is_admin, u.role, u.tester, u.notes_seen, u.announce_seen from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now()',
     [sha(token)],
   );
   return rows[0] || null;
