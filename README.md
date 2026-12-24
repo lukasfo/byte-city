@@ -168,7 +168,7 @@ Byte City zählt Versionen als `MAJOR.MINOR.PATCH`. Jede Änderung, die Spieler 
 1. Oben einen neuen Eintrag anlegen, wenn der oberste schon auf `main` veröffentlicht ist. Sonst den obersten ergänzen: Alle Änderungen, die bis zum nächsten Release in `develop` landen, teilen sich einen Eintrag und eine Version.
 2. Version wählen: in kleinen Schritten. Fehlerbehebungen und auch neue Funktionen erhöhen die letzte Stelle (1.6.0 → 1.6.1). Die mittlere oder erste Stelle steigt nur bei größeren Meilensteinen, die der Maintainer festlegt.
 3. Beim neuen Eintrag dieselbe Version in `server/package.json` eintragen (`npm version <x.y.z> --no-git-tag-version` im Ordner `server`). Ein Test prüft, dass beide gleich sind.
-4. Texte für Spieler schreiben: neue Funktionen mit kurzem Titel und ein bis drei Sätzen, was sich ändert und warum es nützt; Fehlerbehebungen als ein Satz. Keine internen Namen oder Zahlen aus dem Code, reine Verwaltungs- und Technikänderungen weglassen.
+4. Texte für Spieler schreiben: neue Funktionen mit kurzem Titel und ein bis drei Sätzen, was sich ändert und warum es nützt; Fehlerbehebungen als ein Satz. Persönlich in der Ich-Form statt „wir“, ab und zu darf ein kleiner Spaß dabei sein. Keine internen Namen oder Zahlen aus dem Code, reine Verwaltungs- und Technikänderungen weglassen.
 
 ### Branches und Releases
 
