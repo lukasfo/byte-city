@@ -1,7 +1,7 @@
 // Planet: Regionen, Gelände, Auswahl der sichtbaren Kacheln und die Umrechnung zwischen flacher Karte und Kugel
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt, moonAt, MONTH, villages, atVillage } from '../public/js/planet-gelaende.js';
+import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt, moonAt, skyPlace, MONTH, villages, atVillage } from '../public/js/planet-gelaende.js';
 import { COUNTRY, inPort, isPortRoad, portTiles } from '../public/js/port-karte.js';
 import { freshWorld } from './helpers.js';
 
@@ -109,4 +109,12 @@ test('Der Mond wandert ohne Sprung und durchläuft in einem Monat alle Phasen', 
     near.push(dot(a, sunAt(t % 24)));
   }
   assert.ok(Math.max(...near) > .9 && Math.min(...near) < -.9, 'Neumond und Vollmond kommen vor');
+});
+
+test('Sonne und Mond stehen fest zwischen den Sternen und rasten nicht am Bildrand ein', () => {
+  for (let a = 5; a < 160; a += 5) { // Winkel neben der Blickrichtung zum Planeten
+    const w = a / 180 * Math.PI, [x, y] = skyPlace([Math.sin(w), 0, -Math.cos(w)]), q = x / skyPlace([1, 0, 0])[0], l = q * q;
+    assert.ok(Math.abs(2 * q / (1 + l) - Math.sin(w)) < 1e-9 && Math.abs((l - 1) / (1 + l) + Math.cos(w)) < 1e-9 && y === 0, `${a} Grad`); // Gegenrechnung wie skyDir() im Shader
+  }
+  assert.equal(skyPlace([0, 0, 1])[2], 0);
 });

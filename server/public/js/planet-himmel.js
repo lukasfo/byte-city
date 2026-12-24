@@ -5,7 +5,7 @@
  * Wolken und Unregelmäßigkeiten entstehen einmal auf der Grafikkarte als Bild, danach kostet das Zeichnen wenig.
  */
 import * as THREE from 'three';
-import { R, BALL, clamp, smooth, dirOf, terrain, toPlanet } from './planet-gelaende.js';
+import { R, BALL, clamp, smooth, dirOf, terrain, toPlanet, FOV, skyPlace } from './planet-gelaende.js';
 import { mid } from './kugel.js';
 
 const MW = 512, MH = 256, STRIPS = 32; // Größe der Landkarte für das Meer, Streifen beim Berechnen
@@ -14,9 +14,8 @@ const QUAD = 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec
 const HASH = `precision highp int;
   vec3 hash( ivec3 p ) { uvec3 v = uvec3( p ) * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return vec3( v >> 8u ) / 16777216.0; }`;
 
-/* ---------- Himmelskugel ----------
-   FOV: Weitwinkel. Was 90 Grad neben der Blickrichtung steht, liegt FOV Kugelradien neben der Mitte des Planeten. */
-const FOV = 1.75, SUN_R = .062, MOON_R = .1;
+/* ---------- Himmelskugel ---------- */
+const SUN_R = .062, MOON_R = .1;
 const AXIS = 'const vec3 POLE = vec3( 0.48, 0.62, 0.62 ), CORE = vec3( 0.79, -0.44, -0.17 );'; // Lage der Milchstraße
 const STARS = `${HASH}
   // Bildpunkt p (in Kugelradien ab Mitte) nach Richtung im Blick
@@ -134,16 +133,6 @@ const SKY = `uniform sampler2D uTex; uniform vec2 uHalf, uCen; uniform mat3 uM; 
     gl_FragColor = vec4( mix( halo, col, inside ), a * inside ) * uK;
   }`;
 
-// Platz am Himmel für die Richtung s im Blick (x rechts, y oben, z zur Kamera), in Kugelradien ab der Mitte des Planeten.
-// Rückt mit dem Winkel nach außen und wartet am Bildrand. Erst weit hinter der Kamera zieht es ganz hinaus: dritter Wert 0.
-// half: halbe Bildgröße, cen: Mitte der Kugel im Bild, rad: Radius der Scheibe
-export function skyPlace(s, half, cen, rad) {
-  const l = Math.hypot(s[0], s[1]) || 1e-6, x = s[0] / l, y = s[1] / l, far = FOV * l / Math.max(1e-3, 1 - s[2]);
-  const edge = Math.min(((x > 0 ? half[0] - cen[0] : half[0] + cen[0]) / R - rad * 1.25) / Math.max(1e-6, Math.abs(x)), ((y > 0 ? half[1] - cen[1] : half[1] + cen[1]) / R - rad * 1.25) / Math.max(1e-6, Math.abs(y)));
-  const out = smooth(.72, .97, s[2]), k = edge > .9 ? Math.min(far, edge) + out * rad * 14 : far;
-  return [x * k, y * k, out < 1 ? 1 : 0];
-}
-
 export function createSky(moving, still) {
   const U = { uTex: { value: null }, uHalf: { value: new THREE.Vector2() }, uCen: { value: new THREE.Vector2() }, uM: { value: new THREE.Matrix3() }, uSun: { value: new THREE.Vector3(0, 0, 1) },
     uK: { value: 0 }, uFar: { value: 0 }, uAir: { value: 0 }, uFine: { value: 0 }, uT: { value: 0 },
@@ -184,10 +173,10 @@ export function createSky(moving, still) {
   const flat = new THREE.Camera(), ex = [1, 0, 0], v = new THREE.Vector3();
   // Blick und Stand von Sonne und Mond (Richtungen in der Welt) für beide Flächen
   function aim(cam, sun, moon) {
-    const half = [(cam.right - cam.left) / 2, (cam.top - cam.bottom) / 2]; U.uHalf.value.set(...half);
-    v.set(mid.value.x, -BALL, mid.value.y).applyMatrix4(cam.matrixWorldInverse); const cen = [v.x, v.y]; U.uCen.value.set(v.x, v.y);
-    U.uMoonP.value.set(...skyPlace(v.set(...moon).transformDirection(cam.matrixWorldInverse).toArray(), half, cen, MOON_R));
-    U.uSun.value.set(...sun).transformDirection(cam.matrixWorldInverse); U.uSunP.value.set(...skyPlace(U.uSun.value.toArray(), half, cen, SUN_R));
+    U.uHalf.value.set((cam.right - cam.left) / 2, (cam.top - cam.bottom) / 2);
+    v.set(mid.value.x, -BALL, mid.value.y).applyMatrix4(cam.matrixWorldInverse); U.uCen.value.set(v.x, v.y);
+    U.uMoonP.value.set(...skyPlace(v.set(...moon).transformDirection(cam.matrixWorldInverse).toArray()));
+    U.uSun.value.set(...sun).transformDirection(cam.matrixWorldInverse); U.uSunP.value.set(...skyPlace(U.uSun.value.toArray()));
     // Drehung vom Blick auf den Planeten: Spalten sind rechts, oben und zur Kamera
     const e = cam.matrixWorld.elements, c = [0, 4, 8].map((i) => { ex[0] = e[i]; ex[1] = e[i + 1]; ex[2] = e[i + 2]; return toPlanet([...ex]); });
     U.uM.value.fromArray(c.flat());
