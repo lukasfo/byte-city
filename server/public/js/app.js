@@ -273,12 +273,21 @@
     if ('news' in data) ui.news = data.news;
     if (data.version) ui.version = data.version;
     if (ui.news && !ui.newsShown && !ui.update && $('modal').hidden && localStorage.getItem('bc_intro')) { ui.newsShown = true; showModal(newsModal(ui.news), true); }
-    // Ankündigung der Stadtverwaltung: einmal als Fenster, sobald gerade kein anderes offen ist
-    const an = S.announce;
-    if (an && localStorage.getItem('bc.announceSeen') !== String(an.id) && $('modal').hidden && localStorage.getItem('bc_intro')) {
-      localStorage.setItem('bc.announceSeen', String(an.id));
-      showModal(`<h2>📢 Ankündigung</h2><p class="mute small" style="margin-top:-4px">von der Stadtverwaltung</p><p style="font-size:17px">${esc(an.text)}</p><button class="btn" data-act="close">Alles klar</button>`);
-    }
+    if ('announces' in data) ui.announces = data.announces;
+    showAnnounces();
+  }
+  // Ankündigungen der Stadtverwaltung: bleiben, bis der Spieler sie mit „Alles klar“ bestätigt.
+  // Verdrängt ein anderes Fenster sie oder wird neu geladen, kommen sie wieder.
+  function showAnnounces() {
+    const list = (ui.announces || []).filter((a) => a.at > (ui.announceAck || 0));
+    const key = list.map((a) => a.id).join(','), open = $('modal').hidden ? null : $('modalc').querySelector('[data-announces]');
+    if (open?.dataset.announces === key) return;
+    if (!list.length) { if (open) $('modal').hidden = true; return; } // zurückgenommen oder woanders bestätigt
+    if ((!open && !$('modal').hidden) || !localStorage.getItem('bc_intro')) return;
+    const when = (at) => new Date(at).toLocaleString('de-DE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    showModal(`<div data-announces="${esc(key)}"><h2>📢 ${list.length > 1 ? 'Ankündigungen' : 'Ankündigung'}</h2><p class="mute small" style="margin-top:-4px">von der Stadtverwaltung</p>
+      ${list.map((a) => `<p style="font-size:17px;overflow-wrap:anywhere">${esc(a.text)}<br><span class="mute small">${esc(when(a.at))} Uhr</span></p>`).join('')}
+      <button class="btn" data-act="announce-ok" data-at="${list.at(-1).at}">Alles klar</button></div>`);
   }
   // Offene Chefsachen im Browser-Tab: Zahl im Titel und ein roter Punkt am Symbol
   let tabN = -1, iconImg = null;
@@ -2849,7 +2858,7 @@
       case 'paper': ui.paperIdx = Number(b.dataset.v) || 0; break;
       case 'react-pick': ui.reactOpen = ui.reactOpen === Number(b.dataset.id) ? null : Number(b.dataset.id); break;
       case 'react': ui.reactOpen = null; await act({ type: 'react', logId: Number(b.dataset.id), emoji: b.dataset.v }, true); return;
-      case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
+      case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; ui.announces = null; ui.announceAck = 0; session = await api('/api/session'); showAuth(); return;
       case 'close': $('modal').hidden = true; return;
       case 'hb': handbook(b.dataset.k); return;
       case 'levelpath': ui.levelPath = !ui.levelPath; renderAll(true); return;
@@ -2867,6 +2876,7 @@
         return;
       }
       case 'ai-reset': ai.msgs = []; ai.hi = null; aiSave(); aiRender(); api('/api/assistant/reset', {}).catch(() => {}); $('aiq').focus(); return;
+      case 'announce-ok': ui.announceAck = Number(b.dataset.at); $('modal').hidden = true; await api('/api/announce/seen', { at: ui.announceAck }).catch(() => { ui.announceAck = 0; }); return;
       case 'news-ok': ui.news = null; $('modal').hidden = true; await api('/api/news/seen', {}).catch(() => {}); return;
       case 'bfilter-reset': ui.boerse = null; break;
       case 'away-close': ui.away = null; banners(); await act({ type: 'seen' }, true); return;
