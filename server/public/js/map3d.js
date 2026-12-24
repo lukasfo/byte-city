@@ -3798,6 +3798,21 @@ function frameGap(now) {
   const active = now - lastInput < 1500 || cine, idle = now - lastInput > 60000 || !document.hasFocus();
   return 1000 / (active ? (LOW ? 30 : 60) : idle ? (LOW ? 10 : 15) : (LOW ? 20 : 30)) - 2;
 }
+// Leerlauf nutzen: Gelände und Wälder für die nächsten Zoomstufen und den Bildrand bauen, bevor man sie braucht
+let foreKey = '', foreViews = null, foreAt = 0, warming = true;
+function prepareFar(now) {
+  const moving = now - lastInput < 200, ms = moving ? 1.5 : LOW ? 4 : 8;
+  if (warming) { warming = planet.warm(renderer, cam, rt); if (warming && !moving) return; }
+  const key = [Math.round(state.tx / 6), Math.round(state.tz / 6), Math.round(Math.log(state.zoom) * 4), Math.round(state.turn * 6), cam.right].join();
+  if (key !== foreKey) { if (now - foreAt < 300) return; foreAt = now; foreKey = key; foreViews = foresee(); }
+  if (foreViews && !planet.ahead(foreViews, ms)) foreViews = null;
+}
+function foresee() {
+  const keep = { ...state }, d = [dirty, overlayDirty], shot = (grow) => { const c = cam.clone(); c.matrixWorldInverse.copy(cam.matrixWorldInverse); return { cam: c, axis: DIR.clone(), grow }; };
+  const out = [shot(1.35)], end = globeZoom();
+  for (let z = state.zoom / 1.35; z > end * 1.05; z /= 1.35) { state.zoom = z; place(); out.push(shot(1.1)); }
+  state.zoom = end; place(); out.push(shot(1)); Object.assign(state, keep); place(); [dirty, overlayDirty] = d; return out;
+}
 function loop(now) {
   requestAnimationFrame(loop);
   if (document.hidden || !view) { fpsT = now; frames = 0; slow = 0; return; } // unsichtbar: Bildrate neu messen
@@ -3812,7 +3827,8 @@ function loop(now) {
     placeSun(); renderer.shadowMap.needsUpdate = true; if (townBtn) townBtn.textContent = atHarbour() ? '🏙️' : '⚓';
   }
   port.step(now / 1000, dt, SKYU.uLights.value, far < .9 && Math.hypot(state.tx - PORT.x0 - PORT.w / 2, state.tz - PORT.y0 - PORT.h / 2) < 40 + 70 / state.zoom * Math.max(1, aspect()));
-  if (!TV && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
+  // Schärfe erst umstellen, wenn die Karte ruht: Dabei entstehen alle Zeichenflächen neu, das ruckelt mitten im Zoomen
+  if (!TV && now - lastInput > 250 && !cine && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
   const t0 = performance.now();
   if (dirty || renderer.shadowMap.needsUpdate) { dirty = planet.update(cam, DIR, far, globeC, now - lastInput < 200 || cine ? 4 : 10);
@@ -3824,6 +3840,7 @@ function loop(now) {
   renderer.render(compScene, compCam);
   renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true;
   if (overlayDirty || pops.length) { overlayDirty = false; drawOverlay(now); }
+  if (!dirty && !cine && !follow) prepareFar(now);
   slow += performance.now() - t0;
   frames++; if (now - fpsT > 1000) { tvPace(now, frames * 1000 / (now - fpsT), frameGap(now)); fps = frames; cpu = +(slow / frames).toFixed(2); frames = 0; slow = 0; fpsT = now; const yc = youColor(); if (yc !== ringCol) { ringCol = yc; buildRings(); } }
 }
@@ -4036,7 +4053,7 @@ window.BCMap = {
   // Zum Ausprobieren: Uhrzeit und Monat festhalten, z. B. BCMap.setClock({ hour: 21, month: 0 }); setClock(null) = wieder Spielzeit
   fireworks(sec = 20) { fw.until = performance.now() + sec * 1000; },
   setClock(o) { clockFix = o || null; if (view) { sigStatic = ''; sigDyn = ''; update(view); } applySky(true); },
-  stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, drawn: renderer ? renderer.info.render.triangles : 0, geos: renderer ? renderer.info.memory.geometries : 0, texs: renderer ? renderer.info.memory.textures : 0, buildMs: stats.buildMs, detail, tiles: planet?.stat.tiles, open: dirty, view: { ...state, far }, still: still.tris, stillCalls: still.calls, shuttles: shuttles.size, anims: anims.length }; },
+  stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, drawn: renderer ? renderer.info.render.triangles : 0, geos: renderer ? renderer.info.memory.geometries : 0, texs: renderer ? renderer.info.memory.textures : 0, buildMs: stats.buildMs, detail, tiles: planet?.stat.tiles, late: planet?.stat.late, ahead: planet?.stat.ahead, built: planet?.stat.built, preparing: !!foreViews || warming, open: dirty, view: { ...state, far }, still: still.tris, stillCalls: still.calls, shuttles: shuttles.size, anims: anims.length }; },
 };
 window.__goTo = (x, z, zoom) => goTo(x, z, zoom);
 window.dispatchEvent(new Event('bcmap-ready'));
