@@ -86,13 +86,18 @@ export function createSky(moving) {
     renderer.setRenderTarget(rt); renderer.render(bake, still); renderer.setRenderTarget(null); renderer.autoClear = auto;
     if (++strip === STRIPS) { U.uTex.value = rt.texture; bake.material.dispose(); map.dispose(); }
   }
+  // Shader schon vorab im Hintergrund übersetzen, sonst stockt es beim ersten Herauszoomen
+  function compile(renderer) {
+    if (warm) return; warm = 1; const both = new THREE.Scene(), m = mesh.clone(); m.visible = true; both.add(m, bake); renderer.compileAsync(both, still).catch(() => {}).then(() => { warm = 2; });
+  }
   const still = new THREE.Camera(), ex = [1, 0, 0], v = new THREE.Vector3();
   return {
     mesh,
+    // Wolken vorbereiten, ein kleines Stück je Aufruf. Gibt true zurück, solange noch etwas fehlt.
+    warm(renderer, small) { compile(renderer); if (strip < STRIPS) prepare(renderer, small); return strip < STRIPS; },
     // sun: Richtung zur Sonne in der Welt, k: Stärke, far: 0 Stadt bis 1 ganze Kugel. Gibt true zurück, solange noch gerechnet wird.
     update(renderer, cam, sun, k, far, dt, small) {
-      // Shader schon vorab im Hintergrund übersetzen, sonst stockt es beim ersten Herauszoomen
-      if (!warm) { warm = 1; const both = new THREE.Scene(), m = mesh.clone(); m.visible = true; both.add(m, bake); renderer.compileAsync(both, still).catch(() => {}).then(() => { warm = 2; }); }
+      compile(renderer);
       mesh.visible = k > 0 && warm === 2; if (!mesh.visible) return false;
       if (strip < STRIPS) prepare(renderer, small); else U.uFine.value = Math.min(1, U.uFine.value + dt * 1.4);
       U.uK.value = k; U.uFar.value = smooth(.25, .75, far); U.uAir.value = smooth(.1, .6, far); U.uT.value = (U.uT.value + dt * .0007) % 1;

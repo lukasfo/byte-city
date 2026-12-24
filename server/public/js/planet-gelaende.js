@@ -116,7 +116,7 @@ export function makeTile(f, level, x, y) {
   const ang = Math.max(...[[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => Math.acos(clamp(dot(mid, at(i, j)), -1, 1))));
   return { f, level, x, y, mid, ang, size: R * Math.PI / 2 / n, kids: null };
 }
-export const kidsOf = (t) => t.kids || (t.kids = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => makeTile(t.f, t.level + 1, t.x * 2 + i, t.y * 2 + j)));
+export const kidsOf = (t) => t.kids || (t.kids = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => Object.assign(makeTile(t.f, t.level + 1, t.x * 2 + i, t.y * 2 + j), { up: t })));
 
 // Liegt ein Fleck (Richtung, Winkelradius) hinter dem Horizont? axis zeigt vom Mittelpunkt zur Kamera. Die Karte hat
 // keinen Fluchtpunkt, darum sieht man immer genau die zugewandte Hälfte. h ist die größte Höhe auf dem Fleck.

@@ -102,8 +102,25 @@ const VIEW = [1, 1.02, 1], SUNV = [-30, 60, 42];
 let GLOW = 0, PAINT = '';
 const NOSNOW = 254 / 255;
 function noSnow(fn) { const g = GLOW; GLOW = NOSNOW; fn(); GLOW = g; }
+// Farbe als drei Bytes, jede nur einmal umgerechnet
+const byteCols = new Map();
+function bytesOf(col) {
+  let b = byteCols.get(col); if (b) return b;
+  tmp.set(col); b = [tmp.r, tmp.g, tmp.b].map((v) => Math.round(Math.min(1, v) * 255)); if (typeof col === 'string') byteCols.set(col, b); return b;
+}
+// Sammelt Dreiecke in Zahlenfeldern, die bei Bedarf wachsen. n: Zahl der Ecken
 class Mesher {
-  constructor(cull, ground) { this.p = []; this.c = []; this.g = []; this.cull = !!cull; this.ground = !!ground; }
+  constructor(cull, ground) { this.n = 0; this.P = new Float32Array(900); this.C = new Uint8Array(900); this.G = new Float32Array(300); this.cull = !!cull; this.ground = !!ground; }
+  get p() { return this.P.subarray(0, this.n * 3); }
+  get c() { return this.C.subarray(0, this.n * 3); }
+  get g() { return this.G.subarray(0, this.n); }
+  add(a, b, c, r, g, l, glow) {
+    if (this.n + 3 > this.G.length) for (const k of ['P', 'C', 'G']) { const o = this[k]; this[k] = new o.constructor(o.length * 2); this[k].set(o); }
+    const { P, C, G, n } = this, i = n * 3;
+    P[i] = a[0]; P[i + 1] = a[1]; P[i + 2] = a[2]; P[i + 3] = b[0]; P[i + 4] = b[1]; P[i + 5] = b[2]; P[i + 6] = c[0]; P[i + 7] = c[1]; P[i + 8] = c[2];
+    C[i] = C[i + 3] = C[i + 6] = r; C[i + 1] = C[i + 4] = C[i + 7] = g; C[i + 2] = C[i + 5] = C[i + 8] = l;
+    G[n] = G[n + 1] = G[n + 2] = glow; this.n = n + 3;
+  }
   tri(a, b, c, col) {
     // Beim Bau eines Kundenhauses: Dachflächen (für die Schüssel) und Fensterscheiben (für den Serverraum) merken, Laub zählt nicht
     if (this.rec && !PAINT && GLOW !== NOSNOW) { this.rec.push(a, b, c); if (GLOW >= .04 && GLOW < .998) this.win.push(a, b, c); }
@@ -112,40 +129,43 @@ class Mesher {
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       if (nx * VIEW[0] + ny * VIEW[1] + nz * VIEW[2] <= 0 && nx * SUNV[0] + ny * SUNV[1] + nz * SUNV[2] >= 0) return;
     }
-    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     // Flache Flächen knapp über dem Boden (Rasen auf Grundstücken, Teiche, Becken) liegen unter der Schneegrenze des Shaders: die färbt die Jahreszeit hier
     const flat = !PAINT && GLOW !== NOSNOW && !this.ground && SEASON !== 'summer' && a[1] === b[1] && a[1] === c[1] && a[1] < .06;
-    tmp.set(seasonCol(col, PAINT || (this.ground ? 'ground' : flat ? 'flat' : ''))); for (let i = 0; i < 3; i++) this.c.push(tmp.r, tmp.g, tmp.b);
-    this.g.push(GLOW, GLOW, GLOW);
+    const k = bytesOf(seasonCol(col, PAINT || (this.ground ? 'ground' : flat ? 'flat' : ''))); this.add(a, b, c, k[0], k[1], k[2], GLOW);
   }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
-  mesh(mat) { return geoMesh(new Float32Array(this.p), this.c, mat, this.g); }
+  mesh(mat) { return geoMesh(this.p.slice(), this.c.slice(), mat, this.g); }
   // In Kacheln (size × size Felder) aufteilen: was außerhalb des Bildes liegt, zeichnet die GPU nicht. In jeder Kachel stehen
   // große Dreiecke vorn und kleine hinten, damit setDetail() die kleinen aus der Ferne weglassen kann.
   chunks(mat, size = 12) {
-    const P = this.p, C = this.c, Gl = this.g, parts = new Map();
-    const put = (p, c, g, t, e) => {
-      const cx = Math.floor((p[t] + p[t + 3] + p[t + 6]) / 3 / size), cz = Math.floor((p[t + 2] + p[t + 5] + p[t + 8]) / 3 / size), k = cx + ',' + cz;
-      let q = parts.get(k); if (!q) parts.set(k, q = DETAIL.concat(0).map(() => ({ p: [], c: [], g: [] })));
-      const o = q[e >= DETAIL[0] ? 0 : e >= DETAIL[1] ? 1 : 2];
-      for (let i = 0; i < 9; i++) { o.p.push(p[t + i]); o.c.push(c[t + i]); }
-      for (let i = 0; i < 3; i++) o.g.push(g[t / 3 + i]);
-    };
-    // Lange Dreiecke teilen, sonst schneiden sie durch die Krümmung der Kugel
-    const split = (v, c, g) => {
+    const n0 = this.n, parts = new Map(), L = 2.2;
+    // Lange Dreiecke teilen, sonst schneiden sie durch die Krümmung der Kugel. Die Teile kommen hinten an die Felder.
+    const split = (v, r, g, l, w) => {
       const d = [0, 1, 2].map((i) => { const j = (i + 1) % 3; return Math.hypot(v[i][0] - v[j][0], v[i][2] - v[j][2]); }), i = d.indexOf(Math.max(...d));
-      if (d[i] <= 2.2) { put(v.flat(), c, g, 0, 9); return; }
-      const x = v[i], y = v[(i + 1) % 3], z = v[(i + 2) % 3], m = x.map((k, n) => (k + y[n]) / 2); split([x, m, z], c, g); split([m, y, z], c, g);
+      if (d[i] <= L) { this.add(v[0], v[1], v[2], r, g, l, w); return; }
+      const x = v[i], y = v[(i + 1) % 3], z = v[(i + 2) % 3], m = x.map((k, n) => (k + y[n]) / 2); split([x, m, z], r, g, l, w); split([m, y, z], r, g, l, w);
     };
-    for (let t = 0; t < P.length; t += 9) {
-      const e2 = (i, j) => (P[t + i] - P[t + j]) ** 2 + (P[t + i + 1] - P[t + j + 1]) ** 2 + (P[t + i + 2] - P[t + j + 2]) ** 2, e = Math.sqrt(Math.max(e2(0, 3), e2(3, 6), e2(6, 0)));
-      if (e > 2.2) split([P.slice(t, t + 3), P.slice(t + 3, t + 6), P.slice(t + 6, t + 9)], C.slice(t, t + 9), Gl.slice(t / 3, t / 3 + 3)); else put(P, C, Gl, t, e);
+    const e2 = (P, i, j) => (P[i] - P[j]) ** 2 + (P[i + 1] - P[j + 1]) ** 2 + (P[i + 2] - P[j + 2]) ** 2;
+    // Erst zählen: slot sagt für jedes Dreieck, in welche Kachel und Größe es gehört (-1: wurde geteilt)
+    const list = []; let slot = new Int32Array(n0 / 3 + 1024);
+    for (let q = 0; q * 3 < this.n; q++) {
+      const P = this.P, t = q * 9, e = q * 3 < n0 ? Math.max(e2(P, t, t + 3), e2(P, t + 3, t + 6), e2(P, t + 6, t)) : L * L;
+      if (q >= slot.length) { const o = slot; slot = new Int32Array(o.length * 2); slot.set(o); }
+      if (e > L * L) { slot[q] = -1; const at = (i) => [P[t + i], P[t + i + 1], P[t + i + 2]]; split([at(0), at(3), at(6)], this.C[t], this.C[t + 1], this.C[t + 2], this.G[q * 3]); continue; }
+      const k = (Math.floor((P[t] + P[t + 3] + P[t + 6]) / 3 / size) + 512) * 1024 + Math.floor((P[t + 2] + P[t + 5] + P[t + 8]) / 3 / size) + 512;
+      let id = parts.get(k); if (id === undefined) { parts.set(k, id = list.length); list.push([0, 0, 0]); }
+      const o = e >= DETAIL[0] ** 2 ? 0 : e >= DETAIL[1] ** 2 ? 1 : 2; list[id][o]++; slot[q] = id * 3 + o;
     }
+    // Dann an die richtige Stelle schreiben
+    const { P, C, G } = this, out = list.map(([a, b, c]) => { const m = (a + b + c) * 3; return { p: new Float32Array(m * 3), c: new Uint8Array(m * 3), g: new Float32Array(m), at: [0, a, a + b], lod: [a * 3, (a + b) * 3, Infinity] }; });
+    for (let q = 0; q * 3 < this.n; q++) {
+      if (slot[q] < 0) continue; const o = out[slot[q] / 3 | 0], i = o.at[slot[q] % 3]++, t = q * 9, u = i * 9;
+      for (let k = 0; k < 9; k++) { o.p[u + k] = P[t + k]; o.c[u + k] = C[t + k]; }
+      o.g[i * 3] = o.g[i * 3 + 1] = o.g[i * 3 + 2] = G[q * 3];
+    }
+    this.n = n0;
     const g = new THREE.Group();
-    for (const [A, B, D] of parts.values()) {
-      const m = geoMesh(new Float32Array([A, B, D].flatMap((q) => q.p)), [A, B, D].flatMap((q) => q.c), mat, [A, B, D].flatMap((q) => q.g));
-      m.userData.lod = [A.p.length / 3, (A.p.length + B.p.length) / 3, Infinity]; g.add(m);
-    }
+    for (const o of out) { const m = geoMesh(o.p, o.c, mat, o.g); m.userData.lod = o.lod; g.add(m); }
     return g;
   }
 }
@@ -155,13 +175,18 @@ function setDetail(k) {
   if (k === detail) return; detail = k;
   for (const g of [staticGroup, dynGroup]) g?.traverse((o) => { if (o.userData.lod) o.geometry.setDrawRange(0, o.userData.lod[k]); });
 }
+// pos: Ecken, col: Farben als Bytes, glow: Leuchten je Ecke. Jedes Dreieck ist flach, alle drei Ecken zeigen in dieselbe Richtung.
 function geoMesh(pos, col, mat, glow) {
-  const g = new THREE.BufferGeometry(), c8 = new Uint8Array(col.length);
-  for (let i = 0; i < col.length; i++) c8[i] = Math.round(Math.min(1, col[i]) * 255);
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(c8, 3, true));
+  const g = new THREE.BufferGeometry(), nor = new Int8Array(pos.length);
+  for (let i = 0; i < pos.length; i += 9) {
+    const ax = pos[i], ay = pos[i + 1], az = pos[i + 2], ux = pos[i + 3] - ax, uy = pos[i + 4] - ay, uz = pos[i + 5] - az, vx = pos[i + 6] - ax, vy = pos[i + 7] - ay, vz = pos[i + 8] - az;
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = 127 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    nor[i] = nor[i + 3] = nor[i + 6] = Math.round(x * l); nor[i + 1] = nor[i + 4] = nor[i + 7] = Math.round(y * l); nor[i + 2] = nor[i + 5] = nor[i + 8] = Math.round(z * l);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
   if (glow && glow.some((v) => v > 0)) { const g8 = new Uint8Array(glow.length); for (let i = 0; i < glow.length; i++) g8[i] = Math.round(glow[i] * 255); g.setAttribute('glow', new THREE.BufferAttribute(g8, 1, true)); }
-  g.computeVertexNormals(); g.computeBoundingSphere();
+  g.computeBoundingSphere();
   return new THREE.Mesh(g, mat);
 }
 // Netze wirklich freigeben (sonst wächst der Grafikspeicher bei jedem Neubau)
@@ -3798,6 +3823,21 @@ function frameGap(now) {
   const active = now - lastInput < 1500 || cine, idle = now - lastInput > 60000 || !document.hasFocus();
   return 1000 / (active ? (LOW ? 30 : 60) : idle ? (LOW ? 10 : 15) : (LOW ? 20 : 30)) - 2;
 }
+// Leerlauf nutzen: Gelände und Wälder für die nächsten Zoomstufen und den Bildrand bauen, bevor man sie braucht
+let foreKey = '', foreViews = null, foreAt = 0, warming = true;
+function prepareFar(now) {
+  const moving = now - lastInput < 200, ms = moving ? 1.5 : LOW ? 4 : 8;
+  if (warming) { warming = planet.warm(renderer, cam, rt); if (warming && !moving) return; }
+  const key = [Math.round(state.tx / 6), Math.round(state.tz / 6), Math.round(Math.log(state.zoom) * 4), Math.round(state.turn * 6), cam.right].join();
+  if (key !== foreKey) { if (now - foreAt < 300) return; foreAt = now; foreKey = key; foreViews = foresee(); }
+  if (foreViews && !planet.ahead(foreViews, ms)) foreViews = null;
+}
+function foresee() {
+  const keep = { ...state }, d = [dirty, overlayDirty], shot = (grow) => { const c = cam.clone(); c.matrixWorldInverse.copy(cam.matrixWorldInverse); return { cam: c, axis: DIR.clone(), grow }; };
+  const out = [shot(1.35)], end = globeZoom();
+  for (let z = state.zoom / 1.35; z > end * 1.05; z /= 1.35) { state.zoom = z; place(); out.push(shot(1.1)); }
+  state.zoom = end; place(); out.push(shot(1)); Object.assign(state, keep); place(); [dirty, overlayDirty] = d; return out;
+}
 function loop(now) {
   requestAnimationFrame(loop);
   if (document.hidden || !view) { fpsT = now; frames = 0; slow = 0; return; } // unsichtbar: Bildrate neu messen
@@ -3812,7 +3852,8 @@ function loop(now) {
     placeSun(); renderer.shadowMap.needsUpdate = true; if (townBtn) townBtn.textContent = atHarbour() ? '🏙️' : '⚓';
   }
   port.step(now / 1000, dt, SKYU.uLights.value, far < .9 && Math.hypot(state.tx - PORT.x0 - PORT.w / 2, state.tz - PORT.y0 - PORT.h / 2) < 40 + 70 / state.zoom * Math.max(1, aspect()));
-  if (!TV && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
+  // Schärfe erst umstellen, wenn die Karte ruht: Dabei entstehen alle Zeichenflächen neu, das ruckelt mitten im Zoomen
+  if (!TV && now - lastInput > 250 && !cine && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
   const t0 = performance.now();
   if (dirty || renderer.shadowMap.needsUpdate) { dirty = planet.update(cam, DIR, far, globeC, now - lastInput < 200 || cine ? 4 : 10);
@@ -3824,6 +3865,7 @@ function loop(now) {
   renderer.render(compScene, compCam);
   renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true;
   if (overlayDirty || pops.length) { overlayDirty = false; drawOverlay(now); }
+  if (!dirty && !cine && !follow) prepareFar(now);
   slow += performance.now() - t0;
   frames++; if (now - fpsT > 1000) { tvPace(now, frames * 1000 / (now - fpsT), frameGap(now)); fps = frames; cpu = +(slow / frames).toFixed(2); frames = 0; slow = 0; fpsT = now; const yc = youColor(); if (yc !== ringCol) { ringCol = yc; buildRings(); } }
 }
@@ -3937,7 +3979,7 @@ function stepFollow(now, dt) {
   place();
 }
 
-let onPick = () => {}, sigStatic = '', sigDyn = '', sigLock = '', sigSel = '', prevStage = null, pendingFocus = true;
+let onPick = () => {}, sigStatic = '', sigPlanet = '', sigDyn = '', sigLock = '', sigSel = '', prevStage = null, pendingFocus = true;
 function init(canvas, pickHandler, opts = {}) {
   cv = canvas; onPick = pickHandler || (() => {}); TV = !!opts.tv;
   try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
@@ -3980,7 +4022,7 @@ function layout(v) {
   styleOf = (x, y) => styleAt.get(x + ',' + y) || 'rural';
 }
 // Ein einzelner Baum wie auf der Karte, für die Wälder des Planeten
-function baum(kind, seed) { const M = new Mesher(); tree(frame(M, 0, 0), 0, 0, (k) => hxy(seed, k, 71), kind); return { p: M.p, c: M.c }; }
+function baum(kind, seed) { const M = new Mesher(); tree(frame(M, 0, 0), 0, 0, (k) => hxy(seed, k, 71), kind); return { p: M.p.slice(), c: Float32Array.from(M.c, (v) => v / 255) }; }
 function update(v) {
   if (!renderer || !v || !v.map) return;
   if (v.clock && (!clock || v.clock.t !== clock.t)) clock = { t: v.clock.t, speed: v.clock.speed, at: performance.now() };
@@ -3997,7 +4039,10 @@ function update(v) {
     sigStatic = sStatic;
     layout(v);
     placeSun();
-    const t0 = performance.now(); planet.reset(); build(); spawn(); stats.buildMs = Math.round(performance.now() - t0);
+    const t0 = performance.now(), sPlanet = [SEASON, SEASON_K, W, H, LOW].join();
+    // Das Gelände ringsum hängt nicht an Kunden und Firmen, es bleibt stehen, wenn nur jemand dazukommt
+    if (sPlanet !== sigPlanet) { sigPlanet = sPlanet; planet.reset(); foreKey = ''; foreViews = null; }
+    build(); spawn(); stats.buildMs = Math.round(performance.now() - t0);
     sigDyn = ''; sigLock = ''; sigSel = '';
     for (const [k, sh] of shuttles) dropVan(k, sh); firstSync = true;
     applySky(true);
@@ -4036,7 +4081,7 @@ window.BCMap = {
   // Zum Ausprobieren: Uhrzeit und Monat festhalten, z. B. BCMap.setClock({ hour: 21, month: 0 }); setClock(null) = wieder Spielzeit
   fireworks(sec = 20) { fw.until = performance.now() + sec * 1000; },
   setClock(o) { clockFix = o || null; if (view) { sigStatic = ''; sigDyn = ''; update(view); } applySky(true); },
-  stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, drawn: renderer ? renderer.info.render.triangles : 0, geos: renderer ? renderer.info.memory.geometries : 0, texs: renderer ? renderer.info.memory.textures : 0, buildMs: stats.buildMs, detail, tiles: planet?.stat.tiles, open: dirty, view: { ...state, far }, still: still.tris, stillCalls: still.calls, shuttles: shuttles.size, anims: anims.length }; },
+  stats() { return { fps, ms: cpu, tris: stats.tris + stats.dynTris, calls: renderer ? renderer.info.render.calls : 0, drawn: renderer ? renderer.info.render.triangles : 0, geos: renderer ? renderer.info.memory.geometries : 0, texs: renderer ? renderer.info.memory.textures : 0, buildMs: stats.buildMs, detail, tiles: planet?.stat.tiles, late: planet?.stat.late, ahead: planet?.stat.ahead, built: planet?.stat.built, preparing: !!foreViews || warming, open: dirty, view: { ...state, far }, still: still.tris, stillCalls: still.calls, shuttles: shuttles.size, anims: anims.length }; },
 };
 window.__goTo = (x, z, zoom) => goTo(x, z, zoom);
 window.dispatchEvent(new Event('bcmap-ready'));

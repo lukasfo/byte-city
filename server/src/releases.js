@@ -32,6 +32,7 @@ export const RELEASES = [
     fixes: [
       'Zufriedene Wartungskunden bleiben jetzt meistens bei dir, auch wenn eine andere Firma dort einen Auftrag erledigt. Komplettkunden behältst du dann mit allen Diensten, solange sie nicht unzufrieden sind.',
       'Wechselt ein Kunde doch, steht alles in einer Meldung: warum er geht und welche Dienste er mitnimmt.',
+      'Beim Herauszoomen tauchen keine Bäume mehr plötzlich auf, und die Karte läuft flüssiger.',
     ],
   },
   {

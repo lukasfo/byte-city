@@ -60,11 +60,12 @@ export const COUNTRY = (() => {
   return out.filter(([, y]) => y > 63.5 && y < 103.5);
 })();
 export const STOPS = [{ name: 'Kuckucksried', y0: 74.6, y1: 82.6, at: 48.4 }, { name: 'Krümelbach', y0: 89.4, y1: 97.2, at: 33 }]; // Dörfer an der Landstraße
+const LEGS = COUNTRY.slice(1).map(([bx, by], i) => { const [ax, ay] = COUNTRY[i], ux = bx - ax, uy = by - ay; return [ax, ay, ux, uy, ux * ux + uy * uy]; });
 export function countryDist(x, y) { // Abstand zur Landstraße in Feldern
   let d = Infinity;
-  for (let i = 0; i < COUNTRY.length - 1; i++) {
-    const [ax, ay] = COUNTRY[i], [bx, by] = COUNTRY[i + 1], ux = bx - ax, uy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy)));
-    d = Math.min(d, Math.hypot(x - ax - ux * t, y - ay - uy * t));
+  for (const [ax, ay, ux, uy, l] of LEGS) {
+    const t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / l)), p = x - ax - ux * t, q = y - ay - uy * t;
+    d = Math.min(d, p * p + q * q);
   }
-  return d;
+  return Math.sqrt(d);
 }
