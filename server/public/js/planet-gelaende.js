@@ -5,6 +5,7 @@
  */
 import { PORT, inPort, countryDist } from './port-karte.js';
 import { laneDist } from './dorf-karte.js';
+import { spaceOut } from './raumfahrt-karte.js';
 
 export const R = 400; // Radius in Kartenfeldern
 export const LAND = .16; // Geländewert, auf den Regionen eingeebnet werden
@@ -81,6 +82,7 @@ function shore(d, t) {
     const far = smooth(0, 6, Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w)), f = Math.max(PORT.y0 + 2.2 - y, x - PORT.x0 - PORT.w + 1.5) + far * (Math.sin(x * .33 + 1) * 1.6 + Math.sin(y * .27 + x * .11) * 1.8);
     t = mix(t, clamp(f * .025, -.3, LAND), k);
   }
+  const s = spaceOut(x, y); if (s < 7) t = mix(t, clamp(t, .06, LAND), 1 - smooth(1, 7, s)); // Space-Z liegt auf einer Landzunge in der Bucht
   const l = laneDist(x, y); if (l < 14) t = mix(t, clamp(t, .06, LAND), 1 - smooth(6, 14, l));
   if (x > 18 && x < 64 && y > 58 && y < 108) { const c = (1 - smooth(5, 14, countryDist(x, y))) * (1 - smooth(100, 104, y)); if (c > 0) t = mix(t, clamp(t, .06, LAND), c); }
   return t;
@@ -230,7 +232,7 @@ export function villages() {
   const c = REGIONS[0], put = (d) => {
     const [x, y] = mapAt(toWorld(d)).map((v, i) => v + ([c.w, c.h][i] - 1) / 2), near = dot(d, CU) > .84;
     if (Math.abs(d[1]) > .84 || dot(d, CU) < -.93 || all.some((v) => dot(v.d, d) > Math.cos(19 / R))) return;
-    if (near && (Math.max(-x, -y, x - c.w, y - c.h) < 15 || inPort(x, y, 8) || (y > 55 && y < 112 && countryDist(x, y) < 8))) return;
+    if (near && (Math.max(-x, -y, x - c.w, y - c.h) < 15 || inPort(x, y, 8) || spaceOut(x, y) < 10 || (y > 55 && y < 112 && countryDist(x, y) < 8))) return;
     if (spots.some((s, i) => i && dot(s.d, d) > Math.cos((s.rad + 9) / R))) return;
     const e = norm([d[2], 0, -d[0]]), n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
     for (let i = 0; i < 9; i++) { const a = i / 8 * 6.283, s = i ? 7 / R : 0, t = terrain(norm([0, 1, 2].map((k) => d[k] + (e[k] * Math.cos(a) + n[k] * Math.sin(a)) * s))); if (t < .05 || t > .175) return; }

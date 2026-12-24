@@ -152,6 +152,7 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Computer-Firmen füllen die Stadt. Bietet eine junge Spielerfirma mit, halten sie sich meist zurück.
 - Revier-Ansicht (Kartenknopf): Wer betreut welchen Kunden.
 - Orte: „Byte City“ ist der Name des Spiels, die Hauptstadt darin heißt Funkelfurt. Südlich davon liegt die Hafenstadt Salzhaven (Kunden ab Stufe 31), dazwischen an der Landstraße die Dörfer Kuckucksried und Krümelbach. In den Dörfern gibt es noch keine Kunden.
+- Raumhafen Space-Z: liegt an der Bucht westlich von Funkelfurt, alle paar Minuten startet dort eine Rakete, für alle Spieler zur selben Zeit. Eigene Starts buchen geht noch nicht, der Raumhafen ist bisher zum Zuschauen.
 - Planet: Auf das Spielgeschehen hat der Planet keinen Einfluss.
 
 ## Typische Tipps

@@ -15,6 +15,8 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 | `dorf-karte.js` | Grundriss der sechs Dörfer mit Kunden: Straßen, Grundstücke, Leitungen, nutzen Server und Karte gemeinsam |
 | `dorf-bau.js` | zeichnet diese Dörfer, ihre Felder, die Glasfaser-Baustellen und Verteilerkästen |
 | `dorf-strasse.js` | Fahrbahn, Laternen und Schilder aller Landstraßen |
+| `raumfahrt-karte.js` | Raumhafen Space-Z: Grundriss, Zufahrt und Startplan, reine Rechnung, getestet in `test/raumfahrt.test.js` |
+| `raumfahrt.js` | zeichnet Space-Z mit Logo, Rampen und Raketenstarts |
 | `planet-routen.js` | Flug- und Schiffsrouten, Zugvögel, Wale: reine Mathematik, getestet in `test/reise.test.js` |
 | `seewege.js` | berechnete Schiffswege, erzeugt von `tools/seewege.mjs` |
 | `planet-reise.js` | zeichnet und bewegt Flugzeuge, Schiffe, Ballons und Tiere auf dem ganzen Planeten |
@@ -52,6 +54,12 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen.
 - Sechs Dörfer haben Kunden (`VILLAGES` in `dorf-karte.js`). Zwei liegen an der Landstraße nach Salzhaven, vier haben eine eigene Straße vom Stadtrand und zählen im Raster von Funkelfurt weiter, auch mit negativen Feldern. `LINKS` beschreibt alle Übergänge aus der Stadt hinaus, Verkehr und Firmenwagen nutzen sie. `shore()` hält das Land entlang der Straßen eben und trocken.
 - Glasfaser: Der Server kennt je Dorf Beginn und Ende des Baus (`fiber.js`), die Karte zeigt an der passenden Stelle eine wandernde Baustelle (Bagger, offener Graben, frische Erde, erstes Gras). Fertige Leitungen liegen unter der Erde, am Ortseingang steht ein Verteilerkasten in der Farbe der Firma.
+
+## Space-Z
+
+- Der Raumhafen zählt wie Salzhaven im Raster von Funkelfurt weiter (`SPACE`, Felder um x −55, y 10). `shore()` hält die Landzunge trocken und eben.
+- Startplan: Die Uhr teilt sich in Startplätze zu je `TAKT` Sekunden, fortlaufend nummeriert (`slot`). Rampe, Farbe und Ablauf folgen allein aus der Nummer, darum sehen alle denselben Start.
+- Vorbereitet für gebuchte Starts: `launchAt(t, booked)` nimmt eine Liste `{ slot, color, co }` entgegen und gibt Firma und Farbe an die Rakete weiter. Zum Buchen fehlen noch Server, Spielstand und Oberfläche.
 
 ## Unterwegs
 

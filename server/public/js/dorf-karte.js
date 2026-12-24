@@ -4,6 +4,7 @@
  * gate = Straßenkachel am Stadtrand, an der Straße und Leitung beginnen, lots = Grundstücke der Kunden.
  */
 import { GATES, COUNTRY, STOPS } from './port-karte.js';
+import { ROAD } from './raumfahrt-karte.js';
 
 // Eigene Landstraßen: Stützpunkte vom Stadtrand bis hinter das Dorf. Im Dorf (from bis to) verlaufen sie gerade auf ganzer Höhe.
 const LANES = [
@@ -40,8 +41,8 @@ export const VILLAGES = [
 // Übergänge aus der Stadt hinaus: von Kachel a über die Straße way auf Kachel b, dir = Richtung aus der Stadt
 export const LINKS = [{ a: GATES[0], b: GATES[1], way: COUNTRY, dir: [0, 1] }, ...VILLAGES.filter((v) => v.lane).map((v) => ({ a: v.gate, b: v.tiles[0], way: v.way, dir: [v.dir, 0], id: v.id }))];
 export const villageOf = (id) => VILLAGES.find((v) => v.id === id) || null;
-// Abstand zur nächsten Dorfstraße (ohne die Landstraße zum Hafen) in Feldern
-const LEGS = VILLAGES.filter((v) => v.lane).map((v) => ({ legs: v.road.slice(1).map(([bx, by], i) => { const [ax, ay] = v.road[i], ux = bx - ax, uy = by - ay; return [ax, ay, ux, uy, ux * ux + uy * uy]; }),
+// Abstand zur nächsten Dorfstraße oder zur Zufahrt von Space-Z (ohne die Landstraße zum Hafen) in Feldern
+const LEGS = [...VILLAGES.filter((v) => v.lane), { road: ROAD }].map((v) => ({ legs: v.road.slice(1).map(([bx, by], i) => { const [ax, ay] = v.road[i], ux = bx - ax, uy = by - ay; return [ax, ay, ux, uy, ux * ux + uy * uy]; }),
   box: [Math.min(...v.road.map((p) => p[0])), Math.min(...v.road.map((p) => p[1])), Math.max(...v.road.map((p) => p[0])), Math.max(...v.road.map((p) => p[1]))] }));
 export function laneDist(x, y, max = 20) {
   let d = max * max;
