@@ -18,18 +18,19 @@
 
 export const RELEASES = [
   {
-    version: '2.0.13',
+    version: '2.0.14',
     date: '2026-12-24',
-    title: 'Städte mit Schwung',
+    title: 'Zwei Städte, neu gezeichnet',
     intro: 'Von oben sahen meine Städte aus wie mit dem Lineal gezogen. Waren sie auch.',
     features: [
-      { title: 'Straßen mit Kurven', text: 'In Funkelfurt und der Hafenstadt verlaufen Straßen, Kanäle und Kaimauern jetzt geschwungen statt schnurgerade. Deine Firma, deine Kunden und alle Adressen bleiben, wo sie waren.' },
-      { title: 'Aus Salzhaven wird Salzhafen', text: 'Eine Hafenstadt darf auch wie ein Hafen geschrieben werden. Sonst ändert sich dort nichts für dich.' },
+      { title: 'Salzhafen ist kein Quadrat mehr', text: 'Die Hafenstadt hat einen ganz neuen Grundriss: eine zerklüftete Küste mit Landzungen, gebogene Kanäle, verwinkelte Straßen, Parks und einen Marktplatz mit Brunnen. Stand dort etwas, wo jetzt Wasser oder Straße ist, ist es auf einen freien Platz im selben Stadtteil umgezogen. Die Umzugskisten habe ich getragen.' },
+      { title: 'Funkelfurt lockert sich auf', text: 'Die langen geraden Straßen sind unterbrochen, versetzt und geschwungen, und am Stadtrand hören sie nicht mehr alle an derselben Linie auf. Deine Firma und deine Kunden stehen dort, wo sie immer standen.' },
+      { title: 'Aus Salzhaven wird Salzhafen', text: 'Eine Hafenstadt darf auch wie ein Hafen geschrieben werden.' },
     ],
     fixes: [],
   },
   {
-    version: '2.0.12',
+    version: '2.0.13',
     date: '2026-12-24',
     title: 'Space-Z mit Anzeigetafel',
     features: [

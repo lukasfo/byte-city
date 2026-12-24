@@ -12,7 +12,7 @@ test('neue Welt hat Altstadt und Ausflugsgebiet mit Kunden und Straßen', () => 
   assert.equal(W.map.w, MAP_W);
   for (const d of ['altstadt', 'ausflug']) assert.ok(W.customers.filter((c) => c.d === d).length >= 4, d);
   for (const c of W.customers) if (c.y >= 0 && c.d !== 'doerfer') assert.equal(districtAt(c.x, c.y), c.d, c.name);
-  assert.ok(W.map.roads.some(([x, y]) => x === 64 && y === 30), 'Ringstraße zur Erweiterung');
+  assert.ok(W.map.roads.some(([x]) => x === 64) && W.map.roads.some(([x]) => x > 70), 'Straßen in der Erweiterung');
   const v = view(W, C.id);
   assert.ok(v.map.districts.some((d) => d.id === 'ausflug' && d.style === 'leisure'));
 });

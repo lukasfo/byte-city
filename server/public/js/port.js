@@ -4,7 +4,7 @@
  * wie in der Stadt flach in Kartenfeldern. Das Meer selbst ist das Gelände des Planeten, siehe shore() in planet-gelaende.js.
  */
 import * as THREE from 'three';
-import { PORT, RING, LIGHT, WHEEL, CRANES, COUNTRY, GATES, STOPS, portTiles, portAt, portCorner, isPortRoad, isPortWater, portDistrict, portOut, countryDist } from './port-karte.js';
+import { PORT, ringAt, portRim, LIGHT, WHEEL, CRANES, COUNTRY, GATES, STOPS, portTiles, portAt, portCorner, isPortRoad, isPortWater, portDistrict, portOut, countryDist } from './port-karte.js';
 import { terrainAt, smooth } from './planet-gelaende.js';
 import { HAUS } from './bauweise.js';
 import { createRoads } from './dorf-strasse.js';
@@ -133,13 +133,13 @@ export function createPort(K) {
   function fill(S, G, busy) {
     const SC = 1.02, wall = '#a39a8c', wall2 = '#8b8377';
     const base = { gracht: '#cdb79c', speicher: '#bfae98', fischer: '#d9cbb0', container: '#a9a79f' }, style = { grachten: 'gracht', speicher: 'speicher', moewenkai: 'fischer', container: 'container' };
-    for (const [x, y] of portTiles('#=.,s')) {
-      const c = portAt(x, y), T = K.frame(G, x, y), r = (k) => hxy(x, y, k), st = style[portDistrict(x, y)], wet = D4.filter(([dx, dy]) => isPortWater(x + dx, y + dy) || (portAt(x + dx, y + dy) === null && !(y + dy < PORT.y0 || x + dx >= PORT.x0 + PORT.w))).filter(([dx, dy]) => { const q = portCorner(x + dx, y + dy); return !q || (dx ? q[0] !== -dx : q[1] !== -dy); });
+    for (const [x, y] of portTiles('#=.,spg')) {
+      const c = portAt(x, y), T = K.frame(G, x, y), r = (k) => hxy(x, y, k), st = style[portDistrict(x, y)], wet = D4.filter(([dx, dy]) => isPortWater(x + dx, y + dy) || (y + dy >= PORT.y0 + PORT.h && portRim(x + dx, y + dy) < -1)).filter(([dx, dy]) => { const q = portCorner(x + dx, y + dy); return !q || (dx ? q[0] !== -dx : q[1] !== -dy); });
       if (c === '=') {
         K.road(T, x, y);
         const alongX = isPortRoad(x + 1, y) && isPortRoad(x - 1, y), F = K.frame(S, x, y, alongX ? Math.PI / 2 : 0);
         for (const s of [-.48, .48]) { F.box(s, -.03, 0, .045, .05, 1, '#c9b79c'); for (let i = 0; i < 4; i++) F.box(s, .02, -.375 + i * .25, .02, .09, .02, '#e8e4da'); F.box(s, .105, 0, .026, .018, 1, '#e8e4da'); }
-        if ((x === PORT.x0 + RING.x && y === PORT.y0 + RING.y - RING.r) || (x === PORT.x0 + 4 && y === PORT.y0 + 10)) drawbridge(F);
+        if ((x === PORT.x0 + 12 && y === PORT.y0 + 5) || (x === PORT.x0 + 5 && y === PORT.y0 + 11)) drawbridge(F);
         continue;
       }
       if (c === 's') { // Strand fällt zum Wasser ab
@@ -167,7 +167,10 @@ export function createPort(K) {
         else if (st === 'fischer') { if (g < .74) { pave(K.grass(x, y)); fischer(H, q); } else green(); }
         else { pave(base[st]); if (g < .74) stack(F, q, true); else if (g < .87) mast(F, 0, 0); else B.warehouse(H, q); }
       };
-      if (c === ',') pave('#b9b2a4'); else if (c === '.') plot();
+      if (c === 'p') { // Marktplatz: Pflaster, in der Mitte ein Brunnen, ringsum Stände
+        pave((x + y) % 2 ? '#d8c6a4' : '#d1be9b'); const F = K.frame(S, x, y), q = (k) => r(100 + k);
+        if (portAt(x - 1, y) === 'p' && portAt(x + 1, y) === 'p' && portAt(x, y - 1) === 'p' && portAt(x, y + 1) === 'p') { F.cyl(0, 0, 0, .34, .07, '#cfc6b4', 12, '#6cc7ee'); F.cyl(0, .07, 0, .05, .2, '#cfc6b4', 8); F.cyl(0, .26, 0, .13, .03, '#cfc6b4', 10, '#6cc7ee'); } else if (r(1) < .7) market(F, q); else K.trees(S, x, y, 1, q);
+      } else if (c === 'g') K.lot(G, S, x, y, 'park'); else if (c === ',') pave('#b9b2a4'); else if (c === '.') plot();
       for (const [dx, dy] of wet) {
         T.box(dx * .47, 0, dy * .47, dx ? .06 : 1, .018, dy ? .06 : 1, '#d9d2c3');
         if (c !== '#' && r(20 + dx + 2 * dy) < .4) { const F = K.frame(S, x, y); F.cyl(dx * .4, 0, dy * .4, .025, .05, '#3a3f47', 6); } // Poller
@@ -302,7 +305,7 @@ export function createPort(K) {
     for (const C of CRANES) { const c = BOX[(C.k * 2 + 1) % BOX.length], m = geo((F) => { F.box(0, 1.17, 0, .14, .06, .2, '#3a3f47'); }), box = geo((F) => { F.box(0, 0, 0, .2, .11, .44, c, shade(c, 1.1)); F.box(0, .11, 0, .16, .03, .3, '#f2c14e'); }), rope = geo((F) => { for (const z of [-.08, .08]) F.box(0, 0, z, .008, 1, .008, '#2a2e35'); }); g.add(m, box, rope); L.cranes.push({ C, m, box, rope }); }
     // Rundfahrtboote auf dem Ring, flach genug für die Brücken, dazu Segler draußen
     L.tours = [0, 1].map((i) => { const m = geo((F) => { F.box(0, SEA - .02, 0, .2, .055, .56, i ? '#d9483b' : '#24406b', '#c9a77c'); F.box(0, SEA + .035, -.02, .16, .055, .42, '#9fd0e0', '#e8f4f8'); glow(.05, () => { F.box(.081, SEA + .045, -.02, .004, .03, .36, P.win); F.box(-.081, SEA + .045, -.02, .004, .03, .36, P.win); }); }); g.add(m); return { m, u: i * .5 }; });
-    const ring = []; for (let i = 0; i < 160; i++) { const w = i / 160 * 6.283, c = Math.abs(Math.cos(w)), s = Math.abs(Math.sin(w)), q = RING.r / Math.max(c, s, (c + s) * .72); ring.push([PORT.x0 + RING.x + Math.cos(w) * q, PORT.y0 + RING.y + Math.sin(w) * q]); } L.ring = ring;
+    L.ring = Array.from({ length: 160 }, (_, i) => { const [x, y] = ringAt(i / 160 * 2 * Math.PI); return [PORT.x0 + x, PORT.y0 + y]; });
     for (let i = 0; i < 5; i++) { const m = K.boat(i); m.scale.setScalar(2.2); g.add(m); L.sails.push({ m, c: [[34, 147], [44, 152], [22, 134], [20, 122], [54, 146]][i], r: [5, 6, 3.5, 3, 4][i], w: .05 + i * .006, o: i * 1.7 }); }
     L.gulls = new THREE.InstancedMesh(K.birdGeo(), new THREE.MeshLambertMaterial({ color: '#ffffff', side: THREE.DoubleSide, flatShading: true }), 14); L.gulls.frustumCulled = false; g.add(L.gulls);
     scene.add(g); step(performance.now() / 1000, 0, 0, true);

@@ -17,6 +17,13 @@ export function unsway(u, v) { // Umkehrung: welches Kartenfeld liegt nach dem V
   let a = u, b = v; for (let i = 0; i < 24; i++) { const d = sway(a, b), p = u - d[0], q = v - d[1], e = Math.abs(p - a) + Math.abs(q - b); a = p; b = q; if (e < 1e-5) break; }
   return [a, b];
 }
+// Damit Häuser im Schwung nicht schief werden: Matrix [a, b, c, d], die ein Haus an dieser Stelle so vorformt, dass es nach dem
+// Verbiegen nur noch gedreht dasteht, mit rechten Winkeln und in seiner Größe
+export function upright(u, v) {
+  const e = .02, o = sway(u, v), p = sway(u + e, v), q = sway(u, v + e), a = 1 + (p[0] - o[0]) / e, c = (p[1] - o[1]) / e, b = (q[0] - o[0]) / e, d = 1 + (q[1] - o[1]) / e;
+  const w = Math.atan2(c - b, a + d), C = Math.cos(w), S = Math.sin(w), t = 1 / (a * d - b * c); // nächste reine Drehung
+  return [(d * C - b * S) * t, (-d * S - b * C) * t, (-c * C + a * S) * t, (c * S + a * C) * t];
+}
 const f = (n) => n.toFixed(4), wave = (W) => W.map(([a, p, q, o]) => `${f(a)} * sin( ${f(p)} * p.x + ${f(q)} * p.y + ${f(o)} )`).join(' + ');
 export const SWAY = `
 vec2 bcSway( vec2 p ) {

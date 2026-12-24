@@ -35,7 +35,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 
 ## Flach rechnen, rund zeichnen
 
-- Städte sehen geschwungen aus, das Raster darunter ist gerade: `sway()` in `schwung.js` verschiebt jeden Ort um ein paar Felder, bevor er auf die Kugel kommt. Es steckt in `dirAt()` und `mapAt()` und gleichlautend im Shader. Spielstände, Verkehr und Klicks merken davon nichts. Neue Bauten brauchen nichts Besonderes. Nach einer Änderung an den Wellen `tools/seewege.mjs` neu laufen lassen.
+- Straßen verlaufen geschwungen, obwohl die Felder darunter gerade liegen: `sway()` in `schwung.js` verschiebt jeden Ort um ein paar Felder, bevor er auf die Kugel kommt. Es steckt in `dirAt()` und `mapAt()` und gleichlautend im Shader. Spielstände, Verkehr und Klicks merken davon nichts. Damit Häuser dabei nicht schief werden, formt `upright()` sie in `frame()` passend vor, sie stehen nur gedreht da. Neue Bauten brauchen nichts Besonderes. Nach einer Änderung an den Wellen `tools/seewege.mjs` neu laufen lassen.
 - Kanalecken laufen schräg: `portCorner()` in `port-karte.js` findet sie, `port.js` füllt sie mit einem Dreieck.
 - Server, Verkehr, Tiere, Schilder und Schatten kennen nur die flache Karte. Gebogen wird im Vertex-Shader, für alle Materialien auf einmal. Neue Gebäude und Fahrzeuge brauchen nichts Besonderes.
 - Der Schatten wird flach gerechnet und muss deshalb nicht neu entstehen, wenn sich die Kamera bewegt. Das Licht kommt überall auf dem Planeten aus derselben Richtung wie in der Stadt.
@@ -50,8 +50,9 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 
 ## Salzhafen und die Dörfer
 
-- Salzhafen ist keine eigene Region, sondern zählt im Raster von Funkelfurt weiter (Felder ab y 104). So gelten Kamera, Verkehr, Kunden und Biegung unverändert. Der Grundriss steht als Textraster in `port-karte.js`. Alte Spielstände bekommen Kunden und Grundstücke beim Laden einmalig dazu.
+- Salzhafen ist keine eigene Region, sondern zählt im Raster von Funkelfurt weiter (Felder ab y 104). So gelten Kamera, Verkehr, Kunden und Biegung unverändert. Der Grundriss entsteht in `port-karte.js` aus Küstenform, Kanälen und Straßenzügen (`portText()` zeigt ihn als Text), `portRim()` legt den gewachsenen Stadtrand fest, auch für das Gelände. Alte Spielstände bekommen Kunden und Grundstücke beim Laden einmalig dazu.
 - Küste, Wasserhöhe und der ebene Streifen unter der Landstraße kommen aus `shore()` und `portLift()` in `planet-gelaende.js`.
+- Funkelfurts Straßen entstehen aus dem alten Raster (`gridTiles()`) und der Liste `LOOSE` in `city.js`. `loosen()` macht jeden Schritt nur, wenn das Netz zusammenhängt und niemand seine Straße verliert. `replan()` in `sim.js` stellt alte Spielstände einmalig um. Wer einen Grundriss wieder ändert, braucht dafür eine neue Umstellung.
 - Rund um Salzhafen und die Landstraße legt `fields()` in `port.js` Wiesen, Felder und Höfe an, mit denselben Bausteinen wie in der Stadt (`lot()` in `map3d.js`). Weiter draußen übernimmt das Gelände des Planeten.
 - Nah heranzoomen kann man überall auf dem Planeten gleich weit. Außerhalb der gebauten Karte zielt die Kamera auf die Höhe des Geländes (`groundAt()` in `map3d.js`), damit auch Berge in der Bildmitte bleiben. Der Schatten gilt immer für die Stadt im Blick.
 - Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen.

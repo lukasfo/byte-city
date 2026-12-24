@@ -83,13 +83,55 @@ export function lakeTiles() {
   return out;
 }
 
-export function roadTiles() {
+export function gridTiles() { // das Raster, wie es bis 2.0.13 gebaut wurde
   const set = new Set();
   for (const [x0, y0, x1, y1] of ROAD_LINES) {
     for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) set.add(`${x},${y}`);
   }
   return [...set].map((k) => k.split(',').map(Number));
 }
+
+/* Aufgelockert: '-' nimmt ein Straßenstück weg, '+' baut eins dazu. Lange Linien brechen ab und gehen versetzt weiter, am Stadtrand
+   enden Straßen verschieden früh. Reihenfolge zählt, jeder Schritt wird nur gemacht, wenn dabei nichts abgeschnitten wird. */
+const LOOSE = [
+  // Verbindungen, die versetzt zu den alten Linien liegen
+  ['+', 10, 8, 10, 13], ['+', 16, 15, 16, 19], ['+', 17, 1, 17, 6], ['+', 25, 10, 25, 19], ['+', 35, 10, 35, 19], ['+', 25, 3, 25, 8], ['+', 21, 3, 25, 3], ['+', 36, 4, 39, 4], ['+', 36, 5, 36, 8],
+  ['+', 43, 5, 43, 8], ['+', 49, 15, 49, 19], ['+', 55, 10, 55, 13], ['+', 49, 5, 49, 8], ['+', 61, 5, 61, 8], ['+', 67, 21, 67, 28], ['+', 67, 8, 67, 12], ['+', 72, 14, 72, 19], ['+', 71, 14, 71, 14],
+  ['+', 4, 21, 4, 29], ['+', 11, 31, 11, 35], ['+', 9, 35, 10, 35], ['+', 17, 31, 17, 39], ['+', 24, 21, 24, 30], ['+', 35, 32, 35, 39], ['+', 24, 32, 24, 36], ['+', 25, 36, 28, 36],
+  ['+', 45, 21, 45, 28], ['+', 57, 30, 57, 39], ['+', 46, 30, 46, 34], ['+', 47, 34, 50, 34], ['+', 58, 24, 63, 24], ['+', 58, 25, 58, 28],
+  ['+', 12, 41, 12, 46], ['+', 9, 46, 11, 46], ['+', 4, 45, 4, 51], ['+', 5, 45, 7, 45], ['+', 14, 53, 14, 57], ['+', 15, 57, 19, 57], ['+', 30, 48, 30, 54], ['+', 36, 41, 36, 46], ['+', 23, 48, 23, 54],
+  ['+', 68, 46, 68, 52], ['+', 69, 52, 74, 52], ['+', 74, 53, 74, 59], ['+', 75, 30, 75, 36], ['+', 72, 36, 74, 36], ['+', 65, 38, 70, 38],
+  // lange Linien unterbrechen
+  ['-', 6, 8, 6, 13], ['-', 13, 15, 13, 19], ['-', 14, 7, 16, 7], ['-', 30, 10, 30, 19], ['-', 20, 10, 20, 13], ['-', 26, 9, 29, 9], ['-', 40, 10, 40, 13], ['-', 41, 14, 45, 14], ['-', 52, 5, 52, 8], ['-', 46, 15, 46, 19],
+  ['-', 50, 20, 51, 20], ['-', 58, 10, 58, 13], ['-', 62, 9, 63, 9], ['-', 64, 8, 64, 12], ['-', 70, 14, 70, 19], ['-', 73, 20, 74, 20], ['-', 9, 30, 10, 30], ['-', 8, 21, 8, 29], ['-', 20, 21, 20, 29], ['-', 25, 31, 28, 31],
+  ['-', 40, 32, 40, 38], ['-', 51, 21, 51, 28], ['-', 46, 29, 50, 29], ['-', 58, 40, 63, 40], ['-', 64, 30, 64, 37], ['-', 14, 40, 16, 40], ['-', 20, 41, 20, 46], ['-', 28, 40, 32, 40], ['-', 27, 48, 27, 54], ['-', 31, 47, 32, 47], ['-', 34, 55, 39, 55],
+  ['-', 9, 52, 11, 52], ['-', 64, 46, 64, 59], ['-', 65, 45, 67, 45], ['-', 65, 29, 66, 29],
+  // Stadtrand: Enden verschieden weit zurücknehmen
+  ['-', 6, 0, 6, 4], ['-', 13, 0, 13, 2], ['-', 20, 0, 20, 2], ['-', 30, 0, 30, 5], ['-', 40, 0, 40, 1], ['-', 46, 0, 46, 3], ['-', 52, 0, 52, 1], ['-', 58, 0, 58, 3], ['-', 64, 0, 64, 2], ['-', 70, 0, 70, 3],
+  ['-', 0, 7, 4, 7], ['-', 0, 14, 2, 14], ['-', 0, 30, 3, 30], ['-', 0, 40, 5, 40], ['-', 8, 58, 8, 63], ['-', 20, 60, 20, 63], ['-', 27, 59, 27, 63], ['-', 33, 58, 33, 63], ['-', 64, 61, 64, 63],
+  ['-', 76, 20, 79, 20], ['-', 77, 29, 79, 29], ['-', 76, 45, 79, 45],
+];
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function parts(set) { // in wie viele Teile zerfällt das Straßennetz
+  const seen = new Set(); let n = 0;
+  for (const k of set) { if (seen.has(k)) continue; n++; seen.add(k); const todo = [k]; while (todo.length) { const [x, y] = todo.pop().split(',').map(Number); for (const [dx, dy] of SIDES) { const q = `${x + dx},${y + dy}`; if (set.has(q) && !seen.has(q)) { seen.add(q); todo.push(q); } } } }
+  return n;
+}
+// places: was schon steht, [{ x, y, r }]. Niemand verliert seine letzte Straße, und gebaut wird nur auf freien Feldern
+export function loosen(roads, places = []) {
+  let set = new Set(roads.map(String)); const taken = new Set([...lakeTiles().map(String), ...places.flatMap((p) => { const out = []; for (let y = -p.r; y <= p.r; y++) for (let x = -p.r; x <= p.r; x++) out.push(`${p.x + x},${p.y + y}`); return out; })]);
+  const near = (S, p) => { for (let i = -p.r; i <= p.r; i++) for (const d of [-p.r - 1, p.r + 1]) if (S.has(`${p.x + i},${p.y + d}`) || S.has(`${p.x + d},${p.y + i}`)) return true; return false; };
+  const served = places.filter((p) => near(set, p)); let n = parts(set);
+  for (const [op, x0, y0, x1, y1] of LOOSE) {
+    const next = new Set(set); let ok = true;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${x},${y}`; if (op === '-') next.delete(k); else if (taken.has(k)) ok = false; else next.add(k); }
+    if (!ok) continue; const m = parts(next); if (m > n || !served.every((p) => near(next, p))) continue;
+    set = next; n = m;
+  }
+  return [...set].map((k) => k.split(',').map(Number));
+}
+let town = null;
+export const roadTiles = () => (town ||= loosen(gridTiles())).map((p) => [...p]);
 
 function mulberry32(a) {
   return () => {
