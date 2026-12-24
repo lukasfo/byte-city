@@ -163,7 +163,7 @@ Das Spielkonzept mit Regeln und Balancing steht in [docs/KONZEPT.md](docs/KONZEP
 
 Byte City zählt Versionen als `MAJOR.MINOR.PATCH`. Jede Änderung, die Spieler bemerken, bekommt eine neue Version und einen kurzen Eintrag in [server/src/releases.js](server/src/releases.js):
 
-1. Oben einen neuen Eintrag anlegen, wenn der oberste schon auf `main` veröffentlicht ist. Sonst den obersten ergänzen: Alle Änderungen, die bis zum nächsten Release in `develop` landen, teilen sich einen Eintrag und eine Version.
+1. Oben einen neuen Eintrag mit der nächsten Version anlegen, schon beim Pull Request auf `develop`. Nicht jede Version wird einzeln veröffentlicht: Ein Release nimmt alle mit, die sich angesammelt haben.
 2. Version wählen: in kleinen Schritten. Fehlerbehebungen und auch neue Funktionen erhöhen die letzte Stelle (1.6.0 → 1.6.1). Die mittlere oder erste Stelle steigt nur bei größeren Meilensteinen, die der Maintainer festlegt.
 3. Beim neuen Eintrag dieselbe Version in `server/package.json` eintragen (`npm version <x.y.z> --no-git-tag-version` im Ordner `server`). Ein Test prüft, dass beide gleich sind.
 4. Texte für Spieler schreiben: neue Funktionen mit kurzem Titel und ein bis drei Sätzen, was sich ändert und warum es nützt; Fehlerbehebungen als ein Satz. Persönlich in der Ich-Form statt „wir“, ab und zu darf ein kleiner Spaß dabei sein. Keine internen Namen oder Zahlen aus dem Code, reine Verwaltungs- und Technikänderungen weglassen.
@@ -172,7 +172,7 @@ Byte City zählt Versionen als `MAJOR.MINOR.PATCH`. Jede Änderung, die Spieler 
 
 - `develop` sammelt die Arbeit an der nächsten Version. Neue Branches zweigen von `develop` ab, Pull Requests zielen auf `develop`. Jeder Push auf `develop` baut ein Test-Image `ghcr.io/lukasfo/byte-city:develop`.
 - `main` ist das veröffentlichte Spiel. Nur aus `main` entstehen die Images `latest`, die Versionsnummer und der einzelne Build.
-- Release: Pull Request von `develop` nach `main` mit dem Titel „Version x.y.z“. Vorher in `develop` Titel und Datum des obersten Eintrags in `releases.js` festlegen. Beim Mergen „Create a merge commit“ wählen, damit `develop` und `main` danach auf demselben Stand sind. Danach auf dem Server wie gewohnt aktualisieren.
+- Release: Pull Request von `develop` nach `main` mit dem Titel „Version x.y.z“. x.y.z ist die oberste Version in `releases.js`, dazwischenliegende Versionen sind automatisch dabei. Vorher in `develop` die neuen Einträge kurz durchlesen. Beim Mergen „Create a merge commit“ wählen, damit `develop` und `main` danach auf demselben Stand sind. Danach auf dem Server wie gewohnt aktualisieren.
 - Hotfix für das laufende Spiel: Branch von `main`, Pull Request auf `main`, danach `main` per Pull Request in `develop` zurückführen.
 - Test-Image ausprobieren: siehe „Testumgebung neben dem Live-Spiel“.
 
