@@ -134,7 +134,7 @@ export function createPort(K) {
     const SC = 1.02, wall = '#a39a8c', wall2 = '#8b8377';
     const base = { gracht: '#cdb79c', speicher: '#bfae98', fischer: '#d9cbb0', container: '#a9a79f' }, style = { grachten: 'gracht', speicher: 'speicher', moewenkai: 'fischer', container: 'container' };
     for (const [x, y] of portTiles('#=.,spg')) {
-      const c = portAt(x, y), T = K.frame(G, x, y), r = (k) => hxy(x, y, k), st = style[portDistrict(x, y)], wet = D4.filter(([dx, dy]) => isPortWater(x + dx, y + dy) || (y + dy >= PORT.y0 + PORT.h && portRim(x + dx, y + dy) < -1)).filter(([dx, dy]) => { const q = portCorner(x + dx, y + dy); return !q || (dx ? q[0] !== -dx : q[1] !== -dy); });
+      const c = portAt(x, y), T = K.frame(G, x, y), r = (k) => hxy(x, y, k), st = style[portDistrict(x, y)], wet = D4.filter(([dx, dy]) => isPortWater(x + dx, y + dy) || (y + dy >= PORT.y0 + PORT.h && portRim(x + dx, y + dy) < -1)).filter(([dx, dy]) => { const q = portCorner(x + dx, y + dy); return !q || (dx ? q[0] !== -dx : q[1] !== -dy); }).filter(() => x !== LIGHT.x || y < LIGHT.y - 1);
       if (c === '=') {
         K.road(T, x, y, true);
         const alongX = isPortRoad(x + 1, y) && isPortRoad(x - 1, y), F = K.frame(S, x, y, alongX ? Math.PI / 2 : 0);
@@ -143,10 +143,9 @@ export function createPort(K) {
         continue;
       }
       if (c === 's') { // Strand fällt zum Wasser ab
-        const south = !portAt(x, y + 1) || portAt(x, y + 1) === '~', a = -.012, b = south ? SEA - .05 : -.06, t0 = portAt(x, y - 1) === 's' ? -.06 : a;
-        G.quad([x - .5, b, y + .5], [x + .5, b, y + .5], [x + .5, t0, y - .5], [x - .5, t0, y - .5], r(1) < .5 ? '#ecdcae' : '#e7d5a4');
-        for (const [dx] of wet.filter((q) => q[0])) G.quad(...(dx > 0 ? [[x + .5, b, y + .5], [x + 1.1, SEA - .06, y + .5], [x + 1.1, SEA - .06, y - .5], [x + .5, t0, y - .5]] : [[x - 1.1, SEA - .06, y + .5], [x - .5, b, y + .5], [x - .5, t0, y - .5], [x - 1.1, SEA - .06, y - .5]]), '#e0cf9f');
-        if (r(2) < .6) { const F = K.frame(S, x, y, 0, 1, (t0 + b) / 2 - .01); beachChair(F, (r(3) - .5) * .6, (r(4) - .5) * .4, pick(['#d9483b', '#2f6fd6', '#f2c14e', '#3aa365'], r(5))); }
+        const P = [[-.5, .5], [.5, .5], [.5, -.5], [-.5, -.5]].map(([a, b]) => sandCorner(x + a, y + b));
+        G.quad(...P, r(1) < .5 ? '#ecdcae' : '#e7d5a4');
+        const h = P.reduce((q, p) => q + p[1], 0) / 4; if (r(2) < .6 && h > -.12) beachChair(K.frame(S, x, y, 0, 1, h - .01), (r(3) - .5) * .6, (r(4) - .5) * .4, pick(['#d9483b', '#2f6fd6', '#f2c14e', '#3aa365'], r(5)));
         continue;
       }
       // Kaimauer zum Wasser: zwei Lagen Stein und oben eine helle Kante
@@ -179,6 +178,11 @@ export function createPort(K) {
     }
     // Schräge Ufer: Wo zwei Kaimauern im Winkel zusammenstoßen, füllt ein Dreieck die Ecke
     for (const [x, y] of portTiles('~')) {
+      // Einspringende Ecken am Strand mit Sand füllen, damit das Ufer nicht zackig wird
+      { const w = portAt(x - 1, y), e = portAt(x + 1, y), n = portAt(x, y - 1), o = portAt(x, y + 1), dry = (c) => c && c !== '~', dx = dry(e) ? 1 : -1, dy = dry(o) ? 1 : -1;
+        if (portAt(x, y) === '~' && dry(w) !== dry(e) && dry(n) !== dry(o) && [w, e, n, o].includes('s')) {
+          const a = sandCorner(x + dx * .5, y + dy * .5), b = sandCorner(x + dx * .5, y - dy * .5), c = sandCorner(x - dx * .5, y + dy * .5); G.tri(...(dx * dy > 0 ? [a, b, c] : [a, c, b]), '#e7d5a4'); continue;
+        } }
       const q = portCorner(x, y); if (!q) continue; const [dx, dy] = q, st = style[portDistrict(x, y)], a = [x + dx * .5, y - dy * .5], b = [x - dx * .5, y + dy * .5], c = [x + dx * .5, y + dy * .5], o = dx * dy > 0;
       const tri = (h, col, A = a, B = b, C = c) => { const p = [A, B, C].map(([u, v]) => [u, h, v]); if (o) G.tri(p[0], p[1], p[2], col); else G.tri(p[1], p[0], p[2], col); }, wallAt = (h0, h1, k, col) => { const A = [a[0] - dx * k, a[1] - dy * k], B = [b[0] - dx * k, b[1] - dy * k], [L, R] = o ? [B, A] : [A, B]; G.quad([L[0], h0, L[1]], [R[0], h0, R[1]], [R[0], h1, R[1]], [L[0], h1, L[1]], col); G.quad([R[0], h0, R[1]], [L[0], h0, L[1]], [L[0], h1, L[1]], [R[0], h1, R[1]], col); };
       tri(0, st === 'container' ? base[st] : K.grass(x, y)); wallAt(SEA - .12, .018, 0, wall); wallAt(SEA - .02, SEA + .025, .003, wall2);
@@ -186,6 +190,7 @@ export function createPort(K) {
       const m = [x + dx * .25, y + dy * .25]; if (st !== 'container' && hxy(x, y, 61) < .55) K.tree(K.frame(S, m[0], m[1], 0, 1), 0, 0, (k) => hxy(x, y, 62 + k), hxy(x, y, 60) < .4 ? 'bush' : 'round');
     }
     // Wahrzeichen
+    { const F = K.frame(S, LIGHT.x, LIGHT.y); F.cyl(0, SEA - .12, 0, 1.56, .16, wall2, 18, wall2, 1.48); F.cyl(0, SEA - .1, 0, 1.45, .106 - SEA, wall, 18, '#b9b2a4'); } // runde Mole
     lighthouse(K.frame(S, LIGHT.x, LIGHT.y, 0, 1.25));
     for (const C of CRANES) crane(K.frame(S, C.x, C.y, 0, 1.15), C);
     for (const [x, y] of portTiles(',')) if (portDistrict(x, y) === 'container' || x === PORT.x0 + 30) for (const s of [-.29, .29]) K.frame(G, x, y).box(s, 0, 0, .03, .006, 1, '#5c6066');
@@ -226,6 +231,12 @@ export function createPort(K) {
     const next = (i, s, o) => { const p = at(i, 0, 0), q = at(i, -s, 0), nx = q[0] - p[0], nz = q[2] - p[2]; return [p[0] + nx * o, p[2] + nz * o, nx, nz]; };
     for (const i of [2, 6, N - 3, N - 7]) streetLamp(S, next(i, 1, WALK));
     for (const [i, s] of SIGNS) roadSign(S, next(i, s, .78), .42, .18, .2, [[.1, .3], [.04, .2]]);
+  }
+  // Eckpunkt eines Strandfelds: zum Wasser hin fällt der Sand ab und schwingt unregelmäßig hinaus, an Land schließt er bündig an
+  function sandCorner(x, y) {
+    let u = 0, v = 0, land = false; for (const a of [-.5, .5]) for (const b of [-.5, .5]) { const c = portAt(x + a, y + b); if (!c || c === '~') { u += a; v += b; } else if (c !== 's') land = true; }
+    const l = Math.hypot(u, v); if (land || !l) return [x, land ? -.012 : -.05, y];
+    const k = (.3 + .25 * hxy(Math.round(x + .5), Math.round(y + .5), 77)) / l; return [x + u * k, SEA - .05, y + v * k];
   }
   /* ---------- Umland: Wiesen, Felder und Gehölze rund um Hafen und Landstraße, mit den Bausteinen der Stadt ---------- */
   function fields(S, G) {

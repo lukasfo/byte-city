@@ -55,9 +55,14 @@ street([43, 5], [43, 14], [44, 14], [44, 24], [43, 24], [43, 33]); street([28, 1
 street([28, 17], [28, 26], [27, 26], [27, 31]); street([28, 23], [24, 23], [24, 29]); street([24, 27], [27, 27]);
 fill(16, 13, 17, 14, 'g'); fill(9, 5, 10, 6, 'g'); fill(37, 5, 38, 6, 'g'); fill(24, 20, 26, 21, 'g');
 // Wahrzeichen und Kräne
-export const LIGHT = { x: PORT.x0 + 5, y: PORT.y0 + 33 }, WHEEL = { x: PORT.x0 + 25.5, y: PORT.y0 + 32 };
-fill(5, 31, 5, 33, ','); fill(4, 33, 6, 34, ','); fill(24, 31, 27, 32, ','); fill(22, 33, 30, 34, 's'); fill(22, 32, 23, 32, 's');
+export const LIGHT = { x: PORT.x0 + 5, y: PORT.y0 + 34 }, WHEEL = { x: PORT.x0 + 25.5, y: PORT.y0 + 32 };
+fill(5, 31, 5, 34, ','); fill(24, 31, 27, 32, ','); fill(20, 33, 29, 33, 's'); fill(22, 34, 27, 34, 's'); fill(21, 32, 23, 32, 's'); fill(30, 33, 30, 34, '~');
 fill(40, 21, 41, 34, ','); fill(30, 21, 30, 31, ',');
+fill(40, 35, 42, 35, '~'); fill(40, 34, 40, 34, '~');
+// Naturstrand: Ufer zum offenen Meer und an der Bucht, wo keine Straße läuft
+{ const at = (x, y) => G[y]?.[x] ?? '~', shoreline = [];
+  for (let y = 6; y < 33; y++) for (let x = 0; x < 24; x++) if (at(x, y) === '.' && (x < 5 || (x > 18 && y > 22)) && at(x - 1, y) === '~' && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => !'#='.includes(at(x + a, y + b)))) shoreline.push([x, y]);
+  for (const [x, y] of shoreline) G[y][x] = 's'; }
 export const CRANES = [[40, 23, 0], [40, 27, 1], [40, 31, 2], [30, 24, 3]].map(([x, y, k]) => ({ x: PORT.x0 + x, y: PORT.y0 + y, west: x === 40, k }));
 
 export const portAt = (x, y) => { const c = G[y - PORT.y0]?.[x - PORT.x0]; return !c || c === ' ' ? null : c; };
