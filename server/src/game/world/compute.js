@@ -1,18 +1,21 @@
 import { RZ } from '../data.js';
 // Eigene KI im Rechenzentrum. Alle Beträge gelten pro Spieltag.
 // Eine Leistungseinheit verarbeitet 1.000 Anfragen, der Absatz ist garantiert.
-const stages = [{ level: 0, requests: 0, revenue: 0, cost: 0, capital: 0 }];
+// Die Einnahmen wachsen bewusst viel langsamer als die Leistung: KI ist ein Nebengeschäft, das Hauptgeschäft
+// bleiben Projekte, Wartung und Managed Services.
+export const stages = [{ level: 0, requests: 0, revenue: 0, cost: 0, capital: 0 }];
 for (let level = 1; level <= 30; level++) {
   const prev = stages[level - 1];
   const units = 100 + (level - 1) ** 2;
-  const price = units * 100000;
+  const price = 120000 + 8000 * (level - 1);
+  const income = 1400 + 5 * (level - 1);
   stages.push({
     level, price, required: 8 + Math.floor((level - 1) / 10),
     hours: 24 + 4 * (level - 1),
     capital: prev.capital + price,
     requests: prev.requests + units * 1000,
-    revenue: prev.revenue + units * 2500,
-    cost: prev.cost + units * 500,
+    revenue: prev.revenue + income,
+    cost: prev.cost + income / 5,
   });
 }
 
