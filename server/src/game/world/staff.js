@@ -3,7 +3,7 @@
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
 import { endTemp } from './temp.js';
-import { STAY, REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK, FIBER } from '../data.js';
+import { JOBS, STAY, REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK, FIBER } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -257,6 +257,7 @@ export function hire(C, W, a) {
   if (C.bridge) throw new GameError(bridgeText(C, W));
   if (a.role === 'dev' && !softLvl(C)) throw new GameError('Für Entwickler brauchst du erst eine Softwarebude (Bereich Firma).');
   W.apps = W.apps.filter((x) => x !== a);
+  (W.appGaps ||= []).push({ role: a.role, at: W.t + ri(...JOBS.gap) }); // Nachfolger lässt auf sich warten (stepJobs)
   const e = { ...a, pid: 0, mot: 85 };
   delete e.until;
   C.staff.push(e);

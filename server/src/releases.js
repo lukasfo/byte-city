@@ -35,6 +35,7 @@ export const RELEASES = [
       { title: 'Glasfaser verlegen', text: 'Bevor ein Dorf anfragt, braucht es eine Leitung. Lege sie unter Firma selbst oder warte, bis es eine andere Firma tut. Auf der Karte siehst du den Bagger arbeiten und das Kabel an der Straße entlang wachsen. Im Spiel geht der Ausbau sogar voran.' },
       { title: 'Neuer Schwerpunkt Internetanbieter', text: 'Werde selbst zum Internetanbieter, mit eigenen Zertifikaten und neuen Aufträgen, auch in der Stadt: Internetanschlüsse, Hausnetze, Richtfunk und Standleitungen. Keine Lust darauf? Dann spielst du einfach weiter wie bisher.' },
       { title: 'Unterwegs auf dem Planeten', text: 'Ein leerer Himmel war mir zu langweilig. Jetzt fliegen Flugzeuge um die Welt, Containerschiffe fahren von Salzhaven übers Meer, und Heißluftballons treiben über das Land. Mit etwas Glück entdeckst du auch Wale, Zugvögel und Rehe. IT-Support brauchen die zum Glück nicht.' },
+      { title: 'Gute Leute sind schnell weg', text: 'Wird ein Bewerber eingestellt, rückt nicht mehr sofort jemand Neues nach. Bis der Platz wieder besetzt ist, kann es eine Weile dauern. Schau also öfter mal vorbei und warte nicht zu lange, wenn dir jemand gefällt. Fachkräftemangel, jetzt auch in Funkelfurt.' },
       { title: 'Platz für später', text: 'Ich habe auf dem Planeten schon Flächen abgesteckt, auf denen noch nichts gebaut ist. In Funkelfurt ändert sich für deine Firma nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
     ],
     fixes: [

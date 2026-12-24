@@ -137,18 +137,31 @@ function stepTickets(W, h) {
   W.tickets = W.tickets.filter((t) => !t.done);
 }
 
-// Arbeitsmarkt nachfüllen: Jede Sparte hat immer ein paar Leute zur Auswahl. Fehlt jemand (eingestellt oder Bewerbung abgelaufen),
-// rückt im nächsten Takt jemand nach, auch beim Fachkräftemangel (dann weniger und mit höherem Gehalt, siehe applicant).
+// Arbeitsmarkt nachfüllen: Jede Sparte hat ein paar Leute zur Auswahl. Läuft eine Bewerbung ab, rückt im nächsten Takt jemand nach,
+// auch beim Fachkräftemangel (dann weniger und mit höherem Gehalt, siehe applicant). Wurde jemand eingestellt, bleibt der Platz
+// auf der Liste eine Weile frei (W.appGaps, siehe hire), kürzer, wenn aus der Sparte sonst niemand mehr da ist.
 // Alle weiteren kommen nach und nach dazu, immer in der Sparte, in der gerade am wenigsten stehen.
 function stepJobs(W, scarce) {
-  const roles = Object.keys(ROLES), count = (r) => W.apps.filter((a) => a.role === r).length;
-  for (const r of roles) while (count(r) < (scarce ? JOBS.scarce : JOBS.min)) W.apps.push(applicant(W, r));
+  const roles = Object.keys(ROLES), min = scarce ? JOBS.scarce : JOBS.min;
+  const here = (r) => W.apps.filter((a) => a.role === r).length;
+  const count = (r) => here(r) + W.appGaps.filter((g) => g.role === r).length; // freie Plätze zählen mit, sonst füllt sie gleich jemand
+  const due = (W.appGaps ||= []).filter((g) => g.at <= W.t);
+  W.appGaps = W.appGaps.filter((g) => g.at > W.t);
+  for (const g of due) if (here(g.role) < min) W.apps.push(applicant(W, g.role));
+  for (const r of roles) {
+    while (count(r) < min) W.apps.push(applicant(W, r));
+    if (here(r)) continue;
+    const next = W.appGaps.filter((g) => g.role === r).sort((a, b) => a.at - b.at)[0];
+    next.at = Math.min(next.at, W.t + JOBS.gapEmpty);
+  }
   stepAlumni(W);
   if (W.t < W.nextApps || scarce) return;
   W.nextApps = W.t + JOBS.every;
   const size = Math.max(JOBS.size, JOBS.perFirm + Object.keys(W.companies).length);
-  const pool = devMarket(W) ? roles : roles.filter((r) => r !== 'dev'); // ohne Softwarebude in der Stadt reichen die paar Entwickler
-  for (let i = 0; i < JOBS.batch && W.apps.length < size; i++) {
+  // Ohne Softwarebude in der Stadt reichen die paar Entwickler. Sparten mit frei gewordenem Platz warten auf ihren Nachfolger.
+  const pool = roles.filter((r) => (r !== 'dev' || devMarket(W)) && !W.appGaps.some((g) => g.role === r));
+  if (!pool.length) return;
+  for (let i = 0; i < JOBS.batch && W.apps.length + W.appGaps.length < size; i++) {
     const low = Math.min(...pool.map(count));
     W.apps.push(applicant(W, pick(pool.filter((r) => count(r) === low))));
   }
