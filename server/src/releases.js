@@ -1,10 +1,10 @@
 // Versionen und Neuigkeiten von Byte City.
 //
-// Bei jeder Änderung, die Spieler merken: den obersten Eintrag ergänzen, solange er noch nicht
-// auf main veröffentlicht ist. Sonst oben einen neuen anlegen und die Version in
-// server/package.json gleich setzen. Alles bis zum nächsten Release teilt sich einen Eintrag.
+// Jede Änderung, die Spieler merken, bekommt schon in develop eine eigene Version: oben einen neuen
+// Eintrag anlegen und die Version in server/package.json gleich setzen. Fertige Einträge nicht mehr
+// ergänzen. Ein Release nach main nimmt alle Versionen mit, die sich angesammelt haben.
 // Der oberste Eintrag ist die aktuelle Version. Spieler sehen nach dem Update einmal ein Fenster
-// mit allen Einträgen, die sie noch nicht bestätigt haben.
+// mit allen Einträgen, die sie noch nicht bestätigt haben, auch wenn es mehrere sind.
 //
 // Versionsnummer MAJOR.MINOR.PATCH:
 // - PATCH (1.6.0 -> 1.6.1): Normalfall, auch für neue Funktionen
@@ -17,6 +17,15 @@
 // Reine Verwaltungs- und Technikänderungen gehören nicht hierher.
 
 export const RELEASES = [
+  {
+    version: '2.0.1',
+    date: '2026-12-24',
+    title: 'Nichts mehr verpassen',
+    features: [],
+    fixes: [
+      'Nach einem Update zeigt dir das Neuigkeiten-Fenster jetzt alles, was seit deinem letzten Besuch dazugekommen ist. Bisher war nach drei Versionen Schluss, dabei baue ich schneller, als mancher Urlaub dauert.',
+    ],
+  },
   {
     version: '2.0.0',
     date: '2026-12-23',
@@ -727,9 +736,10 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-// Was ein Spieler noch nicht bestätigt hat (höchstens die neuesten drei). Wer noch nie etwas bestätigt hat,
-// spielt schon länger als es Versionen gibt und sieht alles ab 1.0.0.
-export function unseenReleases(seen, max = 3) {
-  if (!seen) return RELEASES.slice(0, max);
+// Was ein Spieler noch nicht bestätigt hat. Ein Release kann viele kleine Versionen enthalten, deshalb liegt die
+// Grenze hoch und schützt nur nach sehr langer Pause vor einer endlosen Liste. Wer noch nie etwas bestätigt
+// hat, spielt schon länger als es Versionen gibt und sieht die neuesten drei.
+export function unseenReleases(seen, max = 25) {
+  if (!seen) return RELEASES.slice(0, 3);
   return RELEASES.filter((r) => compareVersions(r.version, seen) > 0).slice(0, max);
 }
