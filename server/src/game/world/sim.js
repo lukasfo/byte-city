@@ -17,7 +17,7 @@ import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
 import { stepOnsite } from './onsite.js';
 import {
-  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, portClosed, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
+  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, atVillage, areaClosed, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
   worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, fcOn, seated, fcStaffOk, q9, contractsOf, value, monthOf,
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm, CORP_FEE, CORP_FEE_OLD, CORP_SAT, CORP_QUIT
 } from './core.js';
@@ -27,7 +27,7 @@ import {
 import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf, botMarkup, botPayout } from './boss.js';
 import { stepCompany, noteWorked, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder, supportBalance, deskOver } from './company.js';
-import { newBusiness, addNeeds, addCourse, stepCustomerLife, freeLot } from './customers.js';
+import { newBusiness, addNeeds, addFiberNeed, addCourse, stepCustomerLife, freeLot } from './customers.js';
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
 import { stepPaper } from './paper.js';
@@ -35,6 +35,7 @@ import { stepTax } from './tax.js';
 import { stepSales, hasSales, stamp } from './sales.js';
 import { stepFollow } from './pflege.js';
 import { stepFull } from './komplett.js';
+import { addVillages, stepFiber } from './fiber.js';
 import { listText } from './wechsel.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
@@ -42,7 +43,7 @@ function newBigJob(W) {
   const opts = [];
   for (const B of BIG_JOBS) for (const s of B.services) {
     const byD = {};
-    for (const cu of W.customers) if (bigHits(B, cu) && !portClosed(W, cu) && cu.services.includes(s) && !W.tenders.some((T) => T.c === cu.id) && (W.busyUntil[cu.id] || 0) <= W.t) (byD[cu.d] ||= []).push(cu);
+    for (const cu of W.customers) if (bigHits(B, cu) && !areaClosed(W, cu) && cu.services.includes(s) && !W.tenders.some((T) => T.c === cu.id) && (W.busyUntil[cu.id] || 0) <= W.t) (byD[cu.d] ||= []).push(cu);
     const groups = Object.values(byD).filter((l) => l.length >= 3);
     for (const list of groups) opts.push({ B, s, list });
     const all = Object.values(byD).flat(); // zu wenige je Stadtteil: dann stadtweit
@@ -382,6 +383,11 @@ function stepWorld(W, h) {
       worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Salzhaven, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 4 bekommst du dort Aufträge.');
     }
   }
+  // 2.0.0: Betriebe in den Dörfern im Umland, die Dörfer brauchen erst Glasfaser
+  if (!W.villages) {
+    addVillages(W);
+    worldLog(W, '📡 Die Dörfer rund um Funkelfurt wollen schnelles Internet. Wer das Firmenzertifikat Netzbetreiber hat, kann ab Stufe 3 Glasfaser dorthin legen, danach vergeben Höfe, Praxen und Betriebe dort Aufträge.');
+  }
   // Monitoring und Patch-Management sind seit 2026-12 ein Dienst (Schlüssel patch)
   if (!W.rmm) {
     W.rmm = true;
@@ -471,6 +477,7 @@ function stepWorld(W, h) {
   for (const C of Object.values(W.companies)) if (C.rz) stepSite(C, W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
   if (W.msOffers?.length) { const due = W.msOffers.filter((O) => O.at <= W.t); W.msOffers = W.msOffers.filter((O) => O.at > W.t); due.forEach((O) => msResolve(W, O)); }
+  stepFiber(W, h);
   stepFull(W); // Komplettangebote und Komplettkunden
   // Aufgeflogene Hackerangriffe: Die Polizei kommt
   stepHackCases(W);
@@ -517,10 +524,10 @@ function stepWorld(W, h) {
   const ev = currentEvent(W);
   // Mehr aktive Firmen in der Stadt = mehr Nachfrage (siehe cityDemand)
   // Große Karte 2026-12: Die Nachfrage verteilt sich auf mehr Kunden. Gesamtmenge hängt an der Zahl der Firmen, nicht an der Kartengröße.
-  const spread = 27 / Math.max(27, W.customers.filter((c) => !special(c) && !atPort(c)).length);
+  const spread = 27 / Math.max(27, W.customers.filter((c) => !special(c) && !atPort(c) && !atVillage(c)).length);
   const demand = cityDemand(W) * spread * DEMAND.scale;
   for (const cu of W.customers) {
-    if (portClosed(W, cu)) continue;
+    if (areaClosed(W, cu)) continue;
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
     let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || VENUES[cu.kind] ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
     let s;
@@ -579,6 +586,12 @@ function stepWorld(W, h) {
   if (!W.cert2) { W.cert2 = true; for (const C of Object.values(W.companies)) for (const e of C.staff) { if (e.certs?.includes('security') && !e.certs.includes('secbase')) e.certs.push('secbase'); if (e.certs?.includes('microsoft') && !e.certs.includes('m365s')) e.certs.push('m365s'); } }
   if (!W.svc3) { W.svc3 = true; for (const cu of W.customers) addNeeds(cu); }
   if (!W.svc4) { W.svc4 = true; for (const cu of W.customers) addCourse(cu); }
+  // 2.0.0: Internet und Glasfaser in den Bedarf mischen. Wer automatisch auf Netzwerk bietet, bekommt den neuen Bereich dazu.
+  if (!W.svc5) {
+    W.svc5 = true;
+    for (const cu of W.customers) addFiberNeed(cu);
+    for (const C of Object.values(W.companies)) { const a = polAreas(C); if (a.includes('netz') && !a.includes('isp')) a.push('isp'); }
+  }
   stepCustomerLife(W, h);
   W.nextBig ??= W.t + ri(48, 96);
   if (W.t >= W.nextBig) { if (!W.tenders.some((T) => T.big)) newBigJob(W); W.nextBig = W.t + ri(72, 120); }

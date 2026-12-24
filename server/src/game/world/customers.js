@@ -5,11 +5,11 @@ import { SERVICES, SCALE, DISTRICTS } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtAt, portLots, seatsFor, customerName, footR, MAP_W, MAP_H } from '../city.js';
 import { book } from '../finance.js';
-import { rnd, pick, eur, atPort, portClosed, special, clog, news, pop, marketFee } from './core.js';
+import { rnd, pick, eur, atPort, areaClosed, offGrid, special, clog, news, pop, marketFee } from './core.js';
 import { msFee, newTender } from './market.js';
 
 // ---------- Kunden verändern sich: wachsen, ziehen um, fusionieren, gehen pleite ----------
-const CU_SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2, altstadt: 1, ausflug: 2, grachten: 1, moewenkai: 1, speicher: 2, container: 3 };
+const CU_SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2, altstadt: 1, ausflug: 2, grachten: 1, moewenkai: 1, speicher: 2, container: 3, doerfer: 1 };
 const MOVE_TO = { weiler: 'dorf', dorf: 'stadt', vorstadt: 'stadt', stadt: 'gewerbe', gewerbe: 'industrie', technologiepark: 'innenstadt', seeufer: 'innenstadt', altstadt: 'innenstadt', moewenkai: 'grachten', grachten: 'speicher' };
 const cuBusy = (W, cu) => Object.values(W.companies).some((C) => C.projects.some((P) => P.c === cu.id));
 function holderOf(W, cu) { const ct = W.contracts[cu.id]; return ct ? W.companies[ct.co] : null; }
@@ -25,9 +25,11 @@ function forgetCustomer(W, cu) {
   delete W.contracts[cu.id]; delete W.busyUntil[cu.id];
 }
 // Neuer Betrieb an einer Stelle (Nachmieter oder nach Umzug)
-export function newBusiness(W, d, x, y) {
-  const names = new Set(W.customers.map((c) => c.name)), surnames = new Set();
+// more: schon vergebene Branchen und Nachnamen, wenn viele Betriebe auf einmal entstehen
+export function newBusiness(W, d, x, y, more) {
+  const names = new Set([...W.customers.map((c) => c.name), ...(more?.names || [])]), surnames = more?.surnames || new Set();
   const { part, name } = customerName(d, rnd, names, surnames);
+  if (more && part[1] !== 'N') more.names.push(`#${part[0]}`);
   const pool = [...(part[3] || DISTRICTS[d].services)].sort(() => rnd() - 0.5);
   const easy = pool.filter((s) => SERVICES[s].lvl <= DISTRICTS[d].lvl);
   const services = [...new Set([easy[0] || pool[0], ...pool.slice(0, 2 + Math.floor(rnd() * 2))])];
@@ -51,7 +53,7 @@ export function freeLot(W, d) {
   return out.length ? pick(out) : null;
 }
 // Erweiterung 2026-12: neue Projektarten in den Bedarf der Kunden mischen (Branche aus Gebäudeart und Name)
-const NEW_SVC = ['nas', 'headsets', 'hwtausch', 'passwort', 'gastwlan', 'mfa', 'mdm', 'os', 'kasse', 'praxis', 'server', 'dsgvo', 'video', 'archiv', 'notfall', 'kamera', 'glasfaser', 'standorte'];
+const NEW_SVC = ['nas', 'headsets', 'hwtausch', 'passwort', 'gastwlan', 'mfa', 'mdm', 'os', 'kasse', 'praxis', 'server', 'dsgvo', 'video', 'archiv', 'notfall', 'kamera', 'glasfaser', 'standorte', 'internet', 'hausnetz', 'richtfunk', 'standleitung'];
 export function addNeeds(cu) {
   if (special(cu)) return;
   const n = cu.name.toLowerCase(), want = [];
@@ -63,6 +65,13 @@ export function addNeeds(cu) {
   for (let i = 0; i < 2 && pool.length; i++) want.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
   for (const x of want) if (SERVICES[x] && !cu.services.includes(x)) cu.services.push(x);
   addCourse(cu);
+}
+// Internet und Glasfaser: gut ein Drittel der Kunden, bei denen es zum Stadtteil passt
+const FIBER_SVC = ['internet', 'hausnetz', 'richtfunk', 'standleitung'];
+export function addFiberNeed(cu) {
+  if (special(cu) || cu.services.some((s) => FIBER_SVC.includes(s)) || rnd() > 0.4) return;
+  const fit = DISTRICTS[cu.d].services.filter((s) => FIBER_SVC.includes(s));
+  if (fit.length) cu.services.push(pick(fit));
 }
 // Kundenschulungen: Viele Kunden wollen ab und zu einen Kurs für ihre Leute, passend zur Branche
 export function addCourse(cu) {
@@ -106,7 +115,7 @@ function cuMove(W, cu, d) {
   pop(W, cu.x, cu.y, 'star', 'Neu hier', H || undefined);
   news(W, 'move', { c: cu.name, o: from, d: DISTRICTS[d].name, x: N.name });
   if (H && !H.bot) clog(H, W, `🚚 ${cu.name} zieht um, von ${from} in den Stadtteil ${DISTRICTS[d].name}. Neue Räume, neues Netz: Da kommt bestimmt bald eine Anfrage.`, 'ok');
-  if (!portClosed(W, cu) && !W.tenders.some((T) => T.c === cu.id)) { const s = ['netz', 'arbeitsplatz', 'telefon'].find((x) => cu.services.includes(x)) || cu.services[0]; newTender(W, cu, s); }
+  if (!areaClosed(W, cu) && !W.tenders.some((T) => T.c === cu.id)) { const s = ['netz', 'arbeitsplatz', 'telefon'].find((x) => cu.services.includes(x)) || cu.services[0]; newTender(W, cu, s); }
   return true;
 }
 function cuMerge(W, a, b) {
@@ -138,7 +147,7 @@ function cuBankrupt(W, cu) {
 }
 export function stepCustomerLife(W, h) {
   if (rnd() > h / 48) return; // im Schnitt alle zwei Spieltage eine Veränderung
-  const pool = W.customers.filter((c) => !special(c) && (c.since == null || W.t - c.since > 72) && DISTRICTS[c.d].lvl <= 4);
+  const pool = W.customers.filter((c) => !special(c) && (c.since == null || W.t - c.since > 72) && DISTRICTS[c.d].lvl <= 4 && !offGrid(W, c));
   if (!pool.length) return;
   const cu = pick(pool), r = rnd();
   if (r < 0.45) cuGrow(W, cu);

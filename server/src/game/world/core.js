@@ -11,6 +11,7 @@ import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
 import { msBy, newTender } from './market.js';
 import { setLogoImage } from '../awards.js';
+import { addVillages, dropFiber } from './fiber.js';
 
 export class GameError extends Error {}
 
@@ -46,10 +47,13 @@ export const MAX_CATCHUP_HOURS = 72;
 export const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion (und beim Flughafen)
 // Besondere Kunden (Konzerne, Stadion): ziehen nicht um, gehen nicht pleite, keine Großaufträge
 export const special = (cu) => cu.corp != null || cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || cu.kind === 'zoo' || cu.kind === 'park';
-export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04, altstadt: 0.07, ausflug: 0.05, grachten: 0.05, moewenkai: 0.06, speicher: 0.04, container: 0.04 };
+export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04, altstadt: 0.07, ausflug: 0.05, grachten: 0.05, moewenkai: 0.06, speicher: 0.04, container: 0.04, doerfer: 0.06 };
 // Kunden in Salzhaven: zählen bei der Verteilung der Nachfrage in Funkelfurt nicht mit und fragen erst an, wenn eine Firma so weit ist
 export const atPort = (cu) => PORT_DISTRICTS.includes(cu.d);
-export const portClosed = (W, cu) => atPort(cu) && !Object.values(W.companies).some((C) => C.lvl >= DISTRICTS[cu.d].lvl);
+// Dörfer im Umland: dort fragt erst jemand an, wenn die Glasfaserleitung liegt (fiber.js)
+export const atVillage = (cu) => cu.d === 'doerfer';
+export const offGrid = (W, cu) => atVillage(cu) && !W.fiber?.[cu.v]?.done;
+export const areaClosed = (W, cu) => offGrid(W, cu) || ((atPort(cu) || atVillage(cu)) && !Object.values(W.companies).some((C) => C.lvl >= DISTRICTS[cu.d].lvl));
 // Nachfrage in der Stadt (Faktor auf die Anfragen): wächst mit den aktiven Firmen, damit für alle genug Aufträge da sind.
 // Aktiv ist, wer in den letzten days echten Tagen gespielt hat; Computer-Firmen zählen immer mit. Inaktive Firmen
 // treiben die Nachfrage nicht weiter hoch, sie sinkt durch sie aber auch nie unter floor (zählt alle Firmen).
@@ -79,7 +83,7 @@ export function createWorld({ generation = 1, speed = 'normal', bots = 3 } = {})
   const seed = Math.floor(Math.random() * 2 ** 31);
   const city = generateCity(seed);
   const W = {
-    v: WORLD_VERSION, generation, seed, t: 8, speed, lastReal: Date.now(), nid: 1, bal2: true,
+    v: WORLD_VERSION, generation, seed, t: 8, speed, lastReal: Date.now(), nid: 1, bal2: true, names2: true,
     map: { w: MAP_W, h: MAP_H, roads: city.roads, trees: city.trees, water: city.water },
     customers: city.customers, plots: city.plots,
     companies: {}, tenders: [], apps: [], contracts: {}, lastWinner: {}, busyUntil: {}, poachCooldown: {},
@@ -90,6 +94,7 @@ export function createWorld({ generation = 1, speed = 'normal', bots = 3 } = {})
     const c = pick(W.customers.filter((x) => DISTRICTS[x.d].lvl === 1 && !W.tenders.some((t) => t.c === x.id)));
     if (c) newTender(W, c);
   }
+  addVillages(W);
   setBots(W, bots);
   worldLog(W, `Willkommen in einer neuen Stadt (Welt ${generation}).`);
   return W;
@@ -207,6 +212,7 @@ export function removeCompany(W, id) {
   for (const P of C.projects) W.busyUntil[P.c] = W.t;
   for (const F of Object.values(W.companies)) if (F.riv) delete F.riv[id];
   delete W.companies[id];
+  dropFiber(W, id);
   worldLog(W, `${C.name} hat die Stadt verlassen.`);
   adm(W, 'neu', `${C.name} hat die Stadt verlassen (Firma entfernt)`);
 }
@@ -536,6 +542,7 @@ export function eventFor(W, s, d) {
 export const SMALL_LOCK_LVL = 5;
 export function lockReason(C, W, T) {
   const sv = SERVICES[T.s], cu = customer(W, T.c), dd = DISTRICTS[cu.d];
+  if (offGrid(W, cu)) return 'Das Dorf hat noch kein Glasfaser. Erst wenn eine Leitung liegt, geht hier etwas.';
   if (T.direct && T.direct !== C.id) return 'Der Kunde fragt gerade nur bei seinem Stammdienstleister an.';
   if (T.big) {
     if (C.lvl < 3) return 'Großaufträge gehen nur an etablierte Firmen (ab Stufe 3).';

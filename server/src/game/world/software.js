@@ -15,7 +15,7 @@ import { PROD_TEXT } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, clamp, own, cleanName, eur, nextId, freePlotList, chron, clog, worldLog, pop, customer, hasCert, adm, softLvl,
-  prodTarget, prodMarket, prodFee, subsOf, seasonFor, monthOf, autoFree, onTicketHold, holdsTicket, contractsOf, linkedProds, modFee, planOf, pctFeel, featDef, featList, prodEff
+  prodTarget, prodMarket, prodFee, subsOf, offGrid, seasonFor, monthOf, autoFree, onTicketHold, holdsTicket, contractsOf, linkedProds, modFee, planOf, pctFeel, featDef, featList, prodEff
 } from './core.js';
 import { moodOf } from './market.js';
 import { staffWork, workPace } from './company.js';
@@ -71,7 +71,7 @@ const featName = (P, f) => featDef(P.k, f)?.name || f;
 const wishN = (P, f) => P.wishes?.[f]?.length || 0;
 // Frist für Chefsachen wie in boss.js: mindestens etwa 12 echte Stunden
 export const deadline = (W, hours) => W.t + Math.max(hours, Math.min(72, (12 * 3600) / (SPEEDS[W.speed]?.secPerHour || 3600)));
-const targetsOf = (W, C) => W.customers.filter((cu) => prodTarget(C.prod.k, cu) && DISTRICTS[cu.d].lvl <= C.lvl);
+const targetsOf = (W, C) => W.customers.filter((cu) => prodTarget(C.prod.k, cu) && DISTRICTS[cu.d].lvl <= C.lvl && !offGrid(W, cu));
 
 // ---------- Bauen ----------
 
@@ -563,7 +563,7 @@ function stepSubs(W, h) {
       continue;
     }
     // Neue Nutzer: Kunden der Zielgruppe schauen sich passende Produkte an
-    const cands = prods.filter((C) => prodTarget(C.prod.k, cu) && DISTRICTS[cu.d].lvl <= C.lvl);
+    const cands = offGrid(W, cu) ? [] : prods.filter((C) => prodTarget(C.prod.k, cu) && DISTRICTS[cu.d].lvl <= C.lvl);
     if (!cands.length) continue;
     // Interessenten wünschen sich auch etwas
     for (const C of cands) if (!C.bot && rnd() < 0.0012 * h) addWish(C, W, cu, false);

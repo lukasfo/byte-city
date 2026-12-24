@@ -3,7 +3,7 @@
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
 import { endTemp } from './temp.js';
-import { STAY, REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK } from '../data.js';
+import { STAY, REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK, FIBER } from '../data.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -231,7 +231,7 @@ export function checkLevel(C, W) {
   if (nl > C.lvl) {
     adm(W, 'stufe', `${C.name} steigt auf Stufe ${nl}`, C.id);
     C.lvl = nl;
-    const unlocked = Object.values(DISTRICTS).filter((d) => d.lvl === nl).map((d) => d.name);
+    const unlocked = Object.entries(DISTRICTS).filter(([k, d]) => d.lvl === nl && k !== 'doerfer').map(([, d]) => d.name);
     const sv = Object.values(SERVICES).filter((s) => s.lvl === nl && !s.venue && !s.corp && (!s.soft || softLvl(C))).map((s) => s.name);
     const nb = BUILDINGS.find((b) => b && b.lvl === nl);
     const parts = [];
@@ -240,7 +240,8 @@ export function checkLevel(C, W) {
     if (nb) parts.push(`Du kannst deinen Firmensitz jetzt ${nb.zu} ${nb.name} ausbauen (Tab Firma).`);
     if (nl === 3 || nl === SMALL_LOCK_LVL) parts.push(`Kleine Aufträge ${nl === 3 ? 'im Dorf und im Weiler' : 'in Kleinstadt, Vorstadt und Altstadt'} gehen ab jetzt an kleinere Firmen. Deine Wartungskunden dort behältst du.`);
     if (nl === BRANCH.lvl) parts.push('Außerdem kannst du Niederlassungen in anderen Stadtteilen eröffnen.');
-    if (nl === SPEC.lvl && !C.bot) parts.push('Und du kannst deine Firma spezialisieren: Security, Managed Services, Software oder Systemhaus (Bereich Firma).');
+    if (nl === FIBER.lvl) parts.push('In den Dörfern im Umland wartet man auf Glasfaser: Mit dem Firmenzertifikat Netzbetreiber legst du die Leitung und holst dir dort neue Kunden (Bereich Firma).');
+    if (nl === SPEC.lvl && !C.bot) parts.push('Und du kannst deine Firma spezialisieren: Security, Managed Services, Software, Systemhaus oder Internetanbieter (Bereich Firma).');
     if (nl === RZ.lvl) parts.push(`Du kannst ein eigenes ${RZ.name} bauen und deinen Campus mit Extras ausstatten (Bereich Firma).`);
     if (nl === LANDMARK.lvl) parts.push('Jetzt darfst du bei den Wahrzeichen der Stadt mitbieten: Das Rathaus schreibt ab und zu riesige Vorhaben aus, und wer eins baut, steht damit für immer auf der Karte.');
     chron(C, W, '⭐', `Aufgestiegen zu Stufe ${nl}: ${LEVELS[nl].name}`);

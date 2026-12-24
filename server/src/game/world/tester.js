@@ -6,7 +6,7 @@
 import { FIRM_CERTS, CERTS, LEVELS, DISTRICTS, ROLES } from '../data.js';
 import { TICKETS } from '../texts.js';
 import { book } from '../finance.js';
-import { GameError, clog, adm, eur, applicant, cvNote, ri, rnd, pick, clamp, own, special, customer, SAL_BASE, SAL_STEP, MAX_CATCHUP_HOURS } from './core.js';
+import { GameError, clog, adm, eur, applicant, cvNote, ri, rnd, pick, clamp, own, special, offGrid, customer, SAL_BASE, SAL_STEP, MAX_CATCHUP_HOURS } from './core.js';
 import { finishJob, slots } from './software.js';
 import { newTender, openingTender, cyberAttack } from './market.js';
 import { newTicket } from './company.js';
@@ -77,7 +77,7 @@ function demoAction(W, C, a) {
         if (!T) throw new GameError('Gerade gibt es keinen passenden Kunden für eine Direktanfrage.');
         return `Direktanfrage von ${customer(W, T.c).name}`;
       }
-      const cands = own3(W.customers.filter((cu) => !special(cu) && DISTRICTS[cu.d].lvl <= C.lvl && !W.tenders.some((T) => T.c === cu.id) && !C.projects.some((P) => P.c === cu.id)));
+      const cands = own3(W.customers.filter((cu) => !special(cu) && !offGrid(W, cu) && DISTRICTS[cu.d].lvl <= C.lvl && !W.tenders.some((T) => T.c === cu.id) && !C.projects.some((P) => P.c === cu.id)));
       if (!cands.length) throw new GameError('Gerade gibt es keinen freien Kunden für eine neue Anfrage.');
       for (const cu of cands) newTender(W, cu);
       return `${cands.length} neue Anfrage${cands.length === 1 ? '' : 'n'} in der Stadt`;

@@ -16,7 +16,7 @@ import { districtRects } from '../city.js';
 import { RUBRICS, PAPER } from './paper.js';
 import { finHistory } from '../finance.js';
 import {
-  GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, AUTO_BID_CAP,
+  GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, offGrid, AUTO_BID_CAP,
   autoBidCap, poachMot, customer, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
   currentEvent, fairSal, rzRent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf, rzReady, hqRent, extrasRent, hasIso, fcOn, fcWhy, nicheOf, salesOffice, salesSeats, salesRent
 } from './core.js';
@@ -24,7 +24,7 @@ import { corpClient } from './staff.js';
 import { specNext } from './spec.js';
 import { tempOffers, tempMax } from './temp.js';
 import { azubiOffers, azubiMax } from './azubi.js';
-import { SPEC, SPECS } from '../data.js';
+import { SPEC, SPECS, FIBER } from '../data.js';
 import {
   msFee, msBy, msInterest, msFits, interestText, msBlock, msHas, customerQuote, moodOf, priceFeel, motText, TIP_SAT, archRival, materialCost, pkgKey, CARE, careText,
   fairText
@@ -38,6 +38,7 @@ import { salesTrips, salesLoad } from './sales.js';
 import { bidLoad } from './capacity.js';
 import { softwareOf } from './pflege.js';
 import { fullView } from './komplett.js';
+import { fiberView, fiberIncome, driveHours } from './fiber.js';
 import { onsiteTrips, onsiteOf, onsiteJob } from './onsite.js';
 
 // ---------- Ansicht für einen Spieler ----------
@@ -69,12 +70,13 @@ export function view(W, companyId, names = {}) {
       ...W.map,
       districts: Object.entries(districtRects()).map(([id, r]) => ({ id, name: DISTRICTS[id].name, lvl: DISTRICTS[id].lvl, style: DISTRICTS[id].style, ...r, unlocked: !C || C.lvl >= DISTRICTS[id].lvl })),
     },
+    villages: fiberView(W, C),
     customers: W.customers.map((cu) => {
       const ct = W.contracts[cu.id];
       const mine = C && ct?.co === C.id;
       const poachable = !!(ct && C && !mine && ct.sat < 50 && W.t - (W.companies[ct.co]?.created ?? 0) >= PROTECT_HOURS);
       return {
-        id: cu.id, name: cu.name, d: cu.d, x: cu.x, y: cu.y, kind: cu.kind, services: cu.services, size: cu.size, seats: cu.seats ?? null,
+        id: cu.id, name: cu.name, d: cu.d, x: cu.x, y: cu.y, kind: cu.kind, services: cu.services, size: cu.size, seats: cu.seats ?? null, ...(cu.v ? { v: cu.v, closed: offGrid(W, cu), drive: C ? driveHours(C, cu) : null } : {}),
         corp: cu.corp != null ? { icon: CORPS[cu.corp].icon, hint: CORPS[cu.corp].hint, cert: CORPS[cu.corp].cert } : null, look: cu.look || null,
         stadium: cu.kind === 'stadium' ? { icon: STADIUM.icon, hint: STADIUM.hint, label: 'Stadion' } : VENUES[cu.kind] ? { icon: VENUES[cu.kind].icon, hint: VENUES[cu.kind].hint, label: VENUES[cu.kind].label } : null,
         kritis: kritisOf(cu) ? { name: KRITIS.sectors[kritisOf(cu)].name, icon: KRITIS.sectors[kritisOf(cu)].icon } : null,
@@ -237,6 +239,7 @@ export function financeView(W, companyId) {
       ki: compute(C).revenue, kibetrieb: compute(C).cost,
       wart: mc.reduce((a, [, ct]) => a + ct.fee, 0), wartN: mc.length,
       ms: ms.reduce((a, [, s, x]) => a + (s === 'rzhost' && C.rz?.outage ? 0 : x.fee), 0), msN: ms.length,
+      netz: fiberIncome(W, C), netzN: fiberIncome(W, C) / FIBER.fee,
       geh: payroll(C), gehN: C.staff.length,
       miete: hqRent(C), extras: extrasRent(C), vtb: salesRent(C), rz: rzRent(C), filiale: br * BRANCH.rent, filialeN: br,
       soft: prodIncome(W, C), softN: subsOf(W, C.id).length, softRent: SOFT[softLvl(C)]?.rent || 0, softName: SOFT[softLvl(C)]?.name || null,
@@ -250,10 +253,10 @@ export function tvView(W, names = {}) {
   const v = view(W, null, names);
   return {
     t: v.t, speed: v.speed, generation: v.generation, calendar: v.calendar, event: v.event && { id: v.event.id, name: v.event.name, text: v.event.text, good: v.event.good, icon: v.event.icon, until: v.event.until, district: v.event.district, districtName: v.event.districtName }, map: v.map,
-    customers: v.customers.map((c) => ({ id: c.id, name: c.name, d: c.d, x: c.x, y: c.y, kind: c.kind, look: c.look, seats: c.seats, holder: c.holder, corp: c.corp ? { icon: c.corp.icon } : null, ms: c.ms.length, app: c.app ? { color: c.app.color } : null })),
+    customers: v.customers.map((c) => ({ id: c.id, name: c.name, d: c.d, x: c.x, y: c.y, kind: c.kind, look: c.look, seats: c.seats, holder: c.holder, ...(c.closed ? { closed: true } : {}), corp: c.corp ? { icon: c.corp.icon } : null, ms: c.ms.length, app: c.app ? { color: c.app.color } : null })),
     firms: v.firms.filter((f) => !f.test).map((f) => ({ id: f.id, name: f.name, color: f.color, bot: f.bot, owner: f.owner, lvl: f.lvl, stage: f.stage, rep: f.rep, value: f.value, contracts: f.contracts, staff: f.staff,
       logo: f.logo, slogan: f.slogan, titles: f.titles, x: f.x, y: f.y, d: f.d, rooms: f.rooms, construction: f.construction, branches: f.branches, soft: f.soft, rz: f.rz, extras: f.extras })),
-    landmarks: v.landmarks,
+    landmarks: v.landmarks, villages: v.villages.map(({ id, state, start, end, co }) => ({ id, state, start, end, co })),
     tenders: v.tenders.filter((T) => !T.direct).length,
     titles: v.awards.titles.map((t) => ({ id: t.id, icon: t.icon, name: t.name })),
     week: v.awards.week, weekEnd: v.awards.weekEnd,
@@ -289,6 +292,7 @@ function softMap(F) {
 export const catalog = { LAB, PACKAGES: Object.fromEntries(Object.entries(PACKAGES).map(([k, { name, icon, price, work, mat, ms, text }]) => [k, { name, icon, price, work, mat, ms, text }])), HACKS, HACK, SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, TEMP: { lvl: TEMP.lvl, days: TEMP.days, fee: TEMP.fee }, MSP: { staff: MSP.staff }, PLANS, CAMPAIGNS, AZUBI: { days: AZUBI.days }, SURVEIL: { every: SURVEIL.every, redo: SURVEIL.redo, share: SURVEIL.share }, NICHES: Object.fromEntries(Object.entries(NICHES).map(([k, N]) => [k, { name: N.name, icon: N.icon, cert: N.cert, must: N.must }])), KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, SALES_OFFICE, FIRM_COLORS,
   PAPER: { name: PAPER.name, rubrics: RUBRICS },
   // Spezialisierungen ohne Zahlen: nur Name, Symbol und Texte
+  FIBER: { lvl: FIBER.lvl, fee: FIBER.fee },
   SPEC: { lvl: SPEC.lvl, switchPrice: SPEC.switchPrice, switchCool: SPEC.switchCool },
   SPECS: Object.fromEntries(Object.entries(SPECS).map(([k, { name, icon, text, plus }]) => [k, { name, icon, text, plus }])),
   RZ, EXTRAS, EXTRA, LVL6, LVL7, LANDMARK, LANDMARKS, CITYHALL: { name: CITYHALL.name, icon: CITYHALL.icon, lvl: CITYHALL.lvl, cert: CITYHALL.cert, hint: CITYHALL.hint } };
