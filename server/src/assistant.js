@@ -193,7 +193,7 @@ ${wissenText()}
 Nachschlagewerk aus dem Spiel (diese Namen und Voraussetzungen sieht jeder Spieler im Spiel):
 ${lexikonText()}
 
-Versionshinweise (aktuelle Version ${VERSION}, neueste zuerst). Fragt der Spieler, was neu ist oder was sich geändert hat, fasse die passenden Versionen kurz zusammen. Bei „im letzten Update“ ist die oberste Version gemeint; wurden am selben Tag mehrere Versionen veröffentlicht, nimm die vom selben Tag zusammen. Wähle aus, was zur Firma des Spielers passt (siehe Spielstand), und nenne höchstens drei bis vier Punkte. Als Ziel passt dann oft „releases“.
+Versionshinweise (aktuelle Version ${VERSION}, neueste zuerst). Fragt der Spieler, was neu ist oder was sich geändert hat, fasse die passenden Versionen kurz zusammen. Bei „im letzten Update“ ist die oberste Version gemeint; wurden am selben Tag mehrere Versionen veröffentlicht, nimm die vom selben Tag zusammen. Wähle aus, was zur Firma des Spielers passt (siehe Spielstand), und nenne höchstens drei bis vier Punkte. „Ich“ ist in den Versionshinweisen der Mensch, der Byte City entwickelt, nicht du: Gib solche Sätze nie als deine eigenen wieder. Als Ziel passt dann oft „releases“.
 ${releasesText()}`;
 
 const SCHEMA = {

@@ -24,6 +24,8 @@ Diese Regeln gelten für alle, die am Code arbeiten, auch für KI-Assistenten.
 - Titel und Datum des Eintrags legt der Maintainer beim Release fest. Bis dahin reicht ein vorläufiger Titel und das Datum des Pull Requests.
 - Hintergrund-Themen (Verwaltung unter `/admin`, Test-Rollen, Technik, Refactoring, Doku) kommen nicht in die Neuigkeiten und brauchen keine neue Version.
 - Stil: für Spieler geschrieben, Du-Form, verständlich und nicht zu detailliert. Neue Funktionen mit kurzem Titel und ein bis drei Sätzen, was sich ändert und warum es nützt; Fehlerbehebungen je ein Satz. Keine internen Namen oder Zahlen aus dem Code.
+- Ton: persönlich. Das Spiel entwickelt eine Einzelperson, keine Firma. Also Ich-Form („Ich habe … gebaut“), nie „wir“ oder „unser Team“, kein Werbe- oder Firmenton. Nicht jeder Punkt muss mit „Ich“ anfangen.
+- Humor: gern ab und zu ein kleiner Spaß, etwa ein trockener Satz am Ende, aber nicht bei jedem Punkt. Was sich ändert, muss trotzdem klar bleiben. Keine Witze auf Kosten von Spielern.
 
 ## Spielinhalte
 
