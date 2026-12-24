@@ -115,7 +115,7 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Stufe 6 (IT-Konzern) braucht sehr viel Ruf und Firmenwert, ISO 27001 und einen Konzern als Wartungskunden. Danach: Rechenzentrum, Campus-Extras.
 - Stufe 7 (Digitalkonzern) braucht noch deutlich mehr Ruf und Firmenwert. Erst dann darf man bei den Wahrzeichen-Aufträgen des Rathauses mitbieten.
 - Danach folgen Technologiekonzern (8), Global Player (9) und Tech-Imperium (10). Dafür zählen Ruf und Firmenwert. Jede dieser Stufen bringt ein Abzeichen und erlaubt zehn weitere KI-Ausbaustufen im fertigen Rechenzentrum. Die eigene KI ist ein simuliertes Geschäft mit Rechenleistung und unabhängig vom Spielassistenten.
-- Womit man Geld verdient: In jeder Firmenstufe bleiben Projekte, Wartungsverträge und Managed Services das Hauptgeschäft. Software-Aufträge, eigene Produkte und ab Stufe 8 die eigene KI sind ein guter Zuverdienst obendrauf. Wer nur noch auf KI setzt und das Systemhaus vernachlässigt, verdient deutlich weniger. Ein gut trainiertes Modell hilft auch dem Hauptgeschäft, etwa mit schnelleren Projekten und Tickets.
+- Womit man Geld verdient: In jeder Firmenstufe bleiben Projekte, Wartungsverträge und Managed Services das Hauptgeschäft. Software-Aufträge, eigene Produkte und bei großen Firmen die eigene KI sind ein guter Zuverdienst obendrauf. Wer nur noch auf KI setzt und das Systemhaus vernachlässigt, verdient deutlich weniger. Ein gut trainiertes Modell hilft auch dem Hauptgeschäft, etwa mit schnelleren Projekten und Tickets.
 
 ## Geld
 - Einnahmen: Projekte, Wartungsverträge, Managed Services, Ticketabrechnung, Wochenziele, eigenes Software-Produkt. Ausgaben: Gehälter (größter Block), Miete, Material, Schulungen, Räume, Bauen.
