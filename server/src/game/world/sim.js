@@ -1,3 +1,4 @@
+import { rebalanceAi } from './ki-umstellung.js';
 import { stepSite } from './availability.js';
 import { modelBonus } from './compute.js';
 // Simulation der ganzen Welt: Großaufträge, Tickets, Verträge, Sonderkunden, Weltschritt und Takt.
@@ -445,6 +446,8 @@ function stepWorld(W, h) {
       clog(H, W, `🎉 ${customer(W, T.c).name} braucht schnell Hilfe und sagt bei einem fairen Angebot sofort zu. Die Anfrage läuft jetzt nur noch ${QUICK_HOURS} Stunden.`, 'ask');
     }
   }
+  // 2.0.2: KI ist nur noch ein Nebengeschäft, alte Käufe werden einmal verrechnet
+  if (!W.kiBal) { W.kiBal = true; for (const C of Object.values(W.companies)) rebalanceAi(C, W); }
   // Konzerne: 4 Stück pro Welt, als großer Bau über 3×3 Kacheln
   if (!W.corps) { W.corps = true; placeCorps(W); }
   if (!W.stadium) { W.stadium = true; placeStadium(W); }

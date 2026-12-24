@@ -189,7 +189,7 @@ export function stepCustomers(C, W, h, record) {
     recent.length = Math.min(4, recent.length);
     const kind = offers[index][7] || 'demand';
     const share = { demand: .18, training: .09, energy: .05, stability: .025 }[kind];
-    l.incident = { id: W.t, index, price: Math.round(15000 + hardware(C).revenue * share) };
+    l.incident = { id: W.t, index, price: Math.round(1000 + hardware(C).revenue * share) };
     record(C, W, offers[index][0] + ' · Im KI-Labor wartet eine Kundenanfrage.');
   }
 }
