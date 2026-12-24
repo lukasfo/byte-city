@@ -5,13 +5,14 @@
  */
 import { PORT, inPort, countryDist } from './port-karte.js';
 import { laneDist } from './dorf-karte.js';
+import { spaceOut } from './raumfahrt-karte.js';
 
 export const R = 400; // Radius in Kartenfeldern
 export const LAND = .16; // Geländewert, auf den Regionen eingeebnet werden
 export const MAX_H = 20; // kein Berg ist höher
 
 // Alle Regionen des Planeten. Eine neue Region: Status auf „offen“ setzen und eine Karte dazu liefern.
-// „frei“ hält den Platz frei: Das Gelände ist dort schon eben und trocken, gebaut ist nichts.
+// „frei“ hält den Platz für später frei: Das Gelände ist dort eben und trocken, Spieler sehen nur Landschaft.
 export const REGIONS = [
   { id: 'byte-city', name: 'Funkelfurt', lat: 40, lon: 10, w: 80, h: 64, status: 'offen' },
   { id: 'frei-1', name: 'Freie Fläche 1', lat: 12, lon: 42, w: 80, h: 64, status: 'frei' },
@@ -45,7 +46,7 @@ export function noise(x, y, z) {
 }
 function fbm(d, f, n) { let s = 0, a = .55; for (let i = 0; i < n; i++) { s += a * noise(d[0] * f + 7.3 * i, d[1] * f - 3.1 * i, d[2] * f + 1.7 * i); f *= 2.1; a *= .5; } return s; }
 
-const spots = REGIONS.map((r) => ({ d: dirOf(r.lat, r.lon), rad: Math.hypot(r.w, r.h) / 2 }));
+const spots = REGIONS.map((r) => ({ d: dirOf(r.lat, r.lon), rad: Math.hypot(r.w, r.h) / 2, open: r.status === 'offen' }));
 // Geländewert: unter 0 Meer, darüber Land. Rund um jede Region wird er auf LAND gezogen, dort ist es eben.
 export function terrain(d) {
   let t = fbm(d, 2.1, 6) * 1.25 - .04;
@@ -81,6 +82,7 @@ function shore(d, t) {
     const far = smooth(0, 6, Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w)), f = Math.max(PORT.y0 + 2.2 - y, x - PORT.x0 - PORT.w + 1.5) + far * (Math.sin(x * .33 + 1) * 1.6 + Math.sin(y * .27 + x * .11) * 1.8);
     t = mix(t, clamp(f * .025, -.3, LAND), k);
   }
+  const s = spaceOut(x, y); if (s < 7) t = mix(t, clamp(t, .06, LAND), 1 - smooth(1, 7, s)); // Space-Z liegt auf einer Landzunge in der Bucht
   const l = laneDist(x, y); if (l < 14) t = mix(t, clamp(t, .06, LAND), 1 - smooth(6, 14, l));
   if (x > 18 && x < 64 && y > 58 && y < 108) { const c = (1 - smooth(5, 14, countryDist(x, y))) * (1 - smooth(100, 104, y)); if (c > 0) t = mix(t, clamp(t, .06, LAND), c); }
   return t;
@@ -90,10 +92,10 @@ export function portLift(d, t) {
   const q = field(d), k = q ? portNear(q[0], q[1]) : 0; if (!k) return null;
   return [k, mix(-.16, -.03, clamp(t / .04, 0, 1)) + BALL - R - elevation(t)];
 }
-// 1 mitten in einer Region, 0 weit weg: dort bleibt die Wiese ruhig, ohne Wald
+// 1 mitten in einer offenen Region, 0 weit weg: dort bleibt die Wiese ruhig, ohne Wald
 export function nearRegion(d) {
   const q = field(d), l = q ? laneDist(q[0], q[1], 24) : Infinity; let k = 1 - smooth(11, 23, l);
-  for (const s of spots) { const c = dot(d, s.d); if (c > .8) k = Math.max(k, 1 - smooth(s.rad * 1.3, s.rad * 1.7, Math.acos(Math.min(1, c)) * R)); }
+  for (const s of spots) { if (!s.open) continue; const c = dot(d, s.d); if (c > .8) k = Math.max(k, 1 - smooth(s.rad * 1.3, s.rad * 1.7, Math.acos(Math.min(1, c)) * R)); }
   return k;
 }
 export const elevation = (t) => (t <= 0 ? 0 : Math.min(MAX_H - 5, .5 * Math.min(1, t / .04) + Math.max(0, t - LAND) ** 1.5 * 34));
@@ -230,7 +232,7 @@ export function villages() {
   const c = REGIONS[0], put = (d) => {
     const [x, y] = mapAt(toWorld(d)).map((v, i) => v + ([c.w, c.h][i] - 1) / 2), near = dot(d, CU) > .84;
     if (Math.abs(d[1]) > .84 || dot(d, CU) < -.93 || all.some((v) => dot(v.d, d) > Math.cos(19 / R))) return;
-    if (near && (Math.max(-x, -y, x - c.w, y - c.h) < 15 || inPort(x, y, 8) || (y > 55 && y < 112 && countryDist(x, y) < 8))) return;
+    if (near && (Math.max(-x, -y, x - c.w, y - c.h) < 15 || inPort(x, y, 8) || spaceOut(x, y) < 10 || (y > 55 && y < 112 && countryDist(x, y) < 8))) return;
     if (spots.some((s, i) => i && dot(s.d, d) > Math.cos((s.rad + 9) / R))) return;
     const e = norm([d[2], 0, -d[0]]), n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
     for (let i = 0; i < 9; i++) { const a = i / 8 * 6.283, s = i ? 7 / R : 0, t = terrain(norm([0, 1, 2].map((k) => d[k] + (e[k] * Math.cos(a) + n[k] * Math.sin(a)) * s))); if (t < .05 || t > .175) return; }
