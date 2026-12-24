@@ -3,6 +3,7 @@
  * Glasfaserleitung, die beim Verlegen Stück für Stück am Straßenrand entsteht. Grundriss in dorf-karte.js. Die beiden Dörfer an der
  * Landstraße nach Salzhaven zeichnet port.js, ihre Leitung kommt von hier. Gerechnet wird wie in der Stadt flach in Kartenfeldern.
  */
+import { HAUS } from './bauweise.js';
 import { VILLAGES, laneDist } from './dorf-karte.js';
 import { COUNTRY, inPort } from './port-karte.js';
 import { smooth } from './planet-gelaende.js';
@@ -47,11 +48,11 @@ export function createHamlets(K) {
           yard(x, y + s);
           const near = v.lots.some((p) => p[1] === y + s && Math.abs(p[0] - x) === 1), last = x === v.to;
           if (atChurch || last || r(1) < (near ? .5 : .12)) K.trees(S, x, y + s, atChurch ? 1 : 2, (k) => r(20 + k)); // Garten, neben Kunden bleibt es luftig
-          else (B[K.weighted(HOMES, r(2))] || B.house)(K.frame(S, x, y + s, rot, 1.15), (k) => r(40 + k));
+          else (B[K.weighted(HOMES, r(2))] || B.house)(K.frame(S, x, y + s, rot, HAUS), (k) => r(40 + k));
         }
         // zweite Reihe: Kirche mit Dorfplatz, Höfe und Felder
         const y2 = y + s * 2; if (atChurch) { if (x === church) { yard(x, y2, 2.9); B.church(K.frame(S, x, y2, 0, 1.5), (k) => r(500 + k)); const F = K.frame(G, x + 1, y2); F.cyl(0, 0, 0, .16, .07, '#cfc6b4', 10, '#6cc7ee'); F.cyl(0, .07, 0, .02, .1, '#cfc6b4', 6); } continue; }
-        if (r(3) < .3) { yard(x, y2); (B[pick(['farmhouse', 'barn', 'stable', 'barn'], r(4))] || B.barn)(K.frame(S, x, y2, rot, 1.1), (k) => r(600 + k)); }
+        if (r(3) < .3) { yard(x, y2); (B[pick(['farmhouse', 'barn', 'stable', 'barn'], r(4))] || B.barn)(K.frame(S, x, y2, rot, HAUS), (k) => r(600 + k)); }
         else K.lot(G, S, x, y2, K.weighted([['crop', 30], ['orchard', 18], ['pasture', 14], ['allot', 12], ['meadow', 12], ['hay', 8]], r(5)));
       }
     }

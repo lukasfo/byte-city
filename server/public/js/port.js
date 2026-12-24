@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { PORT, RING, LIGHT, WHEEL, CRANES, COUNTRY, GATES, STOPS, portTiles, portAt, isPortRoad, isPortWater, portDistrict, portOut, countryDist } from './port-karte.js';
 import { terrainAt, smooth } from './planet-gelaende.js';
+import { HAUS } from './bauweise.js';
 import { createRoads } from './dorf-strasse.js';
 import { VILLAGES } from './dorf-karte.js';
 
@@ -130,7 +131,7 @@ export function createPort(K) {
   /* ---------- Unbewegtes ---------- */
   // busy: Felder mit Kunden und Firmen, die zeichnet map3d.js selbst
   function fill(S, G, busy) {
-    const SC = 1.02, HOUSE = K.SC, wall = '#a39a8c', wall2 = '#8b8377';
+    const SC = 1.02, wall = '#a39a8c', wall2 = '#8b8377';
     const base = { gracht: '#cdb79c', speicher: '#bfae98', fischer: '#d9cbb0', container: '#a9a79f' }, style = { grachten: 'gracht', speicher: 'speicher', moewenkai: 'fischer', container: 'container' };
     for (const [x, y] of portTiles('#=.,s')) {
       const c = portAt(x, y), T = K.frame(G, x, y), r = (k) => hxy(x, y, k), st = style[portDistrict(x, y)], wet = D4.filter(([dx, dy]) => isPortWater(x + dx, y + dy) || (portAt(x + dx, y + dy) === null && !(y + dy < PORT.y0 || x + dx >= PORT.x0 + PORT.w)));
@@ -158,7 +159,7 @@ export function createPort(K) {
       // Grundstücke wie in der Stadt: Wiese bis an den Rand, gepflastert nur unter den Häusern
       const plot = () => {
         if (busyHere) { pave(K.grass(x, y)); return; }
-        const nearRoad = D4.some(([dx, dy]) => isPortRoad(x + dx, y + dy)), nearBusy = D4.some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy))), F = K.frame(S, x, y, K.facing(x, y), SC), H = K.frame(S, x, y, K.facing(x, y), HOUSE), q = (k) => r(100 + k), g = r(6);
+        const nearRoad = D4.some(([dx, dy]) => isPortRoad(x + dx, y + dy)), nearBusy = D4.some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy))), F = K.frame(S, x, y, K.facing(x, y), SC), H = K.frame(S, x, y, K.facing(x, y), HAUS), q = (k) => r(100 + k), g = r(6);
         const green = () => K.lot(G, S, x, y, K.weighted([['park', 5], ['grove', 4], ['meadow', 5], ['allot', 1.5], ['orchard', 1], ['playground', .5]], r(7)));
         if (!nearRoad || (nearBusy && g < .3)) { if (st === 'container') { pave(base[st]); stack(F, q, true); } else green(); return; }
         if (st === 'gracht') { if (g < .9) { pave(base[st]); if (g < .8) gracht(H, q); else market(F, q); } else green(); }
@@ -240,12 +241,12 @@ export function createPort(K) {
     const homesAt = []; let n = 0; const lots = VILLAGES.find((q) => q.name === v.name).lots, free = (x, y, d = 1.2) => lots.every(([a, b]) => Math.hypot(a - x, b - y) > d);
     for (const [x, y] of lots) homesAt.push([x, y]);
     for (let y = v.y0; y < v.y1; y += 1.28) for (const s of [-1, 1]) {
-      const k = n++, x = roadX(y) + s * (1.2 * wide(y)); if (!free(x, y)) continue; homesAt.push([x, y]); const F = K.frame(S, x, y, s < 0 ? Math.PI / 2 : -Math.PI / 2, 1.15), g = K.frame(G, x, y); g.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.02 + r(k) * .06));
+      const k = n++, x = roadX(y) + s * (1.2 * wide(y)); if (!free(x, y)) continue; homesAt.push([x, y]); const F = K.frame(S, x, y, s < 0 ? Math.PI / 2 : -Math.PI / 2, HAUS), g = K.frame(G, x, y); g.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.02 + r(k) * .06));
       const kind = k === 4 ? 'inn' : k === 7 ? 'shop' : pick(homes, r(20 + k)); (B[kind] || B.house)(F, (j) => r(100 + k * 31 + j));
       if (k % 3 === 0) streetLamp(S, beside(y + .64, s, WALK));
       if (r(60 + k) < .75) { // zweite Reihe: Höfe und Felder
-        const x2 = x + s * 1.45, h = K.frame(G, x2, y); if (k === 5 || !free(x2 + s * .5, y, 1.7)) continue;
-        if (r(80 + k) < .4) { h.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.04)); (B[pick(['farmhouse', 'barn', 'stable', 'house'], r(90 + k))] || B.house)(K.frame(S, x2, y, 0, 1.1), (j) => r(900 + k * 17 + j)); }
+        const x2 = x + s * 1.45, h = K.frame(G, x2, y); if (k === 5 || !free(x2 + s * .5, y, 1.7) || (s > 0 && Math.abs(y - v.y0 - 3.2) < 1.6)) continue; // neben der Kirche bleibt es frei
+        if (r(80 + k) < .4) { h.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.04)); (B[pick(['farmhouse', 'barn', 'stable', 'house'], r(90 + k))] || B.house)(K.frame(S, x2, y, 0, HAUS), (j) => r(900 + k * 17 + j)); }
         else { const c = pick(['#e9c46a', '#9fc76b', '#d9c27a', '#7fb552'], r(95 + k)); h.box(s * .5, -.05, 0, 2.2, .06, 1.1, '#8b6a3e'); for (let j = 0; j < 7; j++) h.box(s * .5, .01, -.48 + j * .16, 2.1, .045, .085, c); }
       }
     }

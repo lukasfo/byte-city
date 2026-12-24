@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { mid, bend, hidden, setAxis, setShadow, ballInView, bendUniform, tone, haze, HAZE } from './kugel.js';
+import { HAUS } from './bauweise.js';
 import { LU, LIGHT, setLight, lightPoints, windowsOf, lightView } from './planet-licht.js';
 import { BALL, dirAt, mapAt, smooth } from './planet-gelaende.js';
 import { createPlanet } from './planet.js';
@@ -1440,7 +1441,7 @@ function facing(x, y) {
   return hxy(x, y, 11) < .5 ? 0 : Math.PI / 2;
 }
 
-const SC = 1.3; // Gebäude füllen ihr Grundstück
+const SC = HAUS; // Gebäude füllen ihr Grundstück
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 // Gemeinsame Werte für Tageszeit und Jahreszeit: uLights = wie viele Fenster leuchten (0 = keins, 1 = alle), uSnow = Schnee auf Dächern
 const SKYU = { uLights: { value: 0 }, uSnow: { value: 0 }, uTime: { value: 0 } };
@@ -1519,7 +1520,7 @@ function fillStatic(S, G) {
   port.fill(S, G, busy); hamlets.fill(S, G);
 }
 // Zeichner der Hafenstadt mit dem Werkzeug dieser Datei
-const kit = { SC, hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub, road, facing, tree, Mesher, dispose, boat: (i) => makeBoat(i), birdGeo: () => birdGeo(), low: () => LOW, grass: (x, y) => grassAt(x, y), mesh: (M) => M.mesh(mat),
+const kit = { hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub, road, facing, tree, Mesher, dispose, boat: (i) => makeBoat(i), birdGeo: () => birdGeo(), low: () => LOW, grass: (x, y) => grassAt(x, y), mesh: (M) => M.mesh(mat),
   // Fenster brauchen je Haus einen eigenen Wert, sonst fielen sie in der Ferne zu einem Lichtpunkt zusammen
   glow(v, fn) { GLOW = v >= .04 ? v + (++winSeed % 1e4) * 1e-7 : v; fn(); GLOW = 0; },
   lamp: (p) => lampSpots.push(p), weighted, inCity: (x, y) => inMap(x, y) || onIsland(x, y),
@@ -2140,7 +2141,7 @@ function corp(M, c, r) {
     F.cyl(.6, 0, .6, .4, .02, '#d9d4c8', 16, '#5fd0f2'); for (let i = 0; i < 6; i++) tree(F, -1.2 + i * .45, 1.2, (k) => hxy(i, k, 33), 'round');
     sign(F, 0, 0, 1.3, .6, '#e8473f');
   } else if (look === 'plant') {
-    B.factory(frame(M, c.x, c.y, 0, 2.6), r);
+    B.factory(frame(M, c.x, c.y, 0, 2 * SC), r);
   } else {
     const B2 = frame(M, c.x, c.y, 0, 1.9); B.tower(B2, r, { floors: 11, col: '#e9e1d2' });
     F.box(0, 0, 1.15, 2.4, .01, .5, '#e6d6b8'); F.cyl(0, 0, 1.15, .2, .04, '#d2c5aa', 12, '#6cc7ee');
