@@ -2897,7 +2897,9 @@
   }
   function certOverview() {
     const C = K.CERTS || {}, R = K.ROLES || {};
-    const firm = Object.values(K.FIRM_CERTS || {}).map((A) => `<li>${A.icon} <b>${esc(A.name)}</b>: ab Stufe ${A.lvl}, ${eur(A.price)}${A.staff ? `, jemand im Team braucht das ${esc([].concat(A.staff).map((x) => C[x]?.name || x).join(' oder das '))}` : ''}. ${esc(A.text)}</li>`).join('');
+    // „das Security-Zertifikat“, aber „das Zertifikat Glasfaser-Techniker“
+    const needs = (staff) => { const n = [].concat(staff).map((x) => C[x]?.name || x).join(' oder '); return /zertifikat$/i.test(n) ? n : `Zertifikat ${n}`; };
+    const firm = Object.values(K.FIRM_CERTS || {}).map((A) => `<li>${A.icon} <b>${esc(A.name)}</b>: ab Stufe ${A.lvl}, ${eur(A.price)}${A.staff ? `, jemand im Team braucht das ${esc(needs(A.staff))}` : ''}. ${esc(A.text)}</li>`).join('');
     const roles = Object.entries(R).map(([r, rn]) => {
       const list = Object.entries(C).filter(([, c]) => c.roles.includes(r));
       if (!list.length) return '';
