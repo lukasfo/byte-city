@@ -1,7 +1,7 @@
 // Planet: Regionen, Gelände, Auswahl der sichtbaren Kacheln und die Umrechnung zwischen flacher Karte und Kugel
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt, villages, atVillage } from '../public/js/planet-gelaende.js';
+import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt, moonAt, MONTH, villages, atVillage } from '../public/js/planet-gelaende.js';
 import { COUNTRY, inPort, isPortRoad, portTiles } from '../public/js/port-karte.js';
 import { freshWorld } from './helpers.js';
 
@@ -99,4 +99,14 @@ test('Salzhaven: Wasser in Kanälen und Hafen, festes Land unter der Landstraße
   for (const [x, y] of portTiles('~')) if (y > 106) assert.ok(terrain(sphere(x, y)) < 0, `${x}, ${y} ist Wasser`);
   for (const [x, y] of COUNTRY) assert.ok(terrain(sphere(x, y)) >= .05, `${x}, ${y} ist Land`);
   assert.ok(isPortRoad(40, 104));
+});
+
+test('Der Mond wandert ohne Sprung und durchläuft in einem Monat alle Phasen', () => {
+  const near = []; // 1 = Neumond (Mond bei der Sonne), -1 = Vollmond
+  for (let t = 0; t < MONTH * 24; t += .25) {
+    const a = moonAt(t % 24, t / 24), b = moonAt((t + .25) % 24, (t + .25) / 24);
+    assert.ok(Math.abs(Math.hypot(...a) - 1) < 1e-6 && dot(a, b) > .99, `Sprung bei Stunde ${t}`);
+    near.push(dot(a, sunAt(t % 24)));
+  }
+  assert.ok(Math.max(...near) > .9 && Math.min(...near) < -.9, 'Neumond und Vollmond kommen vor');
 });

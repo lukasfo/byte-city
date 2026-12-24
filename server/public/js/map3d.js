@@ -3342,7 +3342,7 @@ const aspect = () => (cv.clientWidth || 1) / (cv.clientHeight || 1);
 const globeZoom = () => 70 * Math.min(1, aspect()) / (BALL * 2.26);
 const farK = () => smooth(Math.log(fitZoom * .72), Math.log(globeZoom() * 1.2), Math.log(state.zoom));
 const UP = new THREE.Vector3(0, 1, 0), camN = new THREE.Vector3(), camT = new THREE.Vector3(), camQ = new THREE.Quaternion(), camU = new THREE.Vector3(), camS = new THREE.Quaternion();
-let far = 0, globeC = 0; // globeC: Höhe der Kugelmitte im Bild
+let far = 0;
 function place() {
   resize(); far = farK();
   const p = state.pitch + (1.24 - state.pitch) * far, x = state.tx - mid.value.x, z = state.tz - mid.value.y;
@@ -3352,7 +3352,7 @@ function place() {
   camN.set(...dirAt(x, z)); camQ.setFromUnitVectors(UP, camN).multiply(camS.setFromAxisAngle(UP, state.turn)); // camN: oben am Blickpunkt
   DIR.set(Math.sin(state.yaw) * Math.cos(p), Math.sin(p), Math.cos(state.yaw) * Math.cos(p)).applyQuaternion(camQ);
   camU.copy(camN).addScaledVector(DIR, -camN.dot(DIR)).normalize();
-  bend(state.tx, 0, state.tz, camT).addScaledVector(camU, -BALL * Math.cos(p) * far); globeC = -BALL * Math.cos(p) * (1 - far);
+  bend(state.tx, 0, state.tz, camT).addScaledVector(camU, -BALL * Math.cos(p) * far);
   cam.position.copy(camT).addScaledVector(DIR, 120); cam.up.copy(camN); cam.lookAt(camT);
   cam.near = 70 - BALL * (1 - Math.sin(p)); cam.far = 170 + BALL * Math.sin(p); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); setAxis(DIR);
   skyMix = smooth(0, .45, far);
@@ -3687,7 +3687,7 @@ function applySky(force) {
   SKYU.uLights.value = S.L; SKYU.uSnow.value = SEASON === 'winter' ? SEASON_K : 0;
   if (lampMat) lampMat.opacity = Math.min(1, S.L * 1.6) * .4;
   if (haloMesh) haloMesh.material.opacity = Math.min(1, S.L * 1.6) * .9;
-  planet.light(S.bg[1], h, lean);
+  planet.light(S.bg[1], h, lean, clockFix?.day ?? Math.max(0, gameTime() / 24));
   if (cv) cv.style.background = `linear-gradient(180deg,${S.bg[0]} 0%,${S.bg[1]} 55%,${S.bg[2]} 100%)`;
   dirty = true;
 }
@@ -3856,12 +3856,12 @@ function loop(now) {
   if (!TV && now - lastInput > 250 && !cine && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
   for (const r of rings) { const k = 1 + Math.sin(now / 260) * .05; r.scale.set(k, 1, k); }
   const t0 = performance.now();
-  if (dirty || renderer.shadowMap.needsUpdate) { dirty = planet.update(cam, DIR, far, globeC, now - lastInput < 200 || cine ? 4 : 10);
+  if (dirty || renderer.shadowMap.needsUpdate) { dirty = planet.update(cam, DIR, far, now - lastInput < 200 || cine ? 4 : 10);
     // Kleinteile unter einem Bildpunkt weglassen, nur für den Schatten sind immer alle dabei
     const px = cv.clientHeight * Math.min(1.5, renderer.getPixelRatio()) * state.zoom / 70, small = renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate;
     towns.show(px); setDetail(small || DETAIL[1] * px > 1.2 ? 2 : DETAIL[0] * px > 1.2 ? 1 : 0); loading = dirty; if (small) dirty = true;
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sceneS, cam); still.tris = renderer.info.render.triangles; still.calls = renderer.info.render.calls; renderAO(); renderer.setRenderTarget(null); }
-  planet.sky(renderer, cam, skyMix, far, dt); lightView(cv.clientHeight * state.zoom / 70, renderer.getPixelRatio(), cam.far - cam.near);
+  if (planet.sky(renderer, cam, skyMix, far, dt)) dirty = true; lightView(cv.clientHeight * state.zoom / 70, renderer.getPixelRatio(), cam.far - cam.near);
   renderer.render(compScene, compCam);
   renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true;
   if (overlayDirty || pops.length) { overlayDirty = false; drawOverlay(now); }

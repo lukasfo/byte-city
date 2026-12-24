@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { R, GROUND, BALL, LIFT, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, crag, CRAG, placer, norm, dirOf, toWorld, toPlanet, mapAt,
-  faceDir, makeTile, selectTiles, behindHorizon, sunAt, portLift, atVillage } from './planet-gelaende.js';
+  faceDir, makeTile, selectTiles, behindHorizon, sunAt, moonAt, portLift, atVillage } from './planet-gelaende.js';
 import { portOut } from './port-karte.js';
 import { mid, tone, haze, HAZE } from './kugel.js';
 import { LU, LIGHT } from './planet-licht.js';
@@ -184,20 +184,7 @@ export function createPlanet(still, moving, G) {
   }
 
   /* ---------- Himmel und Weltraum: nur aus der Ferne ---------- */
-  const sky = createSky(moving); let sun = sunAt(12), ready = false;
-  const space = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { uK: { value: 0 }, uHalf: { value: new THREE.Vector2() }, uC: { value: 0 } },
-    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4( position.xy, 0.9999, 1.0 ); }',
-    fragmentShader: `uniform float uK; uniform vec2 uHalf; uniform float uC; varying vec2 vP;
-      void main() {
-        vec2 p = vP * uHalf;
-        vec2 g = p / 26.0, c = floor( g ), h = fract( sin( vec2( dot( c, vec2( 12.9898, 78.233 ) ), dot( c, vec2( 39.346, 11.135 ) ) ) ) * 43758.5453 );
-        float star = smoothstep( 0.05, 0.0, length( fract( g ) - 0.2 - h * 0.6 ) ) * step( 0.45, h.x ) * ( 0.3 + 0.7 * h.y );
-        vec3 col = vec3( 0.0033, 0.0075, 0.03 ) + star * smoothstep( 0.0, 40.0, length( p - vec2( 0.0, uC ) ) - ${R.toFixed(1)} );
-        gl_FragColor = vec4( col * uK, uK );
-      }`,
-  }));
-  space.frustumCulled = false; space.renderOrder = -100; space.visible = false; still.add(space);
+  const sky = createSky(moving, still), space = sky.space; let sun = sunAt(12), moon = moonAt(12, 0), ready = false;
 
   /* ---------- Auswahl je Bild ---------- */
   const fr = new THREE.Frustum(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), ball = new THREE.Sphere(), stat = { tiles: 0, built: 0, late: 0, ahead: 0 };
@@ -222,10 +209,10 @@ export function createPlanet(still, moving, G) {
     height: (d, w) => { const t = terrain(d); return R + elevation(t) + rise(w, t, d) - BALL; }, // Bodenhöhe auf der flachen Karte
     // Neue Jahreszeit oder andere Kartengröße: alles neu bauen
     reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(k === 'snow' || k === 'rock' || k === 'cliff' ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFrames(); },
-    // Tageszeit: Dunst am Horizont und Stand der Sonne
-    light(air, hour, lean) { haze.value.set(air); sun = sunAt(hour, lean); },
+    // Tageszeit: Dunst am Horizont, Stand von Sonne und Mond. day: Spieltage seit Beginn
+    light(air, hour, lean, day) { haze.value.set(air); sun = sunAt(hour, lean); moon = moonAt(hour, day); },
     // Wolken und Lufthülle, vor jedem Bild. k: wie stark (0 über der Stadt)
-    sky(renderer, cam, k, far, dt) { return sky.update(renderer, cam, sun, k, far, dt, G.low() || G.small); },
+    sky(renderer, cam, k, far, dt) { return sky.update(renderer, cam, sun, moon, k, far, dt, G.low() || G.small); },
     // Im Voraus bauen, solange nichts anderes zu tun ist: Kacheln für Blicke, die als Nächstes kommen können (weiter weg, zur Seite).
     // views: [{ cam, axis, grow }], das Wahrscheinlichste zuerst. Gibt true zurück, solange noch etwas fehlt.
     ahead(views, ms) {
@@ -249,9 +236,9 @@ export function createPlanet(still, moving, G) {
       }
       return sky.warm(renderer, G.low() || G.small);
     },
-    // axis: Richtung zur Kamera, far: 0 Stadt bis 1 ganze Kugel, center: Höhe der Kugelmitte im Bild, ms: Zeit zum Bauen.
+    // axis: Richtung zur Kamera, far: 0 Stadt bis 1 ganze Kugel, ms: Zeit zum Bauen.
     // Gibt true zurück, solange noch etwas fehlt.
-    update(cam, axis, far, center, ms) {
+    update(cam, axis, far, ms) {
       const start = performance.now(), viewH = cam.top - cam.bottom, ax = toPlanet([axis.x, axis.y, axis.z]), size = sizeOf(viewH); turn++;
       const choose = chooser(cam, ax, size), slot = slots.reduce((p, o) => (o.t0 < p.t0 ? o : p)); let s = choose(), open = false, late = false;
       while (s.want.length && !open) {
@@ -275,7 +262,7 @@ export function createPlanet(still, moving, G) {
       for (const t of s.used) t.used = turn;
       for (const f of frames) f.m.visible = !behindHorizon(ax, f.mid, f.ang, 1);
       tidy();
-      const u = space.material.uniforms; space.visible = far > 0; u.uK.value = smooth(0, .6, far); u.uHalf.value.set((cam.right - cam.left) / 2, viewH / 2); u.uC.value = center;
+      sky.behind(cam, sun, moon, far);
       tone.value.setRGB(1, 1, 1).lerp(FAR_TONE, far);
       stat.tiles = s.draw.length; stat.built = built.size;
       return open;

@@ -168,6 +168,13 @@ export function sunAt(hour, lean = 0) {
   const len = SET - RISE, h = ((hour - RISE) % 24 + 24) % 24, a = h < len ? h / len * 180 - 90 : 90 + (h - len) / (24 - len) * 180;
   return toWorld(dirOf(lean, REGIONS[0].lon - a));
 }
+// Der Mond braucht MONTH Spieltage um den Planeten und bleibt dabei jeden Tag etwas weiter hinter der Sonne zurück.
+// Seine Bahn ist leicht gekippt, darum zieht er meistens knapp an der Sonne vorbei. Tag 0 ist zunehmender Halbmond.
+export const MONTH = 28;
+export function moonAt(hour, day) {
+  const a = (day / MONTH + .25) % 1 * 2 * Math.PI;
+  return sunAt(hour - a / (2 * Math.PI) * 24, 14 * Math.sin(a + .9));
+}
 
 /* ---------- Dörfer ----------
    Gleichmäßig über den Planeten verteilte Plätze. Ein Dorf steht dort, wo das Land rundherum eben ist und weder eine Region noch
