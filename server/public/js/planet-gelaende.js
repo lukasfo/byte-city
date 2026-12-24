@@ -6,7 +6,6 @@
 import { PORT, inPort, portRim, countryDist } from './port-karte.js';
 import { laneDist } from './dorf-karte.js';
 import { spaceOut } from './raumfahrt-karte.js';
-import { sway, unsway } from './schwung.js';
 
 export const R = 400; // Radius in Kartenfeldern
 export const LAND = .16; // Geländewert, auf den Regionen eingeebnet werden
@@ -167,12 +166,10 @@ export function selectTiles(roots, axis, inView, ready, size) {
 export const LIFT = .25; // die Stadt liegt etwas über dem Gelände, der See ist eingelassen
 export const BALL = GROUND + LIFT; // Abstand der Straßen vom Mittelpunkt
 export function dirAt(u, v) { // u, v: Felder ab Kartenmitte
-  const w = sway(u, v); u += w[0]; v += w[1];
   const a = Math.hypot(u, v) / BALL, s = a < 1e-9 ? 1 / BALL : Math.sin(a) / a / BALL;
   return [u * s, Math.cos(a), v * s];
 }
-export const mapAt = (d) => unsway(...plainAt(d));
-export function plainAt(d) { // ohne Schwung
+export function mapAt(d) {
   const l = Math.hypot(d[0], d[2]), a = Math.atan2(l, d[1]), s = l < 1e-12 ? 1 : a / l;
   return [d[0] * s * BALL, d[2] * s * BALL];
 }

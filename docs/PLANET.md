@@ -8,7 +8,6 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 |---|---|
 | `map3d.js` | die Stadtkarte mit allem, was sich bewegt, dazu Kamera, Bedienung und Schilder. Rechnet flach in Kartenfeldern. |
 | `kugel.js` | biegt beim Zeichnen alles auf die Kugel und prüft Blickfeld und Horizont |
-| `schwung.js` | gibt Straßen und Städten Kurven: verschiebt Kartenfelder beim Biegen, getestet in `test/schwung.test.js` |
 | `planet.js` | Gelände, Wälder, Eisschollen und Weltraum |
 | `planet-licht.js` | Tag und Nacht nach Ort, Lichtpunkte für Fenster und Laternen |
 | `port-karte.js` | Grundriss der Hafenstadt Salzhafen und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
@@ -35,7 +34,6 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 
 ## Flach rechnen, rund zeichnen
 
-- Straßen verlaufen geschwungen, obwohl die Felder darunter gerade liegen: `sway()` in `schwung.js` verschiebt jeden Ort um ein paar Felder, bevor er auf die Kugel kommt. Es steckt in `dirAt()` und `mapAt()` und gleichlautend im Shader. Spielstände, Verkehr und Klicks merken davon nichts. Damit Häuser dabei nicht schief werden, formt `upright()` sie in `frame()` passend vor, sie stehen nur gedreht da. Neue Bauten brauchen nichts Besonderes. Nach einer Änderung an den Wellen `tools/seewege.mjs` neu laufen lassen.
 - Kanalecken laufen schräg: `portCorner()` in `port-karte.js` findet sie, `port.js` füllt sie mit einem Dreieck.
 - Server, Verkehr, Tiere, Schilder und Schatten kennen nur die flache Karte. Gebogen wird im Vertex-Shader, für alle Materialien auf einmal. Neue Gebäude und Fahrzeuge brauchen nichts Besonderes.
 - Der Schatten wird flach gerechnet und muss deshalb nicht neu entstehen, wenn sich die Kamera bewegt. Das Licht kommt überall auf dem Planeten aus derselben Richtung wie in der Stadt.

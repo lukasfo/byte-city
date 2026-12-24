@@ -6,11 +6,10 @@
  */
 import * as THREE from 'three';
 import { BALL, dirAt } from './planet-gelaende.js';
-import { SWAY } from './schwung.js';
 
 export const mid = { value: new THREE.Vector2() }; // Kartenmitte, dort berührt die flache Karte die Kugel
 const flat = THREE.ShaderChunk.project_vertex, B = BALL.toFixed(4);
-THREE.ShaderChunk.common += '\nuniform vec2 bcMid;' + SWAY;
+THREE.ShaderChunk.common += '\nuniform vec2 bcMid;';
 THREE.ShaderChunk.project_vertex = `${flat}
 #ifndef FLACH
   vec4 bcP = vec4( transformed, 1.0 );
@@ -18,7 +17,7 @@ THREE.ShaderChunk.project_vertex = `${flat}
     bcP = instanceMatrix * bcP;
   #endif
   bcP = modelMatrix * bcP;
-  vec2 bcQ = bcP.xz - bcMid; bcQ = ( bcQ + bcSway( bcQ ) ) / ${B};
+  vec2 bcQ = ( bcP.xz - bcMid ) / ${B};
   float bcA = length( bcQ ), bcS = bcA < 1e-4 ? 1.0 : sin( bcA ) / bcA, bcH = sin( bcA * 0.5 );
   bcP.xyz = vec3( bcMid.x + bcQ.x * bcS * ( ${B} + bcP.y ), bcP.y * cos( bcA ) - 2.0 * ${B} * bcH * bcH, bcMid.y + bcQ.y * bcS * ( ${B} + bcP.y ) );
   gl_Position = projectionMatrix * viewMatrix * bcP;

@@ -17,7 +17,6 @@ import { PORT, GATES, COUNTRY, countryDist, inPort, portTiles } from './port-kar
 import { VILLAGES, LINKS, laneDist } from './dorf-karte.js';
 import { createHamlets } from './dorf-bau.js';
 import { createSpace } from './raumfahrt.js';
-import { upright } from './schwung.js';
 import { SPACE, JOINT, spaceOut } from './raumfahrt-karte.js';
 import { createTravel } from './planet-reise.js';
 import { createPort } from './port.js';
@@ -205,9 +204,8 @@ function dispose(o) {
 // Ein Rahmen: lokale Koordinaten (lx nach rechts, lz nach vorn zur Straße), gedreht in 90°-Schritten
 // y0 hebt den Rahmen an (Gebäude auf Grundstücksplatten stehen auf der Platte, nicht in ihr)
 function frame(M, ox, oz, rot = 0, s = 1, y0 = 0) {
-  const c = Math.round(Math.cos(rot)), sn = Math.round(Math.sin(rot)), k = M.cull && !M.ground ? upright(ox - mid.value.x, oz - mid.value.y) : null;
-  const T = k ? (x, y, z) => { const a = (x * c + z * sn) * s, b = (-x * sn + z * c) * s; return [ox + a * k[0] + b * k[1], y0 + y * s, oz + a * k[2] + b * k[3]]; }
-    : (x, y, z) => [ox + (x * c + z * sn) * s, y0 + y * s, oz + (-x * sn + z * c) * s];
+  const c = Math.round(Math.cos(rot)), sn = Math.round(Math.sin(rot));
+  const T = (x, y, z) => [ox + (x * c + z * sn) * s, y0 + y * s, oz + (-x * sn + z * c) * s];
   const F = {
     M, T, s, rot,
     // skip: Seite, die an einer Wand anliegt und nie zu sehen ist ('f' = +z, 'b' = -z, 'r' = +x, 'l' = -x)
