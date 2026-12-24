@@ -18,7 +18,7 @@
 
 export const RELEASES = [
   {
-    version: '2.0.9',
+    version: '2.0.12',
     date: '2026-12-24',
     title: 'Fairer Start, weniger Marathon',
     features: [
@@ -29,6 +29,34 @@ export const RELEASES = [
     ],
     fixes: [
       'Bei der Rückzahlung für alte KI-Käufe zählt jetzt mit, was deine KI damit schon verdient hat. Sonst hätten ein paar Firmen auf einen Schlag uneinholbar viel Geld gehabt.',
+    ],
+  },
+  {
+    version: '2.0.11',
+    date: '2026-12-24',
+    title: 'Ankündigungen bleiben stehen',
+    features: [],
+    fixes: [
+      'Ankündigungen der Stadtverwaltung bleiben jetzt so lange offen, bis du „Alles klar“ drückst. Bisher waren sie nach dem Neuladen der Seite einfach weg, auch wenn du sie noch gar nicht gelesen hattest.',
+    ],
+  },
+  {
+    version: '2.0.10',
+    date: '2026-12-24',
+    title: 'Space-Z hebt ab',
+    features: [
+      { title: 'Ein Raumhafen am Meer', text: 'Westlich von Funkelfurt steht jetzt Space-Z, mit zwei Startrampen, Montagehalle, Kontrollzentrum und großen Antennen. Von weit oben tippst du auf das Schild und fliegst hin.' },
+      { title: 'Raketenstarts zum Zuschauen', text: 'Alle paar Minuten rollt eine Rakete zur Rampe und startet ins All, für alle zur selben Zeit. Der Countdown steht unter dem Schild. Mitfliegen kannst du noch nicht, ich musste auch am Boden bleiben.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.9',
+    date: '2026-12-24',
+    title: 'Planet ohne Bauzäune',
+    features: [],
+    fixes: [
+      'Die gestrichelten Rahmen mit „noch unbebaut“ sind vom Planeten verschwunden. Dort wächst jetzt ganz normale Landschaft, bis mir etwas Gutes dafür einfällt.',
     ],
   },
   {

@@ -4,7 +4,7 @@
  * Horizont liegt, nah fein und fern grob. Überblick: docs/PLANET.md.
  */
 import * as THREE from 'three';
-import { R, GROUND, BALL, LIFT, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, iceland, crag, CRAG, placer, norm, dirOf, toWorld, toPlanet, mapAt,
+import { R, BALL, LIFT, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, iceland, crag, CRAG, norm, dirOf, toWorld, toPlanet, mapAt,
   faceDir, makeTile, selectTiles, behindHorizon, sunAt, moonAt, portLift, atVillage } from './planet-gelaende.js';
 import { SEEWAYS } from './planet-routen.js';
 import { portOut } from './port-karte.js';
@@ -201,19 +201,7 @@ export function createPlanet(still, moving, G) {
   }
   const free = (t) => { drop(t.mesh); drop(t.wood); t.mesh = t.wood = null; t.slot = null; built.delete(t); };
   const roots = [0, 1, 2, 3, 4, 5].map((f) => makeTile(f, 0, 0, 0)), built = new Set();
-  let turn = 0, frames = [];
-
-  /* ---------- Freie Flächen: ein Rahmen, bis dort gebaut wird ---------- */
-  function makeFrames() {
-    for (const f of frames) drop(f.m);
-    frames = REGIONS.filter((r) => r.status === 'frei').map((r) => {
-      const place = placer(r), pos = [], col = [];
-      const dash = (x0, y0, x1, y1) => { for (const [x, y] of [[x0, y1], [x1, y1], [x1, y0], [x0, y1], [x1, y0], [x0, y0]]) { at(toWorld(place(x, y)), GROUND + .12, pos); col.push(1, 1, 1); } };
-      for (let x = 0; x < r.w; x += 4) { dash(x, 0, x + 2, .6); dash(x, r.h - .6, x + 2, r.h); }
-      for (let y = 0; y < r.h; y += 4) { dash(0, y, .6, y + 2); dash(r.w - .6, y, r.w, y + 2); }
-      return { m: meshOf(pos, col), mid: dirOf(r.lat, r.lon), ang: Math.hypot(r.w, r.h) / 2 / R };
-    });
-  }
+  let turn = 0;
 
   /* ---------- Himmel und Weltraum: nur aus der Ferne ---------- */
   const sky = createSky(moving, still), space = sky.space; let sun = sunAt(12), moon = moonAt(12, 0), ready = false;
@@ -237,10 +225,10 @@ export function createPlanet(still, moving, G) {
   }
   const FAR_TONE = new THREE.Color(1.04, 1.13, 1.32); // aus der Ferne neutraleres Licht, sonst wirken Meer und Schnee sandig
   return {
-    stat, regions: REGIONS.map((r) => ({ ...r, dir: toWorld(dirOf(r.lat, r.lon)) })),
+    stat, regions: REGIONS.filter((r) => r.status === 'offen').map((r) => ({ ...r, dir: toWorld(dirOf(r.lat, r.lon)) })),
     height: (d, w) => { const t = terrain(d); return R + elevation(t) + rise(w, t, d) - BALL; }, // Bodenhöhe auf der flachen Karte
     // Neue Jahreszeit oder andere Kartengröße: alles neu bauen
-    reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(/^(snow|rock|cliff|ice|firn)$/.test(k) ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFrames(); makeFloes(); },
+    reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(/^(snow|rock|cliff|ice|firn)$/.test(k) ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFloes(); },
     // Tageszeit: Dunst am Horizont, Stand von Sonne und Mond. day: Spieltage seit Beginn
     light(air, hour, lean, day) { haze.value.set(air); sun = sunAt(hour, lean); moon = moonAt(hour, day); },
     // Wolken und Lufthülle, vor jedem Bild. k: wie stark (0 über der Stadt)
@@ -292,7 +280,7 @@ export function createPlanet(still, moving, G) {
         t.wood.visible = shown.value.x > 0; t.wood.material = t.slot ? t.slot.mat : all ? ground : far1;
       }
       for (const t of s.used) t.used = turn;
-      for (const f of [...frames, ...floes]) f.m.visible = !behindHorizon(ax, f.mid, f.ang, 1);
+      for (const f of floes) f.m.visible = !behindHorizon(ax, f.mid, f.ang, 1);
       tidy();
       sky.behind(cam, sun, moon, far);
       tone.value.setRGB(1, 1, 1).lerp(FAR_TONE, far);

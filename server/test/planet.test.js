@@ -1,7 +1,7 @@
 // Planet: Regionen, Gelände, Auswahl der sichtbaren Kacheln und die Umrechnung zwischen flacher Karte und Kugel
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, iceland, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt, moonAt, skyPlace, MONTH, villages, atVillage } from '../public/js/planet-gelaende.js';
+import { REGIONS, nearRegion, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, iceland, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt, moonAt, skyPlace, MONTH, villages, atVillage } from '../public/js/planet-gelaende.js';
 import { COUNTRY, inPort, isPortRoad, portTiles } from '../public/js/port-karte.js';
 import { freshWorld } from './helpers.js';
 
@@ -18,6 +18,7 @@ test('Regionen liegen auf ebenem Land und überschneiden sich nicht', () => {
     assert.ok(Math.acos(dot(dirOf(a.lat, a.lon), dirOf(b.lat, b.lon))) * R > (rad(a) + rad(b)) * 1.35, `${a.id} und ${b.id}`);
   }));
   assert.equal(REGIONS.filter((r) => r.status === 'offen').length, 1);
+  for (const r of REGIONS) assert.equal(nearRegion(dirOf(r.lat, r.lon)), r.status === 'offen' ? 1 : 0, 'auf freien Flächen wächst Wald wie überall');
 });
 
 test('die Karte des Spiels passt in ihre Region', () => {

@@ -343,7 +343,8 @@ test('Fachspezifische Kundenanfragen beschleunigen das Training oder senken den 
     W.t += 49; stepLab(C, W, .1);
     const power = trainingPower(C, 50), cost = compute(C).cost;
     send('incident', { id: lab().incident.id, choice: 0 });
-    if (field === 'edge') assert.equal(compute(C).cost, Math.round(cost * .75));
+    // cost ist schon gerundet, deshalb darf ein Euro Unterschied sein
+    if (field === 'edge') assert.ok(Math.abs(compute(C).cost - cost * .75) <= 1);
     else assert.equal(trainingPower(C, 50), power * 1.3);
     W.t += 48; stepLab(C, W, .1);
     assert.equal(compute(C).cost, cost);

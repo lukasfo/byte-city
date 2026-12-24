@@ -137,7 +137,7 @@ export function view(W, companyId, names = {}) {
         cvMin: back && a.boom.skill ? a.skill : Math.max(1, c - 1), cvMax: back && a.boom.skill ? a.skill : Math.min(10, c + 1),
         ...(back ? { back: { skill: a.boom.skill, trait: T ? { name: T.name, text: traitText(a), good: T.good } : null } } : {}) };
     }),
-    // Ankündigung der Verwaltung, 3 Tage lang (echte Zeit)
+    // Aktuelle Ankündigung für den KI-Assistenten, 3 Tage lang (echte Zeit). Das Fenster im Spiel nutzt openAnnounces
     announce: W.announce && Date.now() - W.announce.at < 3 * 86400000 ? { id: W.announce.id, text: W.announce.text } : null,
     papers: W.papers || [],
     worldLog: W.log.slice(0, 30).map((l) => ({ id: l.id ?? null, t: l.t, text: l.text,

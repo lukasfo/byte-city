@@ -8,7 +8,7 @@ import {
   touchUser, tooManyAttempts, noteFailedAttempt, accountLocked, noteFailedLogin, hit, over, unhit, PW_MAX,
 } from './auth.js';
 import * as store from './game/store.js';
-import { act, testAction, view, tvView, financeView, catalog, GameError, cleanName, adminInsight, announce, unannounce, renameFirm, removeFirmLogo, grantMoney, currentEvent, seasonsAt } from './game/world.js';
+import { act, testAction, view, tvView, financeView, catalog, GameError, cleanName, adminInsight, announce, openAnnounces, unannounce, renameFirm, removeFirmLogo, grantMoney, currentEvent, seasonsAt } from './game/world.js';
 import { SPEEDS, MONTHS } from './game/data.js';
 import { logError, listErrors, clearErrors } from './errlog.js';
 import { RELEASES, VERSION, unseenReleases } from './releases.js';
@@ -233,13 +233,22 @@ const routes = {
     const u = await requireUser(req);
     const C = firmOf(u);
     const news = unseenReleases(u.notes_seen);
-    return withMapKey(req, { user: publicUser(u), version: VERSION, client: await clientBuild(), news: news.length ? news : null, logoUpload: store.logosEnabled(), ...view(store.world(), C.id, store.userNames()) });
+    return withMapKey(req, { user: publicUser(u), version: VERSION, client: await clientBuild(), news: news.length ? news : null, announces: openAnnounces(store.world(), +u.announce_seen), logoUpload: store.logosEnabled(), ...view(store.world(), C.id, store.userNames()) });
   },
 
   // Neuigkeiten gelesen: bis zur aktuellen Version nicht mehr zeigen
   'POST /api/news/seen': async (req) => {
     const u = await requireUser(req);
     await pool.query('update users set notes_seen = $1 where id = $2', [VERSION, u.id]);
+    return { ok: true };
+  },
+
+  // Ankündigungen bestätigt: alle bis zu diesem Zeitpunkt nicht mehr zeigen
+  'POST /api/announce/seen': async (req) => {
+    const u = await requireUser(req);
+    const { at } = await readBody(req);
+    if (!Number.isFinite(at) || at <= 0) throw new HttpError(400, 'Ungültiger Zeitpunkt.');
+    await pool.query('update users set announce_seen = greatest(announce_seen, $1::timestamptz) where id = $2', [new Date(Math.min(at, Date.now())).toISOString(), u.id]);
     return { ok: true };
   },
 
@@ -477,7 +486,7 @@ const routes = {
 
   'GET /api/admin': async (req) => {
     const me = await requireAdmin(req);
-    const { rows } = await pool.query('select id, username, display_name, role, tester, created_at, last_login, coalesce(last_seen, last_login) as last_seen, notes_seen from users order by id');
+    const { rows } = await pool.query('select id, username, display_name, role, tester, created_at, last_login, coalesce(last_seen, last_login) as last_seen, notes_seen, announce_seen from users order by id');
     const W = store.world();
     const rank = store.currentRanking();
     const place = Object.fromEntries(rank.map((f, i) => [String(f.userId), { place: i + 1, value: f.value, stage: f.stage, staff: f.staff, contracts: f.contracts, color: f.color }]));
@@ -504,7 +513,10 @@ const routes = {
       bugs: await listReports(),
       // Was gerade in der Welt los ist
       event: (() => { const ev = currentEvent(W); return ev ? { name: ev.name, text: ev.text, good: !!ev.good } : null; })(),
-      announces: (W.announces || []).map((a) => ({ id: a.id, at: new Date(a.at).toISOString(), text: a.text, live: W.announce?.id === a.id && Date.now() - a.at < 3 * 86400000 })),
+      announces: (W.announces || []).map((a) => {
+        const to = players.filter((r) => +r.created_at < a.at); // wer später dazukam, bekommt sie nicht
+        return { id: a.id, at: new Date(a.at).toISOString(), text: a.text, seen: to.filter((r) => +r.announce_seen >= a.at).length, players: to.length };
+      }),
       seasons: seasonsAt(W.t || 0).map((S) => ({ name: S.name, icon: S.icon })),
       server: await serverStats(),
       assistant: assistant.adminView(),
@@ -579,7 +591,7 @@ const routes = {
       case 'announce': {
         const t = announce(W, b.text); store.markDirty();
         console.log(`[admin] Ankündigung von ${me.username}: ${t}`);
-        return { ok: true, msg: 'Ankündigung gesendet. Alle Spieler sehen sie einmal als Fenster und danach in den Stadtmeldungen.' };
+        return { ok: true, msg: 'Ankündigung gesendet. Alle Spieler sehen sie als Fenster, bis sie auf „Alles klar“ drücken.' };
       }
       case 'unannounce': {
         const t = unannounce(W, b.id); store.markDirty();

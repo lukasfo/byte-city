@@ -8,13 +8,15 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 |---|---|
 | `map3d.js` | die Stadtkarte mit allem, was sich bewegt, dazu Kamera, Bedienung und Schilder. Rechnet flach in Kartenfeldern. |
 | `kugel.js` | biegt beim Zeichnen alles auf die Kugel und prüft Blickfeld und Horizont |
-| `planet.js` | Gelände, Wälder, freie Flächen und Weltraum |
+| `planet.js` | Gelände, Wälder, Eisschollen und Weltraum |
 | `planet-licht.js` | Tag und Nacht nach Ort, Lichtpunkte für Fenster und Laternen |
 | `port-karte.js` | Grundriss der Hafenstadt Salzhaven und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
 | `port.js` | zeichnet Salzhaven und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
 | `dorf-karte.js` | Grundriss der sechs Dörfer mit Kunden: Straßen, Grundstücke, Leitungen, nutzen Server und Karte gemeinsam |
 | `dorf-bau.js` | zeichnet diese Dörfer, ihre Felder, die Glasfaser-Baustellen und Verteilerkästen |
 | `dorf-strasse.js` | Fahrbahn, Laternen und Schilder aller Landstraßen |
+| `raumfahrt-karte.js` | Raumhafen Space-Z: Grundriss, Zufahrt und Startplan, reine Rechnung, getestet in `test/raumfahrt.test.js` |
+| `raumfahrt.js` | zeichnet Space-Z mit Logo, Rampen und Raketenstarts |
 | `planet-routen.js` | Flug- und Schiffsrouten, Zugvögel, Wale: reine Mathematik, getestet in `test/reise.test.js` |
 | `seewege.js` | berechnete Schiffswege, erzeugt von `tools/seewege.mjs` |
 | `planet-reise.js` | zeichnet und bewegt Flugzeuge, Schiffe, Ballons und Tiere auf dem ganzen Planeten |
@@ -26,7 +28,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 
 - Eine Einheit ist ein Kartenfeld, der Radius beträgt 400 Felder. Die Karte (80 × 64) bedeckt damit rund 0,25 % der Oberfläche.
 - Alle Regionen stehen in `REGIONS`: Ort, Größe und Status `offen` oder `frei`. Unter jeder Region ist das Gelände eben und trocken, auch unter den freien.
-- Vorgemerkt sind fünf freie Flächen in Stadtgröße. Lage, Namen und Inhalt sind offen, weitere passen jederzeit dazu.
+- Vorgemerkt sind fünf freie Flächen in Stadtgröße. Im Spiel sind sie nicht markiert, dort wächst gewöhnliche Landschaft. Lage, Namen und Inhalt sind offen, weitere passen jederzeit dazu.
 - Gelände entsteht aus einer Formel und braucht keinen Speicher und keine Übertragung. Wer die Formel ändert, verschiebt Küsten und Berge, die Regionen bleiben eben.
 - An beiden Polen liegt eine Eisinsel im offenen Meer: `iceland()` in `planet-gelaende.js` legt die Küste fest, `glacier()` in `planet.js` die Farben, `makeFloes()` die Eisschollen und Eisberge. Schiffswege bleiben frei. Weiß eingefärbt wird nur das Land der Inseln, nie das Meer.
 
@@ -52,6 +54,12 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen.
 - Sechs Dörfer haben Kunden (`VILLAGES` in `dorf-karte.js`). Zwei liegen an der Landstraße nach Salzhaven, vier haben eine eigene Straße vom Stadtrand und zählen im Raster von Funkelfurt weiter, auch mit negativen Feldern. `LINKS` beschreibt alle Übergänge aus der Stadt hinaus, Verkehr und Firmenwagen nutzen sie. `shore()` hält das Land entlang der Straßen eben und trocken.
 - Glasfaser: Der Server kennt je Dorf Beginn und Ende des Baus (`fiber.js`), die Karte zeigt an der passenden Stelle eine wandernde Baustelle (Bagger, offener Graben, frische Erde, erstes Gras). Fertige Leitungen liegen unter der Erde, am Ortseingang steht ein Verteilerkasten in der Farbe der Firma.
+
+## Space-Z
+
+- Der Raumhafen zählt wie Salzhaven im Raster von Funkelfurt weiter (`SPACE`, Felder um x −55, y 10). `shore()` hält die Landzunge trocken und eben.
+- Startplan: Die Uhr teilt sich in Startplätze zu je `TAKT` Sekunden, fortlaufend nummeriert (`slot`). Rampe, Farbe und Ablauf folgen allein aus der Nummer, darum sehen alle denselben Start.
+- Vorbereitet für gebuchte Starts: `launchAt(t, booked)` nimmt eine Liste `{ slot, color, co }` entgegen und gibt Firma und Farbe an die Rakete weiter. Zum Buchen fehlen noch Server, Spielstand und Oberfläche.
 
 ## Unterwegs
 
