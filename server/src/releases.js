@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.8',
+    date: '2026-12-24',
+    title: 'Ausgebüxte Emojis',
+    features: [],
+    fixes: [
+      'Beim Knopf für die Firmenstufen, in der Stufenliste und beim Vergleichen von Bewerbern waren noch Emojis zu sehen. Dort sind jetzt die gleichen Symbole wie überall sonst.',
+    ],
+  },
+  {
     version: '2.0.7',
     date: '2026-12-24',
     title: '100 Firmenstufen',
