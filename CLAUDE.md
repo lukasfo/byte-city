@@ -34,6 +34,10 @@ Diese Regeln gelten für alle, die am Code arbeiten, auch für KI-Assistenten.
 - Verdeckte Werte bleiben verdeckt: Fähigkeiten von Mitarbeitern, Wechselneigung von Kunden und ähnliches nie als genaue Zahl zeigen, nur als groben Eindruck.
 - Oberfläche nicht überladen, das Spiel soll für Einsteiger leicht bleiben.
 
+## Häuser auf der Karte
+
+Jedes neue oder geänderte Gebäude folgt `docs/BAUWEISE.md`: gemeinsamer Maßstab `HAUS` aus `public/js/bauweise.js`, feste Grenzen für Türen, Stockwerke und Breite, dazu Beispiele. Vor dem Bauen lesen, `test/bauweise.test.js` prüft die wichtigsten Regeln.
+
 ## Symbole statt Emojis
 
 Das Spiel ersetzt Emojis beim Anzeigen automatisch durch eigene SVG-Symbole (`public/js/icons.js`). Ein neues Emoji in `tools/icons/emoji.json` einem Symbol zuordnen (eigenes aus `tools/icons/eigene.svg` oder ein Name von lucide.dev, optional mit Farbe), dann im Ordner `server` `npm run icons` ausführen und `public/js/icons-data.js` mit einchecken.

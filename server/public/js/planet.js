@@ -4,8 +4,9 @@
  * Horizont liegt, nah fein und fern grob. Überblick: docs/PLANET.md.
  */
 import * as THREE from 'three';
-import { R, GROUND, BALL, LIFT, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, crag, CRAG, placer, norm, dirOf, toWorld, toPlanet, mapAt,
+import { R, GROUND, BALL, LIFT, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, iceland, crag, CRAG, placer, norm, dirOf, toWorld, toPlanet, mapAt,
   faceDir, makeTile, selectTiles, behindHorizon, sunAt, moonAt, portLift, atVillage } from './planet-gelaende.js';
+import { SEEWAYS } from './planet-routen.js';
 import { portOut } from './port-karte.js';
 import { mid, tone, haze, HAZE } from './kugel.js';
 import { LU, LIGHT } from './planet-licht.js';
@@ -17,7 +18,7 @@ const THIN = .4, BORN = .45, SLOTS = 8; // Anteil der Bäume auf groben Kacheln,
 const rnd = (x, y, k) => { let h = (x * 374761393 + y * 668265263 + k * 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const pick = (l, r) => l[Math.floor(r * l.length) % l.length];
 const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
-const COL = { deep: '#3592d6', water: '#41b0ea', shore: '#7fd6f2', sand: '#e9d7a6', grass: '#97d158', grass2: '#8dcf55', wood: '#6fb446', dry: '#c9c56a', rock: '#ab9a86', cliff: '#82705f', snow: '#e9f2ff' };
+const COL = { deep: '#3592d6', water: '#41b0ea', shore: '#7fd6f2', sand: '#e9d7a6', grass: '#97d158', grass2: '#8dcf55', wood: '#6fb446', dry: '#c9c56a', rock: '#ab9a86', cliff: '#82705f', snow: '#e9f2ff', ice: '#bfe4f5', firn: '#dcebf8', moss: '#a3a873' };
 
 // G: was die Stadtkarte beisteuert – small (kleines Gerät), baum(kind, seed), grass(x, z), season(hex, art), snow(), low(), size() und onIsland(x, z)
 export function createPlanet(still, moving, G) {
@@ -87,9 +88,9 @@ export function createPlanet(still, moving, G) {
   let lawnC = new Map(); // Farbe der Stadtwiese je Feld, gilt für eine Jahreszeit
   function lawn(e) { const x = Math.round(e.x), z = Math.round(e.z), key = x * 4096 + z; let c = lawnC.get(key); if (!c) lawnC.set(key, c = rgb(G.season(G.grass(x, z), 'ground'))); return c; }
   function tint(t, d) {
-    const lat = Math.abs(d[1]), v = noise(d[0] * 9, d[1] * 9, d[2] * 9), cold = smooth(.86, .93, lat + v * .04);
-    if (t <= 0) return blend(blend(C.shore, blend(C.water, C.deep, smooth(-.18, -.45, t)), smooth(0, -.1, t)), C.snow, cold);
-    if (t < .03) return blend(C.sand, C.snow, cold);
+    const lat = Math.abs(d[1]), v = noise(d[0] * 9, d[1] * 9, d[2] * 9), ice = t > 0 ? iceland(d) : null; if (ice !== null && ice > -12) return glacier(t, d, ice);
+    if (t <= 0) return blend(C.shore, blend(C.water, C.deep, smooth(-.18, -.45, t)), smooth(0, -.1, t));
+    if (t < .03) return C.sand;
     // Nah an der Stadt hat die Wiese genau deren Farbe. Der Rand ruhiger Flächen ist ausgefranst, sonst sieht man einen Kreis.
     let base = blend(C.grass, C.grass2, smooth(0, -.4, v)); const w = toWorld(d);
     if (w[1] > .8) { const e = edge(w); if (e.dist < 240) base = blend(base, lawn(e), 1 - smooth(100, 240, e.dist)); }
@@ -99,7 +100,38 @@ export function createPlanet(still, moving, G) {
     // Bergwiese, Fels und Schnee haben klare Kanten. Der Fels wechselt in Schichten zwischen hell und dunkel.
     if (t > .6) return C.snow;
     if (t > .42) c = blend(C.rock, C.cliff, clamp(.5 + noise(d[0] * 70, d[1] * 70, d[2] * 70) * .9 + Math.sin(t * 90) * .3, 0, 1)); else c = blend(c, C.dry, smooth(.34, .42, t) * .35);
-    return blend(c, C.snow, cold);
+    return blend(c, C.moss, smooth(.76, .87, lat) * .45); // nach Norden und Süden wird die Wiese karg
+  }
+  // Eisinsel: blaue Abbruchkante, darüber Firn mit Spalten, an der Küste stellenweise Moos und Geröll, im Inneren nackter Fels
+  function glacier(t, d, ice) {
+    const v = noise(d[0] * 24, d[1] * 24, d[2] * 24), w = noise(d[0] * 80, d[1] * 80, d[2] * 80);
+    if (t > .42 && t < .6) return blend(C.rock, C.cliff, clamp(.5 + w * .9, 0, 1));
+    if (t > .6) return C.snow;
+    if (v > .22 && ice < 15 + w * 5) return blend(C.moss, C.rock, smooth(-.2, .5, w));
+    if (ice < 2.4) return C.ice;
+    return blend(blend(C.snow, C.firn, smooth(-.25, .3, v)), C.ice, smooth(.2, .5, noise(d[0] * 40 + 6, d[1] * 40, d[2] * 40)) * smooth(-.3, .3, w) * .8);
+  }
+  // Eisschollen und ein paar Eisberge treiben rund um die Inseln. Auf den Schiffswegen bleibt das Wasser frei.
+  let floes = [], lanes = null;
+  function makeFloes() {
+    for (const f of floes) drop(f.m);
+    if (!lanes) { lanes = []; const { hafen, rund } = SEEWAYS(); for (const W of [...hafen, ...rund]) for (let s = 0; s < W.len; s += 5) { const d = W.at(s).d; if (Math.abs(d[1]) > .85) lanes.push(d); } }
+    floes = [1, -1].map((pole, p) => {
+      const pos = [], col = [], add = (A, B, E, c) => { pos.push(...A, ...E, ...B); for (let i = 0; i < 3; i++) col.push(...c); };
+      for (let i = 0; i < 1500; i++) {
+        const r = (k) => rnd(i, p + 3, k), a = r(1) * 6.2832, q = 45 + r(2) ** 1.3 * 115, d = norm([Math.cos(a) * Math.sin(q / R), pole * Math.cos(q / R), Math.sin(a) * Math.sin(q / R)]);
+        const c = iceland(d); if (c > -4 || terrain(d) > -.015 || noise(d[0] * 26, d[1] * 26, d[2] * 26 + p * 7) < -.12 - c * .006) continue; // treiben in Feldern, nach draußen seltener
+        const berg = r(3) < .035, size = berg ? 1.6 + r(4) * 1.8 : .5 + r(4) ** 3 * 3.6; if (lanes.some((l) => l[0] * d[0] + l[1] * d[1] + l[2] * d[2] > Math.cos((size + 6) / R))) continue;
+        const e = norm([d[2], 0, -d[0]]), m = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]], n = 6 + Math.floor(r(5) * 3), top = berg ? 1 + r(6) * 1.4 : .16 + size * .05;
+        const ring = (k, h, dx = 0) => Array.from({ length: n }, (_, j) => { const w = -(j + (r(10 + j) - .5) * .5) / n * 6.2832, s = size * k * (.75 + r(20 + j) * .4), x = Math.cos(w) * s + dx, y = Math.sin(w) * s, o = []; at(toWorld(norm(d.map((v, z) => v + (e[z] * x + m[z] * y) / R))), R + h, o); return o; });
+        const low = ring(1.1, -.1), rim = ring(1, top), side = berg ? blend(C.ice, C.shore, .35) : C.ice;
+        const skin = (A, B, cc) => { for (let j = 0; j < n; j++) { const k = (j + 1) % n; add(A[j], A[k], B[k], cc); add(A[j], B[k], B[j], cc); } };
+        skin(low, rim, side); let last = rim;
+        if (berg) { last = ring(.42, top + 1.4 + r(7) * 2.6, size * .2); skin(rim, last, C.firn); }
+        for (let j = 1; j < n - 1; j++) add(last[0], last[j], last[j + 1], C.snow);
+      }
+      return { m: meshOf(pos, col), mid: [0, pole, 0], ang: 165 / R };
+    });
   }
   /* Wälder: aus der Nähe die Bäume der Stadtkarte, weiter weg einfache Kegel und Kugeln an denselben Plätzen. */
   let kinds = [], simple = [];
@@ -208,7 +240,7 @@ export function createPlanet(still, moving, G) {
     stat, regions: REGIONS.map((r) => ({ ...r, dir: toWorld(dirOf(r.lat, r.lon)) })),
     height: (d, w) => { const t = terrain(d); return R + elevation(t) + rise(w, t, d) - BALL; }, // Bodenhöhe auf der flachen Karte
     // Neue Jahreszeit oder andere Kartengröße: alles neu bauen
-    reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(k === 'snow' || k === 'rock' || k === 'cliff' ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFrames(); },
+    reset() { for (const t of [...built]) free(t); for (const k in COL) C[k] = rgb(/^(snow|rock|cliff|ice|firn)$/.test(k) ? COL[k] : G.season(COL[k], 'ground')); makeTrees(); makeFrames(); makeFloes(); },
     // Tageszeit: Dunst am Horizont, Stand von Sonne und Mond. day: Spieltage seit Beginn
     light(air, hour, lean, day) { haze.value.set(air); sun = sunAt(hour, lean); moon = moonAt(hour, day); },
     // Wolken und Lufthülle, vor jedem Bild. k: wie stark (0 über der Stadt)
@@ -260,7 +292,7 @@ export function createPlanet(still, moving, G) {
         t.wood.visible = shown.value.x > 0; t.wood.material = t.slot ? t.slot.mat : all ? ground : far1;
       }
       for (const t of s.used) t.used = turn;
-      for (const f of frames) f.m.visible = !behindHorizon(ax, f.mid, f.ang, 1);
+      for (const f of [...frames, ...floes]) f.m.visible = !behindHorizon(ax, f.mid, f.ang, 1);
       tidy();
       sky.behind(cam, sun, moon, far);
       tone.value.setRGB(1, 1, 1).lerp(FAR_TONE, far);

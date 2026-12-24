@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { PORT, RING, LIGHT, WHEEL, CRANES, COUNTRY, GATES, STOPS, portTiles, portAt, isPortRoad, isPortWater, portDistrict, portOut, countryDist } from './port-karte.js';
 import { terrainAt, smooth } from './planet-gelaende.js';
+import { HAUS } from './bauweise.js';
 import { createRoads } from './dorf-strasse.js';
 import { VILLAGES } from './dorf-karte.js';
 
@@ -29,28 +30,28 @@ export function createPort(K) {
     else if (kind === 1) { F.box(x, h, zg, w, rh * .3, .035, col); F.box(x, h + rh * .3, zg, w * .56, rh * .85, .035, col); for (const s of [-1, 1]) F.box(x + s * w * .36, h + rh * .3, zg, w * .16, rh * .34, .04, trim); F.box(x, h + rh * 1.15, zg, w * .64, .025, .05, trim); }
     else { F.box(x, h, zg, w, rh * .55, .035, col); F.box(x, h + rh * .55, zg, w * .7, rh * .35, .035, col); F.cyl(x, h + rh * .9, zg, w * .2, .035, trim, 8); F.box(x, h + rh * .52, zg, w + .012, .016, .045, trim); }
     F.box(x, h + rh * .72, zf + .04, .014, .014, .1, '#6b4a33'); // Balken mit Haken für den Flaschenzug
-    const n = Math.max(2, Math.round(h / .15)), q = T(x, 0, z), S = K.frame(M, q[0], q[2], F.rot, F.s, q[1]);
-    for (let i = 1; i < n; i++) windows(S, w, d, .04 + i * (h - .04) / n, 2, 'f', { w: w * .27, h: .085, col: P.win, sillCol: trim });
-    for (let i = 0; i < n; i++) windows(S, w, d, .05 + i * (h - .04) / n, 2, 'b', { w: w * .25, h: .08, col: P.win, sillCol: trim });
-    for (let i = 1; i < n; i += 2) { windows(S, w, d, .04 + i * (h - .04) / n, 2, 'r', { w: .06, h: .08 }); }
+    const n = Math.max(2, Math.round(h / .17)), q = T(x, 0, z), S = K.frame(M, q[0], q[2], F.rot, F.s, q[1]);
+    for (let i = 1; i < n; i++) windows(S, w, d, .04 + i * (h - .04) / n, 2, 'f', { w: w * .25, h: .1, col: P.win, sillCol: trim });
+    for (let i = 0; i < n; i++) windows(S, w, d, .05 + i * (h - .04) / n, 2, 'b', { w: w * .24, h: .095, col: P.win, sillCol: trim });
+    for (let i = 1; i < n; i += 2) { windows(S, w, d, .04 + i * (h - .04) / n, 2, 'r', { w: .07, h: .095 }); }
     windows(S, w, d - .03, h + rh * .2, 1, 'f', { w: w * .24, h: .07, cross: false });
-    door(F, x - w * .18, zf, pick(['#1f5a4a', '#7a2b2b', '#24406b', '#c9a24a'], r(2)), .07, .15);
-    windows(S, w * .5, d, .05, 1, 'f', { w: .06, h: .08 });
+    door(F, x - w * .18, zf, pick(['#1f5a4a', '#7a2b2b', '#24406b', '#c9a24a'], r(2)), .085, .16);
+    windows(S, w * .5, d, .05, 1, 'f', { w: .075, h: .095 });
     F.box(x - w * .18, 0, zf + .04, .11, .025, .07, '#b9b2a4');
   }
   const BRICK = ['#a8503c', '#c4694a', '#8c3f35', '#d9a066', '#e8c9a0', '#7f8f8a', '#e7ded0', '#5f7f8f', '#c98f8f'];
   function gracht(F, r) {
-    const three = r(3) < .55, W = .94 / (three ? 3 : 2), k0 = Math.floor(r(4) * BRICK.length);
-    for (let i = 0; i < (three ? 3 : 2); i++) canalHouse(F, -.47 + W * (i + .5), W - .006, .3 + Math.floor(r(10 + i) * 3) * .085, BRICK[(k0 + i * 2 + Math.floor(r(14 + i) * 2)) % BRICK.length], Math.floor(r(20 + i) * 3), (k) => r(30 + i * 5 + k));
+    const W = .74 / 2, k0 = Math.floor(r(4) * BRICK.length); // zwei Häuser füllen das Grundstück
+    for (let i = 0; i < 2; i++) canalHouse(F, -.37 + W * (i + .5), W - .005, .36 + Math.floor(r(10 + i) * 3) * .085, BRICK[(k0 + i * 2 + Math.floor(r(14 + i) * 2)) % BRICK.length], Math.floor(r(20 + i) * 3), (k) => r(30 + i * 5 + k));
   }
   function speicher(F, r, o = {}) {
-    const w = .8, d = .52, floors = o.floors || 4 + Math.floor(r(1) * 2), h = floors * .13 + .03, col = o.col || pick(['#8e3f33', '#9c4a3a', '#7d382f', '#a5553f'], r(2)), cop = pick(['#5fa08c', '#4f8f7e', '#5c6670'], r(3)), z = -.03, zf = z + d / 2;
+    const w = .72, d = .52, fh = .155, floors = o.floors || 4 + Math.floor(r(1) * 2), h = floors * fh + .03, col = o.col || pick(['#8e3f33', '#9c4a3a', '#7d382f', '#a5553f'], r(2)), cop = pick(['#5fa08c', '#4f8f7e', '#5c6670'], r(3)), z = -.03, zf = z + d / 2;
     F.box(0, 0, z, w, h, d, col); F.box(0, 0, z, w + .012, .05, d + .012, '#6f6a62');
     const S = K.sub(F, 0, z, 1);
     for (let i = 0; i < floors; i++) {
-      windows(S, w, d, .05 + i * .13, 5, 'f', { w: .062, h: .08, skip: (k) => k === 2, cross: false, sillCol: '#d9c3a0', frame: '#e9dcc3' }); for (const [face, m] of [['r', 3], ['b', 5]]) windows(S, w, d, .05 + i * .13, m, face, { w: .062, h: .08, cross: false, sillCol: '#d9c3a0', frame: '#e9dcc3' });
-      F.box(0, .045 + i * .13, zf + .004, .1, .095, .012, i ? '#3f6b5c' : '#4a3a30'); if (i) F.box(0, .04 + i * .13, zf + .02, .12, .01, .04, '#5c4a3c');
-      F.box(0, .04 + i * .13 - .008, z, w + .01, .01, d + .01, shade(col, 1.18));
+      windows(S, w, d, .05 + i * fh, 5, 'f', { w: .062, h: .1, skip: (k) => k === 2, cross: false, sillCol: '#d9c3a0', frame: '#e9dcc3' }); for (const [face, m] of [['r', 3], ['b', 5]]) windows(S, w, d, .05 + i * fh, m, face, { w: .062, h: .1, cross: false, sillCol: '#d9c3a0', frame: '#e9dcc3' });
+      F.box(0, .045 + i * fh, zf + .004, .1, .115, .012, i ? '#3f6b5c' : '#4a3a30'); if (i) F.box(0, .04 + i * fh, zf + .02, .12, .01, .04, '#5c4a3c');
+      F.box(0, .04 + i * fh - .008, z, w + .01, .01, d + .01, shade(col, 1.18));
     }
     F.gable(0, h, z, w + .04, d + .06, .2, cop, col);
     F.box(0, h, zf - .05, .22, .15, .12, col); F.box(0, h + .15, zf - .04, .25, .03, .16, cop); F.box(0, h + .1, zf + .05, .018, .018, .1, '#3b332c'); // Lukenhaus mit Seilwinde
@@ -58,10 +59,10 @@ export function createPort(K) {
     if (r(5) < .5) F.box(.3, h + .1, z - .06, .06, .16, .06, shade(col, .8));
   }
   function fischer(F, r, o = {}) {
-    const w = .44, d = .36, h = .2, z = -.06, col = o.col || pick(['#b8322a', '#2f6f9f', '#e8b23a', '#f1ece0', '#3f8a6a', '#d9764a'], r(1)), roof = pick(['#4a5058', '#6b4038', '#3f5a6b'], r(2)), S = K.sub(F, 0, z, 1), trim = '#ffffff';
+    const w = .5, d = .38, h = .25, z = -.06, col = o.col || pick(['#b8322a', '#2f6f9f', '#e8b23a', '#f1ece0', '#3f8a6a', '#d9764a'], r(1)), roof = pick(['#4a5058', '#6b4038', '#3f5a6b'], r(2)), S = K.sub(F, 0, z, 1), trim = '#ffffff';
     F.box(0, 0, z, w, h, d, col); for (const [x, q] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) F.box(x * w / 2, 0, z + q * d / 2, .022, h, .022, trim);
-    F.gable(0, h, z, w + .07, d + .07, .2, roof, col); windows(S, w, d, .08, 2, 'f', { skip: (i) => !i, w: .075, h: .08 }); windows(S, w, d, .08, 2, 'r', { w: .07, h: .08 }); windows(S, w, d, h + .05, 1, 'r', { w: .06, h: .06 });
-    door(F, -w / 4, z + d / 2, pick(['#ffffff', '#24406b', '#7a2b2b'], r(3)), .08, .15, roof); K.chimney(F, .1, h + .08, z - .05, h + .26);
+    F.gable(0, h, z, w + .07, d + .07, .2, roof, col); windows(S, w, d, .08, 2, 'f', { skip: (i) => !i, w: .085, h: .1 }); windows(S, w, d, .08, 2, 'r', { w: .07, h: .08 }); windows(S, w, d, h + .05, 1, 'r', { w: .06, h: .06 });
+    door(F, -w / 4, z + d / 2, pick(['#ffffff', '#24406b', '#7a2b2b'], r(3)), .09, .16, roof); K.chimney(F, .1, h + .08, z - .05, h + .26);
     const k = r(4);
     if (k < .35) { for (const x of [-.36, -.1, .16]) F.box(x, 0, .36, .014, .17, .014, '#8a6a4a'); F.box(-.1, .16, .36, .54, .01, .01, '#8a6a4a'); for (let i = 0; i < 8; i++) F.box(-.33 + i * .062, .09, .36, .03, .065, .006, i % 3 ? '#b9c6cf' : '#d9b49a'); } // Fische zum Trocknen
     else if (k < .7) { F.box(.1, .015, .33, .34, .05, .12, pick(['#2f6fd6', '#d9483b', '#f1ece0'], r(5)), '#e9dcc3'); F.box(.1, .05, .33, .26, .016, .07, '#a8714e'); F.box(.29, .02, .33, .06, .04, .06, '#e9dcc3'); } // Ruderboot
@@ -85,8 +86,8 @@ export function createPort(K) {
     } else if (c.district === 'speicher') { speicher(F, r, { floors: 5, col: '#a5492f' }); board(.44, .6, .245, bright); }
     else if (c.district === 'moewenkai') {
       if (/werft/.test(n)) B.shipyard(F, r);
-      else if (/pension|leuchtturm|kneipe/.test(n)) { fischer(K.sub(F, -.03, .04, 1.45), r, { col: pick(['#f1ece0', '#2f6f9f', '#b8322a'], r(64)) }); board(.4, .3, .25, bright); }
-      else { fischer(K.sub(F, -.12, 0, 1.2), r); F.box(.29, 0, .12, .24, .2, .22, '#f7f1e4', bright); K.awning(F, .29, .2, .232, .26, [bright, '#ffffff']); glow(.02 + r(65) * .3 + .1, () => F.box(.29, .08, .234, .18, .08, .006, P.win)); F.cyl(.1, 0, .4, .04, .05, '#ffffff', 7); F.cyl(.1, .05, .4, .005, .1, '#999', 4); F.cone(.1, .14, .4, .1, .05, bright, 8); }
+      else if (/pension|leuchtturm|kneipe/.test(n)) { fischer(K.sub(F, -.03, .03, 1.2), r, { col: pick(['#f1ece0', '#2f6f9f', '#b8322a'], r(64)) }); board(.4, .3, .25, bright); }
+      else { fischer(K.sub(F, -.12, 0, .95), r); F.box(.29, 0, .12, .24, .2, .22, '#f7f1e4', bright); K.awning(F, .29, .2, .232, .26, [bright, '#ffffff']); glow(.02 + r(65) * .3 + .1, () => F.box(.29, .08, .234, .18, .08, .006, P.win)); F.cyl(.1, 0, .4, .04, .05, '#ffffff', 7); F.cyl(.1, .05, .4, .005, .1, '#999', 4); F.cone(.1, .14, .4, .1, .05, bright, 8); }
     } else {
       if (/dock|schiff|schlepper/.test(n)) B.shipyard(F, r);
       else if (/kühl/.test(n)) B.coldstore(F, r);
@@ -158,13 +159,13 @@ export function createPort(K) {
       // Grundstücke wie in der Stadt: Wiese bis an den Rand, gepflastert nur unter den Häusern
       const plot = () => {
         if (busyHere) { pave(K.grass(x, y)); return; }
-        const nearRoad = D4.some(([dx, dy]) => isPortRoad(x + dx, y + dy)), nearBusy = D4.some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy))), F = K.frame(S, x, y, K.facing(x, y), SC), q = (k) => r(100 + k), g = r(6);
+        const nearRoad = D4.some(([dx, dy]) => isPortRoad(x + dx, y + dy)), nearBusy = D4.some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy))), F = K.frame(S, x, y, K.facing(x, y), SC), H = K.frame(S, x, y, K.facing(x, y), HAUS), q = (k) => r(100 + k), g = r(6);
         const green = () => K.lot(G, S, x, y, K.weighted([['park', 5], ['grove', 4], ['meadow', 5], ['allot', 1.5], ['orchard', 1], ['playground', .5]], r(7)));
         if (!nearRoad || (nearBusy && g < .3)) { if (st === 'container') { pave(base[st]); stack(F, q, true); } else green(); return; }
-        if (st === 'gracht') { if (g < .9) { pave(base[st]); if (g < .8) gracht(F, q); else market(F, q); } else green(); }
-        else if (st === 'speicher') { if (g >= .8 && g < .9) { green(); return; } pave(base[st]); if (g < .68) speicher(F, q); else if (g < .8) crates(F, q); else gracht(F, q); }
-        else if (st === 'fischer') { if (g < .74) { pave(K.grass(x, y)); fischer(F, q); } else green(); }
-        else { pave(base[st]); if (g < .74) stack(F, q, true); else if (g < .87) mast(F, 0, 0); else B.warehouse(F, q); }
+        if (st === 'gracht') { if (g < .9) { pave(base[st]); if (g < .8) gracht(H, q); else market(F, q); } else green(); }
+        else if (st === 'speicher') { if (g >= .8 && g < .9) { green(); return; } pave(base[st]); if (g < .68) speicher(H, q); else if (g < .8) crates(F, q); else gracht(H, q); }
+        else if (st === 'fischer') { if (g < .74) { pave(K.grass(x, y)); fischer(H, q); } else green(); }
+        else { pave(base[st]); if (g < .74) stack(F, q, true); else if (g < .87) mast(F, 0, 0); else B.warehouse(H, q); }
       };
       if (c === ',') pave('#b9b2a4'); else if (c === '.') plot();
       for (const [dx, dy] of wet) {
@@ -240,12 +241,12 @@ export function createPort(K) {
     const homesAt = []; let n = 0; const lots = VILLAGES.find((q) => q.name === v.name).lots, free = (x, y, d = 1.2) => lots.every(([a, b]) => Math.hypot(a - x, b - y) > d);
     for (const [x, y] of lots) homesAt.push([x, y]);
     for (let y = v.y0; y < v.y1; y += 1.28) for (const s of [-1, 1]) {
-      const k = n++, x = roadX(y) + s * (1.2 * wide(y)); if (!free(x, y)) continue; homesAt.push([x, y]); const F = K.frame(S, x, y, s < 0 ? Math.PI / 2 : -Math.PI / 2, 1.15), g = K.frame(G, x, y); g.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.02 + r(k) * .06));
+      const k = n++, x = roadX(y) + s * (1.2 * wide(y)); if (!free(x, y)) continue; homesAt.push([x, y]); const F = K.frame(S, x, y, s < 0 ? Math.PI / 2 : -Math.PI / 2, HAUS), g = K.frame(G, x, y); g.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.02 + r(k) * .06));
       const kind = k === 4 ? 'inn' : k === 7 ? 'shop' : pick(homes, r(20 + k)); (B[kind] || B.house)(F, (j) => r(100 + k * 31 + j));
       if (k % 3 === 0) streetLamp(S, beside(y + .64, s, WALK));
       if (r(60 + k) < .75) { // zweite Reihe: Höfe und Felder
-        const x2 = x + s * 1.45, h = K.frame(G, x2, y); if (k === 5 || !free(x2 + s * .5, y, 1.7)) continue;
-        if (r(80 + k) < .4) { h.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.04)); (B[pick(['farmhouse', 'barn', 'stable', 'house'], r(90 + k))] || B.house)(K.frame(S, x2, y, 0, 1.1), (j) => r(900 + k * 17 + j)); }
+        const x2 = x + s * 1.45, h = K.frame(G, x2, y); if (k === 5 || !free(x2 + s * .5, y, 1.7) || (s > 0 && Math.abs(y - v.y0 - 3.2) < 1.6)) continue; // neben der Kirche bleibt es frei
+        if (r(80 + k) < .4) { h.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.04)); (B[pick(['farmhouse', 'barn', 'stable', 'house'], r(90 + k))] || B.house)(K.frame(S, x2, y, 0, HAUS), (j) => r(900 + k * 17 + j)); }
         else { const c = pick(['#e9c46a', '#9fc76b', '#d9c27a', '#7fb552'], r(95 + k)); h.box(s * .5, -.05, 0, 2.2, .06, 1.1, '#8b6a3e'); for (let j = 0; j < 7; j++) h.box(s * .5, .01, -.48 + j * .16, 2.1, .045, .085, c); }
       }
     }
@@ -267,8 +268,8 @@ export function createPort(K) {
     F.box(0, .06, -2.3, .84, .62, .42, '#ffffff', '#e8e4da'); for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) glow(.08 + hxy(i, k, 5) * .85, () => { F.box(-.33 + k * .13, .14 + i * .13, -2.086, .07, .06, .005, P.win); if (k < 3) F.box(.423, .14 + i * .13, -2.42 + k * .12, .005, .06, .06, P.win); });
     F.box(0, .68, -2.3, .96, .06, .2, '#ffffff'); F.cyl(0, .68, -2.42, .09, .22, '#d9483b', 8); F.cyl(0, .06, 2.7, .015, .4, '#ffffff', 4); glow(.012, () => F.box(0, .46, 2.7, .03, .03, .03, '#e8473f')); glow(.005, () => F.box(0, .78, -2.18, .04, .04, .04, '#fff3b0'));
   }
-  function stack(F, z, no, oz = 0) { for (let x = 0; x < 4; x++) { const n = 1 + Math.floor(hxy(x, z + no * 9, 8) * 3.4); for (let l = 0; l < n; l++) { const c = BOX[Math.floor(hxy(x, (z + no * 9) * 5 + l, 11) * BOX.length)]; F.box(-.315 + x * .21, .06 + l * .115, oz, .2, .11, .42, c, shade(c, 1.1)); } } }
-  const cargo = (F, no) => { hull(F); for (let z = 0; z < 9; z++) stack(F, z, no, -1.8 + z * .46); };
+  function deckRow(F, z, no, oz = 0) { for (let x = 0; x < 4; x++) { const n = 1 + Math.floor(hxy(x, z + no * 9, 8) * 3.4); for (let l = 0; l < n; l++) { const c = BOX[Math.floor(hxy(x, (z + no * 9) * 5 + l, 11) * BOX.length)]; F.box(-.315 + x * .21, .06 + l * .115, oz, .2, .11, .42, c, shade(c, 1.1)); } } }
+  const cargo = (F, no) => { hull(F); for (let z = 0; z < 9; z++) deckRow(F, z, no, -1.8 + z * .46); };
   function animate(scene) {
     K.dispose(L?.g); const g = new THREE.Group(); L = { g, sails: [], cranes: [], cabins: [] };
     // Leuchtfeuer: zwei Lichtkegel, die nachts um den Turm laufen
@@ -287,7 +288,7 @@ export function createPort(K) {
     for (let i = 0; i < 12; i++) { const c = BOX[i % BOX.length], m = geo((F) => { F.box(0, -.17, 0, .13, .1, .15, c, '#ffffff'); F.box(0, -.07, 0, .015, .07, .015, '#8a929b'); glow(.15 + (i % 3) * .1, () => F.box(0, -.12, .077, .09, .04, .004, P.win)); }); g.add(m); L.cabins.push(m); }
     // Containerschiff
     L.ship = geo(hull);
-    L.load = []; for (let z = 0; z < 9; z++) { const m = geo((F) => stack(F, z, 0)); m.position.set(0, 0, -1.8 + z * .46); L.ship.add(m); L.load.push(m); }
+    L.load = []; for (let z = 0; z < 9; z++) { const m = geo((F) => deckRow(F, z, 0)); m.position.set(0, 0, -1.8 + z * .46); L.ship.add(m); L.load.push(m); }
     g.add(L.ship); 
     // Kranläufer mit Container
     for (const C of CRANES) { const c = BOX[(C.k * 2 + 1) % BOX.length], m = geo((F) => { F.box(0, 1.17, 0, .14, .06, .2, '#3a3f47'); }), box = geo((F) => { F.box(0, 0, 0, .2, .11, .44, c, shade(c, 1.1)); F.box(0, .11, 0, .16, .03, .3, '#f2c14e'); }), rope = geo((F) => { for (const z of [-.08, .08]) F.box(0, 0, z, .008, 1, .008, '#2a2e35'); }); g.add(m, box, rope); L.cranes.push({ C, m, box, rope }); }
