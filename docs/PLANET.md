@@ -8,7 +8,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 |---|---|
 | `map3d.js` | die Stadtkarte mit allem, was sich bewegt, dazu Kamera, Bedienung und Schilder. Rechnet flach in Kartenfeldern. |
 | `kugel.js` | biegt beim Zeichnen alles auf die Kugel und prüft Blickfeld und Horizont |
-| `planet.js` | Gelände, Wälder, freie Flächen und Weltraum |
+| `planet.js` | Gelände, Wälder, Eisschollen und Weltraum |
 | `planet-licht.js` | Tag und Nacht nach Ort, Lichtpunkte für Fenster und Laternen |
 | `port-karte.js` | Grundriss der Hafenstadt Salzhaven und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
 | `port.js` | zeichnet Salzhaven und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
@@ -26,7 +26,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 
 - Eine Einheit ist ein Kartenfeld, der Radius beträgt 400 Felder. Die Karte (80 × 64) bedeckt damit rund 0,25 % der Oberfläche.
 - Alle Regionen stehen in `REGIONS`: Ort, Größe und Status `offen` oder `frei`. Unter jeder Region ist das Gelände eben und trocken, auch unter den freien.
-- Vorgemerkt sind fünf freie Flächen in Stadtgröße. Lage, Namen und Inhalt sind offen, weitere passen jederzeit dazu.
+- Vorgemerkt sind fünf freie Flächen in Stadtgröße. Im Spiel sind sie nicht markiert, dort wächst gewöhnliche Landschaft. Lage, Namen und Inhalt sind offen, weitere passen jederzeit dazu.
 - Gelände entsteht aus einer Formel und braucht keinen Speicher und keine Übertragung. Wer die Formel ändert, verschiebt Küsten und Berge, die Regionen bleiben eben.
 - An beiden Polen liegt eine Eisinsel im offenen Meer: `iceland()` in `planet-gelaende.js` legt die Küste fest, `glacier()` in `planet.js` die Farben, `makeFloes()` die Eisschollen und Eisberge. Schiffswege bleiben frei. Weiß eingefärbt wird nur das Land der Inseln, nie das Meer.
 

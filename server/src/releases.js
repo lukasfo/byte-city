@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.9',
+    date: '2026-12-24',
+    title: 'Planet ohne Bauzäune',
+    features: [],
+    fixes: [
+      'Die gestrichelten Rahmen mit „noch unbebaut“ sind vom Planeten verschwunden. Dort wächst jetzt ganz normale Landschaft, bis mir etwas Gutes dafür einfällt.',
+    ],
+  },
+  {
     version: '2.0.8',
     date: '2026-12-24',
     title: 'Ausgebüxte Emojis',

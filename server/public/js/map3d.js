@@ -3471,11 +3471,10 @@ function bubble(name, x, y0, K, up, col) {
 function drawRegions(K) {
   if (far > FAR) { octx.globalAlpha = smooth(FAR, FAR + .04, far); const v = cityView(true); bubble(PORT.name, ...toScreen(v.tx, 0, v.tz).slice(0, 2), K, -1, '#2f6fd6'); octx.globalAlpha = 1; }
   for (const g of planet.regions) {
-    const city = g.status === 'offen'; if (city && far <= FAR) continue;
-    octx.globalAlpha = city ? smooth(FAR, FAR + .04, far) : 1;
+    if (far <= FAR) continue;
+    octx.globalAlpha = smooth(FAR, FAR + .04, far);
     const [u, v] = mapAt(g.dir), [x, y0] = toScreen(mid.value.x + u, 0, mid.value.y + v); if (x < -200) continue;
-    octx.font = `${city ? 800 : 700} ${(city ? 15 : 11) * K}px Nunito, system-ui, sans-serif`;
-    if (!city) { octx.lineWidth = 3; octx.strokeStyle = 'rgba(255,255,255,.8)'; octx.fillStyle = '#4d6655'; octx.strokeText('noch unbebaut', x, y0); octx.fillText('noch unbebaut', x, y0); continue; }
+    octx.font = `800 ${15 * K}px Nunito, system-ui, sans-serif`;
     bubble(g.name, x, y0, K, 1, ringCol || '#ff7a1a');
   }
   octx.globalAlpha = 1;
