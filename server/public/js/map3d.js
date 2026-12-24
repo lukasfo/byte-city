@@ -1426,6 +1426,7 @@ function meadowDetail(T, x, y, grass, rr) {
 let view = null, W = 64, H = 64, roads = new Set(), water = new Set(), styleOf = () => 'rural', districts = [];
 // Gras: sanfte großflächige Farbwechsel statt Schachbrett
 const grassAt = (x, y) => { const n = Math.sin(x * .31 + y * .17) * .5 + Math.sin(x * .13 - y * .29 + 1.7) * .5; tmp.set('#8dcf55').lerp(new THREE.Color('#a3d45c'), (n + 1) / 2 * .8 + hxy(x, y, 99) * .06); return '#' + tmp.getHexString(); };
+const roadGap = (x, y) => { for (let r = 1; r < 5; r++) for (let i = -r; i <= r; i++) if (isRoad(x + i, y - r) || isRoad(x + i, y + r) || isRoad(x - r, y + i) || isRoad(x + r, y + i)) return r; return 5; }; // Abstand zur nächsten Straße, höchstens 5
 const isRoad = (x, y) => roads.has(x + ',' + y), isWater = (x, y) => water.has(x + ',' + y), inMap = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const LOTS = {
   rural: [['radiomast', .8], ['meadow', 30], ['crop', 22], ['grove', 14], ['orchard', 7], ['pasture', 7], ['hay', 6], ['house', 3], ['farmhouse', 3], ['barn', 3], ['timber', 2], ['bungalow', 1], ['allot', 1], ['lhouse', 2], ['dairy', 1], ['forestry', .8], ['forge', .5], ['contractor', .5], ['windmill', 1], ['greenhouse', 1], ['stable', 1], ['vineyard', 1], ['church', .6], ['turbine', .8], ['watertower', .4], ['solar', .6], ['camping', .4]],
@@ -1510,6 +1511,9 @@ function fillStatic(S, G) {
     const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
     const fr = 3.2 + 2.2 * Math.sin(x * .37 + y * .23) + 1.2 * Math.sin(x * .11 - y * .41 + 2);
     if (edge < fr && rr(77) > edge / fr + .05) type = rr(78) < .55 ? 'grove' : 'meadow';
+    // Häuser stehen an Straßen. Weiter weg werden es weniger, dort liegen Gärten, Parks, Felder und Wald, und die Stadt franst von selbst aus
+    const far = roadGap(x, y), core = style === 'city' || style === 'oldtown';
+    if (far > 1 && rr(79) < (far === 2 ? .35 : far === 3 ? .75 : .95)) type = far > 3 && edge < 14 ? pick(['grove', 'grove', 'meadow', 'crop', 'pasture', 'hay'], rr(80)) : pick(core ? ['park', 'park', 'grove', 'allot'] : ['meadow', 'grove', 'orchard', 'allot', 'park', 'crop'], rr(80));
     if (NEEDS_ROAD.test(type) && !nearRoad) type = style === 'city' ? 'apartment' : style === 'industry' ? 'warehouse' : 'house';
     // Rund um Kunden und Firmen bleibt es frei, damit sie herausstechen
     if (nearBusy && !/meadow|crop|grove|park|pasture|hay|orchard|allot/.test(type)) type = style === 'rural' || style === 'industry' ? 'meadow' : 'park';

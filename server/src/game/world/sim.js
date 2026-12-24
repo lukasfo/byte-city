@@ -13,7 +13,7 @@ import { STAY,
   STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP, OPEN, MAX_LVL, tier, isNewbie
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
-import { generateCity, districtAt, seatsFor, customerName, freeAreas, footTiles, footR, gridTiles, loosen, portLots, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
+import { generateCity, districtAt, seatsFor, customerName, freeAreas, footTiles, footR, gridTiles, growTown, portLots, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
 import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
 import { stepOnsite } from './onsite.js';
@@ -673,8 +673,9 @@ export function replan(W) {
       used.push(to); for (const p of list) [p.x, p.y] = to;
     }
   }
-  const places = [...at.map((p) => ({ x: p.x, y: p.y, r: p.kind ? footR(p) : 0 })), ...(W.map.sites || []).map(([x, y]) => ({ x, y, r: 0 }))].filter((p) => p.y < MAP_H);
-  W.map.roads = loosen(W.map.roads, places); const road = new Set(W.map.roads.map(String));
+  const places = [...at.map((p) => ({ x: p.x, y: p.y, r: p.kind ? footR(p) : 0 })), ...(W.map.sites || []).map(([x, y]) => ({ x, y, r: 0 }))].filter((p) => p.x >= 0 && p.x < MAP_W && p.y >= 0 && p.y < MAP_H);
+  const grid = new Set(gridTiles().map(String)), fits = (W.map.w || 0) >= MAP_W && growTown(places, W.map.roads.filter((p) => !grid.has(String(p))));
+  if (fits) W.map.roads = fits; const road = new Set(W.map.roads.map(String));
   W.map.trees = (W.map.trees || []).filter(([x, y]) => !road.has(`${Math.round(x)},${Math.round(y)}`));
 }
 
