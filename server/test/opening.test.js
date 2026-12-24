@@ -61,6 +61,20 @@ test('Ankündigung der Verwaltung kommt bei den Spielern an', async () => {
   assert.ok(v.worldLog[0].text.includes('Heute Abend'));
 });
 
+test('Ankündigungen bleiben offen, bis der Spieler sie bestätigt', async () => {
+  const { announce, openAnnounces, unannounce } = await import('../src/game/world.js');
+  const { W } = freshWorld({ bots: 0 });
+  announce(W, 'Die erste');
+  announce(W, 'Die zweite');
+  const [neu, alt] = W.announces;
+  alt.at = Date.now() - 10 * 86400000; // auch nach vielen Tagen noch da
+  assert.deepEqual(openAnnounces(W, 0).map((a) => a.text), ['Die erste', 'Die zweite']);
+  assert.deepEqual(openAnnounces(W, alt.at).map((a) => a.text), ['Die zweite']);
+  assert.deepEqual(openAnnounces(W, neu.at), []);
+  unannounce(W, neu.id);
+  assert.deepEqual(openAnnounces(W, 0).map((a) => a.text), ['Die erste']);
+});
+
 test('Ankündigung lässt sich wieder löschen', async () => {
   const { announce, unannounce } = await import('../src/game/world.js');
   const { W, C } = freshWorld({ bots: 0 });

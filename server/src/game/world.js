@@ -13,7 +13,7 @@
 //   view       was Spieler, Rangliste und Infoscreen sehen
 export {
   GameError, cleanName, WORLD_VERSION, createWorld, freePlotList, knownSkill, addCompany, removeCompany, setBots, autoBidMax, autoBidCap,
-  hasCert, kritisOf, hasIso, maxStaff, value, monthOf, lockReason, marketFee, announce, unannounce, renameFirm, removeFirmLogo, grantMoney, currentEvent, seasonsAt,
+  hasCert, kritisOf, hasIso, maxStaff, value, monthOf, lockReason, marketFee, announce, openAnnounces, unannounce, renameFirm, removeFirmLogo, grantMoney, currentEvent, seasonsAt,
 } from './world/core.js';
 export { msFee, interestText, moodOf, priceFeel, archRival, materialCost, careText } from './world/market.js';
 export { REACTIONS, creditLimit } from './world/boss.js';
