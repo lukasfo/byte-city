@@ -13,7 +13,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 | `port-karte.js` | Grundriss der Hafenstadt Salzhaven und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
 | `port.js` | zeichnet Salzhaven und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
 | `dorf-karte.js` | Grundriss der sechs Dörfer mit Kunden: Straßen, Grundstücke, Leitungen, nutzen Server und Karte gemeinsam |
-| `dorf-bau.js` | zeichnet diese Dörfer, ihre Felder und die Glasfaserleitungen |
+| `dorf-bau.js` | zeichnet diese Dörfer, ihre Felder, die Glasfaser-Baustellen und Verteilerkästen |
 | `dorf-strasse.js` | Fahrbahn, Laternen und Schilder aller Landstraßen |
 | `planet-routen.js` | Flug- und Schiffsrouten, Zugvögel, Wale: reine Mathematik, getestet in `test/reise.test.js` |
 | `seewege.js` | berechnete Schiffswege, erzeugt von `tools/seewege.mjs` |
@@ -51,7 +51,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Nah heranzoomen kann man überall auf dem Planeten gleich weit. Außerhalb der gebauten Karte zielt die Kamera auf die Höhe des Geländes (`groundAt()` in `map3d.js`), damit auch Berge in der Bildmitte bleiben. Der Schatten gilt immer für die Stadt im Blick.
 - Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen.
 - Sechs Dörfer haben Kunden (`VILLAGES` in `dorf-karte.js`). Zwei liegen an der Landstraße nach Salzhaven, vier haben eine eigene Straße vom Stadtrand und zählen im Raster von Funkelfurt weiter, auch mit negativen Feldern. `LINKS` beschreibt alle Übergänge aus der Stadt hinaus, Verkehr und Firmenwagen nutzen sie. `shore()` hält das Land entlang der Straßen eben und trocken.
-- Glasfaser: Der Server kennt je Dorf Beginn und Ende des Baus (`fiber.js`), die Karte zeigt das Stück der Leitung, das zur Spielzeit fertig ist.
+- Glasfaser: Der Server kennt je Dorf Beginn und Ende des Baus (`fiber.js`), die Karte zeigt an der passenden Stelle eine wandernde Baustelle (Bagger, offener Graben, frische Erde, erstes Gras). Fertige Leitungen liegen unter der Erde, am Ortseingang steht ein Verteilerkasten in der Farbe der Firma.
 
 ## Unterwegs
 

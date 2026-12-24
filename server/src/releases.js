@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.6',
+    date: '2026-12-24',
+    title: 'Glasfaser unter der Erde',
+    features: [
+      { title: 'Schönere Baustellen', text: 'Legst du Glasfaser in ein Dorf, zieht jetzt eine richtige Baustelle die Straße entlang: Der Bagger gräbt, das Rohr kommt in den Graben, und dahinter wächst wieder Gras. Ist alles fertig, liegt die Leitung unter der Erde, wo sie hingehört. Am Ortseingang steht dann ein Verteilerkasten in der Farbe der Firma, die gebaut hat.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.5',
     date: '2026-12-24',
     title: 'Überall ganz nah ran',
