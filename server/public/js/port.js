@@ -10,6 +10,8 @@ import { createRoads } from './dorf-strasse.js';
 import { VILLAGES } from './dorf-karte.js';
 
 export const SEA = -.16; // Höhe des Wassers, der Kai liegt auf 0
+// Fahrplan im Hafen in Sekunden: alle CYC ein Schiff, IN einlaufen, STAY am Kai, PORT insgesamt. Den Rest der Zeit ist es auf See
+export const SHIP = { CYC: 210, IN: 55, STAY: 85, PORT: 195, T0: 40 };
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], BOX = ['#d9483b', '#2f6fd6', '#f2a531', '#3aa365', '#e8e4da', '#7a4fd1', '#1f9aa8'];
 
 export function createPort(K) {
@@ -259,6 +261,14 @@ export function createPort(K) {
   /* ---------- Bewegtes ---------- */
   let L = null;
   const geo = (fn) => { const M = new K.Mesher(), F = K.frame(M, 0, 0); fn(F, M); return K.mesh(M); };
+  // Containerschiff: Rumpf und eine Reihe Container. Dieselben Schiffe fahren in planet-reise.js über die Meere
+  function hull(F) {
+    F.box(0, SEA - .04, -.2, .92, .26, 5.2, '#24406b', '#8c3f35'); F.box(0, SEA - .04, 2.55, .62, .28, .4, '#24406b', '#8c3f35'); F.box(0, SEA - .02, 2.82, .3, .3, .25, '#24406b', '#8c3f35'); F.box(0, SEA - .035, -.2, .93, .05, 5.21, '#b8322a');
+    F.box(0, .06, -2.3, .84, .62, .42, '#ffffff', '#e8e4da'); for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) glow(.08 + hxy(i, k, 5) * .85, () => { F.box(-.33 + k * .13, .14 + i * .13, -2.086, .07, .06, .005, P.win); if (k < 3) F.box(.423, .14 + i * .13, -2.42 + k * .12, .005, .06, .06, P.win); });
+    F.box(0, .68, -2.3, .96, .06, .2, '#ffffff'); F.cyl(0, .68, -2.42, .09, .22, '#d9483b', 8); F.cyl(0, .06, 2.7, .015, .4, '#ffffff', 4); glow(.012, () => F.box(0, .46, 2.7, .03, .03, .03, '#e8473f')); glow(.005, () => F.box(0, .78, -2.18, .04, .04, .04, '#fff3b0'));
+  }
+  function stack(F, z, no, oz = 0) { for (let x = 0; x < 4; x++) { const n = 1 + Math.floor(hxy(x, z + no * 9, 8) * 3.4); for (let l = 0; l < n; l++) { const c = BOX[Math.floor(hxy(x, (z + no * 9) * 5 + l, 11) * BOX.length)]; F.box(-.315 + x * .21, .06 + l * .115, oz, .2, .11, .42, c, shade(c, 1.1)); } } }
+  const cargo = (F, no) => { hull(F); for (let z = 0; z < 9; z++) stack(F, z, no, -1.8 + z * .46); };
   function animate(scene) {
     K.dispose(L?.g); const g = new THREE.Group(); L = { g, sails: [], cranes: [], cabins: [] };
     // Leuchtfeuer: zwei Lichtkegel, die nachts um den Turm laufen
@@ -276,13 +286,9 @@ export function createPort(K) {
     L.wheel.position.set(WHEEL.x, 1.27, WHEEL.y - .3); g.add(L.wheel);
     for (let i = 0; i < 12; i++) { const c = BOX[i % BOX.length], m = geo((F) => { F.box(0, -.17, 0, .13, .1, .15, c, '#ffffff'); F.box(0, -.07, 0, .015, .07, .015, '#8a929b'); glow(.15 + (i % 3) * .1, () => F.box(0, -.12, .077, .09, .04, .004, P.win)); }); g.add(m); L.cabins.push(m); }
     // Containerschiff
-    L.ship = geo((F) => {
-      F.box(0, SEA - .04, -.2, .92, .26, 5.2, '#24406b', '#8c3f35'); F.box(0, SEA - .04, 2.55, .62, .28, .4, '#24406b', '#8c3f35'); F.box(0, SEA - .02, 2.82, .3, .3, .25, '#24406b', '#8c3f35'); F.box(0, SEA - .035, -.2, .93, .05, 5.21, '#b8322a');
-      F.box(0, .06, -2.3, .84, .62, .42, '#ffffff', '#e8e4da'); for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) glow(.08 + hxy(i, k, 5) * .85, () => { F.box(-.33 + k * .13, .14 + i * .13, -2.086, .07, .06, .005, P.win); if (k < 3) F.box(.423, .14 + i * .13, -2.42 + k * .12, .005, .06, .06, P.win); });
-      F.box(0, .68, -2.3, .96, .06, .2, '#ffffff'); F.cyl(0, .68, -2.42, .09, .22, '#d9483b', 8); F.cyl(0, .06, 2.7, .015, .4, '#ffffff', 4); glow(.012, () => F.box(0, .46, 2.7, .03, .03, .03, '#e8473f')); glow(.005, () => F.box(0, .78, -2.18, .04, .04, .04, '#fff3b0'));
-    });
-    L.load = []; for (let z = 0; z < 9; z++) { const m = geo((F) => { for (let x = 0; x < 4; x++) { const n = 1 + Math.floor(hxy(x, z, 8) * 3.4); for (let l = 0; l < n; l++) { const c = BOX[Math.floor(hxy(x, z * 5 + l, 11) * BOX.length)]; F.box(-.315 + x * .21, .06 + l * .115, 0, .2, .11, .42, c, shade(c, 1.1)); } } }); m.position.set(0, 0, -1.8 + z * .46); L.ship.add(m); L.load.push(m); }
-    g.add(L.ship); L.s = 0; L.t0 = 40;
+    L.ship = geo(hull);
+    L.load = []; for (let z = 0; z < 9; z++) { const m = geo((F) => stack(F, z, 0)); m.position.set(0, 0, -1.8 + z * .46); L.ship.add(m); L.load.push(m); }
+    g.add(L.ship); 
     // Kranläufer mit Container
     for (const C of CRANES) { const c = BOX[(C.k * 2 + 1) % BOX.length], m = geo((F) => { F.box(0, 1.17, 0, .14, .06, .2, '#3a3f47'); }), box = geo((F) => { F.box(0, 0, 0, .2, .11, .44, c, shade(c, 1.1)); F.box(0, .11, 0, .16, .03, .3, '#f2c14e'); }), rope = geo((F) => { for (const z of [-.08, .08]) F.box(0, 0, z, .008, 1, .008, '#2a2e35'); }); g.add(m, box, rope); L.cranes.push({ C, m, box, rope }); }
     // Rundfahrtboote auf dem Ring, flach genug für die Brücken, dazu Segler draußen
@@ -294,14 +300,14 @@ export function createPort(K) {
   }
   // Weg des Schiffs: vom offenen Meer durch das Hafenbecken an den Kai und wieder hinaus
   const berth = { x: PORT.x0 + 38.2, z: PORT.y0 + 27.5 }, wayIn = new THREE.CatmullRomCurve3([[66, 171], [66, 158], [65, 148], [64.6, 140], [berth.x, 137], [berth.x, berth.z]].map(([x, z]) => new THREE.Vector3(x, 0, z))), O = new THREE.Object3D(), V = new THREE.Vector3(), U = new THREE.Vector3();
-  const soft = (k) => k * k * (3 - 2 * k), CYC = 210, IN = 55, STAY = 85;
+  const soft = (k) => k * k * (3 - 2 * k), { CYC, IN, STAY } = SHIP;
   function step(t, dt, lights, seen) {
     if (!L) return; L.g.visible = seen; if (!seen) return;
     L.beam.material.opacity = Math.min(1, lights * 1.8) * .3; L.beam.visible = lights > .02; L.beam.rotation.y = -t * .7;
     L.wheel.rotation.z = t * .12; L.cabins.forEach((m, i) => { const a = i / 12 * 6.283 + t * .12; m.position.set(WHEEL.x + Math.cos(a), 1.27 + Math.sin(a), WHEEL.y - .3); });
     // Schiff: einlaufen (Bug voran), löschen und laden, rückwärts wieder hinaus
-    const u = (t + L.t0) % CYC, k = u < IN ? soft(u / IN) : u < IN + STAY ? 1 : 1 - soft(Math.min(1, (u - IN - STAY) / IN)); L.ship.visible = u < IN * 2 + STAY;
-    wayIn.getPoint(k, V); wayIn.getTangent(k, U); L.ship.position.set(V.x, Math.sin(t * .9) * .006, V.z); L.ship.rotation.y = Math.atan2(U.x, U.z); L.ship.scale.setScalar(Math.max(.01, Math.min(1, k * 14)));
+    const u = (t + SHIP.T0) % CYC, k = u < IN ? soft(u / IN) : u < IN + STAY ? 1 : 1 - soft(Math.min(1, (u - IN - STAY) / IN)); L.ship.visible = u < SHIP.PORT;
+    wayIn.getPoint(k, V); wayIn.getTangent(k, U); L.ship.position.set(V.x, Math.sin(t * .9) * .006, V.z); L.ship.rotation.y = Math.atan2(U.x, U.z);
     const docked = u > IN && u < IN + STAY, done = docked ? (u - IN) / STAY : u <= IN ? 0 : 1; L.load.forEach((m, i) => { const f = i / 9 * .45; m.visible = !(done > f && done < f + .5); });
     for (const { C, m, box, rope } of L.cranes) {
       const s = C.west ? -1 : 1, q = (t * .085 + C.k * .27) % 1, busy = C.k === 3 ? 1 : docked ? 1 : 0, out = busy ? .5 - .5 * Math.cos(q * 6.283) : .1, low = busy ? Math.pow(Math.abs(Math.cos(q * 6.283)), 10) : 0;
@@ -312,5 +318,5 @@ export function createPort(K) {
     for (let i = 0; i < 14; i++) { const c = i < 7 ? [LIGHT.x, LIGHT.y - 1] : [PORT.x0 + 17, PORT.y0 + 26], a = t * (.35 + (i % 4) * .06) + i * 2.1, r = 1.2 + (i % 5) * .55; O.position.set(c[0] + Math.cos(a) * r, 1.3 + (i % 3) * .35 + Math.sin(t * .6 + i) * .15, c[1] + Math.sin(a) * r); O.rotation.set(0, -a, .25); O.scale.set(.8, .8 * (.4 + Math.sin(t * 7 + i) * .9), .8); O.updateMatrix(); L.gulls.setMatrixAt(i, O.matrix); }
     L.gulls.instanceMatrix.needsUpdate = true;
   }
-  return { fill, customer, animate, step, drop() { K.dispose(L?.g); L = null; } };
+  return { fill, customer, cargo, animate, step, drop() { K.dispose(L?.g); L = null; } };
 }

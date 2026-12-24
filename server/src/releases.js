@@ -31,6 +31,7 @@ export const RELEASES = [
       { title: 'Kunden in den Dörfern', text: 'Sechs Dörfer rund um Funkelfurt haben jetzt eigene Betriebe: Höfe, Werkstätten, Läden und Praxen. Vier davon erreichst du über neue Straßen. Die Anfahrt dauert länger als in der Stadt, dafür zahlen die Kunden mehr.' },
       { title: 'Glasfaser verlegen', text: 'Bevor ein Dorf anfragt, braucht es eine Leitung. Lege sie unter Firma selbst oder warte, bis es eine andere Firma tut. Auf der Karte siehst du den Bagger arbeiten und das Kabel an der Straße entlang wachsen.' },
       { title: 'Neuer Schwerpunkt Internetanbieter', text: 'Mit eigenen Zertifikaten und neuen Aufträgen, auch in der Stadt: Internetanschlüsse, Hausnetze, Richtfunk und Standleitungen. Wer darauf keine Lust hat, spielt weiter wie bisher.' },
+      { title: 'Unterwegs auf dem Planeten', text: 'Flugzeuge starten in Funkelfurt, fliegen einmal um die Welt und landen wieder. Containerschiffe fahren von Salzhaven übers Meer, und Heißluftballons treiben über das Land. Mit etwas Glück entdeckst du auch Wale, Zugvögel und Rehe.' },
       { title: 'Platz für später', text: 'Auf dem Planeten sind schon Flächen abgesteckt, auf denen noch nichts gebaut ist. In Funkelfurt ändert sich für deine Firma nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
     ],
     fixes: [

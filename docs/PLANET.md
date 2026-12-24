@@ -15,6 +15,9 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 | `dorf-karte.js` | Grundriss der sechs Dörfer mit Kunden: Straßen, Grundstücke, Leitungen, nutzen Server und Karte gemeinsam |
 | `dorf-bau.js` | zeichnet diese Dörfer, ihre Felder und die Glasfaserleitungen |
 | `dorf-strasse.js` | Fahrbahn, Laternen und Schilder aller Landstraßen |
+| `planet-routen.js` | Flug- und Schiffsrouten, Zugvögel, Wale: reine Mathematik, getestet in `test/reise.test.js` |
+| `seewege.js` | berechnete Schiffswege, erzeugt von `tools/seewege.mjs` |
+| `planet-reise.js` | zeichnet und bewegt Flugzeuge, Schiffe, Ballons und Tiere auf dem ganzen Planeten |
 | `doerfer.js` | Dörfer auf dem Rest des Planeten |
 | `planet-himmel.js` | Wolken, Spiegelung im Meer und Lufthülle, dahinter der Weltraum mit Sternen, Milchstraße, Sonne und Mond |
 | `planet-gelaende.js` | Regionen, Geländeformel, Auswahl der Kacheln, Umrechnung Karte und Kugel. Reine Mathematik, getestet in `test/planet.test.js`. |
@@ -46,8 +49,15 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Rund um Salzhaven und die Landstraße legt `fields()` in `port.js` Wiesen, Felder und Höfe an, mit denselben Bausteinen wie in der Stadt (`lot()` in `map3d.js`). Weiter draußen übernimmt das Gelände des Planeten.
 - Nah heranzoomen kann man in beiden Städten und entlang der Landstraße (`nearPlace()` in `map3d.js`). Der Schatten gilt immer für die Stadt im Blick.
 - Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen.
-- Sechs Dörfer haben Kunden (`VILLAGES` in `dorf-karte.js`). Zwei liegen an der Landstraße nach Salzhaven, vier haben eine eigene Straße vom Stadtrand und zählen im Raster von Funkelfurt weiter, auch mit negativen Feldern. `LINKS` beschreibt alle Übergänge aus der Stadt hinaus, Verkehr und Firmenwagen nutzen sie. Das Gelände hebt sich entlang der Straßen in `portLift()`.
+- Sechs Dörfer haben Kunden (`VILLAGES` in `dorf-karte.js`). Zwei liegen an der Landstraße nach Salzhaven, vier haben eine eigene Straße vom Stadtrand und zählen im Raster von Funkelfurt weiter, auch mit negativen Feldern. `LINKS` beschreibt alle Übergänge aus der Stadt hinaus, Verkehr und Firmenwagen nutzen sie. `shore()` hält das Land entlang der Straßen eben und trocken.
 - Glasfaser: Der Server kennt je Dorf Beginn und Ende des Baus (`fiber.js`), die Karte zeigt das Stück der Leitung, das zur Spielzeit fertig ist.
+
+## Unterwegs
+
+- Alle Bewegungen folgen aus der Uhr, es gibt keinen gespeicherten Zustand. `onMap()` rechnet einen Ort auf der Kugel in die flache Karte um, samt Blickrichtung und Dehnung gegen das Biegen.
+- Flugzeuge haben einen gemeinsamen Takt: landen, am Gate stehen, starten, einmal um die Welt. So ist die Landebahn immer nur für eines da. Ein neuer Flughafen kommt in `AIRPORTS` und als Ziel in die Flugrouten.
+- Containerschiffe laufen nach dem Fahrplan `SHIP` in `port.js` ein und aus, danach übernimmt `planet-reise.js` sie auf See. Ein neuer Hafen kommt als Ziel in `tools/seewege.mjs`, das Werkzeug sucht den Weg übers Wasser. Nach jeder Änderung an der Geländeformel muss es neu laufen.
+- Von weit oben werden Flieger, Schiffe und Ballons stufenlos größer gezeichnet, damit man sie noch erkennt.
 
 ## Nur zeichnen, was man sieht
 

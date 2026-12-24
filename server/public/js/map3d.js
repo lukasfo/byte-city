@@ -15,6 +15,7 @@ import { createPlanet } from './planet.js';
 import { PORT, GATES, COUNTRY, countryDist, inPort, portTiles } from './port-karte.js';
 import { VILLAGES, LINKS, laneDist } from './dorf-karte.js';
 import { createHamlets } from './dorf-bau.js';
+import { createTravel } from './planet-reise.js';
 import { createPort } from './port.js';
 import { createVillages } from './doerfer.js';
 
@@ -1048,7 +1049,6 @@ function buildAnims() {
       U0.trains.push({ pts, ups, lift, len, total: len[len.length - 1], top, cars, s: 0, v: .3 });
     }
   }
-  if (AP) { const pm = planeMesh('#2f6fd6'); pm.position.set(AP.gx - 1.2, 0, AP.zA); animGroup.add(pm); U0.plane = { m: pm, path: null, wait: 5 + Math.random() * 10, phase: 'parked' }; }
   scene.add(animGroup);
 }
 function makeBoat(i) {
@@ -1058,33 +1058,6 @@ function makeBoat(i) {
   const two = (p, q, r, c) => { M.tri(p, q, r, c); M.tri(p, r, q, c); };
   two([0, .3, -.01], [0, .03, -.01], [0, .03, -.13], sail); two([0, .25, 0], [0, .03, .12], [0, .03, 0], shade(sail, .94));
   return M.mesh(mat);
-}
-function planeMesh(col) { const M = new Mesher(); plane(frame(M, 0, 0, 0, 1.4), col); return M.mesh(mat); }
-// Flugzeug: Wegpunkte [x, y, z, Tempo] abfahren; zwischen zwei Punkten wird das Tempo weich übergeblendet
-function planePath(kind) {
-  const A = AP, len = A.x1 - A.x0, G = [A.gx - 1.2, 0, A.zA, .9];
-  const taxiOut = [G, [A.gx - 1.2, 0, A.zT, .7], [A.x0 + .5, 0, A.zT, .9], [A.x0 + .5, 0, A.zR, .7], [A.x0 + 1.2, 0, A.zR, .5]];
-  if (kind === 'out') return [...taxiOut, [A.x0 + len * .55, 0, A.zR, 3], [A.x1 + 6, 2.2, A.zR, 3.4], [A.x1 + 45, 8, A.zR, 3.6]];
-  return [[A.x0 - 45, 8, A.zR, 3.4], [A.x0 - 6, 1.4, A.zR, 3], [A.x0 + 2, 0, A.zR, 2.6], [A.x1 - .5, 0, A.zR, .9], [A.x1 - .5, 0, A.zT, .9], [A.gx - 1.2, 0, A.zT, .7], G];
-}
-function stepPlane(Pl, dt) {
-  if (!Pl) return;
-  if (!Pl.path) {
-    Pl.wait -= dt; if (Pl.wait > 0) return;
-    Pl.path = planePath(Pl.phase === 'parked' ? 'out' : 'in'); Pl.i = 0; Pl.u = 0; Pl.m.visible = true;
-  }
-  const P0 = Pl.path[Pl.i], P1 = Pl.path[Pl.i + 1];
-  if (!P1) { // angekommen
-    if (Pl.phase === 'parked') { Pl.phase = 'away'; Pl.m.visible = false; Pl.wait = 25 + Math.random() * 35; }
-    else { Pl.phase = 'parked'; Pl.wait = 30 + Math.random() * 40; }
-    Pl.path = null; return;
-  }
-  const dx = P1[0] - P0[0], dy = P1[1] - P0[1], dz = P1[2] - P0[2], L = Math.hypot(dx, dy, dz) || 1;
-  Pl.u += dt * (P0[3] + (P1[3] - P0[3]) * Pl.u) / L;
-  if (Pl.u >= 1) { Pl.i++; Pl.u = 0; return; }
-  Pl.m.position.set(P0[0] + dx * Pl.u, P0[1] + dy * Pl.u, P0[2] + dz * Pl.u);
-  const want = Math.atan2(dx, dz); let d = want - Pl.m.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
-  Pl.m.rotation.order = 'YXZ'; Pl.m.rotation.y += d * Math.min(1, dt * 4); Pl.m.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz)) * .8;
 }
 function birdGeo() {
   const g = new THREE.BufferGeometry();
@@ -1298,7 +1271,7 @@ const aO = new THREE.Object3D();
 function stepAnims(now) {
   if (!animGroup) return;
   const t = now / 1000, U = animGroup.userData, dt = Math.min(.1, t - (U.last || t)); U.last = t;
-  stepBoats(U, t, dt); stepBirds(U.birds, t); stepPlane(U.plane, dt); stepDinos(U.dinos, t, dt); stepZoos(U.zoos, t, dt); stepTrains(U.trains, dt);
+  stepBoats(U, t, dt); stepBirds(U.birds, t); stepDinos(U.dinos, t, dt); stepZoos(U.zoos, t, dt); stepTrains(U.trains, dt);
   for (const kind of ['turbine', 'mill']) {
     const A = U[kind]; if (!A) continue;
     A.list.forEach((a, i) => { aO.position.set(a.p[0], a.p[1], a.p[2]); aO.rotation.set(0, a.rot, a.a - t * (kind === 'turbine' ? .9 : .35), 'YXZ'); aO.scale.setScalar(a.s); aO.updateMatrix(); A.im.setMatrixAt(i, aO.matrix); });
@@ -1552,7 +1525,7 @@ const kit = { hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub
   lamp: (p) => lampSpots.push(p), weighted, inCity: (x, y) => inMap(x, y) || onIsland(x, y),
   lot: (G, S, x, y, type) => lot(frame(G, x, y), (a, b, rot, s) => frame(S, a, b, rot, s), x, y, type, 'rural', (k) => hxy(x, y, k)),
   trees(S, x, y, n, r) { const F = frame(S, x, y); for (let i = 0; i < n; i++) plantTree(F, tries((a) => [(r(i * 20 + a) - .5) * .7, (r(i * 20 + 10 + a) - .5) * .7]), (k) => r(90 + i * 5 + k), r(80 + i) < .2 ? 'bush' : 'round'); } };
-const port = createPort(kit), towns = createVillages(kit), hamlets = createHamlets(kit);
+const port = createPort(kit), towns = createVillages(kit), hamlets = createHamlets(kit), travel = createTravel({ ...kit, plane: (F, col) => plane(F, col), cargo: port.cargo });
 const country = (x, y) => (y >= H - .5 && y <= PORT.y0 ? countryDist(x, y) : Infinity); // Abstand zur Landstraße
 function build() {
   const S = new Mesher(true), G = new Mesher(true, true);
@@ -1561,7 +1534,7 @@ function build() {
   sm.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); gm.traverse((o) => { o.receiveShadow = true; });
   dispose(staticGroup);
   staticGroup = new THREE.Group(); staticGroup.add(gm, sm, lampPools()); sceneS.add(staticGroup); dirty = true; detail = -1;
-  winLights(0, S); buildAnims(); if (animOn()) port.animate(scene); else port.drop();
+  winLights(0, S); buildAnims(); if (animOn()) { port.animate(scene); travel.build(scene, AP, mid.value, planet.height); } else { port.drop(); travel.drop(); }
   towns.build(sceneS, scene, mat, mid.value, planet.height);
   stats.tris = (S.p.length + G.p.length) / 9;
   renderer.shadowMap.needsUpdate = true;
@@ -3867,6 +3840,7 @@ function loop(now) {
     placeSun(); renderer.shadowMap.needsUpdate = true; if (townBtn) townBtn.textContent = atHarbour() ? '🏙️' : '⚓';
   }
   if (hamlets.step(gameTime(), now)) dirty = true;
+  travel.step(now / 1000, dt, cv.clientHeight * state.zoom / 70);
   port.step(now / 1000, dt, SKYU.uLights.value, far < .9 && Math.hypot(state.tx - PORT.x0 - PORT.w / 2, state.tz - PORT.y0 - PORT.h / 2) < 40 + 70 / state.zoom * Math.max(1, aspect()));
   // Schärfe erst umstellen, wenn die Karte ruht: Dabei entstehen alle Zeichenflächen neu, das ruckelt mitten im Zoomen
   if (!TV && now - lastInput > 250 && !cine && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
