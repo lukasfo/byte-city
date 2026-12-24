@@ -26,7 +26,7 @@ test('Zertifikat wirkt auf seine Aufträge', () => {
 
 test('Vertriebler können den Vertriebs-Profi machen, Software-Architekt erst nach Sichere Entwicklung', () => {
   const { W, C } = freshWorld();
-  C.cash = 1e5; C.lvl = 3;
+  C.cash = 1e5; C.lvl = 30;
   const s = { id: 9901, name: 'Vera', role: 'sales', skill: 5, claimed: 5, worked: 30, sal: 300, mot: 80, pid: 0, certs: [] };
   const d = { id: 9902, name: 'Dirk', role: 'dev', skill: 5, claimed: 5, worked: 30, sal: 300, mot: 80, pid: 0, certs: [] };
   C.staff.push(s, d);

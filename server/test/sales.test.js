@@ -9,7 +9,7 @@ import { freshWorld, finiteNumbers } from './helpers.js';
 
 function setup() {
   const { W, C } = freshWorld();
-  W.t += 100; C.cash = 50000;
+  W.t += 100; C.cash = 50000; C.lvl = 10; // ab Stufe 3 gibt es Managed Services, die der Vertrieb anbieten kann
   W.contracts = {}; W.managed = {}; W.msOffers = []; W.tenders = [];
   const near = W.customers.filter((cu) => cu.d === C.d);
   for (const cu of near.slice(0, 3)) W.contracts[cu.id] = { co: C.id, fee: 50, sat: 80, since: W.t, care: W.t };
@@ -114,7 +114,7 @@ test('Vertriebsbüro: Plätze nur für den Vertrieb, Ausbau in Stufen, Miete pro
   const { W, C } = setup();
   const { seatFree, maxStaff, dailyCost } = await import('../src/game/world/core.js');
   const { SALES_OFFICE } = await import('../src/game/data.js');
-  C.lvl = 3; C.cash = 1e6;
+  C.lvl = 30; C.cash = 1e6;
   // Büro voll machen
   while (seatFree(C, 'tech')) C.staff.push({ id: 9200 + C.staff.length, name: 'X', role: 'tech', skill: 3, mot: 80, sal: 100, xp: 0, pid: 0, certs: [] });
   assert.equal(seatFree(C, 'sales'), false);

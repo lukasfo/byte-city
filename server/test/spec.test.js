@@ -1,4 +1,4 @@
-// Spezialisierung (leichte Variante): Wahl ab Stufe 3, Wechsel mit Kosten und Sperrfrist,
+// Spezialisierung (leichte Variante): Wahl ab Stufe 30, Wechsel mit Kosten und Sperrfrist,
 // kleiner Vorteil und etwas mehr Tempo im Schwerpunkt, keine Nachteile anderswo
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,10 +15,10 @@ test('Alle Bereiche der Spezialisierungen gibt es, Texte sind da', () => {
   }
 });
 
-test('Wahl erst ab Stufe 3, erste Wahl kostenlos', () => {
+test('Wahl erst ab Stufe 30, erste Wahl kostenlos', () => {
   const { W, C } = freshWorld();
-  assert.throws(() => act(W, C.id, { type: 'spec', spec: 'security' }), /ab Stufe 3/);
-  C.lvl = 3; const cash = C.cash;
+  assert.throws(() => act(W, C.id, { type: 'spec', spec: 'security' }), /ab Stufe 30/);
+  C.lvl = 30; const cash = C.cash;
   act(W, C.id, { type: 'spec', spec: 'security' });
   assert.equal(C.spec, 'security'); assert.equal(C.cash, cash);
   assert.throws(() => act(W, C.id, { type: 'spec', spec: 'security' }), /schon/);
@@ -27,7 +27,7 @@ test('Wahl erst ab Stufe 3, erste Wahl kostenlos', () => {
 
 test('Wechsel: Sperrfrist und Kosten', () => {
   const { W, C } = freshWorld();
-  C.lvl = 3; C.cash = 100000;
+  C.lvl = 30; C.cash = 100000;
   act(W, C.id, { type: 'spec', spec: 'msp' });
   assert.throws(() => act(W, C.id, { type: 'spec', spec: 'software' }), /Spieltagen/);
   W.t += SPEC.switchCool;
@@ -51,9 +51,9 @@ test('Wirkung: kleiner Vorteil nur im Schwerpunkt, nirgends ein Nachteil', () =>
   }
 });
 
-test('Computer-Firmen spezialisieren sich ab Stufe 3 selbst und bleiben dabei', () => {
+test('Computer-Firmen spezialisieren sich ab Stufe 30 selbst und bleiben dabei', () => {
   const { W } = freshWorld();
   const bots = Object.values(W.companies).filter((x) => x.bot);
-  for (const B of bots) { B.lvl = 2; botSpec(B); assert.equal(B.spec, undefined); B.lvl = 3; botSpec(B); assert.ok(SPECS[B.spec]); }
+  for (const B of bots) { B.lvl = 20; botSpec(B); assert.equal(B.spec, undefined); B.lvl = 30; botSpec(B); assert.ok(SPECS[B.spec]); }
   const first = bots[0].spec; botSpec(bots[0]); assert.equal(bots[0].spec, first);
 });

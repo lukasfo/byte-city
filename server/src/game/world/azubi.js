@@ -28,7 +28,7 @@ export function hireAzubi(C, W, offerId) {
   if (!fcOn(C, 'ausb')) throw new GameError('Azubis kannst du erst einstellen, wenn deine Firma Ausbildungsbetrieb ist (Bereich Firma).');
   const a = azubiOffers(C, W).find((x) => x.id === Number(offerId));
   if (!a) throw new GameError('Diese Bewerbung gibt es nicht mehr.');
-  if (azubis(C).length >= azubiMax(C)) throw new GameError(`Mehr als ${azubiMax(C)} Azubis gleichzeitig kannst du nicht betreuen${C.lvl < 4 ? ', ab Stufe 4 drei' : ''}.`);
+  if (azubis(C).length >= azubiMax(C)) throw new GameError(`Mehr als ${azubiMax(C)} Azubis gleichzeitig kannst du nicht betreuen${C.lvl < AZUBI.three ? `, ab Stufe ${AZUBI.three} drei` : ''}.`);
   if (!seatFree(C, a.role)) throw new GameError(fullText(C, a.role));
   if (C.cash < 0) throw new GameError('Mit negativem Kontostand kannst du niemanden einstellen.');
   if (C.bridge) throw new GameError(bridgeText(C, W));

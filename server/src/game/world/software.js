@@ -79,7 +79,7 @@ const targetsOf = (W, C) => W.customers.filter((cu) => prodTarget(C.prod.k, cu) 
 function devPlot(W, C) {
   const free = freePlotList(W);
   for (const d of [SOFT_DISTRICT, 'gewerbe', 'seeufer', 'stadt', 'vorstadt', 'innenstadt', 'industrie']) {
-    const p = free.find((x) => x.d === d && DISTRICTS[d].lvl <= Math.max(3, C.lvl));
+    const p = free.find((x) => x.d === d && DISTRICTS[d].lvl <= Math.max(30, C.lvl));
     if (p) return p;
   }
   return null;

@@ -7,14 +7,14 @@ import { tempOffers, tempRate, stepTemp } from '../src/game/world/temp.js';
 import { poachMot, lockReason } from '../src/game/world/core.js';
 import { freshWorld } from './helpers.js';
 
-function setup(lvl = 2) {
+function setup(lvl = 20) {
   const { W, C } = freshWorld();
   C.lvl = lvl; C.cash = 1e5;
   return { W, C };
 }
 const rent = (W, C, days = 2) => { const o = tempOffers(C, W)[0]; act(W, C.id, { type: 'rent', offerId: o.id, days }); return C.staff.find((e) => e.id === o.id); };
 
-test('Erst ab Stufe 2, Angebote mit bekannter Stufe und Aufschlag', () => {
+test('Erst ab Stufe 15, Angebote mit bekannter Stufe und Aufschlag', () => {
   const s1 = setup(1);
   assert.equal(tempOffers(s1.C, s1.W).length, 0);
   assert.equal(view(s1.W, s1.C.id).me.temp, null);
@@ -47,7 +47,7 @@ test('Grenzen: Anzahl je Stufe, Dauer, keine Schulung, kein Abwerben, zählt nic
   assert.throws(() => act(W, C.id, { type: 'plan', employeeId: e.id }), /Leihkraft/);
   assert.ok(e.mot >= poachMot(e, C), 'nicht abwerbbar');
   const s = Object.keys(SERVICES).find((k) => SERVICES[k].roles.includes(e.role)), T = { s, c: W.customers[0].id, big: { n: 3 } };
-  C.lvl = 3;
+  C.lvl = 30;
   const before = lockReason(C, W, T);
   const own = C.staff.filter((x) => !x.temp && SERVICES[s].roles.includes(x.role)).length;
   assert.ok(before.includes(`(du hast ${own})`), 'die Leihkraft wird nicht mitgezählt');
@@ -56,7 +56,7 @@ test('Grenzen: Anzahl je Stufe, Dauer, keine Schulung, kein Abwerben, zählt nic
 });
 
 test('Vorzeitig zurückgeben ohne Abfindung', () => {
-  const { W, C } = setup(4);
+  const { W, C } = setup(40);
   const e = rent(W, C, 5);
   const cash = C.cash;
   act(W, C.id, { type: 'fire', employeeId: e.id });

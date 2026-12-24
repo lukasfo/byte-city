@@ -11,9 +11,9 @@ import { stayChance } from '../src/game/world/wechsel.js';
 import { freshWorld } from './helpers.js';
 
 const S = ['backup', 'network', 'firewall', 'helpdesk'];
-const setup = ({ sat = 95, list = S, lvl = 4 } = {}) => {
+const setup = ({ sat = 95, list = S, lvl = 40 } = {}) => {
   const { W, C } = freshWorld();
-  C.lvl = 4;
+  C.lvl = 400;
   const R = addCompany(W, { userId: 601, name: 'Rivale' });
   R.lvl = lvl; R.staff.push(...['tech', 'admin'].map((role, i) => ({ id: 98000 + i, name: `R${i}`, role, skill: 7, sal: 400, mot: 80, pid: 0, certs: [], worked: 100 })));
   const cu = W.customers.find((c) => c.kind === 'townhouse' && c.corp == null);
@@ -52,9 +52,9 @@ test('Unzufriedene wechseln, auch Komplettkunden, mit genau einer Meldung samt G
   }
 });
 
-test('Ohne Abzeichen entscheidet die Zufriedenheit, Firmen auf Stufe 1 gewinnen den Kunden immer', () => {
+test('Ohne Abzeichen entscheidet die Zufriedenheit, Firmen unter Stufe 20 gewinnen den Kunden immer', () => {
   const { W, C, R, cu } = setup({ list: ['network'] });
-  const ct = W.contracts[cu.id], p = (sat, lvl = 4) => { ct.sat = sat; R.lvl = lvl; return stayChance(W, R, ct); };
+  const ct = W.contracts[cu.id], p = (sat, lvl = 40) => { ct.sat = sat; R.lvl = lvl; return stayChance(W, R, ct); };
   assert.equal(p(STAY.from), 0); assert.equal(p(100), STAY.max);
   assert.ok(p(75) > 0 && p(75) < STAY.max);
   assert.equal(p(100, 1), 0);

@@ -1,7 +1,7 @@
 // Erzeugt eine neue Stadt: Straßen, Stadtteile, Kunden-Gebäude, freie Grundstücke für Firmen und Bäume.
 // Die Karte ist bewusst locker bebaut, damit jedes Gebäude gut zu sehen und anzuklicken ist.
 import { PORT_RECTS, PORT_DISTRICTS, portDistrict, portTiles, isPortRoad } from '../../public/js/port-karte.js';
-import { DISTRICTS, NAME_PARTS, SURNAMES, PLACES, FIRST_NAMES, SERVICES, SCALE } from './data.js';
+import { DISTRICTS, NAME_PARTS, SURNAMES, PLACES, FIRST_NAMES, SERVICES, SCALE, tier } from './data.js';
 
 export const MAP_W = 80;
 export const MAP_H = 64;
@@ -172,7 +172,7 @@ export function generateCity(seed, only, keep) {
       const { part, name } = customerName(d, rnd, names, surnames);
       const pool = shuffle([...(part[3] || DISTRICTS[d].services)]);
       // Jeder Kunde hat mindestens eine Leistung, die man mit der Freischaltstufe des Stadtteils anbieten kann
-      const easy = pool.filter((s) => SERVICES[s].lvl <= DISTRICTS[d].lvl);
+      const easy = pool.filter((s) => tier(SERVICES[s].lvl) <= tier(DISTRICTS[d].lvl));
       const services = [...new Set([easy[0] || pool[0], ...pool.slice(0, 2 + Math.floor(rnd() * 2))])];
       const scale = pick(SCALE[d]);
       customers.push({ id: id++, name, d, x, y, kind: part[2], services, size: SIZE[d], scale, seats: seatsFor(scale, rnd()) });

@@ -13,7 +13,7 @@ const S = ['av', 'patch', 'backup', 'firewall'];
 const staff = () => ['tech', 'admin', 'sec', 'desk', 'berater'].map((role, i) => ({ id: 97000 + i, name: `P${i}`, role, skill: 7, sal: 400, mot: 80, pid: 0, certs: [], worked: 100 }));
 const setup = (list = S, rivalSat = 70) => {
   const { W, C } = freshWorld();
-  C.lvl = 4; C.cash = 1e5; C.staff.push(...staff());
+  C.lvl = 40; C.cash = 1e5; C.staff.push(...staff());
   const R = addCompany(W, { userId: 501, name: 'Rivale' });
   R.staff.push(...staff().map((e) => ({ ...e, id: e.id + 100 })));
   W.t += PROTECT_HOURS + 1;

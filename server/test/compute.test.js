@@ -8,7 +8,7 @@ import { freshWorld } from './helpers.js';
 
 function setup() {
   const { W, C } = freshWorld();
-  C.lvl = 8;
+  C.lvl = 80;
   C.cash = 2e9;
   C.rz = { d: 'industrie', x: 1, y: 1, until: 0 };
   return { W, C, buy: level => act(W, C.id, { type: 'rzai', level }) };
@@ -24,9 +24,9 @@ test('KI: Bestehendes Rechenzentrum, Sperren, Preis und Doppelkäufe', () => {
   rz.until = W.t + 2;
   assert.throws(() => buy(1), GameError);
   rz.until = 0;
-  C.lvl = 7;
+  C.lvl = 70;
   assert.throws(() => buy(1), GameError);
-  C.lvl = 8;
+  C.lvl = 80;
   C.cash = 119999;
   assert.throws(() => buy(1), GameError);
   C.cash++;
@@ -63,9 +63,10 @@ test('KI: Zeitanteilige Einnahmen, Betriebskosten und Weiterbetrieb beim Ausbau'
 
 test('KI: Alle 30 Stufen, Firmenstufen, Wartezeiten und Preisentwicklung', () => {
   const { W, C, buy } = setup();
+  C.lvl = 71;
   for (let i = 1; i <= 30; i++) {
     const { current, next } = computeView(C);
-    if (i === 11 || i === 21) {
+    if (i > 1) {
       assert.throws(() => buy(i), GameError);
       C.lvl++;
     }

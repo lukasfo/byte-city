@@ -1,4 +1,4 @@
-// Salzhaven: die Hafenstadt südlich von Funkelfurt, eigene Kunden ab Stufe 4, alte Welten werden ergänzt
+// Salzhaven: die Hafenstadt südlich von Funkelfurt, eigene Kunden ab Stufe 31, alte Welten werden ergänzt
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, view } from '../src/game/world.js';
@@ -64,7 +64,7 @@ test('Am Hafen fragt erst jemand an, wenn eine Firma so weit ist', () => {
   const { W, C } = freshWorld({ bots: 0 }), port = new Set(W.customers.filter(atPort).map((c) => c.id));
   for (let i = 0; i < 120; i++) { C.cash = 1e5; C.lvl = 1; advance(W, 1); assert.ok(!W.tenders.some((T) => port.has(T.c))); }
   let seen = false;
-  for (let i = 0; i < 400 && !seen; i++) { C.cash = 1e5; C.lvl = 5; advance(W, 1); seen = W.tenders.some((T) => port.has(T.c)); }
+  for (let i = 0; i < 400 && !seen; i++) { C.cash = 1e5; C.lvl = 50; advance(W, 1); seen = W.tenders.some((T) => port.has(T.c)); }
   assert.ok(seen);
 });
 

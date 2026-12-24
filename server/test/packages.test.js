@@ -8,11 +8,11 @@ import { act, view } from '../src/game/world.js';
 import { PACKAGES, DISTRICTS } from '../src/game/data.js';
 import { freshWorld, finiteNumbers } from './helpers.js';
 
-// Kunde mit Arbeitsplatz-Bedarf in einem Stadtteil, den eine Firma der Stufe 2 bedienen darf
-const pickCu = (W) => W.customers.find((c) => c.services.includes('arbeitsplatz') && DISTRICTS[c.d].lvl <= 2 && c.corp == null && !c.kind?.match?.(/stadium|airport/));
+// Kunde mit Arbeitsplatz-Bedarf in einem Stadtteil, den eine Firma der Stufe 20 bedienen darf
+const pickCu = (W) => W.customers.find((c) => c.services.includes('arbeitsplatz') && DISTRICTS[c.d].lvl <= 20 && c.corp == null && !c.kind?.match?.(/stadium|airport/));
 function setup(pkg, pct = 100) {
   const { W, C } = freshWorld({ bots: 0 });
-  C.lvl = 2;
+  C.lvl = 20;
   const cu = pickCu(W);
   W.tenders = [];
   const T = newTender(W, cu, 'arbeitsplatz');
@@ -25,7 +25,7 @@ function setup(pkg, pct = 100) {
 
 test('Paket bestimmt Preis, Arbeit und Material', () => {
   const { W, C } = freshWorld({ bots: 0 });
-  C.lvl = 2;
+  C.lvl = 20;
   const cu = pickCu(W);
   const run = (pkg) => {
     W.tenders = [];
@@ -49,7 +49,7 @@ test('Paket bestimmt Preis, Arbeit und Material', () => {
 
 test('Ungültiges Paket, Wartung und erster Schnellauftrag laufen als Premium', () => {
   const { W, C } = freshWorld({ bots: 0 });
-  C.lvl = 2;
+  C.lvl = 20;
   const cu = pickCu(W);
   const T = newTender(W, cu, 'arbeitsplatz');
   assert.equal(pkgKey(T, 'gold'), 'premium');

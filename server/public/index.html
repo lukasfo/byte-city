@@ -238,6 +238,16 @@ details.sec[open]>summary::after{transform:rotate(90deg)}
 details.sec>summary small{font:700 12px Nunito,sans-serif;color:var(--mute)}
 details.sec>.in{padding:0 10px 10px}
 details.sec .card{margin-bottom:8px}
+.lp{margin-top:10px}
+.lp details.sec{margin-bottom:6px;border:1px solid var(--line)}
+.lp ol{list-style:none;margin:0;padding:0}
+.lp li{display:flex;gap:10px;position:relative;padding-bottom:12px}
+.lp li:not(:last-child)::before{content:"";position:absolute;left:15px;top:30px;bottom:0;width:2px;background:var(--line)}
+.lp li>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding-top:4px}
+.lp-n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-size:13px}
+.lp li.done .lp-n{border-color:var(--good);color:var(--good)}
+.lp li.here .lp-n{background:var(--good);border-color:var(--good);color:#fff}
+.lp-it.big{font-weight:800}
 /* Finanzen */
 .fintiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-bottom:8px}
 .fintiles>div{background:var(--panel);border-radius:14px;padding:10px 12px;display:grid;gap:2px}.fintiles b{font:600 17px Fredoka,sans-serif;white-space:nowrap}

@@ -12,7 +12,7 @@ import { freshWorld } from './helpers.js';
 const dev = (id) => ({ id, name: `Dev ${id}`, role: 'dev', skill: 8, sal: 500, mot: 80, pid: 0, certs: [], worked: 100 });
 const setup = () => {
   const { W, C } = freshWorld();
-  C.lvl = 4; C.cash = 1e5; C.soft = { lvl: 1 }; C.staff.push(dev(96001), dev(96002));
+  C.lvl = 40; C.cash = 1e5; C.soft = { lvl: 1 }; C.staff.push(dev(96001), dev(96002));
   const cu = W.customers.find((c) => c.kind === 'shop' && c.corp == null && !W.contracts[c.id]);
   W.tenders = W.tenders.filter((T) => T.c !== cu.id);
   const build = (F, s, late = false) => { const P = { id: 9000 + W.t + Math.random(), c: cu.id, s, price: 2000, pct: 100, late }; F.projects.push(P); finishProject(F, W, P); };

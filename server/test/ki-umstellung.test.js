@@ -9,7 +9,7 @@ import { freshWorld, finiteNumbers } from './helpers.js';
 function oldWorld(rz) {
   const { W, C } = freshWorld({ bots: 0 });
   delete W.kiBal;
-  C.lvl = 8; C.cash = 0; C.rep = 25000;
+  C.lvl = 80; C.cash = 0; C.rep = 25000;
   C.rz = { d: 'industrie', x: 1, y: 1, until: 0, ...rz };
   return { W, C };
 }

@@ -282,7 +282,7 @@ export const LOAN_FEE = 0.08, BRIDGE_FEE = 0.12;
 // Danach läuft der Rest wie ein normaler Kredit weiter. Springt die Bank erneut ein, beginnt die Frist von vorn.
 export const BRIDGE_LOCK = 48;
 const dailyIncome = (C, W) => contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0);
-export const creditLimit = (C, W) => Math.round((5000 + C.lvl * 5000 + dailyIncome(C, W) * 25) / 500) * 500;
+export const creditLimit = (C, W) => Math.round((5000 + Math.max(10, C.lvl) * 500 + dailyIncome(C, W) * 25) / 500) * 500;
 export const creditRoom = (C, W) => Math.max(0, creditLimit(C, W) - (C.loan || 0));
 // Überbrückungskredit: eigener Restbetrag (C.bridgeLeft) im gesamten Kredit. Solange er offen ist, keine neuen Gehälter.
 // Normale Kredite zählen nicht dazu. Ältere Spielstände ohne Restbetrag: der ganze offene Kredit, wie bisher.

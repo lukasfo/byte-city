@@ -16,7 +16,7 @@ import { freshWorld, finiteNumbers } from './helpers.js';
 
 // Firma, die Leitungen legen darf
 function isp(o) {
-  const w = freshWorld(o), { C } = w; C.lvl = 3; C.cash = 2e5; C.isp = true;
+  const w = freshWorld(o), { C } = w; C.lvl = 30; C.cash = 2e5; C.isp = true;
   (C.staff[0].certs ||= []).push('net1', 'fiber1'); return w;
 }
 const done = (W, C, id) => { W.fiber[id] = { co: C.id, start: 0, end: 0, paid: 0, done: true }; };
@@ -40,7 +40,7 @@ test('neue Welt: alle Dörfer haben Betriebe, ohne Leitung fragt niemand an', ()
   assert.equal(list.length, VILLAGES.length * 4);
   for (const c of list) { assert.ok(villageOf(c.v)); assert.ok(Number.isFinite(patience(W, c))); assert.ok(c.services.every((s) => SERVICES[s]), c.name); }
   const ids = new Set(list.map((c) => c.id));
-  for (let i = 0; i < 150; i++) { C.cash = 1e5; C.lvl = 4; advance(W, 1); assert.ok(!W.tenders.some((T) => ids.has(T.c))); }
+  for (let i = 0; i < 150; i++) { C.cash = 1e5; C.lvl = 40; advance(W, 1); assert.ok(!W.tenders.some((T) => ids.has(T.c))); }
   assert.deepEqual(finiteNumbers(W.companies), []);
 });
 
@@ -59,7 +59,7 @@ test('eine alte Welt bekommt die Dörfer einmal dazu, alles Alte bleibt', () => 
 test('Leitung legen: Voraussetzungen, Bau, Netzentgelt', () => {
   const { W, C } = isp(), v = VILLAGES[2], go = () => act(W, C.id, { type: 'fiber', village: v.id });
   C.isp = false; assert.throws(go, /Netzbetreiber/); C.isp = true;
-  C.lvl = 2; assert.throws(go, /ab Stufe 3/); C.lvl = 3;
+  C.lvl = 28; assert.throws(go, /ab Stufe 29/); C.lvl = 30;
   C.cash = 100; assert.throws(go, /kostet/); C.cash = 1e5;
   assert.throws(() => act(W, C.id, { type: 'fiber', village: 'nirgendwo' }), /gibt es nicht/);
   assert.throws(() => act(W, C.id, { type: 'fiber' }), /gibt es nicht/);
@@ -78,7 +78,7 @@ test('Leitung legen: Voraussetzungen, Bau, Netzentgelt', () => {
 test('am Netz kommen Anfragen, auch für andere Firmen', () => {
   const { W, C } = freshWorld({ bots: 0 }); for (const v of VILLAGES) done(W, { id: 'x' }, v.id);
   let seen = false;
-  for (let i = 0; i < 300 && !seen; i++) { C.cash = 1e5; C.lvl = 3; advance(W, 1); seen = W.tenders.some((T) => atVillage(W.customers.find((c) => c.id === T.c))); }
+  for (let i = 0; i < 300 && !seen; i++) { C.cash = 1e5; C.lvl = 30; advance(W, 1); seen = W.tenders.some((T) => atVillage(W.customers.find((c) => c.id === T.c))); }
   assert.ok(seen);
 });
 
@@ -118,6 +118,6 @@ test('Schwerpunkt Internetanbieter, Zertifikate und Aufträge in der Stadt passe
   const all = Object.values(AREAS).flatMap((a) => a.services); assert.equal(new Set(all).size, all.length, 'jede Leistung nur in einem Bereich');
   assert.equal(CERTS.fiber1.need, 'net1'); assert.equal(FIRM_CERTS.isp.staff, 'fiber1');
   for (const s of ['internet', 'hausnetz', 'richtfunk', 'standleitung']) assert.ok(Object.entries(DISTRICTS).some(([d, x]) => d !== 'doerfer' && x.services.includes(s)), s);
-  const { W, C } = isp(); C.d = 'dorf'; C.lvl = 5; C.cash = 1e6;
+  const { W, C } = isp(); C.d = 'dorf'; C.lvl = 50; C.cash = 1e6;
   assert.throws(() => act(W, C.id, { type: 'branch', d: 'doerfer' }), /keine Grundstücke/);
 });

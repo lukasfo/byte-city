@@ -3,11 +3,12 @@
 import * as AW from '../awards.js';
 import * as YR from '../year.js';
 import { endTemp } from './temp.js';
-import { JOBS, STAY, REVIEW, BOOMERANG, CAREFUL, TRAITS, SPEC, ROLES, SERVICES, MANAGED, CERTS, LEVELS, BUILDINGS, BRANCH, DISTRICTS, KRITIS, PACKAGES, LVL6, LVL7, RZ, LANDMARKS, LANDMARK, FIBER } from '../data.js';
+import { JOBS, STAY, REVIEW, BOOMERANG, CAREFUL, TRAITS, ROLES, SERVICES, MANAGED, CERTS, LEVELS, DISTRICTS, KRITIS, PACKAGES, LANDMARKS, LANDMARK, OPEN, MAX_LVL, BOT_MAX_LVL, rank, isNewbie } from '../data.js';
+import { levelPath } from '../path.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, fill, spice, eur, clamp, LATE_CUT, SMALL_LOCK_LVL, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
+  GameError, rnd, ri, pick, fill, spice, eur, clamp, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
   holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl, marketFee, hasIso, rzReady, worldLog, fx, fairSal
 } from './core.js';
 import { freeLot } from './customers.js';
@@ -124,7 +125,7 @@ export function finishProject(C, W, P) {
   // Paket und Entscheidungen während des Projekts wirken auf Zufriedenheit und Ruf
   const PK = PACKAGES[P.pkg] || PACKAGES.premium;
   const charm = (team.some((e) => e.trait === 'fluesterer' || e.trait === 'perfektionist') ? 10 : 0) + PK.sat + (P.hw ? 8 : 0) + (P.fix ? 8 : 0) - (P.subBad ? 10 : 0);
-  const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1) * PK.rep * (P.hw ? 1.15 : 1) * (C.lvl === 1 ? STARTER_REP : 1));
+  const gain = Math.round(sv.rep * (0.6 + qual) * (P.late ? 0.4 : 1) * PK.rep * (P.hw ? 1.15 : 1) * (isNewbie(C) ? STARTER_REP : 1));
   // Offene Entscheidungen zu diesem Projekt haben sich mit der Abgabe erledigt
   if (C.decisions) C.decisions = C.decisions.filter((D) => D.p !== P.id);
   const rest = P.price * (P.late ? 0.7 - LATE_CUT : 0.7); // Verspätung: der Kunde behält einen Teil ein
@@ -211,44 +212,35 @@ function msFromProject(C, W, cu, sv, extra = [], prev = null, keep = false, take
   if (got.length) clog(C, W, `${cu.name}: Was ihr eingerichtet habt, betreut ihr jetzt weiter. Neu im Vertrag: ${got.join(', ')}.`, 'ok');
   else if (later.length && !C.bot) clog(C, W, `${cu.name} hätte ${later.join(' und ')} gern gleich mit dazu gehabt. Dafür fehlt dir noch die Stufe oder die passende Person.`);
 }
-// Stufe 6: mindestens ein Konzern als Wartungskunde
+// Für Stufe 60: mindestens ein Konzern als Wartungskunde
 export const corpClient = (W, C) => contractsOf(W, C.id).some(([cid]) => customer(W, Number(cid))?.corp != null);
-export const STARTER_REP = 1.5; // Auf Stufe 1 spricht sich gute Arbeit im Dorf schnell herum
-export const LVL2_REP = 60; // Stufe 2 kommt schnell, damit der Anfang nicht zäh wird
+export const STARTER_REP = 1.5; // Unter Stufe 20 spricht sich gute Arbeit im Dorf schnell herum
+// Reicht es für diese Stufe? Alles, was in LEVELS steht, muss erfüllt sein
+const levelOk = (C, W, l) => !!l && C.rep >= l.rep && C.done >= (l.done || 0) && C.earned >= (l.earned || 0)
+  && (!l.contracts || contractsOf(W, C.id).length >= l.contracts) && (!l.iso || hasIso(C)) && (!l.corp || corpClient(W, C)) && (!l.value || value(C, W) >= l.value);
 export function checkLevel(C, W) {
-  const fees = contractsOf(W, C.id).length;
-  let nl = C.lvl;
-  if (C.lvl === 1 && C.rep >= LVL2_REP && C.done >= 5) nl = 2;
-  else if (C.lvl === 2 && C.rep >= 400 && C.earned >= 20000) nl = 3;
-  else if (C.lvl === 3 && C.rep >= 1500 && fees >= 10) nl = 4;
-  else if (C.lvl === 4 && C.rep >= 3000 && value(C, W) >= 1500000) nl = 5;
-  else if (C.lvl === 5 && !C.bot && C.rep >= LVL6.rep && hasIso(C) && corpClient(W, C) && value(C, W) >= LVL6.value) nl = 6; // Computer-Firmen bleiben auf Stufe 5
-  else if (C.lvl === 6 && !C.bot && C.rep >= LVL7.rep && value(C, W) >= LVL7.value) nl = 7;
-  else if (C.lvl >= 7 && !C.bot) {
-    const next = LEVELS[C.lvl + 1];
-    if (next && C.rep >= next.rep && value(C, W) >= next.value) nl++;
+  const old = C.lvl, max = C.bot ? BOT_MAX_LVL : MAX_LVL;
+  let nl = old;
+  while (nl < max && levelOk(C, W, LEVELS[nl + 1])) nl++; // ein großer Auftrag kann mehrere Stufen auf einmal bringen
+  if (nl === old) return;
+  adm(W, 'stufe', `${C.name} steigt auf Stufe ${nl}`, C.id);
+  C.lvl = nl;
+  const up = rank(nl) > rank(old), name = LEVELS[nl].name, news1 = [], jobs = [];
+  for (const p of levelPath().slice(old, nl)) { news1.push(...p.items.map((x) => x.name)); jobs.push(...p.jobs.filter((x) => !x.soft || softLvl(C)).map((x) => x.name)); }
+  const parts = [];
+  if (news1.length) parts.push(`Neu: ${news1.join(', ')}.`);
+  if (jobs.length) parts.push(`Neue Aufträge: ${jobs.join(', ')}.`);
+  if (!parts.length) parts.push(nl > 10 ? 'Die Hausbank gibt dir etwas mehr Kredit.' : 'Weiter so, das Nächste zum Freischalten wartet schon.');
+  for (const [i, where] of ['im Dorf und im Weiler', 'in Kleinstadt, Vorstadt und Altstadt'].entries()) {
+    if (old < OPEN.lock[i] && nl >= OPEN.lock[i]) parts.push(`Kleine Aufträge ${where} gehen ab jetzt an kleinere Firmen. Deine Wartungskunden dort behältst du.`);
   }
-  if (nl > C.lvl) {
-    adm(W, 'stufe', `${C.name} steigt auf Stufe ${nl}`, C.id);
-    C.lvl = nl;
-    const unlocked = Object.entries(DISTRICTS).filter(([k, d]) => d.lvl === nl && k !== 'doerfer').map(([, d]) => d.name);
-    const sv = Object.values(SERVICES).filter((s) => s.lvl === nl && !s.venue && !s.corp && (!s.soft || softLvl(C))).map((s) => s.name);
-    const nb = BUILDINGS.find((b) => b && b.lvl === nl);
-    const parts = [];
-    if (unlocked.length) parts.push(`Neuer Stadtteil: ${unlocked.join(', ')}.`);
-    if (sv.length) parts.push(`Neue Leistungen: ${sv.join(', ')}.`);
-    if (nb) parts.push(`Du kannst deinen Firmensitz jetzt ${nb.zu} ${nb.name} ausbauen (Tab Firma).`);
-    if (nl === 3 || nl === SMALL_LOCK_LVL) parts.push(`Kleine Aufträge ${nl === 3 ? 'im Dorf und im Weiler' : 'in Kleinstadt, Vorstadt und Altstadt'} gehen ab jetzt an kleinere Firmen. Deine Wartungskunden dort behältst du.`);
-    if (nl === BRANCH.lvl) parts.push('Außerdem kannst du Niederlassungen in anderen Stadtteilen eröffnen.');
-    if (nl === FIBER.lvl) parts.push('In den Dörfern im Umland wartet man auf Glasfaser: Mit dem Firmenzertifikat Netzbetreiber legst du die Leitung und holst dir dort neue Kunden (Bereich Firma).');
-    if (nl === SPEC.lvl && !C.bot) parts.push('Und du kannst deine Firma spezialisieren: Security, Managed Services, Software, Systemhaus oder Internetanbieter (Bereich Firma).');
-    if (nl === RZ.lvl) parts.push(`Du kannst ein eigenes ${RZ.name} bauen und deinen Campus mit Extras ausstatten (Bereich Firma).`);
-    if (nl === LANDMARK.lvl) parts.push('Jetzt darfst du bei den Wahrzeichen der Stadt mitbieten: Das Rathaus schreibt ab und zu riesige Vorhaben aus, und wer eins baut, steht damit für immer auf der Karte.');
-    chron(C, W, '⭐', `Aufgestiegen zu Stufe ${nl}: ${LEVELS[nl].name}`);
-    clog(C, W, `Aufgestiegen: ${LEVELS[nl].name}! ${parts.join(' ')}${spice(FLAVOR.levelUp, 0.6)}`, 'ok');
-    news(W, 'level', { f: C.name, l: LEVELS[nl].name });
-    pop(W, C.x, C.y, 'star', LEVELS[nl].name, C);
+  clog(C, W, `${up ? `Aufgestiegen auf Stufe ${nl}: ${name}!` : `Stufe ${nl} erreicht!`} ${parts.join(' ')}${up ? spice(FLAVOR.levelUp, 0.6) : ''}`, 'ok');
+  // Chronik, Stadtnachrichten und Zeitung nur, wenn die Firma einen neuen Namen trägt, sonst wäre dort jeden Tag Gedränge
+  if (up) {
+    chron(C, W, '⭐', `Aufgestiegen zu Stufe ${nl}: ${name}`);
+    news(W, 'level', { f: C.name, l: name });
   }
+  pop(W, C.x, C.y, 'star', up ? name : `Stufe ${nl}`, C, !up);
 }
 
 export function hire(C, W, a) {

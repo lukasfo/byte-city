@@ -1,7 +1,7 @@
 // Kunden verändern sich: wachsen, ziehen um, fusionieren, gehen pleite.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { SERVICES, SCALE, DISTRICTS } from '../data.js';
+import { SERVICES, SCALE, DISTRICTS, tier } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtAt, portLots, seatsFor, customerName, footR, MAP_W, MAP_H } from '../city.js';
 import { book } from '../finance.js';
@@ -31,7 +31,7 @@ export function newBusiness(W, d, x, y, more) {
   const { part, name } = customerName(d, rnd, names, surnames);
   if (more && part[1] !== 'N') more.names.push(`#${part[0]}`);
   const pool = [...(part[3] || DISTRICTS[d].services)].sort(() => rnd() - 0.5);
-  const easy = pool.filter((s) => SERVICES[s].lvl <= DISTRICTS[d].lvl);
+  const easy = pool.filter((s) => tier(SERVICES[s].lvl) <= tier(DISTRICTS[d].lvl));
   const services = [...new Set([easy[0] || pool[0], ...pool.slice(0, 2 + Math.floor(rnd() * 2))])];
   const scale = pick(SCALE[d]);
   const N = { id: Math.max(0, ...W.customers.map((c) => c.id)) + 1, name, d, x, y, kind: part[2], services, size: CU_SIZE[d] || 1, scale, seats: seatsFor(scale, rnd()), persona: pick(Object.keys(PERSONAS)), since: W.t };
@@ -147,7 +147,7 @@ function cuBankrupt(W, cu) {
 }
 export function stepCustomerLife(W, h) {
   if (rnd() > h / 48) return; // im Schnitt alle zwei Spieltage eine Veränderung
-  const pool = W.customers.filter((c) => !special(c) && (c.since == null || W.t - c.since > 72) && DISTRICTS[c.d].lvl <= 4 && !offGrid(W, c));
+  const pool = W.customers.filter((c) => !special(c) && (c.since == null || W.t - c.since > 72) && tier(DISTRICTS[c.d].lvl) <= 4 && !offGrid(W, c));
   if (!pool.length) return;
   const cu = pick(pool), r = rnd();
   if (r < 0.45) cuGrow(W, cu);

@@ -424,7 +424,7 @@
           big: f.soft.lvl >= 3, construction: f.soft.building >= 2 ? { stage: 1, progress: 0.5 } : null, mine: f.mine, app: f.prod?.name || null }] : []),
         ...f.branches.map((b) => ({ id: f.id, name: f.name, color: f.color, x: b.x, y: b.y, level: f.lvl, stage: 1, rooms: [], branch: true, logo: f.logo, slogan: f.slogan,
           construction: b.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine })),
-        // Stufe 6: eigenes Rechenzentrum auf eigenem Grundstück
+        // Eigenes Rechenzentrum auf eigenem Grundstück
         ...(f.rz?.x != null ? [{ id: f.id, name: f.name, color: f.color, x: f.rz.x, y: f.rz.y, level: f.lvl, stage: 1, rooms: [], branch: true, rz: true, aiLevel: f.rz.aiLevel || 0, logo: f.logo, slogan: f.slogan,
           construction: f.rz.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine }] : []),
       ]).concat((S.landmarks || []).map((L) => ({ id: L.co, name: L.firm, color: L.color, x: L.x, y: L.y, level: 6, stage: 1, rooms: [], branch: true, lm: L.k, lmName: L.name,
@@ -502,7 +502,7 @@
     tutLoaded = tutKey();
     try { tutState = JSON.parse(localStorage.getItem(tutLoaded) || 'null'); } catch { tutState = null; }
     // Wer schon weiter ist (z. B. bestehende Firma), bekommt das Tutorial gar nicht erst
-    if (!tutState) tutState = { done: [], flags: {}, hidden: me().done > 2 || me().lvl > 1 };
+    if (!tutState) tutState = { done: [], flags: {}, hidden: me().done > 2 || me().lvl >= 20 };
   }
   const tutSave = () => localStorage.setItem(tutKey(), JSON.stringify(tutState));
   function tutFlag(k) { return !!tutState?.flags[k]; }
@@ -702,7 +702,7 @@
     }
     return `<div class="small ${c || 'mute'}" style="margin-top:4px">${t}</div>`;
   }
-  // Spezialisierung: ab Stufe 3 einen Schwerpunkt wählen. Nur Texte, keine Zahlen (die bleiben verdeckt).
+  // Spezialisierung: ein Schwerpunkt ab K.SPEC.lvl. Nur Texte, keine Zahlen (die bleiben verdeckt).
   function specSection(m) {
     const SP = K.SPEC, cur = m.spec && K.SPECS[m.spec];
     if (m.lvl < SP.lvl) return `<p class="mute small" style="margin:0">Ab Stufe ${SP.lvl} wählst du einen Schwerpunkt: Security, Managed Services, Software, Systemhaus oder Internetanbieter. Er gibt dir in deinem Bereich einen kleinen Vorsprung.</p>`;
@@ -883,7 +883,7 @@
     if (sv.ms?.length) body += `<div class="small" style="margin-top:6px">🔁 Danach betreut ihr das weiter: ${sv.ms.map((k) => K.MANAGED?.[k] ? `${K.MANAGED[k].icon} ${esc(K.MANAGED[k].name)}` : '').filter(Boolean).join(', ')}. Läuft als Managed Service im Wartungsvertrag.</div>`;
     if (T.direct) body += T.quick ? '<div class="small" style="margin-top:6px">🎉 Dein erster Kunde! Er braucht schnell Hilfe und sagt bei einem fairen Preis (bis etwa 115 %) sofort zu. Der Einsatz dauert nur gut eine Stunde.</div>'
       : T.opening ? `<div class="small" style="margin-top:6px">🎉 Ihr seid neu in der Stadt und der Kunde will euch ausprobieren, deshalb fragt er erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
-      : T.starter ? `<div class="small" style="margin-top:6px">🏠 Ein Kunde aus der Gegend fragt erst nur bei dir an. Solange deine Firma auf Stufe 1 ist, kommen solche kleinen Aufträge regelmäßig. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
+      : T.starter ? `<div class="small" style="margin-top:6px">🏠 Ein Kunde aus der Gegend fragt erst nur bei dir an. Solange deine Firma unter Stufe 20 ist, kommen solche kleinen Aufträge regelmäßig. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : T.tip ? `<div class="small" style="margin-top:6px">💬 ${esc(T.tip)} hat dich empfohlen, deshalb fragt der Kunde erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : T.follow ? `<div class="small" style="margin-top:6px">🔁 Folgeauftrag: Du hast hier schon Software gebaut, deshalb fragt der Kunde erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
@@ -953,7 +953,7 @@
       : '<div class="small warn">⚠️ Der Preis ist dem Kunden etwas zu hoch. Er könnte sich nach Alternativen umschauen.</div>';
   }
   function lockShort(why) {
-    const lvl = why.match(/Stufe (\d)/);
+    const lvl = why.match(/Stufe (\d+)/);
     if (/Stammdienstleister/.test(why)) return 'nur für den Stammdienstleister';
     if (/kleineren Firmen/.test(why)) return 'nur für kleinere Firmen';
     if (/kritischen Infrastruktur/.test(why)) return 'ISO 27001 fehlt';
@@ -1173,7 +1173,7 @@
   /* ---------- Team ---------- */
   // Zertifikate, die diese Person machen könnte (nur sinnvolle, die der Firma noch fehlen)
   function certRow(e, m) {
-    const opts = Object.entries(K.CERTS || {}).filter(([k, c]) => c.roles.includes(e.role) && !e.certs.includes(k) && (!c.need || e.certs.includes(c.need)) && (!c.topics.length || c.topics.some((s) => svc(s)?.lvl <= m.lvl + 1)));
+    const opts = Object.entries(K.CERTS || {}).filter(([k, c]) => c.roles.includes(e.role) && !e.certs.includes(k) && (!c.need || e.certs.includes(c.need)) && (!c.topics.length || c.topics.some((s) => svc(s)?.lvl <= m.lvl + 10)));
     if (!opts.length) return '';
     if (e.plan || e.training || e.temp) return '';
     const busy = staffBusy(e), cut = m.rooms.schulung ? 0.7 : 1;
@@ -1361,11 +1361,11 @@
     if (m.temp) {
       const Z = m.temp, D = K.TEMP?.days || [1, 5], room = Z.have < Z.max;
       const intro = `<p class="mute small" style="margin-top:0">Die Zeitarbeitsfirma verleiht Fachkräfte für ${D[0]} bis ${D[1]} Spieltage. Teurer als eigenes Personal, dafür sofort einsatzbereit: Die Stufe ist bekannt, keine Probezeit, keine Abfindung, zurückgeben geht jederzeit, und einen Platz im Büro brauchen sie nicht. Leihkräfte lernen bei dir nichts dazu und zählen nicht, wenn ein Kunde eine Mindestzahl an Leuten verlangt.</p>
-        <p class="small" style="margin:0 0 8px">${Z.have ? `Du hast ${Z.have} von ${Z.max} möglichen Leihkräften.` : `Du kannst bis zu ${Z.max === 1 ? 'eine Leihkraft' : `${Z.max} Leihkräfte`} gleichzeitig ausleihen${Z.max === 1 ? ', ab Stufe 4 zwei' : ''}.`}</p>`;
+        <p class="small" style="margin:0 0 8px">${Z.have ? `Du hast ${Z.have} von ${Z.max} möglichen Leihkräften.` : `Du kannst bis zu ${Z.max === 1 ? 'eine Leihkraft' : `${Z.max} Leihkräfte`} gleichzeitig ausleihen${Z.max === 1 ? `, ab Stufe ${K.TEMP.two} zwei` : ''}.`}</p>`;
       const offers = Z.offers.map((o) => {
         const d = ui.tempDays?.[o.id] ?? 2, fee = o.rate * (K.TEMP?.fee ?? 1);
         // Warum gerade nicht ausgeliehen werden kann, steht unter dem Angebot
-        const why = !room ? `Du hast schon ${Z.have === 1 ? 'eine Leihkraft' : `${Z.have} Leihkräfte`}, mehr geht ${Z.max === 1 ? 'erst ab Stufe 4' : 'gerade nicht'}.`
+        const why = !room ? `Du hast schon ${Z.have === 1 ? 'eine Leihkraft' : `${Z.have} Leihkräfte`}, mehr geht ${Z.max === 1 ? `erst ab Stufe ${K.TEMP.two}` : 'gerade nicht'}.`
           : m.bridge ? 'Während der Überbrückung durch die Hausbank verleiht dir niemand Personal.'
           : m.cash < fee ? 'Für die Vermittlung reicht dein Kontostand nicht.' : '';
         const ok = !why;
@@ -1384,7 +1384,7 @@
     if (m.azubi) {
       const Z = m.azubi, room = Z.have < Z.max;
       const intro = `<p class="mute small" style="margin-top:0">Als Ausbildungsbetrieb bekommst du Bewerbungen von Schulabgängern. Azubis kosten wenig und können anfangs kaum etwas, lernen aber viel schneller als andere. Nach ${K.AZUBI?.days ?? 10} Spieltagen haben sie ausgelernt und bleiben als normale Fachkraft bei dir.</p>
-        <p class="small" style="margin:0 0 8px">${Z.have ? `Du bildest ${Z.have} von ${Z.max} möglichen Azubis aus.` : `Du kannst bis zu ${Z.max} Azubis gleichzeitig ausbilden${Z.max < 3 ? ', ab Stufe 4 drei' : ''}.`}</p>`;
+        <p class="small" style="margin:0 0 8px">${Z.have ? `Du bildest ${Z.have} von ${Z.max} möglichen Azubis aus.` : `Du kannst bis zu ${Z.max} Azubis gleichzeitig ausbilden${Z.max < 3 ? `, ab Stufe ${K.AZUBI.three} drei` : ''}.`}</p>`;
       const offers = Z.offers.map((a) => {
         const why = !room ? 'Mehr Azubis kannst du gerade nicht betreuen.' : blocked ? 'Einstellen geht gerade nicht (siehe Bewerber).'
           : !seatOk(a.role) ? (a.role === 'dev' && !m.soft?.lvl ? 'Entwickler brauchen eine Softwarebude.' : 'Dafür ist gerade kein Platz frei.') : '';
@@ -1395,7 +1395,7 @@
       const next = Z.next ? `<p class="mute small">Neue Bewerbungen gibt es in ${dur(Math.max(0, Z.next - t))}</p>` : '';
       h += sec('azubi', '🎒 Azubis', intro + offers + next, false, Z.have ? `${Z.have} von ${Z.max}` : '');
     }
-    if (m.lvl >= 2 || S.rumors.length) {
+    if (m.lvl >= K.OPEN.rumors || S.rumors.length) {
       const rum = '<p class="mute small" style="margin-top:0">Man hört so einiges über die Leute bei der Konkurrenz. Wer unzufrieden ist und ein gutes Angebot bekommt, wechselt vielleicht.</p>'
         + (S.rumors.length ? S.rumors.map((r) => { const offer = ui.offer?.[r.id] ?? Math.round((r.salHint * 1.2) / 10) * 10; return `<div class="card"><div class="row"><b>${esc(r.name)}</b><span class="tag">${K.ROLES[r.role]}</span></div>
         <div class="small">Bei <b style="color:${r.color}">${esc(r.firmName)}</b>, ${esc(r.hint)}, ${esc(r.mood)}. Verdient angeblich um die ${eur(r.salHint)} pro Tag.</div>
@@ -1470,24 +1470,43 @@
 
   /* ---------- Firma ---------- */
   function levelProgress(m) {
-    const firmRow = firm(m.id);
-    switch (m.lvl) {
-      case 1: return `Ruf ${Math.round(m.rep)} / 60 und ${m.done} / 5 fertige Projekte`;
-      case 2: return `Ruf ${Math.round(m.rep)} / 400 und ${eur(m.earned)} / 20.000 € Umsatz`;
-      case 3: return `Ruf ${Math.round(m.rep)} / 1.500 und ${m.contracts} / 10 Wartungsverträge`;
-      case 4: return `Ruf ${Math.round(m.rep)} / 3.000 und Firmenwert ${eur(firmRow?.value || m.value)} / 1.500.000 €`;
-      case 5: return `Ruf ${Math.round(m.rep)} / ${K.LVL6.rep.toLocaleString('de-DE')}, Firmenwert ${eur(firmRow?.value || m.value)} / ${eur(K.LVL6.value)}, ISO 27001 ${m.lvl6?.iso ? '✓' : 'fehlt'}, Konzern als Wartungskunde ${m.lvl6?.corp ? '✓' : 'fehlt'}`;
-      default: {
-        const next = m.lvl === 6 ? K.LVL7 : K.LEVELS[m.lvl + 1];
-        if (!next) return 'Höchste Stufe erreicht.';
-        return `Ruf ${Math.floor(m.rep)} / ${next.rep.toLocaleString('de-DE')}, Firmenwert ${eur(firmRow?.value ?? m.value)} / ${eur(next.value)}`;
-      }
-    }
+    const n = K.LEVELS[m.lvl + 1];
+    if (!n) return 'Höchste Stufe erreicht.';
+    const num = (v) => Math.floor(v).toLocaleString('de-DE');
+    const x = [`Ruf ${num(m.rep)} / ${num(n.rep)}`];
+    if (n.done) x.push(`${m.done} / ${n.done} ${n.done === 1 ? 'fertiges Projekt' : 'fertige Projekte'}`);
+    if (n.earned) x.push(`${eur(m.earned)} / ${eur(n.earned)} Umsatz`);
+    if (n.contracts) x.push(`${m.contracts} / ${n.contracts} ${n.contracts === 1 ? 'Wartungsvertrag' : 'Wartungsverträge'}`);
+    if (n.value) x.push(`Firmenwert ${eur(firm(m.id)?.value ?? m.value)} / ${eur(n.value)}`);
+    if (n.iso) x.push(`ISO 27001 ${m.need?.iso ? '✓' : 'fehlt'}`);
+    if (n.corp) x.push(`Konzern als Wartungskunde ${m.need?.corp ? '✓' : 'fehlt'}`);
+    return x.join(', ');
   }
-  // Vorwarnung: Beim Aufstieg auf Stufe 3 und 5 fallen kleine Aufträge weg
+  // Vorwarnung: Beim Aufstieg auf Stufe 30 und 50 fallen kleine Aufträge weg
   function levelNote(m) {
-    const where = m.lvl === 2 ? 'im Dorf und im Weiler' : m.lvl === 4 ? 'in Kleinstadt, Vorstadt und Altstadt' : '';
+    const where = m.lvl === 29 ? 'im Dorf und im Weiler' : m.lvl === 49 ? 'in Kleinstadt, Vorstadt und Altstadt' : '';
     return where ? `<div class="mute small">Mit dem Aufstieg gehen kleine Aufträge ${where} an kleinere Firmen. Deine Wartungskunden dort behältst du.</div>` : '';
+  }
+  // Der Weg bis Stufe 100: je zehn Stufen ein Abschnitt, offen ist der, in dem die Firma gerade steht
+  function levelPath(m) {
+    const soft = !!m.soft?.lvl, blocks = [];
+    for (const p of K.PATH) {
+      if (p.name) blocks.push({ name: p.name, list: [] });
+      blocks.at(-1).list.push(p);
+    }
+    const row = (p) => {
+      const jobs = p.jobs.filter((x) => !x.soft || soft).map((x) => x.name), more = p.jobs.length - jobs.length;
+      const got = [
+        ...p.items.map((x) => `<span class="lp-it${x.big ? ' big' : ''}">${x.icon} ${esc(x.name)}</span>`),
+        jobs.length ? `<span class="small">📋 Aufträge: ${esc(jobs.join(', '))}</span>` : '',
+        more ? `<span class="small mute">${more === 1 ? 'Ein weiterer Auftrag' : `${more} weitere Aufträge`} mit Softwarebude</span>` : '',
+      ].filter(Boolean);
+      return `<li class="${p.lvl < m.lvl ? 'done' : p.lvl === m.lvl ? 'here' : ''}"><b class="lp-n">${p.lvl}</b><div>${p.lvl === m.lvl ? '<span class="tag ok">Hier stehst du</span>' : ''}${got.join('') || '<span class="small mute">Etwas mehr Kredit von der Hausbank</span>'}${p.lvl > m.lvl ? `<span class="small mute">🎯 ${esc(p.need)}</span>` : ''}</div></li>`;
+    };
+    return `<div class="lp"><p class="mute small">Dein Weg bis Stufe ${K.LEVELS.length - 1}: was auf jeder Stufe dazukommt und was du dafür brauchst.</p>${blocks.map((b, i) => {
+      const a = b.list[0].lvl, z = b.list.at(-1).lvl;
+      return sec(`lp${i}`, esc(b.name), `<ol>${b.list.map(row).join('')}</ol>`, m.lvl >= a && m.lvl <= z, m.lvl > z ? '✓ geschafft' : a === z ? `Stufe ${a}` : `Stufe ${a} bis ${z}`);
+    }).join('')}</div>`;
   }
   const chipsFor = (key, all, names, selected) => `<div class="chips">${all.map((k) => `<button class="chip" data-act="polchip" data-key="${key}" data-v="${k}" aria-pressed="${selected.includes(k)}">${esc(names(k))}</button>`).join('')}</div>`;
   // Firmenzertifikate (ISO 9001, ISO 27001): über ein Audit, ISO 27001 ist Voraussetzung für KRITIS-Kunden
@@ -1531,7 +1550,7 @@
     h += '</div>';
     h += softCard(m);
     h += rzCard(m) + extrasCard(m);
-    const br = K.BRANCH, maxBr = Math.max(0, Math.min(7, m.lvl) - 2);
+    const br = K.BRANCH, maxBr = br.at.filter((l) => l <= m.lvl).length;
     h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. Kosten ${eur(br.price)}, ${eur(br.rent)} pro Tag. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}.`}</div>`;
     h += m.branches.map((b) => `<div class="small" style="margin-top:6px">${esc(dname(b.d))}${b.until ? ` · im Bau, fertig in ${dur(b.until - t)}` : ' · geöffnet'}</div>`).join('');
     if (m.lvl >= br.lvl && m.branches.length < maxBr) {
@@ -1541,7 +1560,7 @@
     return `${h}</div>`;
   }
 
-  /* ---------- Stufe 6: Rechenzentrum und Campus-Extras ---------- */
+  /* ---------- Rechenzentrum und Campus-Extras ---------- */
   // Das Labor zeigt Versuchsergebnisse und Eindrücke. Die eigentliche Bewertung bleibt auf dem Server.
   function labPanel(m) {
     const { lab: l, ai } = m.rz, p = l.project, D = K.LAB, t = now();
@@ -1828,13 +1847,13 @@
       const has = m.extras?.[k] != null;
       return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><div class="row"><b>${x.icon} ${esc(x.name)}</b>${has ? '<span class="tag ok">✓ gebaut</span>' : `<span>${eur(x.price)}</span>`}</div>
         <div class="mute small">${esc(x.text)}${x.rent ? ` Kosten ${eur(x.rent)} pro Tag.` : ''}</div>
-        ${has ? '' : `<button class="btn sec small" style="margin-top:6px" data-act="extra" data-k="${k}" ${m.cash >= x.price ? '' : 'disabled'}>Bauen</button>`}</div>`;
+        ${has ? '' : `<button class="btn sec small" style="margin-top:6px" data-act="extra" data-k="${k}" ${m.cash >= x.price && m.lvl >= x.lvl ? '' : 'disabled'}>${m.lvl >= x.lvl ? 'Bauen' : `Ab Stufe ${x.lvl}`}</button>`}</div>`;
     }).join('');
     return `${h}</div>`;
   }
 
   /* ---------- Software ---------- */
-  // Softwarebude am Firmensitz (ab Stufe 1), Ausbau zum Entwicklerhaus im Technologiepark (ab Stufe 3)
+  // Softwarebude am Firmensitz, Ausbau zum Entwicklerhaus im Technologiepark
   function softCard(m) {
     const s = m.soft || { lvl: 0 }, t = now(), cur = K.SOFT[s.lvl], nx = s.next ? K.SOFT[s.next] : null;
     let h = `<div class="card"><div class="row"><b>🧑‍💻 ${cur ? esc(cur.name) : 'Softwaresparte'}</b>${cur ? `<span class="tag ok">${cur.max} Plätze für Entwickler</span>` : '<span class="tag">optional</span>'}</div>
@@ -1957,7 +1976,7 @@
           <div class="row"><b>${i.icon} ${esc(i.name)}</b><span class="tag">${i.targets} mögliche Kunden</span></div><div class="mute small">${esc(i.text)}</div>${i.rivals.length ? `<div class="small rivals">Gibt es schon von: ${i.rivals.map((r) => esc(r.firm)).join(', ')}</div>` : ''}</button>`).join('')}
         ${pick ? `<label class="field" style="margin-top:8px">Name für ${esc(pick.name)}<input id="prodname" maxlength="24" placeholder="leer lassen für einen Vorschlag"></label>
         <button class="btn" data-act="prodstart">Entwicklung starten (${K.PROD.v1} h Arbeit)</button>` : ''}</div>`;
-    } else if (s.lvl < 2) h += `<div class="card"><b>💡 Eigenes Produkt</b><div class="mute small">Mit dem Entwicklerhaus (ab Firmenstufe 3) kannst du ein eigenes Produkt bauen, das Kunden im Abo nutzen. Bis dahin baut deine Bude Software im Auftrag.</div></div>`;
+    } else if (s.lvl < 2) h += `<div class="card"><b>💡 Eigenes Produkt</b><div class="mute small">Mit dem Entwicklerhaus (ab Firmenstufe ${K.SOFT[2].lvl}) kannst du ein eigenes Produkt bauen, das Kunden im Abo nutzen. Bis dahin baut deine Bude Software im Auftrag.</div></div>`;
     // Entwickler
     const devs = m.staff.filter((e) => e.role === 'dev');
     h += `<div class="card"><div class="row"><b>👩‍💻 Entwickler</b><span class="tag">${devs.length} von ${K.SOFT[s.lvl].max}</span></div>`;
@@ -2165,7 +2184,9 @@
     let h = `<div class="card"><div class="row"><h3>${esc(m.name)}</h3><span class="tag hot">Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}</span></div>
       <div class="mute small">Firmenwert ${eur(m.value)} · ${m.done} Projekte fertig · Umsatz ${eur(m.earned)}</div>
       ${rivalLine(S.firms.find((f) => f.mine) || {})}
-      ${m.lvl < K.LEVELS.length - 1 ? `<div class="small" style="margin-top:8px">🎯 Nächste Stufe (${K.LEVELS[m.lvl + 1].name}): ${levelProgress(m)}${levelNote(m)}</div>` : ''}
+      ${m.lvl < K.LEVELS.length - 1 ? `<div class="small" style="margin-top:8px">🎯 Nächste Stufe ${m.lvl + 1}${K.LEVELS[m.lvl + 1].name !== K.LEVELS[m.lvl].name ? ` (${K.LEVELS[m.lvl + 1].name})` : ''}: ${levelProgress(m)}${levelNote(m)}</div>` : ''}
+      <button class="btn sec small" style="margin-top:8px" data-act="levelpath" aria-expanded="${!!ui.levelPath}">ℹ️ ${ui.levelPath ? 'Weg zuklappen' : 'Alle Stufen und was sie bringen'}</button>
+      ${ui.levelPath ? levelPath(m) : ''}
       ${now() < m.protectedUntil ? `<div class="ok small">🛡️ Neu in der Stadt: Bis ${gt(m.protectedUntil)} kann dir niemand Kunden abwerben.</div>` : ''}
       ${m.negSince != null ? '<div class="ko small"><b>Notverwaltung:</b> Dein Konto ist im Minus und die Bank gibt nichts mehr. Alle 24 Spielstunden geht ein Mitarbeiter, bis wieder Geld da ist.</div>' : ''}
     </div>`;
@@ -2306,8 +2327,8 @@
     if (!sf.hack || !m || !K.HACKS || m.lvl < K.HACK.lvl) return '';
     const blocked = sf.hack.block;
     const rows = blocked ? `<p class="small mute">${esc(blocked)}</p>` : Object.entries(K.HACKS).map(([k,h]) =>
-      `<button class="raid-choice" data-act="hack" data-f="${sf.id}" data-k="${k}" ${m.cash < h.cost ? 'disabled' : ''}>
-        <span>${h.icon}</span><span>${esc(h.name)}<small>${esc(h.text)}</small></span><b>${eur(h.cost)} ›</b>
+      `<button class="raid-choice" data-act="hack" data-f="${sf.id}" data-k="${k}" ${m.cash < h.cost || m.lvl < h.lvl ? 'disabled' : ''}>
+        <span>${h.icon}</span><span>${esc(h.name)}<small>${m.lvl < h.lvl ? `Ab Stufe ${h.lvl}. ` : ''}${esc(h.text)}</small></span><b>${eur(h.cost)} ›</b>
       </button>`).join('');
     return `<details class="sec" data-sec="hack" style="margin-top:10px"${ui.secs.hack ? ' open' : ''}>
       <summary>🕶️ Angreifen</summary><div class="in">
@@ -2528,7 +2549,7 @@
       ${tool(m.soft?.prod?.job || m.soft?.prod2?.job ? 'Softwareprodukte: laufende Versionen sofort veröffentlichen (beide Produkte)' : 'Softwareprodukt: gerade wird keine Version entwickelt', btn('product', 0, '📱 Fertig'))}
       ${tool(`Ruf erhöhen (jetzt ${Math.round(m.rep || 0)})`, btn('rep', 0, '+50'), btn('rep', 1, '+500'))}
       ${tool('Geld gutschreiben', btn('money', 0, '+10.000 €'), btn('money', 1, '+100.000 €'))}
-      ${tool(`Firmenstufe eins höher (jetzt ${m.lvl || 1})`, btn('level', 0, '⬆ Stufe'))}
+      ${tool(`Firmenstufe erhöhen (jetzt ${m.lvl || 1})`, btn('level', 0, '+1'), btn('level', 1, 'Nächster Zehner'))}
       ${ext}
       <div class="row end" style="margin-top:14px"><button class="btn" data-act="close">Schließen</button></div>`);
     $('modalc').classList.add('testwin'); // breiter, schließt mit Esc
@@ -2831,6 +2852,7 @@
       case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
       case 'close': $('modal').hidden = true; return;
       case 'hb': handbook(b.dataset.k); return;
+      case 'levelpath': ui.levelPath = !ui.levelPath; renderAll(true); return;
       case 'releases': showReleases(); return;
       case 'bugreport': showBugReport(); return;
       case 'ai-toggle': aiShow(!ai.open); return;
@@ -2873,7 +2895,7 @@
       const has = m.staff.filter((e) => e.certs.includes(k)), learn = m.staff.filter((e) => learning(e, k));
       const cand = m.staff.filter((e) => fits(e, k)).sort((a, b) => staffBusy(a) - staffBusy(b) || a.certs.length - b.certs.length || a.id - b.id);
       const past = has.length ? 0 : miss.past[k] || 0, open = miss.open[k] || 0;
-      const roleOk = m.staff.some((e) => c.roles.includes(e.role)), near = !c.topics.length || c.topics.some((s) => svc(s)?.lvl <= m.lvl + 1);
+      const roleOk = m.staff.some((e) => c.roles.includes(e.role)), near = !c.topics.length || c.topics.some((s) => svc(s)?.lvl <= m.lvl + 10);
       if (!past && !open && !(roleOk && near && (has.length || learn.length || cand.length))) return null; // Folgestufen erst zeigen, wenn jemand die Vorstufe hat
       return { k, c, has, learn, cand, past, open, prio: (past + open) * 10 + (c.gate && !has.length ? 2 : 0) - (has.length ? 5 : 0) };
     }).filter(Boolean).sort((a, b) => b.prio - a.prio);

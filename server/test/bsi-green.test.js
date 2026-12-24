@@ -21,7 +21,7 @@ test('Wer zu welcher Branche gehört', () => {
 
 test('BSI: keine Pflicht, aber Vorteil und Treue; braucht Security-Grundlagen', () => {
   const { W, C } = freshWorld();
-  C.lvl = 3; C.cash = 1e5;
+  C.lvl = 30; C.cash = 1e5;
   const s = cu('Gymnasium Süd', 'school');
   assert.equal(nicheLock(C, s), '');
   assert.equal(nichePref(C, s), 0);

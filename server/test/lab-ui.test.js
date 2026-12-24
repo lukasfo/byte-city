@@ -22,7 +22,7 @@ const renderCode = [
 ].join('\n');
 function fixtures() {
   const { W, C } = freshWorld({ bots: 0 });
-  C.lvl = 10; C.cash = 2e9; C.rz = { d: 'industrie', x: 1, y: 1, aiLevel: 6, until: 0 };
+  C.lvl = 100; C.cash = 2e9; C.rz = { d: 'industrie', x: 1, y: 1, aiLevel: 6, until: 0 };
   const states = [];
   const save = () => states.push(structuredClone({ cash: C.cash, lvl: C.lvl, rz: view(W, C.id).me.rz, time: W.t }));
   save();

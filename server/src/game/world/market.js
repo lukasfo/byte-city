@@ -3,7 +3,7 @@ import { modelBonus } from './compute.js';
 // Markt: Wartungsverträge, Anfragen, Angebote, Erzrivalen und Vergabe.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { FULL, SOFTCARE_MORE, ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK, FIBER } from '../data.js';
+import { FULL, SOFTCARE_MORE, ROLES, SERVICES, MANAGED, CORPS, BUILDINGS, DISTRICTS, STADIUM, VENUES, KRITIS, NICHES, AIRPORT, SOFT_SHARE, PACKAGES, PKG_TASTE, pkgOk, CITYHALL, RZ, LANDMARK, FIBER, tier, isNewbie } from '../data.js';
 import { FLAVOR, MOOD_QUOTES, PRICE_QUOTES, PERSONAS, CARE_LINES } from '../texts.js';
 import { book } from '../finance.js';
 import {
@@ -42,7 +42,7 @@ export function msInterest(W, cu, s) {
   if (s === 'helpdesk' && W.contracts[cu.id]) v += Math.min(0.15, tkRecent(W, cu) * 0.03);
   // Jeder weitere Dienst muss sich mehr lohnen: Das Budget ist nicht unbegrenzt
   v -= Object.keys(W.managed?.[cu.id] || {}).filter((x) => x !== s).length * 0.05;
-  v += (DISTRICTS[cu.d].lvl - 1) * 0.05;
+  v += (tier(DISTRICTS[cu.d].lvl) - 1) * 0.05;
   return clamp(v, 0.05, 0.95);
 }
 export const interestText = (v) => (v >= 0.6 ? 'hot' : v >= 0.38 ? 'maybe' : 'low');
@@ -170,13 +170,13 @@ export function retender(W, cu, ct) {
   news(W, 'seek', { c: cu.name });
 }
 
-// Software-Aufträge, die zu diesem Kunden passen (Gebäudeart, höchstens eine Stufe über dem Stadtteil)
-export const softFor = (cu) => (special(cu) ? [] : Object.keys(SERVICES).filter((k) => SERVICES[k].soft && SERVICES[k].kinds.includes(cu.kind) && SERVICES[k].lvl <= DISTRICTS[cu.d].lvl + 1));
+// Software-Aufträge, die zu diesem Kunden passen (Gebäudeart, höchstens einen Zehner über dem Stadtteil)
+export const softFor = (cu) => (special(cu) ? [] : Object.keys(SERVICES).filter((k) => SERVICES[k].soft && SERVICES[k].kinds.includes(cu.kind) && tier(SERVICES[k].lvl) <= tier(DISTRICTS[cu.d].lvl) + 1));
 export function newTender(W, cu, s, opener, starter) {
   // Gibt es in der Stadt eine Softwarebude, fragen Kunden ab und zu auch Software an
   if (!s && !opener && rnd() < SOFT_SHARE * (Object.values(W.companies).some((C) => softLvl(C)) ? 1 : 0.4)) { const soft = softFor(cu); if (soft.length) s = pick(soft); } // ohne Bude in der Stadt seltener, dann stehen sie gesperrt in der Liste
   // Meist kleinere Aufträge, die zur Freischaltstufe des Stadtteils passen, ab und zu größere
-  const basic = cu.services.filter((x) => SERVICES[x].lvl <= DISTRICTS[cu.d].lvl);
+  const basic = cu.services.filter((x) => tier(SERVICES[x].lvl) <= tier(DISTRICTS[cu.d].lvl));
   s = s || (basic.length && rnd() < 0.65 && cu.kind !== 'cityhall' ? pick(basic) : pick(cu.services));
   const sv = SERVICES[s];
   const ev = eventFor(W, s, cu.d);
@@ -184,7 +184,7 @@ export function newTender(W, cu, s, opener, starter) {
   const kr = kritisOf(cu);
   const ni = cu.corp == null ? nicheOf(cu) : null;
   const mult = (ev?.budget || 1) * (groups || 1 + (sz(cu) - 1) * 0.25) * (kr ? KRITIS.budget : 1) * (ni ? NICHES[ni].budget : 1) * (atVillage(cu) ? FIBER.way : 1); // die Anfahrt ins Dorf zahlt der Kunde mit
-  const T = { id: nextId(W), c: cu.id, s, ...(groups ? { groups } : {}), bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : DISTRICTS[cu.d].lvl === 1 && sv.lvl === 1 ? ri(8, 16) : ri(4, 10)), bids: {} };
+  const T = { id: nextId(W), c: cu.id, s, ...(groups ? { groups } : {}), bud: Math.round((ri(sv.bud[0], sv.bud[1]) * mult) / 50) * 50, start: W.t, end: W.t + (cu.corp != null ? ri(18, 30) : tier(DISTRICTS[cu.d].lvl) === 1 && tier(sv.lvl) === 1 ? ri(8, 16) : ri(4, 10)), bids: {} };
   if (kr) T.kritis = kr;
   if (cu.corp != null) { T.corp = true; worldLog(W, `${CORPS[cu.corp].icon} ${cu.name} sucht einen Partner: ${sv.name}. Das wird groß.`, 'corp'); }
   if (cu.kind === 'stadium') worldLog(W, `${STADIUM.icon} ${fill(variant(W, 'stadium', STADIUM.lines), { s: sv.name })}`);
@@ -206,7 +206,7 @@ export function newTender(W, cu, s, opener, starter) {
     pop(W, cu.x, cu.y, 'bid', 'Folgeauftrag', opener, true);
     adm(W, 'direkt', `Folgeauftrag ${cu.name} bei ${opener.name}: ${sv.name}, Budget ${eur(T.bud)}`, opener.id);
   } else if (opener && starter) {
-    // Nachbarschafts-Anfrage: Solange eine Firma auf Stufe 1 ist, fragen Kunden aus der Gegend ab und zu direkt an
+    // Nachbarschafts-Anfrage: Solange eine Firma unter Stufe 20 ist, fragen Kunden aus der Gegend ab und zu direkt an
     T.direct = opener.id; T.starter = true; T.end = W.t + ri(10, 16);
     clog(opener, W, `🏠 ${cu.name} braucht Hilfe bei einer kleinen Sache und fragt direkt bei dir an: ${sv.name}. Bei einem fairen Preis ist der Auftrag so gut wie sicher.${spice(FLAVOR.starter, 0.5)}`, 'ask');
     pop(W, cu.x, cu.y, 'bid', 'Fragt bei dir an', opener, true);
@@ -249,9 +249,11 @@ export function openingTender(W, C, starter = false) {
     && !C.projects.some((P) => P.c === cu.id) && DISTRICTS[cu.d].lvl <= C.lvl);
   const rank = (cu) => (W.contracts[cu.id] ? 100 : 0) + ((W.busyUntil[cu.id] || 0) > W.t ? 50 : 0) + (cu.d === C.d ? 0 : 20) + Math.abs(cu.x - C.x) + Math.abs(cu.y - C.y) + rnd() * 6;
   for (const cu of cands.sort((a, b) => rank(a) - rank(b))) {
-    const ok = cu.services.filter((s) => !SERVICES[s].contract && !lockReason(C, W, { c: cu.id, s }));
+    let ok = cu.services.filter((s) => !SERVICES[s].contract && !lockReason(C, W, { c: cu.id, s }));
+    // Auf den ersten Stufen kann die Firma noch wenig: Dann fragt der Kunde eben eine Kleinigkeit an, die jeder mal braucht
+    if (!ok.length && isNewbie(C)) ok = ['stoerung', 'arbeitsplatz', 'drucker', 'backup'].filter((s) => !lockReason(C, W, { c: cu.id, s }));
     if (!ok.length) continue;
-    const small = ok.filter((s) => SERVICES[s].lvl <= 1);
+    const small = ok.filter((s) => tier(SERVICES[s].lvl) <= 1);
     if (starter) { if (!small.length || (W.contracts[cu.id] && !W.companies[W.contracts[cu.id].co]?.bot)) continue; return newTender(W, cu, pick(small), C, true); } // nur kleine Aufträge, nie bei Kunden anderer Spieler
     // Die allererste Anfrage: kleinster Auftrag, schnell erledigt, damit die erste Sitzung ein Erfolgserlebnis hat
     if (!C.openStat?.sent) return newTender(W, cu, (small.length ? small : ok).sort((a, b) => SERVICES[a].work - SERVICES[b].work)[0], C);
@@ -305,7 +307,7 @@ function noteRivals(W, WC, losers, cu) {
 
 // Neulingsbonus: voll bis 3 erledigte Aufträge, dann läuft er bis zum 8. Auftrag langsam aus
 export const NEWBIE_FULL = 3, NEWBIE_END = 8;
-export const newbieBonus = (C) => Math.max(C.lvl === 1 ? 0.04 : 0, 0.06 * clamp((NEWBIE_END - C.done) / (NEWBIE_END - NEWBIE_FULL), 0, 1));
+export const newbieBonus = (C) => Math.max(isNewbie(C) ? 0.04 : 0, 0.06 * clamp((NEWBIE_END - C.done) / (NEWBIE_END - NEWBIE_FULL), 0, 1));
 function score(W, C, T) {
   const cu = customer(W, T.c), sv = SERVICES[T.s], b = T.bids[C.id];
   // Kundencharakter verschiebt die Gewichtung ein wenig (Sparfuchs schaut mehr auf den Preis usw.)
@@ -336,7 +338,7 @@ function score(W, C, T) {
 // Einkaufspreis für Hardware und Lizenzen: größere Firmen bekommen bessere Konditionen
 export function materialCost(C, T, W, pkg) {
   const ev = W && T.c ? eventFor(W, T.s, customer(W, T.c)?.d) : null;
-  return Math.round(T.bud * (1 - modelBonus(C, 'logistics')) * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.04 * (Math.min(7, C.lvl) - 1)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
+  return Math.round(T.bud * (1 - modelBonus(C, 'logistics')) * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.004 * (clamp(C.lvl, 10, 70) - 10)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
 }
 
 // ---------- Pakete (Basis, Premium, Komplettpaket) ----------
@@ -348,7 +350,7 @@ export function projectWork(W, T, pkg = 'premium') {
   const work = sv.work * WORK_FACTOR * (eventFor(W, T.s, cu.d)?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1) * PACKAGES[pkg].work;
   return T.quick ? Math.min(work, 1.5) : work; // erster Auftrag einer neuen Firma: in gut einer Spielstunde erledigt
 }
-export const projectHours = (C, work) => (C.lvl === 1 ? work * 1.8 + 8 : work * 1.4 + 4);
+export const projectHours = (C, work) => (isNewbie(C) ? work * 1.8 + 8 : work * 1.4 + 4);
 // Wie viel dem Kunden ein Paket wert ist (verdeckt)
 export const pkgWorth = (cu, k) => PACKAGES[k].worth + (PKG_TASTE[cu?.persona]?.[k] || 0) + (k === 'komplett' && sz(cu) >= 3 ? 0.05 : 0);
 // Preis in Prozent, so wie der Kunde ihn empfindet
@@ -358,7 +360,7 @@ export function guessPkg(W, C, T) {
   if (pkgKey(T, 'basis') === 'premium') return 'premium';
   const cu = customer(W, T.c), taste = PKG_TASTE[cu?.persona] || {};
   if ((taste.basis || 0) > 0.1) return 'basis';
-  if ((taste.komplett || 0) > 0.05 && C.lvl >= 2) return 'komplett';
+  if ((taste.komplett || 0) > 0.05 && !isNewbie(C)) return 'komplett';
   return 'premium';
 }
 
