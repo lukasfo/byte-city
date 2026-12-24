@@ -83,7 +83,7 @@ export function createWorld({ generation = 1, speed = 'normal', bots = 3 } = {})
   const seed = Math.floor(Math.random() * 2 ** 31);
   const city = generateCity(seed);
   const W = {
-    v: WORLD_VERSION, generation, seed, t: 8, speed, lastReal: Date.now(), nid: 1, bal2: true, names2: true,
+    v: WORLD_VERSION, generation, seed, t: 8, speed, lastReal: Date.now(), nid: 1, bal2: true, names2: true, kiBal: true,
     map: { w: MAP_W, h: MAP_H, roads: city.roads, trees: city.trees, water: city.water },
     customers: city.customers, plots: city.plots,
     companies: {}, tenders: [], apps: [], contracts: {}, lastWinner: {}, busyUntil: {}, poachCooldown: {},

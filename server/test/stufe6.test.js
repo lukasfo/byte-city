@@ -63,8 +63,8 @@ test('Stufen 8 bis 10 brauchen beide Schwellen und vergeben je ein Abzeichen', (
   C.badges = { lvl7: 0 };
   for (const [lvl, name, rep, target] of [
     [8, 'Technologiekonzern', 25000, 20000000],
-    [9, 'Global Player', 50000, 50000000],
-    [10, 'Tech-Imperium', 100000, 150000000],
+    [9, 'Global Player', 50000, 40000000],
+    [10, 'Tech-Imperium', 100000, 80000000],
   ]) {
     assert.equal(LEVELS[lvl].name, name);
     C.rep = rep - 1;

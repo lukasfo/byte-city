@@ -49,6 +49,17 @@ export const RELEASES = [
     ],
   },
   {
+    version: '2.0.2',
+    date: '2026-12-24',
+    title: 'Aufträge bleiben das Hauptgeschäft',
+    features: [
+      { title: 'KI ist jetzt ein Zubrot', text: 'Bisher hat die eigene KI bei großen Firmen so viel Geld gedruckt, dass du deine Kunden eigentlich hättest vergessen können. Das wollte ich nicht. Jetzt verdienst du auch ganz oben das meiste mit Aufträgen, Wartung und Managed Services, und die KI kommt als gutes Nebengeschäft dazu.' },
+      { title: 'GPUs und Forschung viel günstiger', text: 'Passend dazu kosten GPU-Cluster, Trainingsracks, Modelle und Weiterbildungen nur noch einen Bruchteil. Hast du schon zum alten Preis gekauft, bekommst du den Unterschied automatisch zurück. Die Quittung brauche ich nicht.' },
+      { title: 'Ganz nach oben mit weniger Firmenwert', text: 'Weil die KI keine Millionen mehr abwirft, habe ich den nötigen Firmenwert für die höchsten Firmenstufen gesenkt. Der Ruf dafür bleibt gleich.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.1',
     date: '2026-12-24',
     title: 'Nichts mehr verpassen',
