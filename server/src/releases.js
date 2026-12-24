@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.4',
+    date: '2026-12-24',
+    title: 'Echte Inseln am Nord- und Südpol',
+    features: [
+      { title: 'Zwei Eisinseln', text: 'Die weißen Flecken an den Polen haben mir selbst nicht gefallen, sie sind weg. Jetzt liegt an jedem Pol eine Eisinsel mit eigener Küste, Gletschern und Bergen, und im Meer ringsum treiben Eisschollen und Eisberge. Die Schiffe fahren brav außen herum, ich habe da mal einen Film gesehen.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.3',
     date: '2026-12-24',
     title: 'Salzhaven ist gewachsen',

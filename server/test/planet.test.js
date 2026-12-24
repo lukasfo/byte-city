@@ -1,7 +1,7 @@
 // Planet: Regionen, Gelände, Auswahl der sichtbaren Kacheln und die Umrechnung zwischen flacher Karte und Kugel
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt, moonAt, skyPlace, MONTH, villages, atVillage } from '../public/js/planet-gelaende.js';
+import { REGIONS, R, BALL, LAND, MAX_LEVEL, dirOf, dot, terrain, iceland, elevation, crag, CRAG, MAX_H, placer, makeTile, selectTiles, behindHorizon, dirAt, mapAt, toWorld, toPlanet, sunAt, moonAt, skyPlace, MONTH, villages, atVillage } from '../public/js/planet-gelaende.js';
 import { COUNTRY, inPort, isPortRoad, portTiles } from '../public/js/port-karte.js';
 import { freshWorld } from './helpers.js';
 
@@ -69,6 +69,19 @@ test('Felsen gibt es nur im Bergland, und kein Gipfel ragt über die erlaubte H�
     assert.ok(elevation(t) + c * CRAG <= MAX_H, `${lat}, ${lon}`);
   }
   assert.ok(rocks > 100);
+});
+
+test('An beiden Polen liegt eine Eisinsel mit Bergen, ringsum offenes Meer', () => {
+  for (const pole of [1, -1]) {
+    let high = 0;
+    for (let lon = -180; lon < 180; lon += 3) {
+      assert.ok(terrain(dirOf(88 * pole, lon)) > .03, 'am Pol ist Land');
+      for (let lat = 69; lat < 76; lat++) assert.ok(terrain(dirOf(lat * pole, lon)) < 0, `Meer bei ${lat * pole}, ${lon}`);
+      for (let lat = 76; lat < 90; lat++) { const d = dirOf(lat * pole, lon), t = terrain(d); assert.equal(t > 0, iceland(d) > 0); high = Math.max(high, t); }
+    }
+    assert.ok(high > .6, 'mit verschneiten Gipfeln');
+  }
+  assert.equal(iceland(dirOf(40, 10)), null);
 });
 
 test('Sonne: über Funkelfurt Tag und Nacht wie auf der Spieluhr', () => {

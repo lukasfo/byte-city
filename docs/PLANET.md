@@ -28,6 +28,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Alle Regionen stehen in `REGIONS`: Ort, Größe und Status `offen` oder `frei`. Unter jeder Region ist das Gelände eben und trocken, auch unter den freien.
 - Vorgemerkt sind fünf freie Flächen in Stadtgröße. Lage, Namen und Inhalt sind offen, weitere passen jederzeit dazu.
 - Gelände entsteht aus einer Formel und braucht keinen Speicher und keine Übertragung. Wer die Formel ändert, verschiebt Küsten und Berge, die Regionen bleiben eben.
+- An beiden Polen liegt eine Eisinsel im offenen Meer: `iceland()` in `planet-gelaende.js` legt die Küste fest, `glacier()` in `planet.js` die Farben, `makeFloes()` die Eisschollen und Eisberge. Schiffswege bleiben frei. Weiß eingefärbt wird nur das Land der Inseln, nie das Meer.
 
 ## Flach rechnen, rund zeichnen
 
