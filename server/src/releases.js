@@ -18,6 +18,19 @@
 
 export const RELEASES = [
   {
+    version: '2.0.3',
+    date: '2026-12-24',
+    title: 'Salzhaven ist gewachsen',
+    intro: 'Neben Funkelfurt sah Salzhaven ein bisschen nach Modelleisenbahn aus. Also habe ich noch einmal nachgemessen.',
+    features: [
+      { title: 'Häuser in der richtigen Größe', text: 'Grachtenhäuser, Speicher und Fischerhütten in Salzhaven sind jetzt so groß wie die Häuser in Funkelfurt. Auch in den Dörfern habe ich nachgebessert. Deine Kunden bleiben, wo sie sind, nur den Kopf stößt sich an der Haustür keiner mehr.' },
+    ],
+    fixes: [
+      'Die Container im Hafen sind wieder bunt und gestapelt. Zwischendurch waren alle rot und lagen nebeneinander.',
+      'In den Dörfern an der Landstraße steht kein Bauernhof mehr halb in der Kirche.',
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-12-23',
     title: 'Byte City liegt jetzt auf einem Planeten',
