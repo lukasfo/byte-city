@@ -135,7 +135,7 @@
         btn.innerHTML = icon(); btn.title = 'Einstellungen'; btn.setAttribute('aria-label', `Einstellungen (Ton ${on ? 'an' : 'aus'}, Grafik)`);
         const q = window.BCMap && window.BCMap.quality || 'hoch';
         pop.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.g === q)));
-        rng.value = Math.round(st.volume * 100); pop.querySelector('[data-k=muted]').checked = st.muted; pop.querySelector('[data-k=ambient]').checked = st.ambient;
+        rng.value = Math.round(st.volume * 100); rng.style.setProperty('--p', st.volume); pop.querySelector('[data-k=muted]').checked = st.muted; pop.querySelector('[data-k=ambient]').checked = st.ambient;
       } };
       btn.addEventListener('click', () => { const open = pop.hidden; pop.hidden = !open; btn.setAttribute('aria-expanded', String(open)); ensure(); });
       rng.addEventListener('input', () => api.setVolume(rng.value / 100));
@@ -154,7 +154,7 @@
         + '.bcsound-btn:focus-visible,.bcsound-pop input:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}'
         + '.bcsound-pop{position:absolute;right:52px;bottom:0;width:230px;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);font:600 14px Nunito,system-ui,sans-serif;color:#1c2a21;display:flex;flex-direction:column;gap:10px}'
         + '.bcsound-pop[hidden]{display:none}.bcsound-pop label{display:flex;flex-direction:column;gap:6px}.bcsound-pop .bcsound-row{flex-direction:row;align-items:center;gap:8px;min-height:32px;cursor:pointer}'
-        + '.bcsound-pop input[type=range]{width:100%;accent-color:#ff7a1a}.bcsound-pop input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:#ff7a1a}.bcsound-pop{color-scheme:light}'
+        + '.bcsound-pop input[type=range]{width:100%}.bcsound-pop input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:#ff7a1a}.bcsound-pop{color-scheme:light}'
         + '.bcsound-gfx{display:flex;flex-direction:column;gap:6px;border-top:1px solid #eef0ee;padding-top:10px}.bcsound-gfx div{display:flex;gap:6px}'
         + '.bcsound-gfx button{flex:1;min-height:34px;border-radius:10px;border:1px solid rgba(0,0,0,.14);background:#f5f6f4;font:700 13px Nunito,system-ui,sans-serif;color:#1c2a21;cursor:pointer}'
         + '.bcsound-gfx button[aria-checked=true]{background:#ff7a1a;border-color:#ff7a1a;color:#fff}.bcsound-gfx button:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}'
