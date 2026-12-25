@@ -1450,11 +1450,11 @@
     const osHint = os.some((J) => J.have < J.need) ? '<div class="small mute" style="margin-top:8px">🔧 Konzerne wollen Techniker vor Ort. Die Automatik schickt freie Techniker hin und holt bei knapper Zeit auch welche von Projekten.</div>' : '';
     return sec('tickets', `🎫 Tickets`, `${osRows}${rows || (os.length ? '' : '<div class="mute small">Keine offenen Tickets. Verdächtig ruhig.</div>')}${osHint}${hint}<div style="margin-top:10px">${help}</div>`, list.some((t) => !t.who || t.mood !== 'calm') || os.some((J) => J.late || J.have < J.need), list.length + os.length ? `${list.length + os.length}` : '');
   }
-  // Empfehlung, bevor Tickets liegen bleiben: Wie viele Leute am Servicedesk zu den Wartungskunden passen
+  // Empfehlung, wenn Tickets auf jemanden warten: Wie viele Leute am Servicedesk jetzt helfen würden
   function deskLine(m) {
     const D = m.desk;
     if (!m.contracts || !D || D.have >= D.need) return '';
-    return `<div class="card small">🎧 Für so viele Wartungskunden und Dienste empfehlen wir etwa ${D.need === 1 ? 'eine Person' : `${D.need} Leute`} am Servicedesk. Du hast ${D.have === 0 ? 'noch niemanden' : D.have === 1 ? 'eine' : D.have}. <button class="linkbtn small" data-act="tab" data-k="team" data-open="apps">Bewerber ansehen</button></div>`;
+    return `<div class="card small">🎧 Damit keine Tickets liegen bleiben, ${D.need === 1 ? 'würde eine Person' : `würden etwa ${D.need} Leute`} am Servicedesk helfen. Du hast ${D.have === 0 ? 'dort noch niemanden' : D.have === 1 ? 'eine Person' : D.have}. <button class="linkbtn small" data-act="tab" data-k="team" data-open="apps">Bewerber ansehen</button></div>`;
   }
   function pCustomers() {
     const m = me();

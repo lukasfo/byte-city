@@ -57,12 +57,29 @@ test('Frist und Arbeit: unter Stufe 20 ist mehr Zeit', () => {
   assert.ok(projectHours({ ...C, lvl: 1 }, work) > projectHours(C, work));
 });
 
-test('Servicedesk-Empfehlung wächst mit den Wartungskunden', () => {
+test('Servicedesk-Empfehlung nur bei Überlastung, passend zu den wartenden Tickets', () => {
   const { W, C } = setup();
   W.contracts = {}; W.managed = {};
   assert.deepEqual(deskAdvice(W, C), { need: 0, have: 0 });
   for (const cu of W.customers) W.contracts[cu.id] = { co: C.id, fee: 50, sat: 90, since: W.t, care: W.t };
-  assert.ok(deskAdvice(W, C).need >= 1);
+  for (const e of C.staff) e.pid = 999;
+  assert.deepEqual(deskAdvice(W, C), { need: 0, have: 0 }, 'viel Arbeit, aber kein Ticket wartet');
+  const wait = (i) => W.tickets.push({ id: 100 + i, c: W.customers[i].id, co: C.id, at: W.t, due: W.t + 24, left: 2, work: 2, txt: 'Drucker druckt nicht', who: null, late: 0, roles: ['tech', 'desk'] });
+  wait(0);
+  assert.deepEqual(deskAdvice(W, C), { need: 1, have: 0 }, 'ein Ticket wartet: eine Person reicht');
+  wait(1);
+  assert.deepEqual(deskAdvice(W, C), { need: 2, have: 0 });
+});
+
+test('Servicedesk-Empfehlung widerspricht nicht dem Text „kommt locker hinterher“', () => {
+  const { W, C } = setup();
+  W.contracts = {}; W.managed = {};
+  for (const cu of W.customers.slice(0, 40)) W.contracts[cu.id] = { co: C.id, fee: 50, sat: 90, since: W.t, care: W.t };
+  for (let i = 0; i < 20; i++) C.staff.push({ id: 9300 + i, name: `Kim ${i}`, role: i < 2 ? 'desk' : 'tech', skill: 8, mot: 80, sal: 400, xp: 0, pid: 0, certs: [] });
+  W.tickets.push({ id: 100, c: W.customers[0].id, co: C.id, at: W.t, due: W.t + 24, left: 2, work: 2, txt: 'Drucker druckt nicht', who: null, late: 0, roles: ['tech', 'desk'] });
+  const { support, desk } = view(W, C.id).me;
+  assert.match(support, /locker hinterher/);
+  assert.deepEqual(desk, { need: 2, have: 2 });
 });
 
 test('Aufstieg auf Stufe 30 sagt, welche Aufträge wegfallen', () => {
@@ -82,7 +99,7 @@ test('Oberfläche: Hinweistexte zu Auslastung, Servicedesk und Aufstieg', () => 
   assert.match(line('tight', 3), /deine 3 anderen offenen Angebote/);
   assert.match(line('over'), /ausgelastet/);
   assert.equal(ui.bidLoadLine({ load: null }, 'premium'), '');
-  assert.match(ui.deskLine({ contracts: 20, desk: { need: 2, have: 1 } }), /etwa 2 Leute.*Du hast eine\./);
+  assert.match(ui.deskLine({ contracts: 20, desk: { need: 2, have: 1 } }), /etwa 2 Leute.*Du hast eine Person\./);
   assert.equal(ui.deskLine({ contracts: 20, desk: { need: 1, have: 1 } }), '');
   assert.match(ui.levelNote({ lvl: 29 }), /Dorf/);
   assert.equal(ui.levelNote({ lvl: 30 }), '');
