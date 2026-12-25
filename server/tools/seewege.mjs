@@ -24,7 +24,7 @@ const clear = (a, b) => { const n = Math.ceil(arc(a, b) / .012); for (let i = 1;
 function straighten(P) { const out = [P[0]]; let i = 0; while (i < P.length - 1) { let j = Math.min(P.length - 1, i + 60); while (j > i + 1 && !clear(P[i], P[j])) j--; out.push(P[j]); i = j; } return out; }
 
 const map = (x, y) => toPlanet(dirAt(x - (c.w - 1) / 2, y - (c.h - 1) / 2)), g = ([lat, lon]) => { const d = dirOf(lat, lon); return dirs.reduce((a, b, k) => (free[k] === 2 && dot(b, d) > dot(a, d) ? b : a), d.map((v) => -v)); }; // nächste Stelle im freien Wasser
-// Vor Salzhaven übernimmt port.js: Dort endet jede Hafenroute am Punkt SEE, mit gerader Zufahrt von Süden
+// Vor Salzhafen übernimmt port.js: Dort endet jede Hafenroute am Punkt SEE, mit gerader Zufahrt von Süden
 const SEE = [66, 171], gate = [map(...SEE), map(66, 184)];
 const HAFEN = { suedmeer: [[-3, 12], [-6, -5], [-4, -41], [16, -60], [20, -78], [16, -95], [4, -96], [7, -74], [-5, -39]], westmeer: [[2, 14], [-6, -5], [-4, -41], [14, -66], [10, -100], [-4, -115], [6, -128], [13, -96], [12, -60]] };
 const RUND = { ostmeer: [[30, 92], [6, 88], [-8, 118], [2, 136], [24, 120], [46, 114], [60, 106], [60, 90], [45, 90]], nordmeer: [[70, 0], [70, 60], [70, 120], [70, 180], [70, -120], [70, -60]], eismeer: [[-70, 0], [-70, 60], [-70, 120], [-70, 180], [-70, -120], [-70, -60]], fernmeer: [[5, 175], [-10, -175], [30, -165], [45, 178]] };
@@ -34,5 +34,5 @@ for (const [k, P] of Object.entries(HAFEN)) res.hafen[k] = [gate[0], ...leg([gat
 for (const [k, P] of Object.entries(RUND)) res.rund[k] = leg([...P, P[0]].map(g)).slice(0, -1).map(deg);
 const show = (o) => Object.entries(o).map(([k, P]) => `  ${k}: ${JSON.stringify(P).replace(/,/g, ', ')},`).join('\n');
 writeFileSync(new URL('../public/js/seewege.js', import.meta.url), `// Berechnet von tools/seewege.mjs, nicht von Hand ändern. Punkte: [Breite, Länge] in Grad.
-// HAFEN: Rundreisen von Salzhaven übers Meer und zurück, RUND: geschlossene Wege weit draußen
+// HAFEN: Rundreisen von Salzhafen übers Meer und zurück, RUND: geschlossene Wege weit draußen
 export const HAFEN = {\n${show(res.hafen)}\n};\nexport const RUND = {\n${show(res.rund)}\n};\n`);

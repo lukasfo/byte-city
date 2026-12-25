@@ -13,7 +13,7 @@ import { STAY,
   STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP, OPEN, MAX_LVL, tier, isNewbie
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
-import { generateCity, districtAt, seatsFor, customerName, freeAreas, roadTiles, footTiles, footR, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
+import { generateCity, districtAt, seatsFor, customerName, freeAreas, footTiles, footR, gridTiles, growTown, portLots, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
 import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
 import { stepOnsite } from './onsite.js';
@@ -391,7 +391,7 @@ function stepWorld(W, h) {
         nextId: Math.max(0, ...W.customers.map((c) => c.id)) + 1 };
       const add = generateCity((W.seed || 1) + 80, EAST_DISTRICTS, keep), have = new Set(W.map.roads.map(([x, y]) => `${x},${y}`));
       W.map.w = MAP_W; W.map.h = MAP_H;
-      W.map.roads = [...W.map.roads, ...roadTiles().filter(([x, y]) => !have.has(`${x},${y}`))];
+      W.map.roads = [...W.map.roads, ...gridTiles().filter(([x, y]) => !have.has(`${x},${y}`))];
       W.map.trees = [...(W.map.trees || []), ...add.trees];
       W.customers.push(...add.customers.map((cu) => ({ ...cu, since: W.t }))); W.plots.push(...add.plots);
       worldLog(W, '🗺️ Die Insel ist gewachsen: Rechts neben der Innenstadt liegt jetzt die Altstadt mit ihren Gassen, darunter ein großes Ausflugsgebiet mit viel Platz im Grünen.');
@@ -399,7 +399,7 @@ function stepWorld(W, h) {
   }
   // 2.0.0: Die Stadt heißt Funkelfurt, Rathaus und Flughafen bestehender Welten ziehen mit
   for (const cu of W.customers) if (cu.kind === 'cityhall') cu.name = CITYHALL.name; else if (cu.kind === 'airport') cu.name = AIRPORT.name;
-  // 2.0.0: Salzhaven, die Hafenstadt südlich von Funkelfurt. Es kommen nur Kunden und Grundstücke dazu, alles andere bleibt.
+  // 2.0.0: Salzhafen, die Hafenstadt südlich von Funkelfurt. Es kommen nur Kunden und Grundstücke dazu, alles andere bleibt.
   if (!W.port) {
     W.port = true;
     if (!W.customers.some(atPort)) {
@@ -407,8 +407,14 @@ function stepWorld(W, h) {
         nextId: Math.max(0, ...W.customers.map((c) => c.id)) + 1 };
       const add = generateCity((W.seed || 1) + 443, PORT_DISTRICTS, keep);
       W.customers.push(...add.customers.map((cu) => ({ ...cu, since: W.t }))); W.plots.push(...add.plots);
-      worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Salzhaven, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 31 bekommst du dort Aufträge.');
+      worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Salzhafen, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 31 bekommst du dort Aufträge.');
     }
+  }
+  if (!W.newPlan) { W.newPlan = true; if (W.port) replan(W); }
+  // 2.0.14: Die Hafenstadt hieß bis dahin Salzhaven, alte Meldungen bekommen den neuen Namen
+  if (!W.salzhafen) {
+    W.salzhafen = true;
+    for (const l of [W.log, ...Object.values(W.companies).map((C) => C.log)].flat()) if (l?.text) l.text = l.text.replaceAll('Salzhaven', 'Salzhafen');
   }
   // 2.0.0: Betriebe in den Dörfern im Umland, die Dörfer brauchen erst Glasfaser
   if (!W.villages) {
@@ -652,6 +658,26 @@ const growthHelpers = {
 const yearHelpers = { chron, clog, worldLog, pop, value: (C, W) => value(C, W), customerName: (W, id) => customer(W, id)?.name || null };
 export const awardHelpers = { clog, worldLog, pop, eur, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length, extraCount: Object.keys(EXTRAS).length };
 export const goalHelpers = (W) => ({ clog, pop, eur, book, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
+
+// 2.0.14: Salzhafen bekam einen neuen Grundriss, Funkelfurt lockerere Straßen. Was am Hafen jetzt im Wasser oder auf der Straße
+// stünde, zieht auf den nächsten passenden Platz im selben Stadtteil. Alles auf einem Feld zieht gemeinsam um, sonst ändert sich nichts.
+export function replan(W) {
+  const firms = Object.values(W.companies), at = [...W.customers, ...W.plots, ...firms, ...firms.flatMap((C) => [...(C.branches || []), C.rz, C.soft]), ...(W.landmarks || [])].filter((p) => p && p.x != null);
+  const spots = new Map(); for (const p of at) { const k = `${p.x},${p.y}`; if (!spots.has(k)) spots.set(k, []); spots.get(k).push(p); }
+  for (const d of PORT_DISTRICTS) {
+    const lots = portLots(d), good = new Set(lots.map(String)), here = [...spots].filter(([k]) => { const [x, y] = k.split(',').map(Number); return districtAt(x, y) === d; });
+    const used = here.filter(([k]) => good.has(k)).map(([k]) => k.split(',').map(Number));
+    for (const [k, list] of here) {
+      if (good.has(k)) continue; const [x, y] = k.split(',').map(Number), gap = ([a, b]) => Math.min(9, ...used.map(([u, v]) => Math.max(Math.abs(u - a), Math.abs(v - b))));
+      const to = [3, 2, 1].map((g) => lots.filter((p) => gap(p) >= g).sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]).find((p, i) => p && (i || Math.hypot(p[0] - x, p[1] - y) < 7)); if (!to) continue;
+      used.push(to); for (const p of list) [p.x, p.y] = to;
+    }
+  }
+  const places = [...at.map((p) => ({ x: p.x, y: p.y, r: p.kind ? footR(p) : 0 })), ...(W.map.sites || []).map(([x, y]) => ({ x, y, r: 0 }))].filter((p) => p.x >= 0 && p.x < MAP_W && p.y >= 0 && p.y < MAP_H);
+  const grid = new Set(gridTiles().map(String)), fits = (W.map.w || 0) >= MAP_W && growTown(places, W.map.roads.filter((p) => !grid.has(String(p))));
+  if (fits) W.map.roads = fits; const road = new Set(W.map.roads.map(String));
+  W.map.trees = (W.map.trees || []).filter(([x, y]) => !road.has(`${Math.round(x)},${Math.round(y)}`));
+}
 
 export function advance(W, hours) {
   let dh = Math.min(hours, MAX_CATCHUP_HOURS);

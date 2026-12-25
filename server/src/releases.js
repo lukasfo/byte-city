@@ -18,6 +18,29 @@
 
 export const RELEASES = [
   {
+    version: '2.0.14',
+    date: '2026-12-24',
+    title: 'Zwei Städte, neu gezeichnet',
+    intro: 'Von oben sahen meine Städte aus wie mit dem Lineal gezogen. Waren sie auch.',
+    features: [
+      { title: 'Salzhafen ist kein Quadrat mehr', text: 'Die Hafenstadt hat einen ganz neuen Grundriss: eine zerklüftete Küste mit Landzungen, gebogene Kanäle, Strände, Parks und einen Marktplatz mit Brunnen. Stand dort etwas, wo jetzt Wasser oder Straße ist, ist es auf einen freien Platz im selben Stadtteil umgezogen. Die Umzugskisten habe ich getragen.' },
+      { title: 'Funkelfurt ohne Schachbrett', text: 'Das Straßennetz ist neu und ruhiger: wenige Hauptstraßen, dazwischen verschieden lange Nebenstraßen mit runden Kurven. Im Osten wächst ein Wohnviertel aus der Stadt heraus, im Süden und Westen laufen Straßen weiter ins Grüne. Deine Firma und deine Kunden stehen dort, wo sie immer standen.' },
+      { title: 'Aus Salzhaven wird Salzhafen', text: 'Eine Hafenstadt darf auch wie ein Hafen geschrieben werden.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.13',
+    date: '2026-12-24',
+    title: 'Space-Z mit Anzeigetafel',
+    features: [
+      { title: 'Countdown an der Montagehalle', text: 'Die Zeit bis zum nächsten Start steht jetzt groß auf zwei Tafeln an der Halle statt als Schrift in der Luft. Gestartet wird zu jeder vollen Stunde, damit eine Rakete auch etwas Besonderes bleibt.' },
+    ],
+    fixes: [
+      'Die Straße zu Space-Z schließt am Dorf und am Tor sauber an, und ihre Kurven sind rund.',
+    ],
+  },
+  {
     version: '2.0.12',
     date: '2026-12-24',
     title: 'Fairer Start, weniger Marathon',
@@ -114,10 +137,10 @@ export const RELEASES = [
   {
     version: '2.0.3',
     date: '2026-12-24',
-    title: 'Salzhaven ist gewachsen',
-    intro: 'Neben Funkelfurt sah Salzhaven ein bisschen nach Modelleisenbahn aus. Also habe ich noch einmal nachgemessen.',
+    title: 'Salzhafen ist gewachsen',
+    intro: 'Neben Funkelfurt sah Salzhafen ein bisschen nach Modelleisenbahn aus. Also habe ich noch einmal nachgemessen.',
     features: [
-      { title: 'Häuser in der richtigen Größe', text: 'Grachtenhäuser, Speicher und Fischerhütten in Salzhaven sind jetzt so groß wie die Häuser in Funkelfurt. Auch in den Dörfern habe ich nachgebessert. Deine Kunden bleiben, wo sie sind, nur den Kopf stößt sich an der Haustür keiner mehr.' },
+      { title: 'Häuser in der richtigen Größe', text: 'Grachtenhäuser, Speicher und Fischerhütten in Salzhafen sind jetzt so groß wie die Häuser in Funkelfurt. Auch in den Dörfern habe ich nachgebessert. Deine Kunden bleiben, wo sie sind, nur den Kopf stößt sich an der Haustür keiner mehr.' },
     ],
     fixes: [
       'Die Container im Hafen sind wieder bunt und gestapelt. Zwischendurch waren alle rot und lagen nebeneinander.',
@@ -156,12 +179,12 @@ export const RELEASES = [
       { title: 'Neuer Anmeldebildschirm', text: 'Hinter der Anmeldung dreht sich jetzt ein Planet mit Wolken, leuchtenden Städten und Datenleitungen von Stadt zu Stadt. Falls dir dein Passwort gerade nicht einfällt, hast du wenigstens etwas zum Anschauen.' },
       { title: 'Orte mit eigenen Namen', text: 'Das Spiel heißt weiter Byte City, deine Stadt darin habe ich Funkelfurt getauft. Auch die Hafenstadt und alle Dörfer haben eigene Namen, und die Zeitung erscheint als Funkelfurter Bote.' },
       { title: 'Neues Logo', text: 'Ich habe Byte City ein neues Logo spendiert: der Schriftzug vor dem Planeten, mit leuchtenden Fenstern in den Buchstaben. Du siehst es bei der Anmeldung, oben links im Spiel und im Browser-Tab.' },
-      { title: 'Salzhaven, die Stadt am Meer', text: 'Südlich von Funkelfurt liegt jetzt eine Hafenstadt mit Grachten, Speichern, Leuchtturm und Riesenrad. Ab Firmenstufe 4 warten dort eigene Kunden auf dich, vom Käsekontor bis zum Containerterminal. Auch Käse braucht schließlich ein Backup. Der Knopf ⚓ auf der Karte bringt dich hin.' },
+      { title: 'Salzhafen, die Stadt am Meer', text: 'Südlich von Funkelfurt liegt jetzt eine Hafenstadt mit Grachten, Speichern, Leuchtturm und Riesenrad. Ab Firmenstufe 4 warten dort eigene Kunden auf dich, vom Käsekontor bis zum Containerterminal. Auch Käse braucht schließlich ein Backup. Der Knopf ⚓ auf der Karte bringt dich hin.' },
       { title: 'Landstraße und Dörfer', text: 'Eine befahrene Landstraße verbindet beide Städte, auch deine Firmenwagen sind darauf unterwegs. Und überall auf dem Planeten habe ich kleine Dörfer verteilt, mit Kirche, Höfen und Feldern.' },
       { title: 'Kunden in den Dörfern', text: 'In sechs Dörfern rund um Funkelfurt gibt es jetzt Kunden für dich: Höfe, Werkstätten, Läden und Praxen. Die Anfahrt dauert länger als in der Stadt, dafür zahlen sie mehr. „Haben Sie es schon mal aus- und wieder eingeschaltet?“ gilt auch auf dem Land.' },
       { title: 'Glasfaser verlegen', text: 'Bevor ein Dorf anfragt, braucht es eine Leitung. Lege sie unter Firma selbst oder warte, bis es eine andere Firma tut. Auf der Karte siehst du den Bagger arbeiten und das Kabel an der Straße entlang wachsen. Im Spiel geht der Ausbau sogar voran.' },
       { title: 'Neuer Schwerpunkt Internetanbieter', text: 'Werde selbst zum Internetanbieter, mit eigenen Zertifikaten und neuen Aufträgen, auch in der Stadt: Internetanschlüsse, Hausnetze, Richtfunk und Standleitungen. Keine Lust darauf? Dann spielst du einfach weiter wie bisher.' },
-      { title: 'Unterwegs auf dem Planeten', text: 'Ein leerer Himmel war mir zu langweilig. Jetzt fliegen Flugzeuge um die Welt, Containerschiffe fahren von Salzhaven übers Meer, und Heißluftballons treiben über das Land. Mit etwas Glück entdeckst du auch Wale, Zugvögel und Rehe. IT-Support brauchen die zum Glück nicht.' },
+      { title: 'Unterwegs auf dem Planeten', text: 'Ein leerer Himmel war mir zu langweilig. Jetzt fliegen Flugzeuge um die Welt, Containerschiffe fahren von Salzhafen übers Meer, und Heißluftballons treiben über das Land. Mit etwas Glück entdeckst du auch Wale, Zugvögel und Rehe. IT-Support brauchen die zum Glück nicht.' },
       { title: 'Gute Leute sind schnell weg', text: 'Wird ein Bewerber eingestellt, rückt nicht mehr sofort jemand Neues nach. Bis der Platz wieder besetzt ist, kann es eine Weile dauern. Schau also öfter mal vorbei und warte nicht zu lange, wenn dir jemand gefällt. Fachkräftemangel, jetzt auch in Funkelfurt.' },
       { title: 'Platz für später', text: 'Ich habe auf dem Planeten schon Flächen abgesteckt, auf denen noch nichts gebaut ist. In Funkelfurt ändert sich für deine Firma nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
     ],

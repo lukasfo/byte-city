@@ -48,7 +48,7 @@ export const STADIUM_RATE = 0.025; // Anfragen pro Stunde beim Stadion (und beim
 // Besondere Kunden (Konzerne, Stadion): ziehen nicht um, gehen nicht pleite, keine Großaufträge
 export const special = (cu) => cu.corp != null || cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || cu.kind === 'zoo' || cu.kind === 'park';
 export const TENDER_RATE = { dorf: 0.09, stadt: 0.07, gewerbe: 0.05, industrie: 0.04, weiler: 0.08, vorstadt: 0.07, technologiepark: 0.05, seeufer: 0.05, innenstadt: 0.04, altstadt: 0.07, ausflug: 0.05, grachten: 0.05, moewenkai: 0.06, speicher: 0.04, container: 0.04, doerfer: 0.06 };
-// Kunden in Salzhaven: zählen bei der Verteilung der Nachfrage in Funkelfurt nicht mit und fragen erst an, wenn eine Firma so weit ist
+// Kunden in Salzhafen: zählen bei der Verteilung der Nachfrage in Funkelfurt nicht mit und fragen erst an, wenn eine Firma so weit ist
 export const atPort = (cu) => PORT_DISTRICTS.includes(cu.d);
 // Dörfer im Umland: dort fragt erst jemand an, wenn die Glasfaserleitung liegt (fiber.js)
 export const atVillage = (cu) => cu.d === 'doerfer';
@@ -83,7 +83,7 @@ export function createWorld({ generation = 1, speed = 'normal', bots = 3 } = {})
   const seed = Math.floor(Math.random() * 2 ** 31);
   const city = generateCity(seed);
   const W = {
-    v: WORLD_VERSION, generation, seed, t: 8, speed, lastReal: Date.now(), nid: 1, bal2: true, names2: true, lvl100: true,
+    v: WORLD_VERSION, generation, seed, t: 8, speed, lastReal: Date.now(), nid: 1, bal2: true, names2: true, newPlan: true, lvl100: true,
     map: { w: MAP_W, h: MAP_H, roads: city.roads, trees: city.trees, water: city.water },
     customers: city.customers, plots: city.plots,
     companies: {}, tenders: [], apps: [], contracts: {}, lastWinner: {}, busyUntil: {}, poachCooldown: {},

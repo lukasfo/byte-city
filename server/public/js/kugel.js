@@ -34,8 +34,8 @@ THREE.Material.prototype.onBeforeCompile = bendUniform;
 
 // Kartenpunkt auf die Kugel biegen, wie im Shader
 export function bend(x, y, z, out) {
-  const d = dirAt(x - mid.value.x, z - mid.value.y), a = Math.hypot(x - mid.value.x, z - mid.value.y) / BALL, h = Math.sin(a / 2);
-  return out.set(mid.value.x + d[0] * (BALL + y), y * d[1] - 2 * BALL * h * h, mid.value.y + d[2] * (BALL + y));
+  const d = dirAt(x - mid.value.x, z - mid.value.y);
+  return out.set(mid.value.x + d[0] * (BALL + y), y * d[1] - BALL * (1 - d[1]), mid.value.y + d[2] * (BALL + y));
 }
 const axis = new THREE.Vector3(0, 1, 0), rel = new THREE.Vector3();
 export function setAxis(v) { axis.copy(v); } // vom Mittelpunkt zur Kamera
@@ -49,7 +49,7 @@ export function hidden(p, r = 0) {
 const ball = new THREE.Sphere(), test = THREE.Frustum.prototype.intersectsObject;
 let shadow = null;
 export function setShadow(light) { shadow = light.shadow.getFrustum(); }
-export function ballInView(fr, b) { ball.radius = b.radius * 1.03; bend(b.center.x, b.center.y, b.center.z, ball.center); return !hidden(ball.center, ball.radius) && fr.intersectsSphere(ball); }
+export function ballInView(fr, b) { ball.radius = b.radius * 1.3; bend(b.center.x, b.center.y, b.center.z, ball.center); return !hidden(ball.center, ball.radius) && fr.intersectsSphere(ball); }
 const own = new THREE.Sphere();
 THREE.Frustum.prototype.intersectsObject = function (o) {
   if (this === shadow || o.material?.defines?.FLACH !== undefined) return test.call(this, o);

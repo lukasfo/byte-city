@@ -17,7 +17,7 @@ import { PORT, GATES, COUNTRY, countryDist, inPort, portTiles } from './port-kar
 import { VILLAGES, LINKS, laneDist } from './dorf-karte.js';
 import { createHamlets } from './dorf-bau.js';
 import { createSpace } from './raumfahrt.js';
-import { SPACE, launchAt, launchText, spaceOut } from './raumfahrt-karte.js';
+import { SPACE, JOINT, spaceOut } from './raumfahrt-karte.js';
 import { createTravel } from './planet-reise.js';
 import { createPort } from './port.js';
 import { createVillages } from './doerfer.js';
@@ -1424,8 +1424,10 @@ function meadowDetail(T, x, y, grass, rr) {
 let view = null, W = 64, H = 64, roads = new Set(), water = new Set(), styleOf = () => 'rural', districts = [];
 // Gras: sanfte großflächige Farbwechsel statt Schachbrett
 const grassAt = (x, y) => { const n = Math.sin(x * .31 + y * .17) * .5 + Math.sin(x * .13 - y * .29 + 1.7) * .5; tmp.set('#8dcf55').lerp(new THREE.Color('#a3d45c'), (n + 1) / 2 * .8 + hxy(x, y, 99) * .06); return '#' + tmp.getHexString(); };
+const roadGap = (x, y) => { for (let r = 1; r < 5; r++) for (let i = -r; i <= r; i++) if (isRoad(x + i, y - r) || isRoad(x + i, y + r) || isRoad(x - r, y + i) || isRoad(x + r, y + i)) return r; return 5; }; // Abstand zur nächsten Straße, höchstens 5
 const isRoad = (x, y) => roads.has(x + ',' + y), isWater = (x, y) => water.has(x + ',' + y), inMap = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const LOTS = {
+  homes: [['house', 9], ['bungalow', 6], ['rowhouses', 6], ['duplex', 5], ['modern', 5], ['lhouse', 4], ['villa', 3], ['apartment', 5], ['timber', 3], ['shop', 2], ['cafe', 1.5], ['kita', .8], ['playground', 3], ['park', 6], ['allot', 5], ['grove', 5], ['meadow', 5]],
   rural: [['radiomast', .8], ['meadow', 30], ['crop', 22], ['grove', 14], ['orchard', 7], ['pasture', 7], ['hay', 6], ['house', 3], ['farmhouse', 3], ['barn', 3], ['timber', 2], ['bungalow', 1], ['allot', 1], ['lhouse', 2], ['dairy', 1], ['forestry', .8], ['forge', .5], ['contractor', .5], ['windmill', 1], ['greenhouse', 1], ['stable', 1], ['vineyard', 1], ['church', .6], ['turbine', .8], ['watertower', .4], ['solar', .6], ['camping', .4]],
   town: [['radiomast', .4], ['meadow', 26], ['park', 12], ['grove', 12], ['allot', 5], ['playground', 3], ['square', 3], ['orchard', 4], ['house', 4], ['lhouse', 2], ['duplex', 2], ['villa', 3], ['bungalow', 3], ['boutique', 2], ['townhall', .4], ['fitness', .5], ['forge', .3], ['modern', 2], ['rowhouses', 3], ['timber', 2], ['apartment', 3], ['altbau', 3], ['shop', 3], ['cafe', 2], ['kiosk', 1], ['gas', .8], ['church', .8], ['firestation', .6], ['police', .4], ['post', .6], ['supermarket', 1], ['bank', .6], ['kita', 1], ['library', .4], ['sports', .8], ['tennis', .6], ['pool', .4], ['carwash', .4]],
   campus: [['datacenter', 1.2], ['meadow', 22], ['park', 18], ['grove', 14], ['playground', 6], ['square', 5], ['apartment', 4], ['modern', 4], ['villa', 3], ['bungalow', 3], ['tower', 3], ['cafe', 2], ['research', 2], ['hightech', 2], ['pharma', 1], ['fitness', 1], ['kita', 1], ['sports', 1], ['tennis', 1], ['library', 1], ['solar', .6]],
@@ -1481,7 +1483,9 @@ function fillStatic(S, G) {
 
   for (let y = -R; y < H + R; y++) for (let x = -R; x < W + R; x++) {
     const T = frame(G, x, y), rr = (k) => hxy(x, y, k);
-    if (!inMap(x, y)) { if (!onIsland(x, y) || inRim(x, y) || (y >= H && country(x, y) < 1.4) || laneDist(x, y, 2) < 1.5) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
+    const arm = inMap(x, y) ? 9 : armGap(x, y);
+    if (!inMap(x, y) && arm === 0) { road(frame(G, x, y, 0, 1, .008), x, y); continue; }
+    if (!inMap(x, y) && !(arm < 3 && onIsland(x, y) && !dirt.has(x + ',' + y))) { if (!onIsland(x, y) || inRim(x, y) || (y >= H && country(x, y) < 1.4) || laneDist(x, y, 2) < 1.5) continue; if (dirt.has(x + ',' + y)) { dirtPath(T, dirt.get(x + ',' + y), x, y); continue; } const out = Math.max(-x, -y, x - W + 1, y - H + 1);
       // vereinzelt Höfe und Häuschen auch außerhalb, damit die Bebauung ausfranst
       if (out <= 8 && rr(46) < .09 - out * .01) { lot(T, M, x, y, pick(['crop', 'crop', 'hay', 'pasture'], rr(47)), 'rural', rr); continue; }
       if (out <= 7 && rr(40) < .06 - out * .007) { const st = styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))), kind = st === 'industry' ? 'warehouse' : st === 'city' ? 'apartment' : pick(['house', 'farmhouse', 'barn', 'bungalow', 'timber'], rr(41)); T.box(0, 0, 0, .94, .008, .94, shade(grassAt(x, y), 1.05)); B[kind](M(x, y, rr(42) < .5 ? 0 : Math.PI / 2, SC), (k) => rr(43 + k)); continue; }
@@ -1498,16 +1502,19 @@ function fillStatic(S, G) {
     }
     if (isRoad(x, y)) { road(T, x, y); continue; }
     if (dirt.has(x + ',' + y)) { T.box(0, -.02, 0, 1, .02, 1, grassAt(x, y)); dirtPath(T, dirt.get(x + ',' + y), x, y); continue; }
-    const style = styleOf(x, y);
+    const style = x >= 74 && armGap(x, y) < 3 ? 'homes' : styleOf(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y)));
     if (busy.has(x + ',' + y)) { T.box(0, -.02, 0, 1, .02, 1, grassAt(x, y)); continue; }
     let type = treeSet.has(x + ',' + y) && rr(8) < .6 ? (style === 'rural' ? 'grove' : 'park') : weighted(LOTS[style] || LOTS.town, rr(1));
     const nearRoad = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isRoad(x + dx, y + dy));
     const nearBusy = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => busy.has((x + dx) + ',' + (y + dy)));
     if (type === 'parking' && !nearRoad) type = style === 'industry' ? 'warehouse' : 'park';
     // Zum Inselrand hin läuft die Bebauung in Wiese und Wald aus, damit keine harte Kante entsteht
-    const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
+    const edge = armGap(x, y) < 3 ? 9 : Math.min(x, y, W - 1 - x, H - 1 - y);
     const fr = 3.2 + 2.2 * Math.sin(x * .37 + y * .23) + 1.2 * Math.sin(x * .11 - y * .41 + 2);
     if (edge < fr && rr(77) > edge / fr + .05) type = rr(78) < .55 ? 'grove' : 'meadow';
+    // Häuser stehen an Straßen. Weiter weg werden es weniger, dort liegen Gärten, Parks, Felder und Wald, und die Stadt franst von selbst aus
+    const far = roadGap(x, y), core = style === 'city' || style === 'oldtown';
+    if (far > 1 && rr(79) < (far === 2 && style === 'homes' ? .1 : far === 2 ? .35 : far === 3 ? .75 : .95)) type = far > 3 && edge < 14 ? pick(['grove', 'grove', 'meadow', 'crop', 'pasture', 'hay'], rr(80)) : pick(core ? ['park', 'park', 'grove', 'allot'] : ['meadow', 'grove', 'orchard', 'allot', 'park', 'crop'], rr(80));
     if (NEEDS_ROAD.test(type) && !nearRoad) type = style === 'city' ? 'apartment' : style === 'industry' ? 'warehouse' : 'house';
     // Rund um Kunden und Firmen bleibt es frei, damit sie herausstechen
     if (nearBusy && !/meadow|crop|grove|park|pasture|hay|orchard|allot/.test(type)) type = style === 'rural' || style === 'industry' ? 'meadow' : 'park';
@@ -1530,7 +1537,6 @@ const kit = { hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub
   trees(S, x, y, n, r) { const F = frame(S, x, y); for (let i = 0; i < n; i++) plantTree(F, tries((a) => [(r(i * 20 + a) - .5) * .7, (r(i * 20 + 10 + a) - .5) * .7]), (k) => r(90 + i * 5 + k), r(80 + i) < .2 ? 'bush' : 'round'); } };
 const port = createPort(kit), towns = createVillages(kit), hamlets = createHamlets(kit), space = createSpace(kit), travel = createTravel({ ...kit, plane: (F, col) => plane(F, col), cargo: port.cargo });
 const SPACE_SIGN = { name: SPACE.name, x: SPACE.x0 + 10, y: SPACE.y0 + 6, h: 0 };
-let spaceNews = ''; // Countdown unter dem Schild
 const country = (x, y) => (y >= H - .5 && y <= PORT.y0 ? countryDist(x, y) : Infinity); // Abstand zur Landstraße
 function build() {
   const S = new Mesher(true), G = new Mesher(true, true);
@@ -1555,6 +1561,23 @@ function winLights(k, S) {
 /* ---------- Ausfransen: Straßen enden nicht alle auf einer Linie ----------
    Straßen, die bis an den Kartenrand laufen, enden unterschiedlich: manche hören früher auf und gehen als
    Feldweg weiter, andere laufen als Feldweg noch ein Stück auf die Insel hinaus. */
+/* Stadtteile, die über den Kartenrand hinauswachsen, damit die Stadt nicht am Rechteck aufhört: Straßen und Häuser als Kulisse.
+   Der erste Punkt ist die letzte Straßenkachel auf der Karte. Endet dort keine Straße, entfällt der Zug. Züge, die draußen beginnen, müssen einen früheren kreuzen. */
+const ARMS = [
+  [[79, 29], [88, 29]], [[79, 38], [88, 38]], [[84, 25], [84, 42]], [[84, 34], [88, 34]], // neues Wohnviertel im Osten
+  [[33, 63], [33, 69]], [[33, 67], [26, 67]], // Vorstadt nach Süden
+  [[0, 30], [-8, 30]], // das Dorf zieht sich an seiner Straße nach Westen
+];
+let arms = new Set();
+const armGap = (x, y) => { for (let r = 0; r < 4; r++) for (let i = -r; i <= r; i++) for (const k of [[x + i, y - r], [x + i, y + r], [x - r, y + i], [x + r, y + i]]) if (arms.has(k + '')) return r; return 9; };
+function growArms() {
+  arms = new Set();
+  for (const [a, ...rest] of ARMS) {
+    let [x, y] = a; const way = [a + '']; for (const [u, v] of rest) while (x !== u || y !== v) { x += Math.sign(u - x); y += Math.sign(v - y); way.push(x + ',' + y); }
+    if (inMap(...a) ? !isRoad(...a) : !way.some((k) => arms.has(k))) continue; // hinge in der Luft
+    if (inMap(...a)) rimExit.add(way.shift()); for (const k of way) arms.add(k);
+  }
+}
 let dirt = new Map(), thin = new Map(); // "x,y" -> Achse ('x' oder 'y') und Breite des Feldwegs
 // An Straßen, an denen Kunden oder Firmen liegen, wird nicht gekürzt
 // Konzerne und Stadion belegen 3×3 Kacheln, alle anderen Kunden eine
@@ -1621,11 +1644,39 @@ function meadow(G) {
 
 // Hier geht eine Landstraße ab: Kachel -> [Verbindung, Richtung nach draußen, bin ich am Stadtende?]
 const exits = new Map(LINKS.flatMap((l) => [[l.a + '', [l, l.dir, true]], [l.b + '', [l, l.dir.map((k) => -k), false]]]));
-const exitTo = (x, y, dx, dy) => { const e = exits.get(x + ',' + y); return !!e && e[1][0] === dx && e[1][1] === dy; };
-function road(T, x, y) {
-  T.box(0, -.02, 0, 1, .02, 1, P.road);
+const exitTo = (x, y, dx, dy) => { if (dx < 0 && x === JOINT[0] && y === JOINT[1]) return true; const e = exits.get(x + ',' + y); return !!e && e[1][0] === dx && e[1][1] === dy; };
+// Kurven und Straßenenden sind rund. Alles um den Punkt (cx, cz), Winkel a0 bis a1, r0/r1 = innerer und äußerer Radius, h = Höhe
+function arc(T, cx, cz, a0, a1, r0, r1, h, col, seg = 7) {
+  const p = (r, a, y = h) => T.T(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r);
+  for (let i = 0; i < seg; i++) {
+    const a = a0 + (a1 - a0) * i / seg, b = a0 + (a1 - a0) * (i + 1) / seg;
+    if (r0 > 0) T.M.quad(p(r0, b), p(r1, b), p(r1, a), p(r0, a), col); else T.M.tri(p(0, a), p(r1, b), p(r1, a), col);
+    if (h > .01) { T.M.quad(p(r1, a), p(r1, b), p(r1, b, -.02), p(r1, a, -.02), col); if (r0 > 0) T.M.quad(p(r0, b), p(r0, a), p(r0, a, -.02), p(r0, b, -.02), col); }
+  }
+}
+// Zwickel zwischen dem runden Gehweg und der Ecke des Felds
+function nook(T, cx, cz, a0, r, col, seg = 7) {
+  const s = Math.sign(Math.cos(a0 + Math.PI / 4)), u = Math.sign(Math.sin(a0 + Math.PI / 4)), c = T.T(cx + s * r, 0, cz + u * r), p = (a) => T.T(cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r);
+  for (let i = 0; i < seg; i++) T.M.tri(c, p(a0 + Math.PI / 2 * i / seg), p(a0 + Math.PI / 2 * (i + 1) / seg), col);
+}
+function road(T, x, y, square) {
   const ex = rimExit.has(x + ',' + y), n = { e: isRoad(x + 1, y) || exitTo(x, y, 1, 0), w: isRoad(x - 1, y) || exitTo(x, y, -1, 0), s: isRoad(x, y + 1) || exitTo(x, y, 0, 1), nn: isRoad(x, y - 1) || (ex && y === 0) || exitTo(x, y, 0, -1) }, cnt = n.e + n.w + n.s + n.nn;
   // Gehweg an den Seiten ohne Straße, Bordstein
+  const wild = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => dirt.has((x + dx) + ',' + (y + dy))), sx = n.e ? 1 : -1, sz = n.s ? 1 : -1, Q = Math.PI / 2;
+  if (!square && !wild && cnt === 2 && n.e !== n.w && n.s !== n.nn) { // Kurve um die innere Ecke
+    const cx = sx * .5, cz = sz * .5, a0 = sx > 0 ? (sz > 0 ? Math.PI : Q) : sz > 0 ? -Q : 0, ring = (r0, r1, h, col) => arc(T, cx, cz, a0, a0 + Q, r0, r1, h, col);
+    ring(.145, .855, 0, P.road); ring(0, .14, .025, P.walk); ring(.14, .15, .03, P.curb); ring(.85, .86, .03, P.curb); ring(.86, 1, .025, P.walk); nook(T, cx, cz, a0, 1, grassAt(x, y));
+    for (const k of [.2, .7]) arc(T, cx, cz, a0 + Q * k - .11, a0 + Q * k + .22, .4825, .5175, .002, P.line, 2);
+    if (hxy(x, y, 21) < .35) { const w = a0 + Q / 2, lx = cx + Math.cos(w) * .93, lz = cz + Math.sin(w) * .93, ix = cx + Math.cos(w) * .86, iz = cz + Math.sin(w) * .86; T.cyl(lx, 0, lz, .012, .36, '#4a4f58', 5); T.box((lx + ix) / 2, .36, (lz + iz) / 2, .07, .02, .07, '#4a4f58'); GLOW = 1 / 255; T.box(ix, .345, iz, .04, .015, .04, '#fff3b0'); GLOW = 0; lampSpots.push(T.T(ix, 0, iz)); }
+    return;
+  }
+  if (!square && !wild && cnt === 1) { // Straßenende: halbrund
+    const a = n.e ? 0 : n.s ? Q : n.w ? Math.PI : -Q, F = frame(T.M, x, y, -a);
+    F.box(.25, -.02, 0, .5, .02, .72, P.road); for (const s of [-1, 1]) { F.box(.25, -.02, s * .43, .5, .045, .14, P.walk); F.box(.25, -.02, s * .355, .5, .05, .012, P.curb); }
+    arc(F, 0, 0, Q, 3 * Q, 0, .355, 0, P.road, 10); arc(F, 0, 0, Q, 3 * Q, .35, .362, .03, P.curb, 10); arc(F, 0, 0, Q, 3 * Q, .36, .5, .025, P.walk, 10); nook(F, 0, 0, Q, .5, grassAt(x, y)); nook(F, 0, 0, Math.PI, .5, grassAt(x, y));
+    return;
+  }
+  T.box(0, -.02, 0, 1, .02, 1, P.road);
   const side = (dx, dz, along) => { T.box(dx * .43, -.02, dz * .43, along ? 1 : .14, .045, along ? .14 : 1, P.walk); T.box(dx * .355, -.02, dz * .355, along ? 1 : .012, .05, along ? .012 : 1, P.curb); };
   const way = (dx, dy) => dirt.has((x + dx) + ',' + (y + dy)); // hier geht ein Feldweg weiter, ohne Bordstein
   if (!n.e && !way(1, 0)) side(1, 0, false); if (!n.w && !way(-1, 0)) side(-1, 0, false); if (!n.s && !way(0, 1)) side(0, 1, true); if (!n.nn && !way(0, -1)) side(0, -1, true);
@@ -3493,10 +3544,9 @@ function drawOverlay(now) {
   const tilePx = h / (70 / state.zoom), small = tilePx < 14, K = TV ? Math.max(1.2, h / 800) : 1; // Infoscreen: größere Schrift für den Abstand
   drawRegions(K); if (far > FAR) return;
   // Namen der Dörfer, klein und nur in mittlerer Entfernung
-  if (tilePx > 7 && tilePx < 60 && far < .05) for (const v of [...towns.names(), SPACE_SIGN]) {
+  if (tilePx > 7 && tilePx < 60 && far < .05) for (const v of towns.names()) {
     const [x, y] = toScreen(v.x, v.h, v.y); if (x < -60 || x > w + 60 || y < -20 || y > h + 20) continue;
     octx.font = `700 ${11 * K}px Nunito, system-ui, sans-serif`; octx.lineWidth = 3 * K; octx.strokeStyle = 'rgba(255,255,255,.8)'; octx.fillStyle = '#4d6655'; octx.strokeText(v.name, x, y); octx.fillText(v.name, x, y);
-    if (v === SPACE_SIGN && spaceNews) { octx.strokeText(spaceNews, x, y + 15 * K); octx.fillText(spaceNews, x, y + 15 * K); }
   }
   // gesperrte Stadtteile
   if (far < .05) for (const d of districts) if (d.unlocked === false) {
@@ -3613,7 +3663,7 @@ function ui() {
   ov = document.createElement('canvas'); ov.className = 'bcmap3d-ov'; parent.appendChild(ov); octx = ov.getContext('2d');
   tip = document.createElement('div'); tip.className = 'bcmap3d-tip'; parent.appendChild(tip);
   const box = document.createElement('div'); box.className = 'bcmap-zoom';
-  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Stadt zeigen, noch einmal: ganzer Planet" title="Ganze Stadt, noch einmal: ganzer Planet">Alles</button><button type="button" data-z="town" aria-label="Zur anderen Stadt" title="Zwischen Funkelfurt und Salzhaven wechseln">⚓</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
+  box.innerHTML = '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button><button type="button" data-z="out" aria-label="Herauszoomen">−</button><button type="button" data-z="fit" aria-label="Ganze Stadt zeigen, noch einmal: ganzer Planet" title="Ganze Stadt, noch einmal: ganzer Planet">Alles</button><button type="button" data-z="town" aria-label="Zur anderen Stadt" title="Zwischen Funkelfurt und Salzhafen wechseln">⚓</button><button type="button" data-z="rev" aria-label="Revier-Ansicht: wer betreut welchen Kunden" title="Revier-Ansicht (V)" aria-pressed="false">🗺️</button>';
   // Zahnrad und Einstellungen liegen auch in der Leiste: nur Knöpfe mit data-z zoomen
   box.addEventListener('click', (e) => { const z = e.target.closest('button[data-z]'); if (!z) return; const w = cv.clientWidth / 2, h = cv.clientHeight / 2; const f = state.zoom < fitZoom * .95 ? 1.8 : 1.35; if (z.dataset.z === 'in') zoomAt(w, h, f); else if (z.dataset.z === 'out') zoomAt(w, h, 1 / f); else if (z.dataset.z === 'town') flyTo(cityView(!atHarbour())); else if (z.dataset.z === 'rev') { if (!(revOn && popWasOpen)) setRevier(!revOn); } else flyAll(); });
   // War das Einstellungsmenü offen, verdeckt es die Legende nur: dann den Klick aufs Revier nicht als Ausschalten werten
@@ -3851,7 +3901,7 @@ function loop(now) {
   }
   if (hamlets.step(gameTime(), now)) dirty = true;
   travel.step(now / 1000, dt, cv.clientHeight * state.zoom / 70);
-  { const t = Date.now() / 1000 + (window.__spaceT || 0), s = launchText(launchAt(t)); space.step(t, cv.clientHeight * state.zoom / 70); if (s !== spaceNews) { spaceNews = s; if (atSpace()) overlayDirty = true; } }
+  space.step(Date.now() / 1000 + (window.__spaceT || 0), cv.clientHeight * state.zoom / 70);
   port.step(now / 1000, dt, SKYU.uLights.value, far < .9 && Math.hypot(state.tx - PORT.x0 - PORT.w / 2, state.tz - PORT.y0 - PORT.h / 2) < 40 + 70 / state.zoom * Math.max(1, aspect()));
   // Schärfe erst umstellen, wenn die Karte ruht: Dabei entstehen alle Zeichenflächen neu, das ruckelt mitten im Zoomen
   if (!TV && now - lastInput > 250 && !cine && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
@@ -4017,7 +4067,8 @@ function layout(v) {
   roads = new Set((v.map.roads || []).map(([x, y]) => x + ',' + y));
   water = new Set((v.map.water || []).map(([x, y]) => x + ',' + y)); waterDepth();
   busyTiles = new Set([...v.customers.flatMap(custTiles), ...v.firms.map((f) => f.x + ',' + f.y), ...(v.map.sites || []).map(([x, y]) => x + ',' + y)]);
-  rimLayout(); for (const l of LINKS) rimExit.add(l.a + ''); fray();
+  rimLayout(); for (const l of LINKS) rimExit.add(l.a + ''); growArms(); fray();
+  for (const k of arms) { roads.add(k); dirt.delete(k); }
   for (const [x, y] of portTiles('#=')) roads.add(x + ',' + y);
   for (const k of laneTiles.keys()) roads.add(k);
   const styleAt = new Map(); for (const d of districts) for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) styleAt.set(x + ',' + y, d.style);

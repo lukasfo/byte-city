@@ -7,7 +7,7 @@ import { BALL, dirAt, dot, terrain, toWorld } from '../public/js/planet-gelaende
 const far = (a, b) => Math.acos(Math.min(1, dot(a, b))) * BALL;
 const smoothWay = (R, name) => { for (let s = 0; s < R.len - 4; s += 4) { const a = R.at(s), b = R.at(s + 4); assert.ok(Math.abs(far(a.d, b.d) - 4) < 1.2, `${name}: Sprung bei ${s}`); assert.ok(dot(a.t, b.t) > .5, `${name}: Knick bei ${s}`); assert.ok(Math.abs(dot(a.d, a.t)) < .02 && Math.abs(Math.hypot(...a.t) - 1) < 1e-6); } };
 
-test('Schiffe fahren nur übers Wasser, Hafenrouten beginnen und enden vor Salzhaven', () => {
+test('Schiffe fahren nur übers Wasser, Hafenrouten beginnen und enden vor Salzhafen', () => {
   const { hafen, rund } = SEEWAYS(), quay = ofMap(66, 171);
   for (const [i, R] of [...hafen, ...rund].entries()) { for (let s = 0; s < R.len; s += 3) assert.ok(terrain(R.at(s).d) < 0, `Weg ${i}: Land bei ${s.toFixed()} von ${R.len.toFixed()}`); smoothWay(R, `Weg ${i}`); }
   for (const R of hafen) assert.ok(far(R.at(0).d, quay) < .1 && far(R.at(R.len).d, quay) < .1);

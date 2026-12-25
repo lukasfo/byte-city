@@ -2,7 +2,7 @@
 
 Diese Regeln gelten für jedes Gebäude auf der Karte, in jeder Stadt und jedem Dorf, auch in künftigen Orten. Ziel: Ein Haus sieht überall gleich groß aus. Orte unterscheiden sich durch Bauform, Farben und Dichte, nie durch den Maßstab.
 
-![Links Funkelfurt, rechts Salzhaven, gleicher Zoom](screenshots/bauweise.jpg)
+![Links Funkelfurt, rechts Salzhafen, gleicher Zoom](screenshots/bauweise.jpg)
 
 ## Die Regeln
 

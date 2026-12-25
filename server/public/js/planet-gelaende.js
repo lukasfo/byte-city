@@ -3,7 +3,7 @@
  * prüfen können. Gezeichnet wird in planet.js, gebogen in kugel.js, der Überblick steht in docs/PLANET.md.
  * Richtungen sind Einheitsvektoren [x, y, z] vom Mittelpunkt aus, y zeigt zum Nordpol. Eine Einheit = ein Kartenfeld.
  */
-import { PORT, inPort, countryDist } from './port-karte.js';
+import { PORT, inPort, portRim, countryDist } from './port-karte.js';
 import { laneDist } from './dorf-karte.js';
 import { spaceOut } from './raumfahrt-karte.js';
 
@@ -72,14 +72,14 @@ function polar(d, t) {
 }
 // Geländewert unter einem Kartenfeld
 export const terrainAt = (x, y) => terrain(toPlanet(dirAt(x - (REGIONS[0].w - 1) / 2, y - (REGIONS[0].h - 1) / 2)));
-/* Salzhaven: Nördlich und östlich der Hafenstadt liegt Land, nach Süden und Westen das offene Meer. Dort und entlang der
+/* Salzhafen: Nördlich und östlich der Hafenstadt liegt Land, nach Süden und Westen das offene Meer. Dort und entlang der
    Landstraße ist das Gelände vorgegeben und läuft nach außen in das natürliche aus. */
 const portNear = (x, y) => 1 - smooth(10, 35, Math.hypot(Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w, 0), Math.max(PORT.y0 - y, y - PORT.y0 - PORT.h - 32, 0)));
 function field(d) { if (dot(d, CU) < .84) return null; const [u, v] = mapAt(toWorld(d)); return [u + (REGIONS[0].w - 1) / 2, v + (REGIONS[0].h - 1) / 2]; }
 function shore(d, t) {
   const q = field(d); if (!q) return t; const [x, y] = q, k = portNear(x, y);
   if (k > 0) {
-    const far = smooth(0, 6, Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w)), f = Math.max(PORT.y0 + 2.2 - y, x - PORT.x0 - PORT.w + 1.5) + far * (Math.sin(x * .33 + 1) * 1.6 + Math.sin(y * .27 + x * .11) * 1.8);
+    const far = smooth(0, 6, Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w)), f = portRim(x, y) + 1.6 + far * (Math.sin(x * .33 + 1) * 1.6 + Math.sin(y * .27 + x * .11) * 1.8);
     t = mix(t, clamp(f * .025, -.3, LAND), k);
   }
   const s = spaceOut(x, y); if (s < 7) t = mix(t, clamp(t, .06, LAND), 1 - smooth(1, 7, s)); // Space-Z liegt auf einer Landzunge in der Bucht

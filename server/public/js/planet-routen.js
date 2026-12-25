@@ -49,5 +49,5 @@ export const birds = () => [[[33, 4], [43, 20], [50, 12], [44, -2]], [[20, 36], 
 
 /* ---------- Wasser ---------- */
 export const SEEWAYS = () => ({ hafen: Object.values(HAFEN).map((P) => track(P.map(ll))), rund: Object.values(RUND).map((P) => track(P.map(ll), true)) });
-// Wo Wale auftauchen: vor Salzhaven und auf den Weltmeeren
+// Wo Wale auftauchen: vor Salzhafen und auf den Weltmeeren
 export const WHALES = [ofMap(8, 168), ofMap(34, 184), ...[[10, 5], [18, -70], [-8, -112], [0, -118], [20, 92], [0, 125], [20, 165], [72, 62], [64, -30], [-52, -20], [-48, 160]].map(ll)];
