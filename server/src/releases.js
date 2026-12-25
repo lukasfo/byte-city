@@ -27,6 +27,15 @@ export const RELEASES = [
     ],
   },
   {
+    version: '2.0.17',
+    date: '2026-12-25',
+    title: 'Schilder ohne Emojis',
+    features: [],
+    fixes: [
+      'Auf den Namensschildern der Firmen stehen die Wochentitel und der Pokal jetzt als eigene Symbole, auf der Karte und am Infoscreen. Dort hatten sich die letzten Emojis versteckt, ausgerechnet auf dem größten Bildschirm.',
+    ],
+  },
+  {
     version: '2.0.16',
     date: '2026-12-25',
     title: 'Regler mit Griff',
