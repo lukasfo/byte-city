@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.15',
+    date: '2026-12-25',
+    title: 'Riesenrad mit Bodenhaftung',
+    features: [],
+    fixes: [
+      'Das Riesenrad in Salzhafen hat jetzt feste Stützen, durchgehende Speichen und einen runden Reifen. Vorher schwebte es ein wenig, der TÜV war nicht begeistert.',
+    ],
+  },
+  {
     version: '2.0.14',
     date: '2026-12-24',
     title: 'Zwei Städte, neu gezeichnet',

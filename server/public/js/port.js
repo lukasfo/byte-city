@@ -15,6 +15,21 @@ export const SEA = -.16; // Höhe des Wassers, der Kai liegt auf 0
 export const SHIP = { CYC: 210, IN: 55, STAY: 85, PORT: 195, T0: 40 };
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], BOX = ['#d9483b', '#2f6fd6', '#f2a531', '#3aa365', '#e8e4da', '#7a4fd1', '#1f9aa8'];
 
+const AXLE = 1.27; // Achshöhe des Riesenrads
+// Gerader Balken in der Ebene z von a nach b ([x, y]), w breit und d tief
+function bar(F, a, b, z, w, d, col) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l * w / 2, ny = (b[0] - a[0]) / l * w / 2, p = (q, s, e) => F.T(q[0] + nx * s, q[1] + ny * s, z + e * d / 2);
+  F.M.quad(p(a, -1, 1), p(b, -1, 1), p(b, 1, 1), p(a, 1, 1), col); F.M.quad(p(a, 1, -1), p(b, 1, -1), p(b, -1, -1), p(a, -1, -1), col);
+  F.M.quad(p(a, 1, 1), p(b, 1, 1), p(b, 1, -1), p(a, 1, -1), col); F.M.quad(p(a, -1, -1), p(b, -1, -1), p(b, -1, 1), p(a, -1, 1), col);
+}
+// Reifen (r0 > 0) oder Scheibe um die Achse in Höhe y, von z0 bis z1
+function hoop(F, r0, r1, z0, z1, col, seg, y = 0) {
+  const p = (i, r, z) => F.T(Math.cos(i / seg * 2 * Math.PI) * r, y + Math.sin(i / seg * 2 * Math.PI) * r, z);
+  for (let i = 0; i < seg; i++) {
+    const j = i + 1; F.M.quad(p(i, r0, z1), p(i, r1, z1), p(j, r1, z1), p(j, r0, z1), col); F.M.quad(p(j, r0, z0), p(j, r1, z0), p(i, r1, z0), p(i, r0, z0), col);
+    F.M.quad(p(i, r1, z1), p(i, r1, z0), p(j, r1, z0), p(j, r1, z1), col); if (r0) F.M.quad(p(j, r0, z1), p(j, r0, z0), p(i, r0, z0), p(i, r0, z1), col);
+  }
+}
 export function createPort(K) {
   const { hxy, pick, shade, glow, windows, door, B, P } = K, { ribbon, streetLamp, roadSign } = createRoads(K);
 
@@ -194,7 +209,12 @@ export function createPort(K) {
     lighthouse(K.frame(S, LIGHT.x, LIGHT.y, 0, 1.25));
     for (const C of CRANES) crane(K.frame(S, C.x, C.y, 0, 1.15), C);
     for (const [x, y] of portTiles(',')) if (portDistrict(x, y) === 'container' || x === PORT.x0 + 30) for (const s of [-.29, .29]) K.frame(G, x, y).box(s, 0, 0, .03, .006, 1, '#5c6066');
-    { const F = K.frame(S, WHEEL.x, WHEEL.y - .3, 0, 1); for (const z of [-.2, .2]) for (const s of [-1, 1]) for (let i = 0; i < 8; i++) F.box(s * (.5 - i * .062), i * .16, z, .055, .17, .05, '#e8e4da'); F.box(0, 1.22, 0, .1, .1, .5, '#d9382c'); F.box(0, 0, .42, .4, .16, .12, '#2f6fd6', '#ffffff'); }
+    { // Riesenrad: zwei Böcke mit Achse und Podest, das Rad selbst dreht sich in animate()
+      const F = K.frame(S, WHEEL.x, WHEEL.y - .3, 0, 1);
+      for (const z of [-.24, .24]) { for (const q of [-1, 1]) { bar(F, [q * .56, 0], [0, AXLE], z, .06, .05, '#f4f1ea'); F.box(q * .56, 0, z, .16, .035, .14, '#8a929b'); } bar(F, [-.33, .5], [.33, .5], z, .035, .035, '#e8e4da'); }
+      hoop(F, 0, .075, -.28, .28, '#d9382c', 12, AXLE);
+      F.box(0, 0, 0, .5, .05, .3, '#a8714e'); F.box(0, 0, .5, .4, .16, .12, '#2f6fd6', '#ffffff');
+    }
     // Hausboote liegen am Ring, wo keine Brücke ist
     let n = 0;
     for (const [x, y] of portTiles('~')) {
@@ -304,9 +324,15 @@ export function createPort(K) {
     L.beam = new THREE.Mesh(beam, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
     L.beam.position.set(LIGHT.x, 1.66 * 1.25, LIGHT.y); L.beam.renderOrder = 5; g.add(L.beam);
     // Riesenrad
-    L.wheel = geo((F) => { for (let i = 0; i < 12; i++) { const b = i / 12 * 6.283, c = (i + 1) / 12 * 6.283; for (const z of [-.12, .12]) for (const R of [1, .62]) { const p = (q, r, e) => F.T(Math.cos(q) * r, Math.sin(q) * r, z + e); F.M.quad(p(b, R - .025, .012), p(c, R - .025, .012), p(c, R + .015, .012), p(b, R + .015, .012), '#ffffff'); F.M.quad(p(b, R + .015, -.012), p(c, R + .015, -.012), p(c, R - .025, -.012), p(b, R - .025, -.012), '#e8e4da'); }
-      for (let k = 1; k < 9; k++) F.box(Math.cos(b) * k * .115, Math.sin(b) * k * .115 - .012, 0, .02, .024, .2, i % 2 ? '#e8e4da' : '#d9382c'); glow(.1 + (i % 4) * .1, () => F.box(Math.cos(b), Math.sin(b) - .02, .14, .045, .045, .01, '#fff3b0')); } });
-    L.wheel.position.set(WHEEL.x, 1.27, WHEEL.y - .3); g.add(L.wheel);
+    L.wheel = geo((F) => {
+      for (const z of [-.12, .12]) { hoop(F, .975, 1.015, z - .014, z + .014, '#ffffff', 48); hoop(F, .565, .59, z - .01, z + .01, '#e8e4da', 36); hoop(F, 0, .11, z - .02, z + .02, '#d9382c', 12); }
+      for (let i = 0; i < 12; i++) {
+        const b = i / 12 * 6.283, at = (r) => [Math.cos(b) * r, Math.sin(b) * r], [x, y] = at(1);
+        for (const z of [-.12, .12]) bar(F, at(.09), at(.985), z, .02, .016, i % 2 ? '#e8e4da' : '#d9382c');
+        F.box(x, y - .01, 0, .02, .02, .24, '#8a929b'); glow(.1 + (i % 4) * .1, () => F.box(x, y - .022, .139, .045, .045, .01, '#fff3b0'));
+      }
+    });
+    L.wheel.position.set(WHEEL.x, AXLE, WHEEL.y - .3); g.add(L.wheel);
     for (let i = 0; i < 12; i++) { const c = BOX[i % BOX.length], m = geo((F) => { F.box(0, -.17, 0, .13, .1, .15, c, '#ffffff'); F.box(0, -.07, 0, .015, .07, .015, '#8a929b'); glow(.15 + (i % 3) * .1, () => F.box(0, -.12, .077, .09, .04, .004, P.win)); }); g.add(m); L.cabins.push(m); }
     // Containerschiff
     L.ship = geo(hull);
@@ -327,7 +353,7 @@ export function createPort(K) {
   function step(t, dt, lights, seen) {
     if (!L) return; L.g.visible = seen; if (!seen) return;
     L.beam.material.opacity = Math.min(1, lights * 1.8) * .3; L.beam.visible = lights > .02; L.beam.rotation.y = -t * .7;
-    L.wheel.rotation.z = t * .12; L.cabins.forEach((m, i) => { const a = i / 12 * 6.283 + t * .12; m.position.set(WHEEL.x + Math.cos(a), 1.27 + Math.sin(a), WHEEL.y - .3); });
+    L.wheel.rotation.z = t * .12; L.cabins.forEach((m, i) => { const a = i / 12 * 6.283 + t * .12; m.position.set(WHEEL.x + Math.cos(a), AXLE + Math.sin(a), WHEEL.y - .3); });
     // Schiff: einlaufen (Bug voran), löschen und laden, rückwärts wieder hinaus
     const u = (t + SHIP.T0) % CYC, k = u < IN ? soft(u / IN) : u < IN + STAY ? 1 : 1 - soft(Math.min(1, (u - IN - STAY) / IN)); L.ship.visible = u < SHIP.PORT;
     wayIn.getPoint(k, V); wayIn.getTangent(k, U); L.ship.position.set(V.x, Math.sin(t * .9) * .006, V.z); L.ship.rotation.y = Math.atan2(U.x, U.z);
