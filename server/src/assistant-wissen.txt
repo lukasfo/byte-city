@@ -151,7 +151,8 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Besondere Kunden: Konzerne, Stadion, Flughafen, Tierpark, Freizeitpark, Rathaus. Hohe Ansprüche, große Aufträge.
 - Computer-Firmen füllen die Stadt. Bietet eine junge Spielerfirma mit, halten sie sich meist zurück.
 - Revier-Ansicht (Kartenknopf): Wer betreut welchen Kunden.
-- Orte: „Byte City“ ist der Name des Spiels, die Hauptstadt darin heißt Funkelfurt. Südlich davon liegt die Hafenstadt Salzhafen (Kunden ab Stufe 31), dazwischen an der Landstraße die Dörfer Kuckucksried und Krümelbach. In den Dörfern gibt es noch keine Kunden.
+- Orte: „Byte City“ ist der Name des Spiels, die Hauptstadt darin heißt Funkelfurt. Südlich davon liegt die Hafenstadt Salzhafen (Kunden ab Stufe 31), dazwischen an der Landstraße die Dörfer Kuckucksried und Krümelbach. Weitere Dörfer liegen im Umland.
+- Dörfer im Umland (nicht der Stadtteil Dorf): Kunden fragen dort erst an, wenn eine Glasfaserleitung liegt, dann bei allen Firmen ab Stufe 29. Eine Leitung je Dorf reicht. Verlegen kann sie, wer ab Stufe 29 das Firmenzertifikat Netzbetreiber hat (dafür braucht jemand im Team das Zertifikat Glasfaser-Techniker), im Bereich Firma. Wer sie gelegt hat, bekommt täglich Netzentgelt und hat bei den Kunden dort einen kleinen Vorteil. Das Team muss erst hinfahren: Aufträge und Tickets dauern länger, dafür zahlen die Kunden mehr. Sie achten vor allem auf den Preis.
 - Raumhafen Space-Z: liegt an der Bucht westlich von Funkelfurt, zu jeder vollen Stunde (echte Uhrzeit) startet dort eine Rakete, für alle Spieler zur selben Zeit. Die Tafel an der Montagehalle zeigt den Countdown. Eigene Starts buchen geht noch nicht, der Raumhafen ist bisher zum Zuschauen.
 - Planet: Auf das Spielgeschehen hat der Planet keinen Einfluss.
 
