@@ -3580,14 +3580,18 @@ function drawOverlay(now) {
     if (l.branch) { branchLabel(l, x, y0 - 8 * K, K, w, h, small); continue; }
     const y = y0 - 18 * K; if (x < -100 || x > w + 100 || y < -30 || y > h + 30) continue;
     octx.font = `${l.mine ? 800 : 700} ${(l.mine ? 13 : 12) * K}px Nunito, system-ui, sans-serif`;
-    const t = l.name + (l.titles.length ? ' ' + l.titles.join('') : ''), tw = octx.measureText(t).width, bh = 22 * K;
+    // Wochentitel als eigene Symbole hinter dem Namen, tw ist die Breite von Name und Symbolen zusammen
+    const icons = l.titles.filter((e) => window.BCIcons?.isIcon(e)), is = 14 * K, step = is + 2 * K;
+    const nw = octx.measureText(l.name).width, tw = nw + (icons.length ? 3 * K + icons.length * step : 0), bh = 22 * K;
     // Breites eigenes Logo: ohne Rahmen links im Schild, das Schild wird entsprechend länger
     const wa = window.BCLogos?.wide?.(l.logo) || 0, lw = wa ? 14 * K * Math.min(wa, 3.2) : 0, bw = wa ? tw + lw + 22 * K : tw + 30 * K;
     octx.fillStyle = 'rgba(255,255,255,.93)'; rr(octx, x - bw / 2, y - bh / 2, bw, bh, bh / 2); octx.fill();
     octx.lineWidth = (l.mine ? 2.5 : 1.5) * (TV ? 1.6 : 1); octx.strokeStyle = l.color; octx.stroke();
     if (wa) window.BCLogos.drawWide(octx, l.logo, x - bw / 2 + 9 * K, y, 14 * K);
     else if (window.BCLogos) window.BCLogos.draw(octx, l.logo, l.color, x - bw / 2 + 12 * K, y, 15 * K);
-    octx.fillStyle = '#1c2a21'; octx.fillText(t, wa ? x - bw / 2 + 9 * K + lw + 5 * K + tw / 2 : x + 8 * K, y + .5);
+    const tx = wa ? x - bw / 2 + 9 * K + lw + 5 * K : x + 8 * K - tw / 2;
+    octx.fillStyle = '#1c2a21'; octx.fillText(l.name, tx + nw / 2, y + .5);
+    icons.forEach((e, i) => { const im = window.BCIcons.image(e); if (im) octx.drawImage(im, tx + nw + 5 * K + i * step, y - is / 2, is, is); else overlayDirty = true; });
   }
   // Hinweise über eigenen Kunden
   for (const f of cflags) {
