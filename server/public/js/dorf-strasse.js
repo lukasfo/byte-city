@@ -25,6 +25,9 @@ export function createRoads(K) {
     const at = (i, o, h) => { const end = (i <= 0 && ends) || (i >= N - 1 && ends), a = end ? [0, 0] : way[Math.max(0, i - 1)], b = end ? ends : way[Math.min(N - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), p = way[i]; return [p[0] - (b[1] - a[1]) / l * o, h, p[1] + (b[0] - a[0]) / l * o]; };
     // Maße wie bei den Straßen in der Stadt: Fahrbahn, Bordstein, Gehweg, gestrichelte Mitte
     const strip = (i, j, o0, o1, h, col, h1 = h) => G.quad(at(i, o1, h1), at(i, o0, h), at(j, o0, h), at(j, o1, h1), col);
+    // An beiden Enden läuft die Fahrbahn flach auf die Straßenkachel der Stadt aus. Stieße sie nur an, schiene durch den Absatz die Wiese
+    const lap = (i, s) => { const [a, b, c] = [at(i, .36, .008), at(i, -.36, .008), at(i, 0, 0)], q = at(i, 1, 0), dx = (q[2] - c[2]) * .12 * s, dz = (c[0] - q[0]) * .12 * s, d = (p) => [p[0] + dx, .001, p[2] + dz], [f, g] = s > 0 ? [a, b] : [b, a]; G.quad(f, d(f), d(g), g, P.road); };
+    lap(0, -1); lap(N - 1, 1);
     let run = 0;
     for (let i = 0; i < N - 1; i++) {
       const j = i + 1; strip(i, j, .36, -.36, .008, P.road);

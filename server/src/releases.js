@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.18',
+    date: '2026-12-25',
+    title: 'Straße ohne Ritze',
+    features: [],
+    fixes: [
+      'In der Straße zu Space-Z klaffte ein schmaler Spalt, durch den die Wiese schaute. Der ist zu, und die Übergänge der anderen Landstraßen sind jetzt auch sauber.',
+    ],
+  },
+  {
     version: '2.0.17',
     date: '2026-12-25',
     title: 'Schilder ohne Emojis',
