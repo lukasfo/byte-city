@@ -56,7 +56,7 @@ window.BCHandbook = [
   ]],
   ['🎫', 'Tickets und Servicedesk', [
     'Wartungskunden melden Störungen als Tickets. Der Servicedesk kümmert sich zuerst darum, freie Leute ohne Projekt helfen auf Wunsch aus. Du kannst auch selbst jemanden schicken.',
-    'Bleibt ein Ticket zu lange liegen, wird der Kunde ungeduldig, und Managed Services verlieren an Zufriedenheit. Mehr Wartungskunden brauchen mehr Leute am Servicedesk. Reicht dein Team dafür nicht, steht im Bereich Kunden eine Empfehlung. Überlastet ist dein Team, wenn Tickets auf jemanden warten. Sitzen gerade alle in Projekten, steht bei den Kunden, dass ein neues Ticket warten muss.',
+    'Bleibt ein Ticket zu lange liegen, wird der Kunde ungeduldig, und Managed Services verlieren an Zufriedenheit. Mehr Wartungskunden brauchen mehr Leute am Servicedesk. Überlastet ist dein Team, wenn mehr Arbeit da ist, als es schafft, und Tickets auf jemanden warten. Dann steht im Bereich Kunden, wie viele Leute am Servicedesk helfen würden. Sitzen gerade alle in Projekten, steht bei den Kunden, dass ein neues Ticket warten muss.',
   ]],
   ['🏅', 'Zertifikate und KRITIS', [
     'Mitarbeiter-Zertifikate machen schneller bei passenden Aufträgen und überzeugen anspruchsvolle Kunden. Manche Aufträge gibt es nur mit dem passenden Zertifikat.',

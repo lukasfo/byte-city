@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.19',
+    date: '2026-12-25',
+    title: 'Servicedesk ohne Panikmache',
+    features: [],
+    fixes: [
+      'Unter Kunden stand manchmal, dein Team komme locker hinterher, und gleich darunter, du bräuchtest viel mehr Leute am Servicedesk. Die Empfehlung kommt jetzt nur noch, wenn dein Team überlastet ist und Tickets auf jemanden warten, und sie nennt eine realistische Zahl.',
+    ],
+  },
+  {
     version: '2.0.18',
     date: '2026-12-25',
     title: 'Straße ohne Ritze',
