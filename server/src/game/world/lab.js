@@ -3,6 +3,7 @@ import { pilotSlot, contractView, startContract, stepContract } from './lab-cont
 import { trait, traitNote, customerView, customerChoice, stepCustomers } from './lab-customers.js';
 // Nur labView und LAB dürfen zum Browser. Talent, Schwächen und Testgrenzen bleiben hier.
 import { GameError, cleanName, clog, chron, rnd, eur } from './core.js';
+import { OPEN } from '../data.js';
 import { book } from '../finance.js';
 import { trainingFactor, trainingPower, activeModel, equipmentPrice, skillFor, learnedFields, experience } from './compute.js';
 
@@ -21,9 +22,9 @@ const fields = {
   voice: ['Sprache & Dialog', 'Gewinnt zusätzliche zahlende Nutzer für deine KI.', 'Ein Anrufer wechselt mitten im Satz von Dialekt auf Englisch. Versteht ihn die KI noch?', 'Die Hotline bekommt eine Dankeskarte. Sie ist an die KI adressiert.'],
 };
 const sizes = {
-  small: ['Kompakt', 3000000, 9600, 'Schnelle Antworten, wenig Reserve für komplizierte Fälle.'],
-  mid: ['Universal', 9000000, 30000, 'Ein Allrounder für gemischte Aufgaben.'],
-  large: ['Großmodell', 24000000, 90000, 'Hoher Strombedarf. Präzise und verlässliche Großmodelle erzielen höhere Lizenzpreise.'],
+  small: ['Kompakt', 50000, 9600, 'Schnelle Antworten, wenig Reserve für komplizierte Fälle.'],
+  mid: ['Universal', 150000, 30000, 'Ein Allrounder für gemischte Aufgaben.'],
+  large: ['Großmodell', 400000, 90000, 'Hoher Strombedarf. Präzise und verlässliche Großmodelle erzielen höhere Lizenzpreise.'],
 };
 const channels = {
   api: ['Öffentliche API', 'Viele Anfragen. Tempo und niedrige Kosten zählen.'],
@@ -31,64 +32,64 @@ const channels = {
   team: ['Eigene Firma', 'Ein Teil der Kapazität bleibt intern. Weniger Umsatz, doppelter Teambonus.'],
 };
 export const LAB = { fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.slice(0, 3)])), sizes, channels,
-  rackHours: [24, 48, 72, 96, 120, 144], shares: [0, 25, 50, 75], racks: [15000000, 25000000, 40000000, 65000000, 100000000, 150000000], archive: 6 };
+  rackHours: [24, 48, 72, 96, 120, 144], shares: [0, 25, 50, 75], racks: [100000, 160000, 260000, 420000, 660000, 1000000], archive: 6 };
 
 // text, Preis, zusätzliche Arbeit in %, Präzision, Tempo, Verlässlichkeit, Ergebnis
 const events = [
   ['Das Rätsel der roten Mappen', 'Alle abgelehnten Anträge aus den Beispielen liegen zufällig in roten Mappen. Das Modell hat die Farbe gelernt.',
     ['Farben ausblenden', 0, 5, 6, 3, 0, 'Das Modell liest jetzt den Inhalt, verliert aber farbige Markierungen.'],
-    ['Beispiele neu mischen', 700000, 10, 9, -2, 10, 'Die Farbe spielt plötzlich keine Rolle mehr.']],
+    ['Beispiele neu mischen', 11500, 10, 9, -2, 10, 'Die Farbe spielt plötzlich keine Rolle mehr.']],
   ['Zu viel des Guten', 'Ein Testkunde fragt nach dem Wetter. Die KI liefert eine zwölfseitige Abhandlung über Wolken.',
     ['Antwortlänge begrenzen', 0, 0, -4, 12, 0, 'Eine Zeile reicht meistens. Bei Fachfragen manchmal nicht.'],
-    ['Antworttiefe trainieren', 900000, 14, 11, 0, 3, 'Die Wolken erscheinen nur noch auf ausdrücklichen Wunsch.']],
+    ['Antworttiefe trainieren', 15000, 14, 11, 0, 3, 'Die Wolken erscheinen nur noch auf ausdrücklichen Wunsch.']],
   ['Eine vergessene Festplatte', 'Im Archiv tauchen alte, geprüfte Trainingsbeispiele auf. Ihre Begriffe sind teilweise veraltet.',
-    ['Glossar erstellen', 550000, 8, 8, -1, 8, 'Neue und alte Begriffe passen wieder zusammen.'],
+    ['Glossar erstellen', 9000, 8, 8, -1, 8, 'Neue und alte Begriffe passen wieder zusammen.'],
     ['Nur aktuelle Daten nutzen', 0, 0, 0, 7, 0, 'Das Modell bleibt schlank, das Archiv bleibt zu.']],
   ['Das falsche Lob', 'Die Testgruppe findet die charmanteste Antwort am besten. Die richtige landete nur auf Platz drei.',
-    ['Blindtest organisieren', 500000, 9, 8, -2, 9, 'Ohne Stilnoten gewinnt die sachliche Antwort.'],
+    ['Blindtest organisieren', 8500, 9, 8, -2, 9, 'Ohne Stilnoten gewinnt die sachliche Antwort.'],
     ['Kurze Faktenlisten üben', 0, 4, 3, 8, -2, 'Keine Floskeln mehr. Einige Antworten wirken ziemlich schroff.']],
   ['Der endlose Mittwoch', 'Die KI plant Besprechungen immer für nächsten Mittwoch. Heute ist Mittwoch.',
     ['Kalenderdaten üben', 0, 10, 8, -2, 5, 'Im Testlauf kommt endlich ein Donnerstag vor.'],
-    ['Zeitangaben bestätigen lassen', 200000, 3, -1, 4, 10, 'Die KI liest das Datum vor der Buchung zurück.']],
+    ['Zeitangaben bestätigen lassen', 3500, 3, -1, 4, 10, 'Die KI liest das Datum vor der Buchung zurück.']],
   ['Doppelte Bilder', 'Eine Bildserie erscheint unter fünf Dateinamen. Das Modell erkennt dieses eine Motiv fast zu gut.',
     ['Ähnliche Bilder gruppieren', 0, 8, 4, 5, 2, 'Der Datensatz ist kleiner und ausgewogener.'],
-    ['Neue Motive bestellen', 1000000, 12, 13, -3, 3, 'Jetzt erkennt es die Maschine auch von hinten.']],
+    ['Neue Motive bestellen', 16500, 12, 13, -3, 3, 'Jetzt erkennt es die Maschine auch von hinten.']],
   ['Der leise Durchbruch', 'Im Probelauf passt der gesamte Suchindex plötzlich in den schnellen Speicher.',
-    ['Index fest einbauen', 350000, 6, 0, 15, -3, 'Der erste Treffer ist blitzschnell. Neue Begriffe warten aufs nächste Update.'],
+    ['Index fest einbauen', 6000, 6, 0, 15, -3, 'Der erste Treffer ist blitzschnell. Neue Begriffe warten aufs nächste Update.'],
     ['Index flexibel halten', 0, 9, 6, 2, 7, 'Die Daten lassen sich aktualisieren, ohne alles neu zu bauen.']],
   ['Die Frage hinter der Frage', 'Ein Tester fragt, ob er ein Kabel ziehen kann. Die KI antwortet nur „Ja“. Es ist das Stromkabel.',
-    ['Folgen abschätzen lassen', 850000, 8, 5, -3, 14, 'Vor riskanten Schritten kommt jetzt ein Hinweis.'],
+    ['Folgen abschätzen lassen', 14000, 8, 5, -3, 14, 'Vor riskanten Schritten kommt jetzt ein Hinweis.'],
     ['Kontext erfragen', 0, 4, 3, 1, 6, 'Das Modell will erst wissen, welches Kabel gemeint ist.']],
   ['Die perfekte Prüfung', 'Das Modell löst selbst die Fangfragen. Dann entdeckt jemand die Musterlösungen im Trainingsordner.',
-    ['Daten neu sortieren', 900000, 12, 8, 0, 12, 'Ein unabhängiger Test mit frischen Fällen ist aufgesetzt.'],
+    ['Daten neu sortieren', 15000, 12, 8, 0, 12, 'Ein unabhängiger Test mit frischen Fällen ist aufgesetzt.'],
     ['Nur Dubletten filtern', 0, 0, -3, 5, -4, 'Die offensichtlichen Treffer sind weg. Bei Varianten bleibt ein Fragezeichen.']],
   ['Der Dialekt aus Halle 3', 'Sprachnachrichten aus einer lauten Werkhalle bringen den Testlauf durcheinander.',
-    ['Mit dem Team vor Ort üben', 600000, 8, 10, -2, 5, 'Die KI versteht jetzt sogar „der Dingens am Band“.'],
+    ['Mit dem Team vor Ort üben', 10000, 8, 10, -2, 5, 'Die KI versteht jetzt sogar „der Dingens am Band“.'],
     ['Erst den Lärm filtern', 0, 5, 2, 8, -2, 'Die Motoren sind leise. Manches kurze Wort leider auch.']],
   ['Heißer als geplant', 'Im Stresstest drosseln mehrere GPUs. Die Nachbarracks bekommen die warme Abluft ab.',
     ['Modell verkleinern', 0, 0, -6, 14, 1, 'Das Modell passt in weniger Speicher. Bei langen Aufgaben fehlen Details.'],
     ['Training aufteilen', 0, 18, 7, -2, 8, 'Die Temperatur bleibt stabil. Das Team bestellt noch eine Runde Kaffee.']],
   ['Zweite Meinung', 'Zwei Fachleute widersprechen sich bei einem ganzen Stapel Beispielfälle.',
-    ['Gemeinsam nachprüfen', 1200000, 10, 12, -3, 7, 'Aus den Streitfällen entsteht ein wertvoller Grenzfallkatalog.'],
+    ['Gemeinsam nachprüfen', 20000, 10, 12, -3, 7, 'Aus den Streitfällen entsteht ein wertvoller Grenzfallkatalog.'],
     ['Eindeutige Fälle bevorzugen', 0, 0, -3, 9, 2, 'Die Routine sitzt. Sonderwünsche bleiben schwierig.']],
   ['Eine seltene Abkürzung', 'Eine Praktikantin findet einen Weg, Zwischenergebnisse wiederzuverwenden.',
-    ['Die Idee ausbauen', 450000, 9, 1, 16, -3, 'Bei wiederholten Anfragen ist das Modell kaum wiederzuerkennen.'],
+    ['Die Idee ausbauen', 7500, 9, 1, 16, -3, 'Bei wiederholten Anfragen ist das Modell kaum wiederzuerkennen.'],
     ['Nur geprüfte Treffer nutzen', 0, 4, 3, 4, 8, 'Ein Sicherheitsnetz fängt veraltete Antworten ab.']],
   ['Der höfliche Irrtum', 'Die KI verteidigt eine falsche Antwort so überzeugend, dass der Tester kurz an sich selbst zweifelt.',
-    ['Quellenprüfung ergänzen', 750000, 8, 7, -5, 14, 'Auf dem Bildschirm steht zum ersten Mal: „Dafür fehlen mir Informationen.“'],
+    ['Quellenprüfung ergänzen', 12500, 8, 7, -5, 14, 'Auf dem Bildschirm steht zum ersten Mal: „Dafür fehlen mir Informationen.“'],
     ['Unsichere Fälle weiterreichen', 0, 2, -2, 6, 6, 'Das Team prüft schwierige Fälle selbst. Die Warteschlange bleibt kurz.']],
   ['Kunde mit Stoppuhr', 'Ein Pilotkunde bricht jede Antwort nach zwei Sekunden ab. Ausgerechnet die besten Antworten kommen zu spät.',
     ['Mit kurzen Antworten starten', 0, 4, -4, 12, 0, 'Die erste Zeile ist sofort da. Der Rest folgt auf Nachfrage.'],
-    ['Einen zweiten Durchlauf wagen', 950000, 14, 10, 3, 3, 'Ein zweiter Versuch rettet die kniffligen Fälle.']],
+    ['Einen zweiten Durchlauf wagen', 16000, 14, 10, 3, 3, 'Ein zweiter Versuch rettet die kniffligen Fälle.']],
   ['Unleserliche Notizen', 'Der Scanner verdreht auf jedem zehnten Blatt zwei Ziffern. In der Testgruppe fällt es erst spät auf.',
-    ['Belege gegenlesen lassen', 800000, 7, 9, -1, 9, 'Die korrigierten Belege decken noch einen alten Zahlendreher auf.'],
+    ['Belege gegenlesen lassen', 13500, 7, 9, -1, 9, 'Die korrigierten Belege decken noch einen alten Zahlendreher auf.'],
     ['Nur digitale Quellen nutzen', 0, 0, -2, 8, 1, 'Der Import läuft blitzschnell. Für Papier bleibt der Mensch zuständig.']],
   ['Stille Nacht', 'Der Versorger bietet überschüssige Windenergie an. Das Zeitfenster reicht für genau einen Zusatzlauf.',
     ['Ausnahmen durchspielen', 0, 12, 4, 0, 13, 'Sogar ein ausgefallener Standort taucht jetzt im Testprotokoll auf.'],
     ['Antworten beschleunigen', 0, 12, 0, 13, 3, 'Das Team räumt die Warteschlange noch vor Sonnenaufgang ab.']],
   ['Der leere Bildschirm', 'Ein Tester sendet absichtlich unvollständige Aufträge. Die KI ergänzt fehlende Angaben aus dem Gedächtnis.',
     ['Rückfragen trainieren', 0, 10, 5, -4, 11, 'Jetzt fragt die KI nach, bevor sie eine Annahme trifft.'],
-    ['Schnelle Vorlagen entwickeln', 400000, 3, 1, 10, -2, 'Häufige Fälle sind schneller erledigt. Für Exoten fehlt eine Vorlage.']],
+    ['Schnelle Vorlagen entwickeln', 6500, 3, 1, 10, -2, 'Häufige Fälle sind schneller erledigt. Für Exoten fehlt eine Vorlage.']],
 ];
 const pilots = [
   ['Qualitätslabor', 'Eine Kamera soll feinste Kratzer im Lack erkennen. Ein Staubkorn zählt nicht.', 'quality', 'vision', 67],
@@ -188,13 +189,13 @@ export function labView(C, W) {
 function pilotRewards(C, m) {
   const vision = skillFor(m, 'vision'), forecast = skillFor(m, 'forecast');
   return {
-    fee: Math.round((1000000 + 100000 * C.rz.aiLevel) * (vision ? 1.5 + .12 * experience(vision) : 1)),
+    fee: Math.round((12000 + 400 * C.rz.aiLevel) * (vision ? 1.5 + .12 * experience(vision) : 1)),
     rep: forecast ? Math.round(140 + 16 * experience(forecast)) : 80,
   };
 }
 
 export function labAction(C, W, a) {
-  need(C.lvl >= 8 && C.rz && !C.rz.until && C.rz.aiLevel > 0, 'Du brauchst Firmenstufe 8 und einen aktiven KI-Cluster.');
+  need(C.lvl >= OPEN.ai && C.rz && !C.rz.until && C.rz.aiLevel > 0, `Du brauchst Firmenstufe ${OPEN.ai} und einen aktiven KI-Cluster.`);
   const l = C.rz.lab ||= newLab(), p = l.project;
   if (C.rz.outage && ['pilot', 'contract', 'start', 'study', 'incident'].includes(a.op)) throw new GameError('Dein Rechenzentrum ist gerade offline.');
   switch (a.op) {

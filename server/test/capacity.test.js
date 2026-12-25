@@ -11,7 +11,7 @@ import { freshWorld } from './helpers.js';
 
 function setup() {
   const { W, C } = freshWorld({ bots: 0 });
-  W.t += 100; W.tenders = []; W.tickets = []; W.event = null; C.lvl = 2; C.projects = [];
+  W.t += 100; W.tenders = []; W.tickets = []; W.event = null; C.lvl = 20; C.projects = [];
   const cus = W.customers.filter((c) => c.d === 'dorf' && c.corp == null);
   const tender = (i) => { const T = { id: 5000 + i, c: cus[i].id, s: 'arbeitsplatz', bud: 1000, end: W.t + 10, bids: {} }; W.tenders.push(T); return T; };
   return { W, C, tender };
@@ -50,7 +50,7 @@ test('keine Aussage ohne passende Leute, Ansicht liefert den Hinweis mit', () =>
   assert.equal(bidLoad(C, W, T), null);
 });
 
-test('Frist und Arbeit: auf Stufe 1 ist mehr Zeit', () => {
+test('Frist und Arbeit: unter Stufe 20 ist mehr Zeit', () => {
   const { W, C, tender } = setup();
   const work = projectWork(W, tender(0));
   assert.ok(work > 0);
@@ -65,11 +65,11 @@ test('Servicedesk-Empfehlung wächst mit den Wartungskunden', () => {
   assert.ok(deskAdvice(W, C).need >= 1);
 });
 
-test('Aufstieg auf Stufe 3 sagt, welche Aufträge wegfallen', () => {
+test('Aufstieg auf Stufe 30 sagt, welche Aufträge wegfallen', () => {
   const { W, C } = setup();
   C.rep = 500; C.earned = 30000;
   checkLevel(C, W);
-  assert.equal(C.lvl, 3);
+  assert.equal(C.lvl, 30);
   assert.ok(C.log.some((l) => /Kleine Aufträge im Dorf und im Weiler/.test(l.text)));
 });
 
@@ -84,6 +84,6 @@ test('Oberfläche: Hinweistexte zu Auslastung, Servicedesk und Aufstieg', () => 
   assert.equal(ui.bidLoadLine({ load: null }, 'premium'), '');
   assert.match(ui.deskLine({ contracts: 20, desk: { need: 2, have: 1 } }), /etwa 2 Leute.*Du hast eine\./);
   assert.equal(ui.deskLine({ contracts: 20, desk: { need: 1, have: 1 } }), '');
-  assert.match(ui.levelNote({ lvl: 2 }), /Dorf/);
-  assert.equal(ui.levelNote({ lvl: 3 }), '');
+  assert.match(ui.levelNote({ lvl: 29 }), /Dorf/);
+  assert.equal(ui.levelNote({ lvl: 30 }), '');
 });

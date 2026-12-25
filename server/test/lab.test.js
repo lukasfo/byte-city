@@ -7,7 +7,7 @@ import { freshWorld, finiteNumbers } from './helpers.js';
 
 function setup() {
   const { W, C } = freshWorld({ bots: 0 });
-  C.lvl = 8; C.cash = 2e9;
+  C.lvl = 80; C.cash = 2e9;
   C.rz = { d: 'industrie', x: 1, y: 1, until: 0, aiLevel: 1 };
   const lab = () => C.rz.lab;
   const send = (op, data = {}) => act(W, C.id, { type: 'lab', op, ...data });
@@ -32,13 +32,13 @@ function setup() {
 
 test('Labor: Server prüft Freischaltung, Namen, Budget und wiederholte Befehle', () => {
   const { C, start, send, lab } = setup();
-  C.lvl = 7; assert.throws(() => start(), GameError);
-  C.lvl = 8; C.rz.until = 9; assert.throws(() => start(), GameError);
+  C.lvl = 70; assert.throws(() => start(), GameError);
+  C.lvl = 80; C.rz.until = 9; assert.throws(() => start(), GameError);
   C.rz.until = 0; C.rz.aiLevel = 0; assert.throws(() => start(), GameError);
   C.rz.aiLevel = 1;
   for (const opts of [{ field: '__proto__' }, { size: 'constructor' }, { name: '<>' }, { name: {} }, { name: 'a'.repeat(33) }, { share: 0 }, { share: -10 }, { parent: 5 }]) assert.throws(() => start(opts), GameError);
-  C.cash = 2999999; assert.throws(() => start(), GameError);
-  assert.equal(C.cash, 2999999);
+  C.cash = 49999; assert.throws(() => start(), GameError);
+  assert.equal(C.cash, 49999);
   C.cash++; start();
   assert.equal(C.cash, 0);
   assert.throws(() => start(), GameError);
@@ -51,11 +51,11 @@ test('Labor: Server prüft Freischaltung, Namen, Budget und wiederholte Befehle'
 test('Labor: GPUs, Einnahmen, Pause und offene Entscheidungen nach Neustart', () => {
   const { W, C, send, start, lab } = setup();
   start();
-  assert.equal(compute(C).revenue, 125000);
+  assert.equal(compute(C).revenue, 700);
   advance(W, 1);
   assert.ok(Math.abs(lab().project.done - 50) < .001);
   send('share', { id: 1, phase: 0, share: 0 });
-  assert.equal(compute(C).revenue, 250000);
+  assert.equal(compute(C).revenue, 1400);
   const old = lab().project.done;
   advance(W, .2); assert.equal(lab().project.done, old);
   send('rack', { index: 0 });
@@ -68,12 +68,12 @@ test('Labor: GPUs, Einnahmen, Pause und offene Entscheidungen nach Neustart', ()
   send('share', { id: 1, phase: 0, share: 75 });
   advance(W, 9);
   assert.ok(lab().project.event != null);
-  assert.equal(compute(C).revenue, 250000);
+  assert.equal(compute(C).revenue, 1400);
   C.rz = JSON.parse(JSON.stringify(C.rz));
   const choice = { id: 1, phase: 0, choice: 1 };
   send('choice', choice);
   assert.throws(() => send('choice', choice), GameError);
-  assert.equal(compute(C).revenue, 62500);
+  assert.equal(compute(C).revenue, 350);
   assert.deepEqual(finiteNumbers(C), []);
 });
 
@@ -176,7 +176,7 @@ test('Weiterbildung erhält Modell, aktive Version, Archivplätze und bestehende
   assert.equal(m.courses.vision.rank, 1);
   assert.ok(m.spent >= spent + price);
   assert.equal(modelBonus(C, 'code'), old);
-  assert.equal(l.pilot.fee, 1650000);
+  assert.equal(l.pilot.fee, 18600);
   assert.throws(() => send('save', { id, phase: 3 }), GameError);
   for (let i = 0; i < 10; i++) { W.t += 9; stepLab(C, W, 9); }
   assert.ok(inspect().customers.feed.some(x => x.fields?.join() === 'code,vision'));
@@ -343,7 +343,8 @@ test('Fachspezifische Kundenanfragen beschleunigen das Training oder senken den 
     W.t += 49; stepLab(C, W, .1);
     const power = trainingPower(C, 50), cost = compute(C).cost;
     send('incident', { id: lab().incident.id, choice: 0 });
-    if (field === 'edge') assert.equal(compute(C).cost, Math.round(cost * .75));
+    // cost ist schon gerundet, deshalb darf ein Euro Unterschied sein
+    if (field === 'edge') assert.ok(Math.abs(compute(C).cost - cost * .75) <= 1);
     else assert.equal(trainingPower(C, 50), power * 1.3);
     W.t += 48; stepLab(C, W, .1);
     assert.equal(compute(C).cost, cost);

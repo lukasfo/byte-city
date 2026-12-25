@@ -10,7 +10,7 @@ const modes = {
 };
 const hours = 96;
 const demand = (C, W) => C.rz.lab?.boostUntil > W.t && !!activeModel(C);
-// In Byte City besteht ein Monat aus sieben Spieltagen.
+// In Funkelfurt besteht ein Monat aus sieben Spieltagen.
 const dayOfMonth = t => Math.floor(t / 24) % 7;
 const causes = [
   ['Kühlkreislauf', 'Eine Pumpe läuft trocken. Das Team schaltet die betroffene Halle ab, bevor die Chips überhitzen.'],
@@ -39,7 +39,7 @@ function begin(C, W, [title, detail], duration) {
   const z = C.rz;
   const wait = z.mirror ? 1 : duration;
   z.outage = { title, detail, start: W.t, until: W.t + wait, duration, mirrored: !!z.mirror,
-    fee: Math.round(5000 + hardware(C).revenue * .08) };
+    fee: Math.round(1000 + hardware(C).revenue * .08) };
   note(C, W, title + ' im Rechenzentrum. ' + detail + (z.mirror ? ' Die Reserve übernimmt in einer Spielstunde.' : ' Reparatur in ' + wait + ' Spielstunden. In der Betriebsansicht kannst du den Notdienst rufen.'), 'ko');
 }
 export function disruptSite(C, W) {

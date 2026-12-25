@@ -1,4 +1,5 @@
 // Ziele: Wochen-Aufgaben und Firmenkarriere (roter Faden). Erfolge/Abzeichen stehen in awards.js.
+import { rank } from './data.js';
 import { stats, WEEK } from './awards.js';
 
 // Kennzahlen, die als Zähler steigen. Wochen-Aufgaben messen den Zuwachs seit Wochenbeginn.
@@ -13,7 +14,7 @@ const METRIC = {
   contracts: (C) => stats(C).ctNew || 0,
 };
 
-// n(lvl) = Zielmenge je nach Firmenstufe, lvl = ab welcher Stufe die Aufgabe vorkommt
+// n(lvl) = Zielmenge, lvl = ab welchem Zehner der Firmenstufe (rank) die Aufgabe vorkommt
 const TASKS = [
   { id: 'won', m: 'won', icon: '🎯', t: (n) => `Gewinne ${n} Anfragen`, n: (l) => 2 + l },
   { id: 'done', m: 'done', icon: '🔧', t: (n) => `Schließe ${n} Projekte ab`, n: (l) => 2 + l },
@@ -31,25 +32,25 @@ const CAREER = [
   { t: 'Schließ dein erstes Projekt ab', ok: (C) => C.done >= 1 },
   { t: 'Hol dir den ersten Wartungskunden', ok: (C, x) => x.contracts >= 1 || (stats(C).ctNew || 0) >= 1 },
   { t: 'Stell jemanden ein', ok: (C) => C.staff.filter((e) => !e.temp).length >= 2 },
-  { t: 'Erreiche Stufe 2', ok: (C) => C.lvl >= 2 },
+  { t: 'Erreiche Stufe 20', ok: (C) => C.lvl >= 20 },
   { t: 'Zieh aus der Garage aus', ok: (C) => (C.stage || 1) >= 2 },
   { t: 'Verkauf deinen ersten Managed Service', ok: (C) => (stats(C).msSold || 0) >= 1 },
-  { t: 'Erreiche Stufe 3', ok: (C) => C.lvl >= 3 },
+  { t: 'Erreiche Stufe 30', ok: (C) => C.lvl >= 30 },
   { t: 'Mach dein erstes Zertifikat', ok: (C, x) => x.certs > 0 },
   { t: 'Eröffne eine Niederlassung', ok: (C) => (C.branches || []).length > 0 },
   { t: 'Gewinne einen Großauftrag', ok: (C) => (stats(C).bigWon || 0) >= 1 },
-  { t: 'Erreiche Stufe 4', ok: (C) => C.lvl >= 4 },
+  { t: 'Erreiche Stufe 40', ok: (C) => C.lvl >= 40 },
   { t: 'Bau eine Firmenzentrale', ok: (C) => (C.stage || 1) >= 4 },
   { t: 'Gewinne einen Konzern als Kunden', ok: (C) => (stats(C).corpWon || 0) >= 1 },
-  { t: 'Erreiche Stufe 5', ok: (C) => C.lvl >= 5 },
+  { t: 'Erreiche Stufe 50', ok: (C) => C.lvl >= 50 },
   { t: 'Bau den Tech-Campus', ok: (C) => (C.stage || 1) >= 5 },
-  { t: 'Werde IT-Konzern (Stufe 6)', ok: (C) => C.lvl >= 6 },
+  { t: 'Werde IT-Konzern (Stufe 60)', ok: (C) => C.lvl >= 60 },
   { t: 'Bau ein eigenes Rechenzentrum', ok: (C) => !!C.rz && !C.rz.until },
-  { t: 'Werde Digitalkonzern (Stufe 7)', ok: (C) => C.lvl >= 7 },
+  { t: 'Werde Digitalkonzern (Stufe 70)', ok: (C) => C.lvl >= 70 },
   { t: 'Bau der Stadt ein Wahrzeichen', ok: (C) => (stats(C).landmark || 0) >= 1 },
-  { t: 'Werde Technologiekonzern (Stufe 8)', ok: (C) => C.lvl >= 8 },
-  { t: 'Werde Global Player (Stufe 9)', ok: (C) => C.lvl >= 9 },
-  { t: 'Erreiche das Tech-Imperium (Stufe 10)', ok: (C) => C.lvl >= 10 },
+  { t: 'Werde Technologiekonzern (Stufe 80)', ok: (C) => C.lvl >= 80 },
+  { t: 'Werde Global Player (Stufe 90)', ok: (C) => C.lvl >= 90 },
+  { t: 'Erreiche das Tech-Imperium (Stufe 100)', ok: (C) => C.lvl >= 100 },
 ];
 
 const reward = (lvl) => ({ cash: 100 + lvl * 150, rep: 2 + lvl });
@@ -78,7 +79,7 @@ export function step(W, H) {
 }
 
 function newWeek(W, C, wk, x, H) {
-  const lvl = Math.min(7, C.lvl), pool = TASKS.filter((T) => (T.lvl || 1) <= lvl && (!T.need || T.need(C, x)));
+  const lvl = Math.min(7, rank(C.lvl)), pool = TASKS.filter((T) => (T.lvl || 1) <= lvl && (!T.need || T.need(C, x)));
   const pick = [];
   while (pick.length < 3 && pick.length < pool.length) { const T = pool[Math.floor(Math.random() * pool.length)]; if (!pick.includes(T)) pick.push(T); }
   const missed = C.goals ? C.goals.list.filter((g) => !g.done).length : 0;

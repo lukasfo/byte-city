@@ -22,7 +22,7 @@ const renderCode = [
 ].join('\n');
 function fixtures() {
   const { W, C } = freshWorld({ bots: 0 });
-  C.lvl = 10; C.cash = 2e9; C.rz = { d: 'industrie', x: 1, y: 1, aiLevel: 6, until: 0 };
+  C.lvl = 100; C.cash = 2e9; C.rz = { d: 'industrie', x: 1, y: 1, aiLevel: 6, until: 0 };
   const states = [];
   const save = () => states.push(structuredClone({ cash: C.cash, lvl: C.lvl, rz: view(W, C.id).me.rz, time: W.t }));
   save();
@@ -139,7 +139,7 @@ test('Labor im Browser: Eingabe, Start, Entscheidungen, Modellwechsel und schmal
         }
         click('[data-key=page][data-v=hardware]');
         click('[data-op=rack]'); click('[data-op=rack]'); await Promise.resolve();
-        check(actions.at(-1).index === 0 && actions.at(-1).price === 15000000, 'Rackpreis');
+        check(actions.at(-1).index === 0 && actions.at(-1).price === 100000, 'Rackpreis');
         for (const [index, op] of [[8,'mirror'],[9,'rush']]) {
           m = states[index]; renderAll();
           const selector = '[data-op=' + op + ']';

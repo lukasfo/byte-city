@@ -1,3 +1,4 @@
+import { rebalanceAi } from './ki-umstellung.js';
 import { stepSite } from './availability.js';
 import { modelBonus } from './compute.js';
 // Simulation der ganzen Welt: Großaufträge, Tickets, Verträge, Sonderkunden, Weltschritt und Takt.
@@ -6,17 +7,18 @@ import * as AW from '../awards.js';
 import * as GL from '../goals.js';
 import * as YR from '../year.js';
 import * as GR from '../growth.js';
-import {
+import { STAY,
   JOBS,
   AREA_OF, ROLES, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
-  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP
+  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP, OPEN, MAX_LVL, tier, isNewbie
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
-import { generateCity, districtAt, seatsFor, customerName, freeAreas, roadTiles, footTiles, footR, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
+import { generateCity, districtAt, seatsFor, customerName, freeAreas, footTiles, footR, gridTiles, growTown, portLots, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
+import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
 import { stepOnsite } from './onsite.js';
 import {
-  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
+  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, atVillage, areaClosed, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
   worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, fcOn, seated, fcStaffOk, q9, contractsOf, value, monthOf,
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm, CORP_FEE, CORP_FEE_OLD, CORP_SAT, CORP_QUIT
 } from './core.js';
@@ -26,7 +28,7 @@ import {
 import { stepAlumni } from './staff.js';
 import { updateBotPush, pushOf, botMarkup, botPayout } from './boss.js';
 import { stepCompany, noteWorked, TICKET_RATE, ticketBill, patience, newTicket, ticketFit, ticketWorkers, ticketSpeed, ticketOrder, supportBalance, deskOver } from './company.js';
-import { newBusiness, addNeeds, addCourse, stepCustomerLife, freeLot } from './customers.js';
+import { newBusiness, addNeeds, addFiberNeed, addCourse, stepCustomerLife, freeLot } from './customers.js';
 import { stepSoftware } from './software.js';
 import { stepHackCases } from './hack.js';
 import { stepPaper } from './paper.js';
@@ -34,13 +36,15 @@ import { stepTax } from './tax.js';
 import { stepSales, hasSales, stamp } from './sales.js';
 import { stepFollow } from './pflege.js';
 import { stepFull } from './komplett.js';
+import { addVillages, stepFiber } from './fiber.js';
+import { listText } from './wechsel.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
 function newBigJob(W) {
   const opts = [];
   for (const B of BIG_JOBS) for (const s of B.services) {
     const byD = {};
-    for (const cu of W.customers) if (bigHits(B, cu) && cu.services.includes(s) && !W.tenders.some((T) => T.c === cu.id) && (W.busyUntil[cu.id] || 0) <= W.t) (byD[cu.d] ||= []).push(cu);
+    for (const cu of W.customers) if (bigHits(B, cu) && !areaClosed(W, cu) && cu.services.includes(s) && !W.tenders.some((T) => T.c === cu.id) && (W.busyUntil[cu.id] || 0) <= W.t) (byD[cu.d] ||= []).push(cu);
     const groups = Object.values(byD).filter((l) => l.length >= 3);
     for (const list of groups) opts.push({ B, s, list });
     const all = Object.values(byD).flat(); // zu wenige je Stadtteil: dann stadtweit
@@ -134,18 +138,31 @@ function stepTickets(W, h) {
   W.tickets = W.tickets.filter((t) => !t.done);
 }
 
-// Arbeitsmarkt nachfüllen: Jede Sparte hat immer ein paar Leute zur Auswahl. Fehlt jemand (eingestellt oder Bewerbung abgelaufen),
-// rückt im nächsten Takt jemand nach, auch beim Fachkräftemangel (dann weniger und mit höherem Gehalt, siehe applicant).
+// Arbeitsmarkt nachfüllen: Jede Sparte hat ein paar Leute zur Auswahl. Läuft eine Bewerbung ab, rückt im nächsten Takt jemand nach,
+// auch beim Fachkräftemangel (dann weniger und mit höherem Gehalt, siehe applicant). Wurde jemand eingestellt, bleibt der Platz
+// auf der Liste eine Weile frei (W.appGaps, siehe hire), kürzer, wenn aus der Sparte sonst niemand mehr da ist.
 // Alle weiteren kommen nach und nach dazu, immer in der Sparte, in der gerade am wenigsten stehen.
 function stepJobs(W, scarce) {
-  const roles = Object.keys(ROLES), count = (r) => W.apps.filter((a) => a.role === r).length;
-  for (const r of roles) while (count(r) < (scarce ? JOBS.scarce : JOBS.min)) W.apps.push(applicant(W, r));
+  const roles = Object.keys(ROLES), min = scarce ? JOBS.scarce : JOBS.min;
+  const here = (r) => W.apps.filter((a) => a.role === r).length;
+  const count = (r) => here(r) + W.appGaps.filter((g) => g.role === r).length; // freie Plätze zählen mit, sonst füllt sie gleich jemand
+  const due = (W.appGaps ||= []).filter((g) => g.at <= W.t);
+  W.appGaps = W.appGaps.filter((g) => g.at > W.t);
+  for (const g of due) if (here(g.role) < min) W.apps.push(applicant(W, g.role));
+  for (const r of roles) {
+    while (count(r) < min) W.apps.push(applicant(W, r));
+    if (here(r)) continue;
+    const next = W.appGaps.filter((g) => g.role === r).sort((a, b) => a.at - b.at)[0];
+    next.at = Math.min(next.at, W.t + JOBS.gapEmpty);
+  }
   stepAlumni(W);
   if (W.t < W.nextApps || scarce) return;
   W.nextApps = W.t + JOBS.every;
   const size = Math.max(JOBS.size, JOBS.perFirm + Object.keys(W.companies).length);
-  const pool = devMarket(W) ? roles : roles.filter((r) => r !== 'dev'); // ohne Softwarebude in der Stadt reichen die paar Entwickler
-  for (let i = 0; i < JOBS.batch && W.apps.length < size; i++) {
+  // Ohne Softwarebude in der Stadt reichen die paar Entwickler. Sparten mit frei gewordenem Platz warten auf ihren Nachfolger.
+  const pool = roles.filter((r) => (r !== 'dev' || devMarket(W)) && !W.appGaps.some((g) => g.role === r));
+  if (!pool.length) return;
+  for (let i = 0; i < JOBS.batch && W.apps.length + W.appGaps.length < size; i++) {
     const low = Math.min(...pool.map(count));
     W.apps.push(applicant(W, pick(pool.filter((r) => count(r) === low))));
   }
@@ -197,7 +214,7 @@ function stepContracts(W, h) {
 function stepManaged(W, h, overloaded) {
   for (const k of ['msCool', 'msEnded', 'msLost']) for (const [key, until] of Object.entries(W[k] || {})) if (until <= W.t) delete W[k][key];
   for (const [cid, m] of Object.entries(W.managed || {})) {
-    const cu = customer(W, Number(cid)), ct = W.contracts[cid];
+    const cu = customer(W, Number(cid)), ct = W.contracts[cid], moved = {};
     for (const [s, x] of Object.entries(m)) {
       const P = W.companies[x.co], M = MANAGED[s];
       if (!P || !cu) { delete m[s]; continue; }
@@ -212,12 +229,13 @@ function stepManaged(W, h, overloaded) {
       else if (!x.warned && !P.bot) { x.warned = true; clog(P, W, `${cu.name} ist mit ${M.name} nicht mehr zufrieden. Der Servicedesk kommt kaum hinterher.`, 'ko'); }
       let why = '';
       // Wechselt der Kunde den Wartungsdienstleister, nimmt er Dienste der alten Firma oft mit
-      if (ct && ct.co !== x.co && x.since < ct.since && !x.chk) { x.chk = true; if (rnd() < 0.5) why = `ist für die Wartung zu ${W.companies[ct.co]?.name || 'einer anderen Firma'} gewechselt und kündigt auch ${M.name}.`; }
+      if (ct && ct.co !== x.co && x.since < ct.since && !x.chk) { x.chk = true; if (rnd() < STAY.drop) { (moved[x.co] ||= []).push(M.name); delete m[s]; (W.msLost ||= {})[`${cu.id}:${s}:${x.co}`] = W.t + 168; continue; } }
       const ratio = x.fee / msFee(cu, s);
       if (!why && ratio > 1.2 && rnd() < 0.003 * h * (ratio - 1.1) * 5) why = `findet ${M.name} zu teuer und kündigt den Dienst.`;
       if (!why && x.sat < 20) why = `kündigt ${M.name}, weil die Betreuung nicht klappt. Zu wenig Leute im Servicedesk?`;
       if (why) { delete m[s]; (W.msLost ||= {})[`${cu.id}:${s}:${x.co}`] = W.t + 168; clog(P, W, `${cu.name} ${why}`, 'ko'); }
     }
+    for (const [id, l] of Object.entries(moved)) clog(W.companies[id], W, `${cu.name} ist für die Wartung zu ${W.companies[ct.co]?.name || 'einer anderen Firma'} gewechselt und kündigt auch ${listText(l)}.`, 'ko');
   }
 }
 
@@ -227,7 +245,7 @@ function placeCorps(W, n = 4) {
   const order = CORPS.map((_, i) => i).sort(() => rnd() - 0.5).slice(0, n);
   let id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
   for (const i of order) {
-    const K = CORPS[i], d = K.d.find((x) => DISTRICTS[x] && areas.some((a) => a.d === x)) || areas.find((a) => DISTRICTS[a.d]?.lvl >= 3)?.d;
+    const K = CORPS[i], d = K.d.find((x) => DISTRICTS[x] && areas.some((a) => a.d === x)) || areas.find((a) => DISTRICTS[a.d] && tier(DISTRICTS[a.d].lvl) >= 3)?.d;
     const list = areas.filter((a) => a.d === d);
     if (!list.length) continue;
     const a = pick(list);
@@ -235,7 +253,7 @@ function placeCorps(W, n = 4) {
     // Rund um den Bau (5×5) nichts anderes mehr hinsetzen
     areas = areas.filter((b) => Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) > 3);
     if (W.map.trees) W.map.trees = W.map.trees.filter(([tx, ty]) => Math.max(Math.abs(tx - a.x), Math.abs(ty - a.y)) > 1);
-    worldLog(W, `${K.icon} ${K.name} eröffnet einen Standort im Stadtteil ${DISTRICTS[d].name}. Konzerne arbeiten nur mit großen Systemhäusern (ab Stufe 4).`, 'city');
+    worldLog(W, `${K.icon} ${K.name} eröffnet einen Standort im Stadtteil ${DISTRICTS[d].name}. Konzerne arbeiten nur mit großen Systemhäusern (ab Stufe ${OPEN.corp}).`, 'city');
   }
 }
 
@@ -290,10 +308,11 @@ function stepLandmarks(W) {
   const hall = W.customers.find((c) => c.kind === 'cityhall');
   if (!hall || W.t < (W.nextLandmark ?? 0)) return;
   W.nextLandmark = W.t + 6;
-  if (!Object.values(W.companies).some((C) => !C.bot && !C.test && C.lvl >= LANDMARK.lvl)) return;
+  const top = Math.max(0, ...Object.values(W.companies).filter((C) => !C.bot && !C.test).map((C) => C.lvl));
+  if (top < LANDMARK.lvl) return;
   if (W.tenders.some((T) => T.c === hall.id)) return;
   const taken = new Set([...(W.landmarks || []).map((L) => L.k), ...Object.values(W.companies).flatMap((C) => C.projects.map((P) => P.s))]);
-  const left = Object.keys(LANDMARKS).filter((k) => !taken.has(k));
+  const left = Object.keys(LANDMARKS).filter((k) => !taken.has(k) && SERVICES[k].lvl <= top); // nur, was schon jemand bauen darf
   if (!left.length) return;
   newTender(W, hall, pick(left));
   W.nextLandmark = W.t + ri(LANDMARK.gap[0], LANDMARK.gap[1]);
@@ -302,13 +321,25 @@ function stepLandmarks(W) {
 // Junge Spielerfirma (noch im Neulingsbonus) hat bei dieser Anfrage schon geboten
 const BOT_HOLD = 0.3, BOT_HOLD_LVL1 = 0.1;
 const STARTER_GAP = [8, 14]; // Stunden zwischen zwei Nachbarschafts-Anfragen
-// Bietet eine junge Spielerfirma mit, halten sich Computer-Firmen zurück, bei Firmen auf Stufe 1 noch deutlich mehr
-const botHold = (W, T) => Math.min(1, ...Object.keys(T.bids).map((id) => { const F = W.companies[id]; return !F || F.bot ? 1 : F.lvl === 1 ? BOT_HOLD_LVL1 : F.done < NEWBIE_END ? BOT_HOLD : 1; }));
+// Bietet eine junge Spielerfirma mit, halten sich Computer-Firmen zurück, bei Firmen unter Stufe 20 noch deutlich mehr
+const botHold = (W, T) => Math.min(1, ...Object.keys(T.bids).map((id) => { const F = W.companies[id]; return !F || F.bot ? 1 : isNewbie(F) ? BOT_HOLD_LVL1 : F.done < NEWBIE_END ? BOT_HOLD : 1; }));
+
+// 2026-12-24: Aus 10 Firmenstufen wurden 100. Bestehende Firmen stehen danach auf dem passenden Zehner und behalten alles.
+function toHundred(W) {
+  if (W.lvl100) return;
+  W.lvl100 = true;
+  for (const C of Object.values(W.companies)) {
+    C.lvl = Math.min(MAX_LVL, C.lvl * 10);
+    for (const x of C.chron || []) if (x.icon === '⭐') x.text = x.text.replace(/Stufe (\d+)/, (_, n) => `Stufe ${n * 10}`);
+    if (!C.bot) clog(C, W, `Es gibt jetzt 100 Firmenstufen statt 10. Deine Firma steht auf Stufe ${C.lvl} und behält alles, was sie schon freigeschaltet hat. Den ganzen Weg findest du im Bereich Firma.`, 'ok');
+  }
+}
 
 function stepWorld(W, h) {
+  toHundred(W);
   const year = Math.floor(W.t / 2016); // 12 Spielwochen = 1 Jahr
   W.t += h;
-  if (Math.floor(W.t / 2016) > year) worldLog(W, `🎆 Frohes neues Jahr! Byte City startet ins Jahr ${year + 2}. Über der Stadt knallt das Feuerwerk.`);
+  if (Math.floor(W.t / 2016) > year) worldLog(W, `🎆 Frohes neues Jahr! Funkelfurt startet ins Jahr ${year + 2}. Über der Stadt knallt das Feuerwerk.`);
   // Balancing 2026-12: Gehälter wurden etwa verdoppelt. Bestehende Welten einmal nachziehen.
   if (!W.bal2) {
     W.bal2 = true;
@@ -360,11 +391,35 @@ function stepWorld(W, h) {
         nextId: Math.max(0, ...W.customers.map((c) => c.id)) + 1 };
       const add = generateCity((W.seed || 1) + 80, EAST_DISTRICTS, keep), have = new Set(W.map.roads.map(([x, y]) => `${x},${y}`));
       W.map.w = MAP_W; W.map.h = MAP_H;
-      W.map.roads = [...W.map.roads, ...roadTiles().filter(([x, y]) => !have.has(`${x},${y}`))];
+      W.map.roads = [...W.map.roads, ...gridTiles().filter(([x, y]) => !have.has(`${x},${y}`))];
       W.map.trees = [...(W.map.trees || []), ...add.trees];
       W.customers.push(...add.customers.map((cu) => ({ ...cu, since: W.t }))); W.plots.push(...add.plots);
       worldLog(W, '🗺️ Die Insel ist gewachsen: Rechts neben der Innenstadt liegt jetzt die Altstadt mit ihren Gassen, darunter ein großes Ausflugsgebiet mit viel Platz im Grünen.');
     }
+  }
+  // 2.0.0: Die Stadt heißt Funkelfurt, Rathaus und Flughafen bestehender Welten ziehen mit
+  for (const cu of W.customers) if (cu.kind === 'cityhall') cu.name = CITYHALL.name; else if (cu.kind === 'airport') cu.name = AIRPORT.name;
+  // 2.0.0: Salzhafen, die Hafenstadt südlich von Funkelfurt. Es kommen nur Kunden und Grundstücke dazu, alles andere bleibt.
+  if (!W.port) {
+    W.port = true;
+    if (!W.customers.some(atPort)) {
+      const keep = { used: [...W.customers, ...W.plots].map((p) => [p.x, p.y]), names: new Set(W.customers.map((c) => c.name)), surnames: new Set(),
+        nextId: Math.max(0, ...W.customers.map((c) => c.id)) + 1 };
+      const add = generateCity((W.seed || 1) + 443, PORT_DISTRICTS, keep);
+      W.customers.push(...add.customers.map((cu) => ({ ...cu, since: W.t }))); W.plots.push(...add.plots);
+      worldLog(W, '⚓ Die Landstraße nach Süden ist fertig: Sie führt am Meer entlang nach Salzhafen, einer Hafenstadt mit Grachten, Leuchtturm und Containerhafen. Ab Stufe 31 bekommst du dort Aufträge.');
+    }
+  }
+  if (!W.newPlan) { W.newPlan = true; if (W.port) replan(W); }
+  // 2.0.14: Die Hafenstadt hieß bis dahin Salzhaven, alte Meldungen bekommen den neuen Namen
+  if (!W.salzhafen) {
+    W.salzhafen = true;
+    for (const l of [W.log, ...Object.values(W.companies).map((C) => C.log)].flat()) if (l?.text) l.text = l.text.replaceAll('Salzhaven', 'Salzhafen');
+  }
+  // 2.0.0: Betriebe in den Dörfern im Umland, die Dörfer brauchen erst Glasfaser
+  if (!W.villages) {
+    addVillages(W);
+    worldLog(W, '📡 Die Dörfer rund um Funkelfurt wollen schnelles Internet. Wer das Firmenzertifikat Netzbetreiber hat, kann ab Stufe 29 Glasfaser dorthin legen, danach vergeben Höfe, Praxen und Betriebe dort Aufträge.');
   }
   // Monitoring und Patch-Management sind seit 2026-12 ein Dienst (Schlüssel patch)
   if (!W.rmm) {
@@ -410,6 +465,8 @@ function stepWorld(W, h) {
       clog(H, W, `🎉 ${customer(W, T.c).name} braucht schnell Hilfe und sagt bei einem fairen Angebot sofort zu. Die Anfrage läuft jetzt nur noch ${QUICK_HOURS} Stunden.`, 'ask');
     }
   }
+  // 2.0.2: KI ist nur noch ein Nebengeschäft, alte Käufe werden einmal verrechnet
+  if (!W.kiBal) { W.kiBal = true; for (const C of Object.values(W.companies)) rebalanceAi(C, W); }
   // Konzerne: 4 Stück pro Welt, als großer Bau über 3×3 Kacheln
   if (!W.corps) { W.corps = true; placeCorps(W); }
   if (!W.stadium) { W.stadium = true; placeStadium(W); }
@@ -455,6 +512,7 @@ function stepWorld(W, h) {
   for (const C of Object.values(W.companies)) if (C.rz) stepSite(C, W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
   if (W.msOffers?.length) { const due = W.msOffers.filter((O) => O.at <= W.t); W.msOffers = W.msOffers.filter((O) => O.at > W.t); due.forEach((O) => msResolve(W, O)); }
+  stepFiber(W, h);
   stepFull(W); // Komplettangebote und Komplettkunden
   // Aufgeflogene Hackerangriffe: Die Polizei kommt
   stepHackCases(W);
@@ -491,9 +549,9 @@ function stepWorld(W, h) {
     }
     if (C.opening.left <= 0) delete C.opening;
   }
-  // Nachbarschafts-Anfragen: Solange eine Spielerfirma auf Stufe 1 ist, kommt regelmäßig ein kleiner Auftrag direkt zu ihr
+  // Nachbarschafts-Anfragen: Solange eine Spielerfirma unter Stufe 20 ist, kommt regelmäßig ein kleiner Auftrag direkt zu ihr
   for (const C of Object.values(W.companies)) {
-    if (C.bot || C.test || C.lvl !== 1 || C.opening || W.t < (C.starterNext || 0)) continue;
+    if (C.bot || C.test || !isNewbie(C) || C.opening || W.t < (C.starterNext || 0)) continue;
     if (W.tenders.some((T) => T.starter && T.direct === C.id) || C.projects.length > C.staff.length) { C.starterNext = W.t + 2; continue; } // nicht stapeln, nicht überladen
     C.starterNext = W.t + (openingTender(W, C, true) ? ri(STARTER_GAP[0], STARTER_GAP[1]) : 3);
   }
@@ -501,9 +559,10 @@ function stepWorld(W, h) {
   const ev = currentEvent(W);
   // Mehr aktive Firmen in der Stadt = mehr Nachfrage (siehe cityDemand)
   // Große Karte 2026-12: Die Nachfrage verteilt sich auf mehr Kunden. Gesamtmenge hängt an der Zahl der Firmen, nicht an der Kartengröße.
-  const spread = 27 / Math.max(27, W.customers.filter((c) => !special(c)).length);
+  const spread = 27 / Math.max(27, W.customers.filter((c) => !special(c) && !atPort(c) && !atVillage(c)).length);
   const demand = cityDemand(W) * spread * DEMAND.scale;
   for (const cu of W.customers) {
+    if (areaClosed(W, cu)) continue;
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
     let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || VENUES[cu.kind] ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
     let s;
@@ -562,6 +621,12 @@ function stepWorld(W, h) {
   if (!W.cert2) { W.cert2 = true; for (const C of Object.values(W.companies)) for (const e of C.staff) { if (e.certs?.includes('security') && !e.certs.includes('secbase')) e.certs.push('secbase'); if (e.certs?.includes('microsoft') && !e.certs.includes('m365s')) e.certs.push('m365s'); } }
   if (!W.svc3) { W.svc3 = true; for (const cu of W.customers) addNeeds(cu); }
   if (!W.svc4) { W.svc4 = true; for (const cu of W.customers) addCourse(cu); }
+  // 2.0.0: Internet und Glasfaser in den Bedarf mischen. Wer automatisch auf Netzwerk bietet, bekommt den neuen Bereich dazu.
+  if (!W.svc5) {
+    W.svc5 = true;
+    for (const cu of W.customers) addFiberNeed(cu);
+    for (const C of Object.values(W.companies)) { const a = polAreas(C); if (a.includes('netz') && !a.includes('isp')) a.push('isp'); }
+  }
   stepCustomerLife(W, h);
   W.nextBig ??= W.t + ri(48, 96);
   if (W.t >= W.nextBig) { if (!W.tenders.some((T) => T.big)) newBigJob(W); W.nextBig = W.t + ri(72, 120); }
@@ -593,6 +658,26 @@ const growthHelpers = {
 const yearHelpers = { chron, clog, worldLog, pop, value: (C, W) => value(C, W), customerName: (W, id) => customer(W, id)?.name || null };
 export const awardHelpers = { clog, worldLog, pop, eur, contractsOf: (W, id) => contractsOf(W, id), roomCount: Object.keys(ROOMS).length, extraCount: Object.keys(EXTRAS).length };
 export const goalHelpers = (W) => ({ clog, pop, eur, book, extra: (C) => ({ contracts: contractsOf(W, C.id).length, certs: Object.keys(CERTS).filter((k) => hasCert(C, k)).length }) });
+
+// 2.0.14: Salzhafen bekam einen neuen Grundriss, Funkelfurt lockerere Straßen. Was am Hafen jetzt im Wasser oder auf der Straße
+// stünde, zieht auf den nächsten passenden Platz im selben Stadtteil. Alles auf einem Feld zieht gemeinsam um, sonst ändert sich nichts.
+export function replan(W) {
+  const firms = Object.values(W.companies), at = [...W.customers, ...W.plots, ...firms, ...firms.flatMap((C) => [...(C.branches || []), C.rz, C.soft]), ...(W.landmarks || [])].filter((p) => p && p.x != null);
+  const spots = new Map(); for (const p of at) { const k = `${p.x},${p.y}`; if (!spots.has(k)) spots.set(k, []); spots.get(k).push(p); }
+  for (const d of PORT_DISTRICTS) {
+    const lots = portLots(d), good = new Set(lots.map(String)), here = [...spots].filter(([k]) => { const [x, y] = k.split(',').map(Number); return districtAt(x, y) === d; });
+    const used = here.filter(([k]) => good.has(k)).map(([k]) => k.split(',').map(Number));
+    for (const [k, list] of here) {
+      if (good.has(k)) continue; const [x, y] = k.split(',').map(Number), gap = ([a, b]) => Math.min(9, ...used.map(([u, v]) => Math.max(Math.abs(u - a), Math.abs(v - b))));
+      const to = [3, 2, 1].map((g) => lots.filter((p) => gap(p) >= g).sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0]).find((p, i) => p && (i || Math.hypot(p[0] - x, p[1] - y) < 7)); if (!to) continue;
+      used.push(to); for (const p of list) [p.x, p.y] = to;
+    }
+  }
+  const places = [...at.map((p) => ({ x: p.x, y: p.y, r: p.kind ? footR(p) : 0 })), ...(W.map.sites || []).map(([x, y]) => ({ x, y, r: 0 }))].filter((p) => p.x >= 0 && p.x < MAP_W && p.y >= 0 && p.y < MAP_H);
+  const grid = new Set(gridTiles().map(String)), fits = (W.map.w || 0) >= MAP_W && growTown(places, W.map.roads.filter((p) => !grid.has(String(p))));
+  if (fits) W.map.roads = fits; const road = new Set(W.map.roads.map(String));
+  W.map.trees = (W.map.trees || []).filter(([x, y]) => !road.has(`${Math.round(x)},${Math.round(y)}`));
+}
 
 export function advance(W, hours) {
   let dh = Math.min(hours, MAX_CATCHUP_HOURS);

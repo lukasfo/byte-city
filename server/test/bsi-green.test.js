@@ -12,7 +12,7 @@ const cu = (name, kind) => ({ name, kind, corp: null });
 test('Wer zu welcher Branche gehört', () => {
   assert.equal(nicheOf(cu('Grundschule Am Park', 'school')), 'public');
   assert.equal(nicheOf(cu('Stadtwerke Nord', 'office')), 'public');
-  assert.equal(nicheOf(cu('Rathaus Byte City', 'cityhall')), 'public');
+  assert.equal(nicheOf(cu('Rathaus Funkelfurt', 'cityhall')), 'public');
   assert.equal(nicheOf(cu('Fahrschule Vollgas', 'shop')), null, 'private Schulen nicht');
   assert.equal(nicheOf(cu('Bioladen Löwenzahn', 'shop')), 'green');
   assert.equal(nicheOf(cu('Fernblick Solar', 'factory')), 'green');
@@ -21,7 +21,7 @@ test('Wer zu welcher Branche gehört', () => {
 
 test('BSI: keine Pflicht, aber Vorteil und Treue; braucht Security-Grundlagen', () => {
   const { W, C } = freshWorld();
-  C.lvl = 3; C.cash = 1e5;
+  C.lvl = 30; C.cash = 1e5;
   const s = cu('Gymnasium Süd', 'school');
   assert.equal(nicheLock(C, s), '');
   assert.equal(nichePref(C, s), 0);

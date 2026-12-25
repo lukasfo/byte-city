@@ -9,7 +9,7 @@ import { freshWorld, finiteNumbers } from './helpers.js';
 
 function setup() {
   const { W, C } = freshWorld();
-  W.t += 100; C.cash = 50000;
+  W.t += 100; C.cash = 50000; C.lvl = 10; // ab Stufe 3 gibt es Managed Services, die der Vertrieb anbieten kann
   W.contracts = {}; W.managed = {}; W.msOffers = []; W.tenders = [];
   const near = W.customers.filter((cu) => cu.d === C.d);
   for (const cu of near.slice(0, 3)) W.contracts[cu.id] = { co: C.id, fee: 50, sat: 80, since: W.t, care: W.t };
@@ -114,7 +114,7 @@ test('Vertriebsbüro: Plätze nur für den Vertrieb, Ausbau in Stufen, Miete pro
   const { W, C } = setup();
   const { seatFree, maxStaff, dailyCost } = await import('../src/game/world/core.js');
   const { SALES_OFFICE } = await import('../src/game/data.js');
-  C.lvl = 3; C.cash = 1e6;
+  C.lvl = 30; C.cash = 1e6;
   // Büro voll machen
   while (seatFree(C, 'tech')) C.staff.push({ id: 9200 + C.staff.length, name: 'X', role: 'tech', skill: 3, mot: 80, sal: 100, xp: 0, pid: 0, certs: [] });
   assert.equal(seatFree(C, 'sales'), false);
@@ -153,7 +153,7 @@ test('neuer Wartungsvertrag startet beim üblichen Preis, alte Billigverträge w
   W.contracts[cu.id].fee = Math.round(m * 0.3);
   const cu2 = near[1], m2 = marketFee(cu2); W.contracts[cu2.id].fee = m2; // schon fair, bleibt
   delete W.ctFeeFix; advance(W, 0.1);
-  assert.ok(W.contracts[cu.id].fee >= m * 0.8, 'angehoben');
+  assert.ok(W.contracts[cu.id].fee >= Math.round(m * 0.85 / 5) * 5, `angehoben: ${W.contracts[cu.id].fee} bei üblich ${m}`); // auf 5 gerundet
   // Bekommt der Kunde im selben Takt zufällig neue Bedürfnisse, ändert sich sein üblicher Preis. Dann gilt nur: nicht gesenkt.
   if (marketFee(cu2) === m2) assert.equal(W.contracts[cu2.id].fee, m2); else assert.ok(W.contracts[cu2.id].fee >= m2);
   assert.ok(C.log.some((l) => /Nachverhandelt/.test(l.text)));

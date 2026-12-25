@@ -1,16 +1,16 @@
-// Stadtzeitung „Byte-City-Bote“: Einmal pro Spieltag, kurz nach Mitternacht, erscheint eine Ausgabe mit den
+// Stadtzeitung „Funkelfurter Bote“: Einmal pro Spieltag, kurz nach Mitternacht, erscheint eine Ausgabe mit den
 // Stadtnachrichten des Vortags. Sie nimmt nur, was ohnehin im Stadt-Logbuch steht (W.log mit Art k),
 // sortiert nach Wichtigkeit und Rubrik und macht die wichtigste Meldung zur Schlagzeile.
 // Dazu ein kleiner Kasten „Lage in der Stadt“ mit laufendem Ereignis, Saisonzeiten und offenen Anfragen.
 import { currentEvent } from './core.js';
 
-export const PAPER = { name: 'Byte-City-Bote', keep: 7, max: 8, maxSmall: 2 };
+export const PAPER = { name: 'Funkelfurter Bote', keep: 7, max: 8, maxSmall: 2 };
 
 // Wie wichtig eine Art von Meldung ist (höher = weiter vorne) und in welche Rubrik sie gehört
 const KINDS = {
   cup: [100, 'stadt'], titles: [90, 'stadt'], landmark: [85, 'stadt'], event: [80, 'stadt'], zeroday: [80, 'technik'],
   bigWon: [75, 'wirtschaft'], big: [70, 'wirtschaft'], hackPolice: [70, 'polizei'], level: [65, 'firmen'], corp: [60, 'wirtschaft'],
-  leak: [60, 'technik'], city: [58, 'stadt'], launch: [55, 'technik'], spec: [55, 'firmen'], admin: [55, 'stadt'], growth: [50, 'stadt'],
+  leak: [60, 'technik'], city: [58, 'stadt'], launch: [55, 'technik'], spec: [55, 'firmen'], fiber: [62, 'technik'], admin: [55, 'stadt'], growth: [50, 'stadt'],
   cyber: [48, 'polizei'], cyberSaved: [44, 'polizei'], takeover: [45, 'wirtschaft'], fullsw: [46, 'wirtschaft'], merge: [45, 'wirtschaft'], prodsale: [45, 'technik'],
   crash: [45, 'technik'], quit: [42, 'wirtschaft'], rz: [40, 'firmen'], iso: [40, 'firmen'], auditFail: [42, 'firmen'], season: [38, 'stadt'], hype: [36, 'technik'],
   prodend: [35, 'technik'], branch: [35, 'firmen'], build: [35, 'firmen'], settle: [34, 'firmen'], hackDeface: [32, 'polizei'],

@@ -51,10 +51,10 @@ test('Ohne kleine Firmen keine Steuer, Computer-Firmen sind außen vor', () => {
 test('Kein Hacken nach unten, nach oben schon', () => {
   const { W, big, small } = setup();
   assert.ok(value(small, W) < 0.3 * value(big, W));
-  big.lvl = 3; big.staff.push({ id: 9901, role: 'sec', skill: 6, sal: 100 });
+  big.lvl = 30; big.staff.push({ id: 9901, role: 'sec', skill: 6, sal: 100 });
   small.created = -1e6; big.created = -1e6;
   assert.match(hackBlock(big, W, small), /viel kleiner/);
-  small.lvl = 3; small.staff.push({ id: 9902, role: 'sec', skill: 6, sal: 100 });
+  small.lvl = 30; small.staff.push({ id: 9902, role: 'sec', skill: 6, sal: 100 });
   assert.doesNotMatch(hackBlock(small, W, big), /viel kleiner/);
 });
 

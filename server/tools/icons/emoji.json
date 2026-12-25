@@ -183,6 +183,7 @@
   "🎆": ["sparkles", "amber"],
   "🖌": ["paintbrush", "pink"],
   "🌊": ["waves", "blue"],
+  "⚓": ["anchor", "blue"],
   "🎒": ["backpack", "orange"],
   "🔨": ["hammer", "brown"],
   "🍽": ["utensils", "slate"],
@@ -237,5 +238,8 @@
   "💵": ["geld", "green"],
   "➕": ["plus", "green"],
   "🧪": ["flask-conical", "purple"],
-  "⏩": ["fast-forward", "blue"]
+  "⏩": ["fast-forward", "blue"],
+  "ℹ": ["info", "blue"],
+  "⚖": ["scale", "indigo"],
+  "🏡": ["house", "green"]
 }

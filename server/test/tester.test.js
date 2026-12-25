@@ -8,7 +8,7 @@ import { freshWorld } from './helpers.js';
 
 test('Überspringen beendet Ausbau und Schulungen im nächsten Takt', () => {
   const { W, C } = freshWorld();
-  C.lvl = 2; C.cash = 1e6;
+  C.lvl = 20; C.cash = 1e6;
   act(W, C.id, { type: 'upgrade' });
   assert.ok(C.build);
   const stage = C.build.stage;
@@ -29,12 +29,14 @@ test('Ruf, Geld, Stufe und Projekte', () => {
   assert.equal(C.cash, cash + 10000);
   testAction(W, C, { type: 'level' });
   assert.equal(C.lvl, 2);
+  testAction(W, C, { type: 'level', step: 1 });
+  assert.equal(C.lvl, 10);
   C.projects.push({ id: 99999, c: W.customers[0].id, s: 'stoerung', price: 300, work: 10, done: 0, due: W.t + 20, start: W.t });
   testAction(W, C, { type: 'projects' });
   assert.ok(C.projects.every((P) => P.done >= P.work));
   assert.throws(() => testAction(W, C, { type: 'quatsch' }), GameError);
-  C.lvl = 7;
-  for (const lvl of [8, 9, 10]) {
+  C.lvl = 97;
+  for (const lvl of [98, 99, 100]) {
     testAction(W, C, { type: 'level' });
     assert.equal(C.lvl, lvl);
   }
@@ -44,7 +46,7 @@ test('Ruf, Geld, Stufe und Projekte', () => {
 test('Softwareprodukt sofort fertig', () => {
   const { W, C } = freshWorld();
   assert.throws(() => testAction(W, C, { type: 'product' }), GameError);
-  C.lvl = 3; C.cash = 1e6; C.soft = { lvl: 2 };
+  C.lvl = 30; C.cash = 1e6; C.soft = { lvl: 2 };
   act(W, C.id, { type: 'prodStart', k: 'kanzlei', name: 'Testprodukt' });
   assert.ok(C.prod?.job);
   testAction(W, C, { type: 'product' });
@@ -69,7 +71,7 @@ test('Testfirmen spielen außer Konkurrenz', () => {
 test('Testfirmen dürfen echten Spielern nichts wegnehmen', () => {
   const { W, C } = freshWorld();
   const R = addCompany(W, { userId: 2, name: 'Echte Firma' });
-  C.test = true; C.lvl = 5; R.created = -1000;
+  C.test = true; C.lvl = 50; R.created = -1000;
   const cu = W.customers.find((x) => !W.contracts[x.id]);
   W.contracts[cu.id] = { co: R.id, fee: 100, sat: 10, since: 0, reviewAfter: 999 };
   assert.throws(() => act(W, C.id, { type: 'poach', customerId: cu.id }), /Testfirmen/);
@@ -95,14 +97,14 @@ test('Demo: Bewerber, Anfragen, Zeit, Werte, Zertifikat, Ereignisse', () => {
   const t = W.t;
   testAction(W, C, { type: 'time', step: 0 }, true);
   assert.ok(Math.abs(W.t - t - 24) < 0.01);
-  testAction(W, C, { type: 'set', cash: '50000', rep: 300, lvl: 4 }, true);
-  assert.deepEqual([C.cash, C.rep, C.lvl], [50000, 300, 4]);
+  testAction(W, C, { type: 'set', cash: '50000', rep: 300, lvl: 40 }, true);
+  assert.deepEqual([C.cash, C.rep, C.lvl], [50000, 300, 40]);
   assert.throws(() => testAction(W, C, { type: 'set', cash: 1e10 }), GameError);
   testAction(W, C, { type: 'set', cash: '10000000001' }, true);
   assert.equal(C.cash, 10_000_000_000);
   assert.throws(() => testAction(W, C, { type: 'set', cash: 'abc' }, true), GameError);
-  testAction(W, C, { type: 'set', lvl: 99 }, true);
-  assert.equal(C.lvl, 10);
+  testAction(W, C, { type: 'set', lvl: 999 }, true);
+  assert.equal(C.lvl, 100);
   const e = C.staff[0];
   const cert = Object.entries(CERTS).find(([k, c]) => c.roles.includes(e.role) && !(e.certs || []).includes(k))[0];
   testAction(W, C, { type: 'cert', emp: e.id, cert }, true);
@@ -131,7 +133,7 @@ test('Demo: alle passenden Zertifikate auf einmal', () => {
 
 test('Softwareprodukt fertig: auch das zweite Produkt', () => {
   const { W, C } = freshWorld();
-  C.lvl = 6; C.cash = 1e7; C.soft = { lvl: 3 };
+  C.lvl = 60; C.cash = 1e7; C.soft = { lvl: 3 };
   act(W, C.id, { type: 'prodStart', k: 'kanzlei', name: 'Eins' });
   act(W, C.id, { type: 'prodStart', k: 'gastro', name: 'Zwei' });
   assert.ok(C.prod.job && C.prod2.job);

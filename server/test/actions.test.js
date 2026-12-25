@@ -5,6 +5,8 @@ import { act, advance, lockReason, GameError } from '../src/game/world.js';
 import { freshWorld } from './helpers.js';
 
 const bidable = (W, C) => W.tenders.find((T) => !lockReason(C, W, T));
+// Nicht jede ausgewürfelte Welt hat zum Start eine passende Anfrage: so lange würfeln, bis eine dabei ist
+const worldWithTender = () => { for (let i = 0; i < 200; i++) { const w = freshWorld(); if (bidable(w.W, w.C)) return w; } return freshWorld(); };
 
 test('unbekannte Aktion und fremde Firma werden abgelehnt', () => {
   const { W, C } = freshWorld();
@@ -13,7 +15,7 @@ test('unbekannte Aktion und fremde Firma werden abgelehnt', () => {
 });
 
 test('Angebot abgeben, Preis wird gerundet und begrenzt', () => {
-  const { W, C } = freshWorld();
+  const { W, C } = worldWithTender();
   const T = bidable(W, C);
   assert.ok(T, 'mindestens eine bietbare Anfrage zum Start');
   act(W, C.id, { type: 'bid', tenderId: T.id, pct: 12 });
@@ -25,7 +27,7 @@ test('Angebot abgeben, Preis wird gerundet und begrenzt', () => {
 });
 
 test('Angebot mit ungültigem Preis wird abgelehnt', () => {
-  const { W, C } = freshWorld();
+  const { W, C } = worldWithTender();
   const T = bidable(W, C);
   assert.throws(() => act(W, C.id, { type: 'bid', tenderId: T.id, pct: 'abc' }), GameError);
   assert.equal(T.bids[C.id], undefined);
@@ -59,6 +61,8 @@ test('Räume kaufen: Geld reicht, Stufe zählt, Unsinn wird abgelehnt', () => {
   const { W, C } = freshWorld();
   assert.throws(() => act(W, C.id, { type: 'room', room: 'constructor' }), GameError);
   assert.throws(() => act(W, C.id, { type: 'room', room: 'lounge' }), GameError);
+  assert.throws(() => act(W, C.id, { type: 'room', room: 'kueche' }), GameError);
+  C.lvl = 2;
   act(W, C.id, { type: 'room', room: 'kueche' });
   assert.ok(C.rooms.kueche);
   assert.equal(C.cash, 5000);

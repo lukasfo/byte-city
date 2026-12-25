@@ -4,12 +4,12 @@ import { computeView } from './compute.js';
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { FULL, CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE } from '../data.js';
+import { FULL, CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE, branchMax } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
-  TICKET_HOLD, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
+  TICKET_HOLD, atVillage, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
 } from './core.js';
 import { freeLot } from './customers.js';
 import { msInterest, msFits, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
@@ -22,6 +22,8 @@ import { specOf, specNext } from './spec.js';
 import { rentTemp, endTemp } from './temp.js';
 import { hireAzubi } from './azubi.js';
 import { fullOffer } from './komplett.js';
+import { layFiber } from './fiber.js';
+import { dropServices, lostText } from './wechsel.js';
 
 // Schulung erst, wenn sich die echte Stufe gezeigt hat
 const SKILL_UNKNOWN = (e) => `Eine Schulung für ${e.name} geht erst, wenn sich nach der Einarbeitung die echte Stufe gezeigt hat.`;
@@ -208,7 +210,7 @@ export function act(W, companyId, a) {
       book(C, 'schul', e.plan.cost); delete e.plan;
       return `Vormerkung für ${e.name} gestrichen, das Geld ist zurück.`;
     }
-    // Spezialisierung ab Stufe 3: erste Wahl kostenlos, ein Wechsel kostet Geld und geht erst nach einer Sperrfrist
+    // Spezialisierung: erste Wahl kostenlos, ein Wechsel kostet Geld und geht erst nach einer Sperrfrist
     case 'spec': {
       const S = own(SPECS, a.spec);
       if (!S) throw new GameError('Unbekannte Spezialisierung');
@@ -277,6 +279,7 @@ export function act(W, companyId, a) {
       clog(C, W, re ? `Die Nachprüfung für ${A.name} läuft (${eur(price)}, etwa ${hours} Spielstunden). Die Auditoren schauen, ob die Mängel behoben sind.` : `Die Auditoren für ${A.name} sind im Haus (${eur(price)}, etwa ${hours} Spielstunden). Sie schauen in jeden Schrank.`, 'ok');
       return re ? `Nachprüfung für ${A.name} gestartet` : `Audit für ${A.name} gestartet`;
     }
+    case 'fiber': return layFiber(C, W, a.village, GameError);
     case 'upgrade': {
       const nb = BUILDINGS[stageOf(C) + 1];
       if (!nb) throw new GameError('Dein Firmensitz ist schon ganz ausgebaut.');
@@ -320,6 +323,7 @@ export function act(W, companyId, a) {
       const X = own(EXTRAS, a.k);
       if (!X) throw new GameError('Unbekanntes Extra');
       if (C.lvl < EXTRA.lvl || stageOf(C) < EXTRA.stage) throw new GameError(`Campus-Extras gibt es ab Firmenstufe ${EXTRA.lvl} mit fertigem ${BUILDINGS[EXTRA.stage].name}.`);
+      if (C.lvl < X.lvl) throw new GameError(`${X.name} gibt es ab Stufe ${X.lvl}.`);
       if (hasExtra(C, a.k)) throw new GameError(`${X.name} hast du schon.`);
       if (C.cash < X.price) throw new GameError(`${X.name} kostet ${eur(X.price)}.`);
       book(C, 'ausb', -X.price); (C.extras ||= {})[a.k] = W.t;
@@ -330,8 +334,9 @@ export function act(W, companyId, a) {
     case 'branch': {
       const d = own(DISTRICTS, a.d);
       if (!d) throw new GameError('Unbekannter Stadtteil');
+      if (atVillage(a)) throw new GameError('In den Dörfern gibt es keine Grundstücke für Firmen.');
       if (C.lvl < BRANCH.lvl) throw new GameError(`Niederlassungen gibt es ab Firmenstufe ${BRANCH.lvl}.`);
-      const maxBranches = Math.min(7, C.lvl) - 2;
+      const maxBranches = branchMax(C.lvl);
       if ((C.branches?.length || 0) >= maxBranches) throw new GameError(`Mit Stufe ${C.lvl} kannst du höchstens ${maxBranches} Niederlassung${maxBranches === 1 ? '' : 'en'} haben.`);
       if (d.lvl > C.lvl) throw new GameError(`Den Stadtteil ${d.name} schaltest du mit Stufe ${d.lvl} frei.`);
       if (C.d === a.d || C.branches?.some((b) => b.d === a.d)) throw new GameError(`Im Stadtteil ${d.name} bist du schon vertreten.`);
@@ -367,7 +372,7 @@ export function act(W, companyId, a) {
         AW.note(C, 'poachC');
         pop(W, cu.x, cu.y, 'switch', `Wechselt zu ${C.name}`, C);
         clog(C, W, `Abgeworben: ${cu.name} ist jetzt dein Wartungskunde (+${eur(ct.fee * 0.9)} pro Tag).`, 'ok');
-        clog(H, W, `${C.name} hat dir ${cu.name} abgeworben. Halte deine Kunden mit genug Servicedesk zufrieden.`, 'ko');
+        clog(H, W, `${C.name} hat dir ${cu.name} abgeworben.${lostText(dropServices(W, cu, H))} Halte deine Kunden mit genug Servicedesk zufrieden.`, 'ko');
         news(W, 'poach', { g: C.name, c: cu.name, f: H.name });
         return `${cu.name} abgeworben`;
       }

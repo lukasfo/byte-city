@@ -328,10 +328,10 @@
           <label class="field">Computer-Firmen als Lückenfüller<select data-set="bots">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${A.bots === n ? 'selected' : ''}>${n === 0 ? 'keine' : n}</option>`).join('')}</select>
             <span class="hint">Beleben eine kleine Welt. Kommen mehr Kollegen dazu, kannst du sie wieder herausnehmen.</span></label></div>
         <form class="card" id="announceform"><h2>📢 Ankündigung an alle</h2>
-          <p class="mute">Jeder Spieler sieht sie einmal als Fenster im Spiel (3 Tage lang), danach steht sie in den Stadtmeldungen und auf dem Infoscreen.</p>
+          <p class="mute">Jeder Spieler sieht sie als Fenster im Spiel, bis er auf „Alles klar“ drückt. Sie steht auch in den Stadtmeldungen und auf dem Infoscreen.</p>
           <label class="field">Text<textarea name="text" maxlength="200" minlength="3" required placeholder="Heute um 20 Uhr gibt es ein Update, das Spiel ist kurz weg."></textarea></label>
           <div class="row end"><button class="btn small">Senden</button></div>
-          ${(A.announces || []).length ? `<div class="h2" style="font-size:15px;margin-top:14px">Bisherige Ankündigungen</div>${A.announces.map((x) => `<div class="logrow"><span class="ic" aria-hidden="true">📢</span><div style="flex:1"><div>${esc(x.text)}</div><div class="when">${esc(ago(x.at))}${x.live ? ' · <span class="ok">wird gerade als Fenster gezeigt</span>' : ''}</div></div>${dangerBtn(`an${x.id}`, 'unannounce', 'Löschen', 'Wirklich?', `data-id="${x.id}"`)}</div>`).join('')}` : ''}</form>
+          ${(A.announces || []).length ? `<div class="h2" style="font-size:15px;margin-top:14px">Bisherige Ankündigungen</div>${A.announces.map((x) => `<div class="logrow"><span class="ic" aria-hidden="true">📢</span><div style="flex:1"><div>${esc(x.text)}</div><div class="when">${esc(ago(x.at))} · bestätigt von ${x.seen} von ${x.players}</div></div>${dangerBtn(`an${x.id}`, 'unannounce', 'Löschen', 'Wirklich?', `data-id="${x.id}"`)}</div>`).join('')}` : ''}</form>
         <div class="card"><h2>🌦️ Gerade in der Stadt</h2>
           ${ev ? `<div class="alert ${ev.good ? 'a-ok' : 'a-warn'}" style="margin-top:8px"><span class="ic">${ev.good ? '📈' : '📉'}</span><div><b>${esc(ev.name)}</b><div class="small">${esc(ev.text)}</div></div></div>` : '<p class="mute">Gerade kein besonderes Ereignis.</p>'}
           ${(A.seasons || []).length ? `<div class="row" style="margin-top:10px">${A.seasons.map((s) => `<span class="tag info">${esc(s.icon)} ${esc(s.name)}</span>`).join('')}</div>` : ''}</div>

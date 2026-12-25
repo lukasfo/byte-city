@@ -171,6 +171,13 @@ export const FLAVOR = {
   ],
   // Tickets passend zum Stadtteil
   ticketsBy: {
+    doerfer: [
+      '{c} hat das neue Glasfaserkabel mit einer Schleife verziert. Leider mit einer sehr engen.',
+      'Bei {c} steht der Router jetzt im Hühnerstall. Dort ist der Empfang am besten, sagen die Hühner.',
+      '{c} bedankt sich für die Hilfe mit einem Glas Honig und zwei Dutzend Eiern.',
+      'Der Techniker kam bei {c} an, wurde erst einmal zum Essen gesetzt und hat dann den Stecker wieder eingesteckt.',
+      'Bei {c} war das Internet weg, weil der Traktor über den Verteilerkasten gefahren ist. Der Traktor gewinnt immer.',
+    ],
     dorf: [
       'Bei {c} hat der Hofhund das Netzwerkkabel angeknabbert. Der Hund ist offline, das Netz auch.',
       '{c} fragt, ob die Kühe auch WLAN brauchen. „Der Nachbar hat das für die Melkmaschine.“',
@@ -691,6 +698,7 @@ export const TICKETS = {
     'Neuer Kollege braucht ein Konto', 'Laptop macht komische Geräusche', 'Update hängt bei 99 %', 'Excel-Datei lässt sich nicht öffnen',
     'Verdächtige E-Mail angeklickt', 'Netzlaufwerk fehlt', 'Tastatur tippt doppelt', 'Lizenz abgelaufen', 'Handy bekommt keine Mails mehr',
   ],
+  doerfer: ['Melkroboter findet das WLAN nicht', 'Kasse im Hofladen hängt', 'Router steht im Regen', 'Kamera im Stall zeigt nur Heu', 'Wartezimmer hat kein Internet'],
   dorf: ['Kassensystem hängt', 'Router im Stall ausgefallen', 'Kartenterminal will nicht', 'Webcam für den Hofladen-Stream geht nicht'],
   stadt: ['DATEV startet nicht', 'Praxissoftware ist langsam', 'Kartenlesegerät meldet Fehler', 'Elektronische Akte lädt nicht'],
   gewerbe: ['Lagerscanner verbinden sich nicht', 'Telefonanlage klingelt nicht', 'Warenwirtschaft meldet Datenbankfehler', 'Etikettendrucker streikt'],
@@ -864,6 +872,11 @@ export const NEWS = {
     'Personalkarussell: {e} geht von {f} zu {g}.',
     '{g} hat {e} von {f} abgeworben.',
     '{e} sagt {f} Tschüss und heuert bei {g} an. Die Abschiedskarte war eher kurz.',
+  ],
+  fiber: [
+    '{v} ist am Netz: {f} hat die Glasfaserleitung fertig. Im Gasthof lief sofort das erste Katzenvideo.',
+    'Schnelles Internet in {v}! {f} hat gebuddelt, das halbe Dorf hat zugeschaut.',
+    '{f} schließt {v} ans Glasfasernetz an. Der Bürgermeister hat als Erstes sein Passwort vergessen.',
   ],
   spec: [
     '{f} setzt jetzt auf einen Schwerpunkt: {i} {s}.',

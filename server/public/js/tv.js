@@ -59,7 +59,7 @@
     const humans = S.firms.filter((f) => !f.bot).length, held = S.customers.filter((c) => c.holder != null).length;
     const stat = (v, l) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`;
     $('stats').innerHTML = stat(S.firms.length, humans === S.firms.length ? 'Firmen' : `Firmen (${humans} Spieler)`)
-      + stat(`${held}/${S.customers.length}`, 'Kunden mit Wartungsvertrag') + stat(S.tenders, 'offene Anfragen')
+      + stat(`${held}/${openCust()}`, 'Kunden mit Wartungsvertrag') + stat(S.tenders, 'offene Anfragen')
       + stat(nf.format(S.firms.reduce((a, f) => a + f.staff, 0)), 'Mitarbeiter in der Stadt');
     const ev = S.event || (S.calendar.seasons[0] && { ...S.calendar.seasons[0], season: true });
     const box = $('event');
@@ -125,6 +125,7 @@
     levelup: '⭐', quit: '🚪', sick: '🤒', warn: '⚠️', build: '🏗️', star: '⭐', ticket: '🎫', visit: '☕', party: '🎉', crane: '🏗️' };
   const seen = new Set(); const hot = []; const recent = []; // recent: letzte Meldungen fürs Stadtgeflüster, wenn die Liste ausgeblendet ist
   const firmAt = (x, y) => S.firms.find((f) => f.x === x && f.y === y) || null;
+  const openCust = () => S.customers.filter((c) => !c.closed).length; // Dörfer ohne Glasfaser zählen noch nicht
   const custAt = (x, y) => S.customers.find((c) => c.x === x && c.y === y) || null;
   function describe(e) {
     const firm = S.firms.find((f) => f.id === e.firm) || null, hq = firmAt(e.x, e.y), cu = hq ? null : custAt(e.x, e.y);
@@ -166,7 +167,7 @@
   /* ---------- Sprüche nur für den Infoscreen (reine Unterhaltung, verraten nichts Privates) ---------- */
   // {f}/{g} zufällige Firmen, {top} Spitzenreiter, {last} Letzter der Rangliste, {c} Kunde, {d} Stadtteil, {n} Zufallszahl
   const TV_LINES = [
-    '📺 Live aus Byte City: Die Server laufen, die Kaffeemaschinen auch.',
+    '📺 Live aus Funkelfurt: Die Server laufen, die Kaffeemaschinen auch.',
     '☕ Kaffeeverbrauch der IT-Branche heute: {n} Tassen. Tendenz steigend.',
     '🖨️ Wetterbericht: Im ganzen Stadtgebiet leichte Druckerstaus, gegen Abend auflockernd.',
     '📡 Verkehrsfunk: Auf der Datenautobahn bei {d} stockender Verkehr. Grund ist ein Update.',
@@ -176,7 +177,7 @@
     '🔐 Erinnerung an alle: „Passwort123“ ist kein Passwort. Auch nicht mit Ausrufezeichen.',
     '📞 Die Hotline von {f} meldet: 40 % aller Anrufe lösen sich durch Neustart.',
     '🦆 Bei {f} gibt es jetzt eine Quietscheente zum Fehlererklären. Sie hört gut zu.',
-    '🎧 Radio Byte City spielt: „Highway to Shell“.',
+    '🎧 Radio Funkelfurt spielt: „Highway to Shell“.',
     '💾 Heute vor vielen Jahren: Die erste Diskette der Stadt war voll. Mit 1,44 MB.',
     '🧯 Brandschutzübung bei {f}: Alle draußen, nur der Server durfte drinbleiben.',
     '🤖 Die KI von {g} hat ein Gedicht geschrieben. Es reimt sich auf „Firewall“.',
@@ -186,7 +187,7 @@
     '🪟 Bei {c} wurde ein Update auf Freitag 16:55 Uhr gelegt. Mutig.',
     '👀 Gerücht: {f} und {g} grüßen sich beim Bäcker nicht mehr.',
     '🧩 Bei {c} heißt das WLAN jetzt „Virus-Gefahr“. Die Nachbarn sind beunruhigt.',
-    '📈 Byte-City-Index: IT-Aktien steigen, Druckerpatronen sind wieder teurer als Gold.',
+    '📈 Funkelfurter Index: IT-Aktien steigen, Druckerpatronen sind wieder teurer als Gold.',
     '🧹 Frühjahrsputz bei {f}: 14 kaputte Mäuse gefunden, 2 davon lebendig.',
     '🌧️ Achtung: In der Cloud ist heute mit Schauern zu rechnen.',
     '🚀 {top} soll ein Raketen-Emoji im Firmenchat haben. Sehr ambitioniert.',
@@ -255,6 +256,7 @@
     const colorOf = (id) => S.firms.find((f) => f.id === id)?.color || null;
     window.BCMap.update({
       map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water, sites: S.map.sites },
+      villages: (S.villages || []).map((v) => ({ id: v.id, state: v.state, start: v.start, end: v.end, color: colorOf(v.co) })),
       clock: { t: S.t, speed: S.speed }, // Tageszeit und Jahreszeit auf der Karte
       customers: S.customers.map((c) => ({ id: c.id, name: c.name, x: c.x, y: c.y, district: c.d, kind: c.kind, look: c.look, seats: c.seats, holderColor: colorOf(c.holder), it: c.holder ? 1 + (c.ms || 0) : 0, app: c.app?.color || null, tender: null, selected: false })),
       events: S.events.map((e) => ({ ...e, mine: false })),
@@ -299,7 +301,7 @@
     if (n % 6 === 0) {
       go(0, 0, 'fit', 7000, [0, 0, 0.008, 0.01], off() * 0.6, 0, look());
       const held = S.customers.filter((c) => c.holder != null).length;
-      caption(`<div class="lg">🗺️</div><div><div class="k">Überblick</div><b>Die ganze Stadt</b><span>${S.firms.length} Firmen kämpfen um ${S.customers.length} Kunden, ${held} sind schon vergeben.</span></div>`);
+      caption(`<div class="lg">🗺️</div><div><div class="k">Überblick</div><b>Die ganze Stadt</b><span>${S.firms.length} Firmen kämpfen um ${openCust()} Kunden, ${held} sind schon vergeben.</span></div>`);
       ms = 14000;
     } else if (n % 4 === 2 && (S.activity.trips || []).some((t) => t.who?.length)) {
       // Verfolgerszene: ein Firmenwagen auf dem Weg zum Kunden, Kamera fährt nah mit

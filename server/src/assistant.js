@@ -10,6 +10,7 @@ import { LEVELS, ROLES, SERVICES, DISTRICTS, MANAGED, CERTS, FIRM_CERTS, ROOMS, 
 import { RELEASES, VERSION } from './releases.js';
 import { maxStaff, salesSeats, softLvl } from './game/world/core.js';
 import { SOFT, MONTHS } from './game/data.js';
+import { levelPath } from './game/path.js';
 
 // Werte aus der .env: Leerzeichen und Kommentare dahinter (# …) abschneiden, leere Werte gelten als nicht gesetzt
 export const envVal = (v) => String(v ?? '').replace(/\s+#.*$|^#.*$/, '').trim();
@@ -175,7 +176,8 @@ So antwortest du:
 - Reiner Text ohne Markdown, ohne Überschriften und ohne Emojis. Für Schritte darfst du einzelne Zeilen mit „1.“, „2.“ beginnen.
 - In "ziele" stehen höchstens 3 Menüs, die zur Antwort passen, das wichtigste zuerst. Der Spieler bekommt dafür Knöpfe „Hier geht's zu …“. Schlage nur Bereiche vor, die beim Spieler schon freigeschaltet sind (siehe Spielstand). Ist ein Bereich noch nicht da, erkläre kurz, wann er auftaucht. Bei Ablehnungen bleibt "ziele" leer.
 
-Firmenstufen: ${LEVELS.slice(1).map((l, i) => `${i + 1} ${l.name}${l.need ? ` (Aufstieg mit ${l.need})` : ''}`).join('; ')}.
+Firmenstufen gehen von 1 bis ${LEVELS.length - 1}. Neue Titel: ${levelPath().filter((p) => p.name).map((p) => `${p.lvl} ${p.name}${p.need ? ` (Aufstieg mit ${p.need})` : ''}`).join('; ')}. Dazwischen steigen die Anforderungen gleichmäßig.
+Was ab welcher Firmenstufe dazukommt: ${levelPath().filter((p) => p.lvl <= 71 && p.items.length).map((p) => `${p.lvl}: ${p.items.map((x) => x.name).join(', ')}`).join('; ')}. Danach je Stufe ein weiterer GPU-Ausbau.
 Rollen im Team: ${Object.values(ROLES).join(', ')}.
 
 Menüs, zu denen du führen kannst (Schlüssel: Bedeutung):
@@ -193,7 +195,7 @@ ${wissenText()}
 Nachschlagewerk aus dem Spiel (diese Namen und Voraussetzungen sieht jeder Spieler im Spiel):
 ${lexikonText()}
 
-Versionshinweise (aktuelle Version ${VERSION}, neueste zuerst). Fragt der Spieler, was neu ist oder was sich geändert hat, fasse die passenden Versionen kurz zusammen. Bei „im letzten Update“ ist die oberste Version gemeint; wurden am selben Tag mehrere Versionen veröffentlicht, nimm die vom selben Tag zusammen. Wähle aus, was zur Firma des Spielers passt (siehe Spielstand), und nenne höchstens drei bis vier Punkte. Als Ziel passt dann oft „releases“.
+Versionshinweise (aktuelle Version ${VERSION}, neueste zuerst). Fragt der Spieler, was neu ist oder was sich geändert hat, fasse die passenden Versionen kurz zusammen. Ein Update enthält oft mehrere kleine Versionen auf einmal: Bei „im letzten Update“ nimm die obersten Versionen zusammen, deren Datum nah beieinander liegt, nicht nur die allerneueste. Wähle aus, was zur Firma des Spielers passt (siehe Spielstand), und nenne höchstens drei bis vier Punkte. „Ich“ ist in den Versionshinweisen der Mensch, der Byte City entwickelt, nicht du: Gib solche Sätze nie als deine eigenen wieder. Als Ziel passt dann oft „releases“.
 ${releasesText()}`;
 
 const SCHEMA = {

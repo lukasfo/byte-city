@@ -1,5 +1,5 @@
 // Prüft vor allem, dass keine Namen fehlen (no-undef), z. B. ein vergessener Import nach dem Aufteilen von Dateien.
-// Auch der Browser-Code in public/js: map3d.js ist ein Modul, alle anderen sind klassische Skripte.
+// Auch der Browser-Code in public/js: map3d.js, kugel.js, planet*.js, port*.js, doerfer.js und dorf*.js sind Module, alle anderen sind klassische Skripte.
 import globals from 'globals';
 
 const rules = { 'no-undef': 'error', 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }] };
@@ -18,7 +18,7 @@ export default [
     rules,
   },
   {
-    files: ['public/js/map3d.js'],
+    files: ['public/js/map3d.js', 'public/js/kugel.js', 'public/js/planet*.js', 'public/js/port*.js', 'public/js/doerfer.js', 'public/js/dorf*.js', 'public/js/seewege.js', 'public/js/bauweise.js', 'public/js/raumfahrt.js', 'public/js/raumfahrt-karte.js'],
     languageOptions: { sourceType: 'module' },
   },
 ];

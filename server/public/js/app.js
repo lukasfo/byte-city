@@ -273,12 +273,21 @@
     if ('news' in data) ui.news = data.news;
     if (data.version) ui.version = data.version;
     if (ui.news && !ui.newsShown && !ui.update && $('modal').hidden && localStorage.getItem('bc_intro')) { ui.newsShown = true; showModal(newsModal(ui.news), true); }
-    // Ankündigung der Stadtverwaltung: einmal als Fenster, sobald gerade kein anderes offen ist
-    const an = S.announce;
-    if (an && localStorage.getItem('bc.announceSeen') !== String(an.id) && $('modal').hidden && localStorage.getItem('bc_intro')) {
-      localStorage.setItem('bc.announceSeen', String(an.id));
-      showModal(`<h2>📢 Ankündigung</h2><p class="mute small" style="margin-top:-4px">von der Stadtverwaltung</p><p style="font-size:17px">${esc(an.text)}</p><button class="btn" data-act="close">Alles klar</button>`);
-    }
+    if ('announces' in data) ui.announces = data.announces;
+    showAnnounces();
+  }
+  // Ankündigungen der Stadtverwaltung: bleiben, bis der Spieler sie mit „Alles klar“ bestätigt.
+  // Verdrängt ein anderes Fenster sie oder wird neu geladen, kommen sie wieder.
+  function showAnnounces() {
+    const list = (ui.announces || []).filter((a) => a.at > (ui.announceAck || 0));
+    const key = list.map((a) => a.id).join(','), open = $('modal').hidden ? null : $('modalc').querySelector('[data-announces]');
+    if (open?.dataset.announces === key) return;
+    if (!list.length) { if (open) $('modal').hidden = true; return; } // zurückgenommen oder woanders bestätigt
+    if ((!open && !$('modal').hidden) || !localStorage.getItem('bc_intro')) return;
+    const when = (at) => new Date(at).toLocaleString('de-DE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    showModal(`<div data-announces="${esc(key)}"><h2>📢 ${list.length > 1 ? 'Ankündigungen' : 'Ankündigung'}</h2><p class="mute small" style="margin-top:-4px">von der Stadtverwaltung</p>
+      ${list.map((a) => `<p style="font-size:17px;overflow-wrap:anywhere">${esc(a.text)}<br><span class="mute small">${esc(when(a.at))} Uhr</span></p>`).join('')}
+      <button class="btn" data-act="announce-ok" data-at="${list.at(-1).at}">Alles klar</button></div>`);
   }
   // Offene Chefsachen im Browser-Tab: Zahl im Titel und ein roter Punkt am Symbol
   let tabN = -1, iconImg = null;
@@ -289,7 +298,7 @@
     document.title = n ? `(${n}) Byte City` : 'Byte City';
     const link = document.querySelector('link[rel="icon"]');
     if (!link) return;
-    if (!n) { link.type = 'image/svg+xml'; link.href = 'img/logo.svg'; return; }
+    if (!n) { link.type = 'image/svg+xml'; link.href = 'img/logo-klein.svg'; return; }
     const draw = () => {
       const c = document.createElement('canvas'); c.width = c.height = 64;
       const x = c.getContext('2d'); x.drawImage(iconImg, 0, 0, 64, 64);
@@ -297,7 +306,7 @@
       x.fillStyle = '#ffffff'; x.font = 'bold 20px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n > 9 ? '9+' : String(n), 48, 17);
       link.type = 'image/png'; link.href = c.toDataURL('image/png');
     };
-    if (iconImg?.complete) draw(); else { iconImg = new Image(); iconImg.onload = draw; iconImg.src = 'img/logo-180.png'; }
+    if (iconImg?.complete) draw(); else { iconImg = new Image(); iconImg.onload = draw; iconImg.src = 'img/logo-klein.svg'; }
   }
   // Jahresbericht: Rückblick ohne Zahlenwüste, ein paar Höhepunkte
   function yearReport(y, modal) {
@@ -376,11 +385,12 @@
   // In Listen: breite eigene Logos ohne Rahmen, alles andere wie gewohnt
   const logoBadge = (f, size) => (window.BCLogos ? window.BCLogos.badge(f.logo, f.color, size) : '');
   // Kamera zum Kunden fahren, dabei den Teil der Karte meiden, den das Panel verdeckt
-  function showOnMap(cid) {
-    const c = cid != null ? cust(cid) : S.firms.find((f) => f.mine); if (!c || !window.BCMap?.focus) return;
+  function showOnMap(cid) { focusAt(cid != null ? cust(cid) : S.firms.find((f) => f.mine)); }
+  function focusAt(c, zoom = 3.6) {
+    if (!c || !window.BCMap?.focus) return;
     const d = $('drawer').getBoundingClientRect(), m = $('map').getBoundingClientRect(), mobile = !matchMedia('(min-width: 761px)').matches;
     const offX = !mobile && ui.drawer ? Math.max(0, m.right - d.left) / 2 : 0, offY = mobile && ui.drawer ? Math.max(0, m.bottom - d.top) / 2 : 0;
-    BCMap.focus(c.x, c.y, 3.6, offX, offY);
+    BCMap.focus(c.x, c.y, zoom, offX, offY);
     pushMap();
   }
   window.addEventListener('bcmap-ready', () => pushMap()); // 3D-Karte kommt als Modul etwas später
@@ -400,6 +410,7 @@
     const colorOf = (id) => firm(id)?.color || null;
     BCMap.update({
       map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water, sites: S.map.sites },
+      villages: (S.villages || []).map((v) => ({ id: v.id, state: v.state, start: v.start, end: v.end, color: colorOf(v.co) })),
       clock: { t: S.t, speed: S.speed }, // Tageszeit und Jahreszeit auf der Karte
       customers: S.customers.map((c) => {
         return {
@@ -422,7 +433,7 @@
           big: f.soft.lvl >= 3, construction: f.soft.building >= 2 ? { stage: 1, progress: 0.5 } : null, mine: f.mine, app: f.prod?.name || null }] : []),
         ...f.branches.map((b) => ({ id: f.id, name: f.name, color: f.color, x: b.x, y: b.y, level: f.lvl, stage: 1, rooms: [], branch: true, logo: f.logo, slogan: f.slogan,
           construction: b.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine })),
-        // Stufe 6: eigenes Rechenzentrum auf eigenem Grundstück
+        // Eigenes Rechenzentrum auf eigenem Grundstück
         ...(f.rz?.x != null ? [{ id: f.id, name: f.name, color: f.color, x: f.rz.x, y: f.rz.y, level: f.lvl, stage: 1, rooms: [], branch: true, rz: true, aiLevel: f.rz.aiLevel || 0, logo: f.logo, slogan: f.slogan,
           construction: f.rz.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine }] : []),
       ]).concat((S.landmarks || []).map((L) => ({ id: L.co, name: L.firm, color: L.color, x: L.x, y: L.y, level: 6, stage: 1, rooms: [], branch: true, lm: L.k, lmName: L.name,
@@ -500,7 +511,7 @@
     tutLoaded = tutKey();
     try { tutState = JSON.parse(localStorage.getItem(tutLoaded) || 'null'); } catch { tutState = null; }
     // Wer schon weiter ist (z. B. bestehende Firma), bekommt das Tutorial gar nicht erst
-    if (!tutState) tutState = { done: [], flags: {}, hidden: me().done > 2 || me().lvl > 1 };
+    if (!tutState) tutState = { done: [], flags: {}, hidden: me().done > 2 || me().lvl >= 20 };
   }
   const tutSave = () => localStorage.setItem(tutKey(), JSON.stringify(tutState));
   function tutFlag(k) { return !!tutState?.flags[k]; }
@@ -700,10 +711,10 @@
     }
     return `<div class="small ${c || 'mute'}" style="margin-top:4px">${t}</div>`;
   }
-  // Spezialisierung: ab Stufe 3 einen Schwerpunkt wählen. Nur Texte, keine Zahlen (die bleiben verdeckt).
+  // Spezialisierung: ein Schwerpunkt ab K.SPEC.lvl. Nur Texte, keine Zahlen (die bleiben verdeckt).
   function specSection(m) {
     const SP = K.SPEC, cur = m.spec && K.SPECS[m.spec];
-    if (m.lvl < SP.lvl) return `<p class="mute small" style="margin:0">Ab Stufe ${SP.lvl} wählst du einen Schwerpunkt: Security, Managed Services, Software oder Systemhaus. Er gibt dir in deinem Bereich einen kleinen Vorsprung.</p>`;
+    if (m.lvl < SP.lvl) return `<p class="mute small" style="margin:0">Ab Stufe ${SP.lvl} wählst du einen Schwerpunkt: Security, Managed Services, Software, Systemhaus oder Internetanbieter. Er gibt dir in deinem Bereich einen kleinen Vorsprung.</p>`;
     const wait = m.specNext != null && m.specNext > S.t ? Math.ceil((m.specNext - S.t) / 24) : 0;
     const intro = cur
       ? `Deine Firma ist <b>${cur.icon} ${esc(cur.name)}</b>. Ein Wechsel kostet ${eur(SP.switchPrice)}${wait ? ` und geht erst in ${wait === 1 ? 'einem Spieltag' : `${wait} Spieltagen`}` : ''}.`
@@ -733,14 +744,34 @@
   }
 
   /* ---------- Aufträge ---------- */
-  const SICON = { zooticket: '🎟️', gehegecam: '📹', zoowlan: '📶', tierpflege: '🐾', zaun: '⚡', parkticket: '🎟️', fahrnetz: '🎢', wartezeit: '⏱️', parkwlan: '📶', fotopoint: '📸', checkin: '🛄', terminalwlan: '📶', fids: '🪧', gepaeck: '🧳', towerleitung: '🗼', stadionwlan: '📶', ticketscan: '🎟️', stadionkasse: '🌭', videowand: '📺', presse: '🎙️', nas: '🗄️', headsets: '🎧', hwtausch: '🖥️', passwort: '🔑', gastwlan: '📶', mfa: '🔐', mdm: '📱', os: '🪟', kasse: '🛒', praxis: '💳', server: '🗄️', dsgvo: '📋', video: '📹', archiv: '🗃️', notfall: '🚨', kamera: '📷', glasfaser: '⚡', kurs365: '🎓', kursphish: '🎣', kursdsgvo: '🎓', kursdatev: '🎓', kursazubi: '🎓', kurstafel: '🎓', standorte: '🛰️', stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
+  const SICON = { glasfaser: '📡', internet: '📡', hausnetz: '🔌', richtfunk: '📡', standleitung: '🔗', zooticket: '🎟️', gehegecam: '📹', zoowlan: '📶', tierpflege: '🐾', zaun: '⚡', parkticket: '🎟️', fahrnetz: '🎢', wartezeit: '⏱️', parkwlan: '📶', fotopoint: '📸', checkin: '🛄', terminalwlan: '📶', fids: '🪧', gepaeck: '🧳', towerleitung: '🗼', stadionwlan: '📶', ticketscan: '🎟️', stadionkasse: '🌭', videowand: '📺', presse: '🎙️', nas: '🗄️', headsets: '🎧', hwtausch: '🖥️', passwort: '🔑', gastwlan: '📶', mfa: '🔐', mdm: '📱', os: '🪟', kasse: '🛒', praxis: '💳', server: '🗄️', dsgvo: '📋', video: '📹', archiv: '🗃️', notfall: '🚨', kamera: '📷', glasfaser: '⚡', kurs365: '🎓', kursphish: '🎣', kursdsgvo: '🎓', kursdatev: '🎓', kursazubi: '🎓', kurstafel: '🎓', standorte: '🛰️', stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
     tafeln: '🧑‍🏫', schulnetz: '📶', iaas: '🗄️', digital: '🧭', proddruck: '🏭', soc: '🚨', rz: '🏢', workplace: '🖥️', wartung: '🔧' };
   const sicon = (s) => SICON[s] || '💼';
+  // Dorf oder Stadtteil eines Kunden, für Dörfer dazu die Anfahrt
+  const villageName = (id) => S.villages?.find((v) => v.id === id)?.name || dname('doerfer');
+  const placeOf = (c) => (c.v ? villageName(c.v) : dname(c.d));
+  const driveText = (c) => (c.drive ? `🚐 Anfahrt ${dur(c.drive)}` : '');
+  // Dörfer ans Glasfasernetz anschließen (Bereich Firma)
+  function fiberSection(m) {
+    const t = now(), F = K.FIBER, own = S.villages.filter((v) => v.state === 'done' && v.co === m.id).length;
+    let h = `<p class="mute small" style="margin-top:0">In den Dörfern im Umland warten Höfe, Praxen und kleine Betriebe auf schnelles Internet. Erst wenn eine Leitung liegt, vergeben sie Aufträge, dann an alle Firmen ab Stufe ${F.lvl}. Wer die Leitung legt, bekommt dafür jeden Tag ${eur(F.fee)} Netzentgelt.</p>`;
+    if (!m.fcerts?.isp?.active) h += `<p class="small">Zum Verlegen braucht deine Firma das Firmenzertifikat ${hbLink(K.FIRM_CERTS.isp.name)} (weiter unten unter Firmenzertifikate).</p>`;
+    if (own) h += `<p class="small ok">📡 ${own === 1 ? 'Ein Dorf hängt' : `${own} Dörfer hängen`} an deinem Netz: ${eur(own * F.fee)} pro Tag.</p>`;
+    return h + S.villages.map((v) => {
+      const by = v.co && firm(v.co), who = by ? (by.mine ? 'von dir' : `von <b style="color:${by.color}">${esc(by.name)}</b>`) : '';
+      const tag = v.state === 'done' ? '<span class="tag ok">✓ am Netz</span>' : v.state === 'build' ? '<span class="tag">im Bau</span>' : `<span>${eur(v.cost)}</span>`;
+      let b = `<div class="card"><div class="row"><b>${esc(v.name)}</b>${tag}</div><div class="mute small">${v.n} Betriebe${v.drive ? ` · 🚐 Anfahrt ${dur(v.drive)}` : ''}${v.state === 'open' ? ` · Bauzeit etwa ${dur(v.hours)}` : ''}</div>`;
+      if (v.state === 'done') b += `<div class="small">Leitung ${who || 'liegt'}${by ? ' gelegt' : ''}.</div>`;
+      if (v.state === 'build') b += `<div class="small">Leitung wird ${who} gelegt, fertig in ${dur(Math.max(0, v.end - t))}</div><div class="bar"><i style="width:${Math.min(100, Math.max(0, (t - v.start) / (v.end - v.start) * 100))}%"></i></div>`;
+      const lay = v.state === 'open' ? `<button class="btn small" data-act="fiber" data-v="${v.id}" ${v.block || m.cash < v.cost ? 'disabled' : ''}>${!v.block && m.cash < v.cost ? `Noch ${eur(v.cost - m.cash)} sparen` : 'Leitung legen'}</button>` : '';
+      return `${b}${v.block && m.fcerts?.isp?.active && m.lvl >= F.lvl ? `<div class="small mute">${esc(v.block)}</div>` : ''}<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">${lay}<button class="btn sec small" data-act="villagego" data-x="${v.x}" data-y="${v.y}">🔍 Auf der Karte</button></div></div>`;
+    }).join('');
+  }
   // Info-Karte zu einem Kunden (für die Karte)
   function customerCard(c) {
     const holder = c.holder && firm(c.holder);
     const mine = holder && holder.mine;
-    let h = `<div class="card"><div class="row" style="padding-right:36px"><h3>${esc(c.name)}</h3><span class="tag">${dname(c.d)}</span></div>
+    let h = `<div class="card"><div class="row" style="padding-right:36px"><h3>${esc(c.name)}</h3><span class="tag">${esc(placeOf(c))}</span></div>
       ${personaLine(c)}${c.seats ? `<div class="small mute">👥 ${seatsText(c.seats)}</div>` : ''}`;
     if (holder) {
       h += `<div class="small" style="margin-top:8px">🔧 Wartung bei <b style="color:${holder.color}">${esc(holder.name)}</b>${mine ? ` · +${eur(c.fee)} pro Tag` : ''}</div>`;
@@ -749,8 +780,11 @@
       else if (c.poachable) h += '<div class="small">😟 Wirkt mit seinem Dienstleister nicht glücklich.</div>';
       if (c.poachable) h += poachButton(c);
       h += careBox(c) + msBox(c);
-    } else h += '<div class="mute small" style="margin-top:8px">Noch kein Wartungsvertrag. Wer hier einen Auftrag erledigt, bekommt ihn.</div>';
+    } else if (c.closed) h += `<div class="small" style="margin-top:8px">📡 ${esc(placeOf(c))} hat noch kein Glasfaser. Erst wenn jemand eine Leitung hierher legt, vergibt der Betrieb Aufträge.</div>
+      <button class="btn sec small" style="margin-top:8px" data-act="fiberopen">Zu den Leitungen</button>`;
+    else h += '<div class="mute small" style="margin-top:8px">Noch kein Wartungsvertrag. Wer hier einen Auftrag erledigt, bekommt ihn.</div>';
     if (c.app) h += `<div class="small" style="margin-top:8px">📱 Nutzt <b>${esc(c.app.name)}</b>${c.app.mod ? ` und <b>${esc(c.app.mod)}</b>` : ''} von <b style="color:${c.app.color}">${esc(c.app.firm)}</b>${c.app.stars != null ? ` · ${starTxt(c.app.stars)}` : ''}${c.app.mood ? ` · ${c.app.mood.icon} ${esc(c.app.mood.text)}` : ''}</div>`;
+    if (c.drive) h += `<div class="small mute" style="margin-top:6px">${driveText(c)}: Aufträge und Tickets hier dauern entsprechend länger.</div>`;
     const open = S.tenders.find((T) => T.c === c.id);
     if (open) h += `<button class="btn small wide" style="margin-top:10px" data-act="opentender" data-t="${open.id}">📋 Offene Anfrage: ${esc(svc(open.s).name)}</button>`;
     return `${h}</div>`;
@@ -848,15 +882,17 @@
         <span class="sicon" aria-hidden="true">${sicon(T.s)}</span>
         <span><b>${T.big ? `${T.big.icon} ${esc(T.big.title)}` : esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : T.big ? `${esc(sv.name)} für ${T.big.n} Kunden` : esc(sv.name)}</span></span>
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
-      <div class="meta"><span class="tag">${dname(c.d)}</span>${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${T.niche && K.NICHES?.[T.niche] ? `<span class="tag">${K.NICHES[T.niche].icon} ${esc(K.NICHES[T.niche].name)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.lm ? '<span class="tag hot">🗼 Wahrzeichen</span>' : T.pub ? '<span class="tag">🏛️ Öffentliche Ausschreibung</span>' : ''}${c.kind === 'airport' ? '<span class="tag">✈️ Flughafen</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
+      <div class="meta"><span class="tag">${esc(placeOf(c))}</span>${c.drive ? `<span class="tag">${driveText(c)}</span>` : ''}${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${T.niche && K.NICHES?.[T.niche] ? `<span class="tag">${K.NICHES[T.niche].icon} ${esc(K.NICHES[T.niche].name)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.lm ? '<span class="tag hot">🗼 Wahrzeichen</span>' : T.pub ? '<span class="tag">🏛️ Öffentliche Ausschreibung</span>' : ''}${c.kind === 'airport' ? '<span class="tag">✈️ Flughafen</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
     let body = personaLine(c);
     if (T.pub) body += `<div class="small" style="margin-top:6px">🏛️ Öffentliche Ausschreibung: Unter allen zugelassenen Angeboten gewinnt der günstigste Preis. Ruf und Team zählen nur bei Gleichstand.${T.lm ? ' Wer das baut, setzt der Stadt ein Wahrzeichen: Es steht danach für immer in deiner Firmenfarbe auf der Karte.' : ''}</div>`;
     if (T.big) body += `<div class="small" style="margin-top:6px">Für ${T.big.names.map(esc).join(', ')}. Alle Firmen bieten verdeckt bis zur Frist, viel Arbeit, aber auch viele Referenzen.</div>`;
+    const held = cust(T.c)?.holder, HF = held && held !== me().id ? firm(held) : null;
+    if (HF && !T.direct && !sv.contract) body += `<div class="small mute" style="margin-top:6px">🤝 Die Wartung macht hier ${esc(HF.name)}. Ist der Kunde dort zufrieden, bleibt er nach dem Auftrag meistens dabei.</div>`;
     if (sv.ms?.length) body += `<div class="small" style="margin-top:6px">🔁 Danach betreut ihr das weiter: ${sv.ms.map((k) => K.MANAGED?.[k] ? `${K.MANAGED[k].icon} ${esc(K.MANAGED[k].name)}` : '').filter(Boolean).join(', ')}. Läuft als Managed Service im Wartungsvertrag.</div>`;
     if (T.direct) body += T.quick ? '<div class="small" style="margin-top:6px">🎉 Dein erster Kunde! Er braucht schnell Hilfe und sagt bei einem fairen Preis (bis etwa 115 %) sofort zu. Der Einsatz dauert nur gut eine Stunde.</div>'
       : T.opening ? `<div class="small" style="margin-top:6px">🎉 Ihr seid neu in der Stadt und der Kunde will euch ausprobieren, deshalb fragt er erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
-      : T.starter ? `<div class="small" style="margin-top:6px">🏠 Ein Kunde aus der Gegend fragt erst nur bei dir an. Solange deine Firma auf Stufe 1 ist, kommen solche kleinen Aufträge regelmäßig. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
+      : T.starter ? `<div class="small" style="margin-top:6px">🏠 Ein Kunde aus der Gegend fragt erst nur bei dir an. Solange deine Firma unter Stufe 20 ist, kommen solche kleinen Aufträge regelmäßig. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : T.tip ? `<div class="small" style="margin-top:6px">💬 ${esc(T.tip)} hat dich empfohlen, deshalb fragt der Kunde erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : T.follow ? `<div class="small" style="margin-top:6px">🔁 Folgeauftrag: Du hast hier schon Software gebaut, deshalb fragt der Kunde erst nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`
       : `<div class="small" style="margin-top:6px">⭐ Dein Stammkunde fragt nur bei dir an. ${esc(T.fair || '')} Ist es zu teuer, fragt er alle.</div>`;
@@ -872,9 +908,10 @@
       const q = fit.length ? Math.max(...fit.map((e) => e.level)) : 0;
       const free = freeStaff(sv.roles).length;
       const pk = tPkg(T), PK = K.PACKAGES?.[pk] || { price: 1, mat: 1 };
-      const price = Math.round((T.bud * pct * PK.price) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10;
+      const price = Math.round((T.bud * pct * PK.price * (T.fame || 1)) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10;
       body += `<div class="small" style="margin-top:8px">Braucht ${sv.roles.map((r) => K.ROLES[r]).join(' oder ')}. ${q ? `Dein Bester dafür: ${q >= 9 ? 'ein echter Profi' : q >= 7 ? 'sehr erfahren' : q >= 5 ? 'solide erfahren' : q >= 3 ? 'ganz ordentlich' : 'noch Anfänger'}, ${free ? `${free} frei` : 'gerade alle beschäftigt'}.` : '<span class="ko">Du hast niemanden, der das kann.</span>'}</div>
         <div class="mute small">${K.DISTRICTS[c.d] ? `Kunden hier achten ${K.DISTRICTS[c.d].focus}.` : ''}${mat ? ` Hardware und Lizenzen kosten dich etwa ${eur(mat)}.` : ''}</div>
+        ${T.fame > 1 ? `<div class="small" style="margin-top:6px">⭐ Dein guter Name: Der Kunde legt ${Math.round((T.fame - 1) * 100)} % auf deinen Preis drauf.</div>` : ''}
         ${T.pkgs && K.PACKAGES ? pkgPicker(T, pk) : ''}
         ${bidLoadLine(T, pk)}
         <div class="bidrow"><input type="range" min="60" max="120" step="5" value="${pct}" data-t="${T.id}" aria-label="Preis in Prozent des Budgets">
@@ -926,7 +963,7 @@
       : '<div class="small warn">⚠️ Der Preis ist dem Kunden etwas zu hoch. Er könnte sich nach Alternativen umschauen.</div>';
   }
   function lockShort(why) {
-    const lvl = why.match(/Stufe (\d)/);
+    const lvl = why.match(/Stufe (\d+)/);
     if (/Stammdienstleister/.test(why)) return 'nur für den Stammdienstleister';
     if (/kleineren Firmen/.test(why)) return 'nur für kleinere Firmen';
     if (/kritischen Infrastruktur/.test(why)) return 'ISO 27001 fehlt';
@@ -1136,6 +1173,7 @@
       return `<div data-project="${P.id}" class="card${r === 2 ? ' risk' : ''}"><button class="row project-head" data-act="project-pool" data-p="${P.id}" aria-expanded="${ui.staffProject === P.id}"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}${P.pkg && P.pkg !== 'premium' && K.PACKAGES?.[P.pkg] ? ` · ${K.PACKAGES[P.pkg].icon} ${esc(K.PACKAGES[P.pkg].name)}` : ''}</span></span></span><b>${eur(P.price)}</b></button>
         <div class="bar"><i style="width:${pc}%"></i></div>
         <div class="mute small"><span title="${txt}" aria-label="${txt}">${dot}</span> ${Math.floor(pc)} % · ${P.late ? '<span class="ko">⏰ überfällig</span>' : `Abgabe in ${dur(P.due - t)}`}${r && !P.late ? ` · <span class="${cls}">${txt}</span>` : ''}</div>
+        ${P.way > 0 ? `<div class="small">🚐 ${team.length ? `Unterwegs nach ${esc(placeOf(cust(P.c)))}, noch ${dur(P.way)}` : `Erst ${dur(P.way)} Anfahrt nach ${esc(placeOf(cust(P.c)))}, dann geht es los`}</div>` : ''}
         ${projNotes(P)}
         ${projectTeam(P, team)}
       </div>`;
@@ -1145,7 +1183,7 @@
   /* ---------- Team ---------- */
   // Zertifikate, die diese Person machen könnte (nur sinnvolle, die der Firma noch fehlen)
   function certRow(e, m) {
-    const opts = Object.entries(K.CERTS || {}).filter(([k, c]) => c.roles.includes(e.role) && !e.certs.includes(k) && (!c.need || e.certs.includes(c.need)) && (!c.topics.length || c.topics.some((s) => svc(s)?.lvl <= m.lvl + 1)));
+    const opts = Object.entries(K.CERTS || {}).filter(([k, c]) => c.roles.includes(e.role) && !e.certs.includes(k) && (!c.need || e.certs.includes(c.need)) && (!c.topics.length || c.topics.some((s) => svc(s)?.lvl <= m.lvl + 10)));
     if (!opts.length) return '';
     if (e.plan || e.training || e.temp) return '';
     const busy = staffBusy(e), cut = m.rooms.schulung ? 0.7 : 1;
@@ -1317,6 +1355,7 @@
       const info = [`ab ${eur(Math.min(...l.map((a) => a.sal)))} pro Tag`, l.some((a) => a.back) ? '🪃 Bekannte dabei' : '', seatOk(r) ? '' : r === 'dev' && !m.soft?.lvl ? 'braucht eine Softwarebude' : 'kein Platz frei'].filter(Boolean);
       return sec(`app-${r}`, `${esc(K.ROLES[r])} (${l.length})`, (ROLE_NOTE[r] ? `<p class="mute small" style="margin-top:0">${ROLE_NOTE[r]}</p>` : '') + l.map(row).join(''), false, info.join(' · '));
     }).join('');
+    const noApps = roleOrder.filter((r) => !apps.some((a) => a.role === r)); // eingestellt, Nachfolger lässt noch auf sich warten
     const market = blocked + (full ? '<div class="card small"><b>Dein Büro ist voll.</b> Bau deinen Firmensitz aus (Bereich Firma).</div>' : m.officeFull ? `<div class="card small"><b>Im Büro ist kein Platz mehr.</b> ${m.salesSeatFree ? 'Im Vertriebsbüro ist noch Platz für den Vertrieb. ' : ''}Freie Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb. Für alle anderen Rollen bau deinen Firmensitz aus.</div>` : '')
       + '<p class="mute small" style="margin-top:0">Alle Firmen sehen dieselben Bewerber. Was jemand wirklich kann, zeigt sich erst bei der Arbeit. In den ersten 48 Spielstunden ist Probezeit.</p>'
       + appCompare(apps.filter((a) => cmpIds.includes(a.id)), m, (a) => canHire(a.role))
@@ -1325,17 +1364,18 @@
         <div class="row" style="margin-top:6px"><span class="mute small">Will ${eur(a.sal)} pro Tag</span>
         <span class="row" style="gap:6px;flex-wrap:nowrap">${apps.length > 1 ? `<button class="chip" data-act="cmp" data-a="${a.id}" aria-pressed="${cmpIds.includes(a.id)}" title="Bis zu drei Bewerber nebeneinander ansehen">⚖️ Vergleichen</button>` : ''}
         <button class="btn small" data-act="hire" data-a="${a.id}" ${canHire(a.role) ? '' : 'disabled'}>Einstellen</button></span></div>${hireCalc(m, a.sal)}</div>`)
-        : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'));
+        : empty('📮', 'Gerade keine Bewerber. Neue kommen alle paar Spielstunden.'))
+      + (apps.length && noApps.length ? `<p class="mute small">Gerade niemand da: ${noApps.map((r) => esc(K.ROLES[r])).join(', ')}. In ein paar Spielstunden meldet sich wieder jemand.</p>` : '');
     h += sec('apps', '📮 Bewerber', market, false, apps.length ? `${apps.length}` : '');
     // Zeitarbeit: Leihkräfte für ein paar Spieltage, teurer, aber sofort einsatzbereit
     if (m.temp) {
       const Z = m.temp, D = K.TEMP?.days || [1, 5], room = Z.have < Z.max;
       const intro = `<p class="mute small" style="margin-top:0">Die Zeitarbeitsfirma verleiht Fachkräfte für ${D[0]} bis ${D[1]} Spieltage. Teurer als eigenes Personal, dafür sofort einsatzbereit: Die Stufe ist bekannt, keine Probezeit, keine Abfindung, zurückgeben geht jederzeit, und einen Platz im Büro brauchen sie nicht. Leihkräfte lernen bei dir nichts dazu und zählen nicht, wenn ein Kunde eine Mindestzahl an Leuten verlangt.</p>
-        <p class="small" style="margin:0 0 8px">${Z.have ? `Du hast ${Z.have} von ${Z.max} möglichen Leihkräften.` : `Du kannst bis zu ${Z.max === 1 ? 'eine Leihkraft' : `${Z.max} Leihkräfte`} gleichzeitig ausleihen${Z.max === 1 ? ', ab Stufe 4 zwei' : ''}.`}</p>`;
+        <p class="small" style="margin:0 0 8px">${Z.have ? `Du hast ${Z.have} von ${Z.max} möglichen Leihkräften.` : `Du kannst bis zu ${Z.max === 1 ? 'eine Leihkraft' : `${Z.max} Leihkräfte`} gleichzeitig ausleihen${Z.max === 1 ? `, ab Stufe ${K.TEMP.two} zwei` : ''}.`}</p>`;
       const offers = Z.offers.map((o) => {
         const d = ui.tempDays?.[o.id] ?? 2, fee = o.rate * (K.TEMP?.fee ?? 1);
         // Warum gerade nicht ausgeliehen werden kann, steht unter dem Angebot
-        const why = !room ? `Du hast schon ${Z.have === 1 ? 'eine Leihkraft' : `${Z.have} Leihkräfte`}, mehr geht ${Z.max === 1 ? 'erst ab Stufe 4' : 'gerade nicht'}.`
+        const why = !room ? `Du hast schon ${Z.have === 1 ? 'eine Leihkraft' : `${Z.have} Leihkräfte`}, mehr geht ${Z.max === 1 ? `erst ab Stufe ${K.TEMP.two}` : 'gerade nicht'}.`
           : m.bridge ? 'Während der Überbrückung durch die Hausbank verleiht dir niemand Personal.'
           : m.cash < fee ? 'Für die Vermittlung reicht dein Kontostand nicht.' : '';
         const ok = !why;
@@ -1354,7 +1394,7 @@
     if (m.azubi) {
       const Z = m.azubi, room = Z.have < Z.max;
       const intro = `<p class="mute small" style="margin-top:0">Als Ausbildungsbetrieb bekommst du Bewerbungen von Schulabgängern. Azubis kosten wenig und können anfangs kaum etwas, lernen aber viel schneller als andere. Nach ${K.AZUBI?.days ?? 10} Spieltagen haben sie ausgelernt und bleiben als normale Fachkraft bei dir.</p>
-        <p class="small" style="margin:0 0 8px">${Z.have ? `Du bildest ${Z.have} von ${Z.max} möglichen Azubis aus.` : `Du kannst bis zu ${Z.max} Azubis gleichzeitig ausbilden${Z.max < 3 ? ', ab Stufe 4 drei' : ''}.`}</p>`;
+        <p class="small" style="margin:0 0 8px">${Z.have ? `Du bildest ${Z.have} von ${Z.max} möglichen Azubis aus.` : `Du kannst bis zu ${Z.max} Azubis gleichzeitig ausbilden${Z.max < 3 ? `, ab Stufe ${K.AZUBI.three} drei` : ''}.`}</p>`;
       const offers = Z.offers.map((a) => {
         const why = !room ? 'Mehr Azubis kannst du gerade nicht betreuen.' : blocked ? 'Einstellen geht gerade nicht (siehe Bewerber).'
           : !seatOk(a.role) ? (a.role === 'dev' && !m.soft?.lvl ? 'Entwickler brauchen eine Softwarebude.' : 'Dafür ist gerade kein Platz frei.') : '';
@@ -1365,7 +1405,7 @@
       const next = Z.next ? `<p class="mute small">Neue Bewerbungen gibt es in ${dur(Math.max(0, Z.next - t))}</p>` : '';
       h += sec('azubi', '🎒 Azubis', intro + offers + next, false, Z.have ? `${Z.have} von ${Z.max}` : '');
     }
-    if (m.lvl >= 2 || S.rumors.length) {
+    if (m.lvl >= K.OPEN.rumors || S.rumors.length) {
       const rum = '<p class="mute small" style="margin-top:0">Man hört so einiges über die Leute bei der Konkurrenz. Wer unzufrieden ist und ein gutes Angebot bekommt, wechselt vielleicht.</p>'
         + (S.rumors.length ? S.rumors.map((r) => { const offer = ui.offer?.[r.id] ?? Math.round((r.salHint * 1.2) / 10) * 10; return `<div class="card"><div class="row"><b>${esc(r.name)}</b><span class="tag">${K.ROLES[r.role]}</span></div>
         <div class="small">Bei <b style="color:${r.color}">${esc(r.firmName)}</b>, ${esc(r.hint)}, ${esc(r.mood)}. Verdient angeblich um die ${eur(r.salHint)} pro Tag.</div>
@@ -1431,7 +1471,7 @@
         <button class="btn sec small" data-act="setfee" data-c="${c.id}">Preis ändern</button>
         <div class="note" style="margin-top:6px">Zu teuer oder schlecht betreut? Dann holt der Kunde irgendwann Vergleichsangebote ein.</div>${careBox(c)}${msBox(c)}</div>` : ''}</div>`;
     }).join('')
-      : empty('🤝', 'Noch keine Wartungskunden. Jeder fertige Auftrag bringt einen Wartungsvertrag.');
+      : empty('🤝', 'Noch keine Wartungskunden. Ein fertiger Auftrag bringt meist einen Wartungsvertrag.');
     const prey = S.customers.filter((c) => c.poachable);
     if (prey.length) h += sec('prey', '😟 Unzufrieden bei der Konkurrenz', prey.map((c) => { const f = firm(c.holder); return `<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="tag">${dname(c.d)}</span></div>
       <div class="mute small">Bei <b style="color:${f.color}">${esc(f.name)}</b>, wirkt dort nicht glücklich.</div>${poachButton(c)}${msBox(c)}</div>`; }).join(''), false, `${prey.length}`);
@@ -1440,24 +1480,43 @@
 
   /* ---------- Firma ---------- */
   function levelProgress(m) {
-    const firmRow = firm(m.id);
-    switch (m.lvl) {
-      case 1: return `Ruf ${Math.round(m.rep)} / 60 und ${m.done} / 5 fertige Projekte`;
-      case 2: return `Ruf ${Math.round(m.rep)} / 400 und ${eur(m.earned)} / 20.000 € Umsatz`;
-      case 3: return `Ruf ${Math.round(m.rep)} / 1.500 und ${m.contracts} / 10 Wartungsverträge`;
-      case 4: return `Ruf ${Math.round(m.rep)} / 3.000 und Firmenwert ${eur(firmRow?.value || m.value)} / 1.500.000 €`;
-      case 5: return `Ruf ${Math.round(m.rep)} / ${K.LVL6.rep.toLocaleString('de-DE')}, Firmenwert ${eur(firmRow?.value || m.value)} / ${eur(K.LVL6.value)}, ISO 27001 ${m.lvl6?.iso ? '✓' : 'fehlt'}, Konzern als Wartungskunde ${m.lvl6?.corp ? '✓' : 'fehlt'}`;
-      default: {
-        const next = m.lvl === 6 ? K.LVL7 : K.LEVELS[m.lvl + 1];
-        if (!next) return 'Höchste Stufe erreicht.';
-        return `Ruf ${Math.floor(m.rep)} / ${next.rep.toLocaleString('de-DE')}, Firmenwert ${eur(firmRow?.value ?? m.value)} / ${eur(next.value)}`;
-      }
-    }
+    const n = K.LEVELS[m.lvl + 1];
+    if (!n) return 'Höchste Stufe erreicht.';
+    const num = (v) => Math.floor(v).toLocaleString('de-DE');
+    const x = [`Ruf ${num(m.rep)} / ${num(n.rep)}`];
+    if (n.done) x.push(`${m.done} / ${n.done} ${n.done === 1 ? 'fertiges Projekt' : 'fertige Projekte'}`);
+    if (n.earned) x.push(`${eur(m.earned)} / ${eur(n.earned)} Umsatz`);
+    if (n.contracts) x.push(`${m.contracts} / ${n.contracts} ${n.contracts === 1 ? 'Wartungsvertrag' : 'Wartungsverträge'}`);
+    if (n.value) x.push(`Firmenwert ${eur(firm(m.id)?.value ?? m.value)} / ${eur(n.value)}`);
+    if (n.iso) x.push(`ISO 27001 ${m.need?.iso ? '✓' : 'fehlt'}`);
+    if (n.corp) x.push(`Konzern als Wartungskunde ${m.need?.corp ? '✓' : 'fehlt'}`);
+    return x.join(', ');
   }
-  // Vorwarnung: Beim Aufstieg auf Stufe 3 und 5 fallen kleine Aufträge weg
+  // Vorwarnung: Beim Aufstieg auf Stufe 30 und 50 fallen kleine Aufträge weg
   function levelNote(m) {
-    const where = m.lvl === 2 ? 'im Dorf und im Weiler' : m.lvl === 4 ? 'in Kleinstadt, Vorstadt und Altstadt' : '';
+    const where = m.lvl === 29 ? 'im Dorf und im Weiler' : m.lvl === 49 ? 'in Kleinstadt, Vorstadt und Altstadt' : '';
     return where ? `<div class="mute small">Mit dem Aufstieg gehen kleine Aufträge ${where} an kleinere Firmen. Deine Wartungskunden dort behältst du.</div>` : '';
+  }
+  // Der Weg bis Stufe 100: je zehn Stufen ein Abschnitt, offen ist der, in dem die Firma gerade steht
+  function levelPath(m) {
+    const soft = !!m.soft?.lvl, blocks = [];
+    for (const p of K.PATH) {
+      if (p.name) blocks.push({ name: p.name, list: [] });
+      blocks.at(-1).list.push(p);
+    }
+    const row = (p) => {
+      const jobs = p.jobs.filter((x) => !x.soft || soft).map((x) => x.name), more = p.jobs.length - jobs.length;
+      const got = [
+        ...p.items.map((x) => `<span class="lp-it${x.big ? ' big' : ''}">${x.icon} ${esc(x.name)}</span>`),
+        jobs.length ? `<span class="small">📋 Aufträge: ${esc(jobs.join(', '))}</span>` : '',
+        more ? `<span class="small mute">${more === 1 ? 'Ein weiterer Auftrag' : `${more} weitere Aufträge`} mit Softwarebude</span>` : '',
+      ].filter(Boolean);
+      return `<li class="${p.lvl < m.lvl ? 'done' : p.lvl === m.lvl ? 'here' : ''}"><b class="lp-n">${p.lvl}</b><div>${p.lvl === m.lvl ? '<span class="tag ok">Hier stehst du</span>' : ''}${got.join('') || '<span class="small mute">Etwas mehr Kredit von der Hausbank</span>'}${p.lvl > m.lvl ? `<span class="small mute">🎯 ${esc(p.need)}</span>` : ''}</div></li>`;
+    };
+    return `<div class="lp"><p class="mute small">Dein Weg bis Stufe ${K.LEVELS.length - 1}: was auf jeder Stufe dazukommt und was du dafür brauchst.</p>${blocks.map((b, i) => {
+      const a = b.list[0].lvl, z = b.list.at(-1).lvl;
+      return sec(`lp${i}`, esc(b.name), `<ol>${b.list.map(row).join('')}</ol>`, m.lvl >= a && m.lvl <= z, m.lvl > z ? '✓ geschafft' : a === z ? `Stufe ${a}` : `Stufe ${a} bis ${z}`);
+    }).join('')}</div>`;
   }
   const chipsFor = (key, all, names, selected) => `<div class="chips">${all.map((k) => `<button class="chip" data-act="polchip" data-key="${key}" data-v="${k}" aria-pressed="${selected.includes(k)}">${esc(names(k))}</button>`).join('')}</div>`;
   // Firmenzertifikate (ISO 9001, ISO 27001): über ein Audit, ISO 27001 ist Voraussetzung für KRITIS-Kunden
@@ -1501,17 +1560,17 @@
     h += '</div>';
     h += softCard(m);
     h += rzCard(m) + extrasCard(m);
-    const br = K.BRANCH, maxBr = Math.max(0, Math.min(7, m.lvl) - 2);
+    const br = K.BRANCH, maxBr = br.at.filter((l) => l <= m.lvl).length;
     h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. Kosten ${eur(br.price)}, ${eur(br.rent)} pro Tag. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}.`}</div>`;
     h += m.branches.map((b) => `<div class="small" style="margin-top:6px">${esc(dname(b.d))}${b.until ? ` · im Bau, fertig in ${dur(b.until - t)}` : ' · geöffnet'}</div>`).join('');
     if (m.lvl >= br.lvl && m.branches.length < maxBr) {
-      const options = Object.entries(K.DISTRICTS).filter(([id, d]) => d.lvl <= m.lvl && id !== m.d && !m.branches.some((b) => b.d === id));
+      const options = Object.entries(K.DISTRICTS).filter(([id, d]) => d.lvl <= m.lvl && id !== 'doerfer' && id !== m.d && !m.branches.some((b) => b.d === id));
       h += `<div class="chips">${options.map(([id, d]) => `<button class="chip" data-act="branch" data-d="${id}" ${m.cash < br.price ? 'disabled' : ''}>+ ${esc(d.name)}</button>`).join('') || '<span class="mute small">Kein weiterer Stadtteil frei.</span>'}</div>`;
     }
     return `${h}</div>`;
   }
 
-  /* ---------- Stufe 6: Rechenzentrum und Campus-Extras ---------- */
+  /* ---------- Rechenzentrum und Campus-Extras ---------- */
   // Das Labor zeigt Versuchsergebnisse und Eindrücke. Die eigentliche Bewertung bleibt auf dem Server.
   function labPanel(m) {
     const { lab: l, ai } = m.rz, p = l.project, D = K.LAB, t = now();
@@ -1798,13 +1857,13 @@
       const has = m.extras?.[k] != null;
       return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><div class="row"><b>${x.icon} ${esc(x.name)}</b>${has ? '<span class="tag ok">✓ gebaut</span>' : `<span>${eur(x.price)}</span>`}</div>
         <div class="mute small">${esc(x.text)}${x.rent ? ` Kosten ${eur(x.rent)} pro Tag.` : ''}</div>
-        ${has ? '' : `<button class="btn sec small" style="margin-top:6px" data-act="extra" data-k="${k}" ${m.cash >= x.price ? '' : 'disabled'}>Bauen</button>`}</div>`;
+        ${has ? '' : `<button class="btn sec small" style="margin-top:6px" data-act="extra" data-k="${k}" ${m.cash >= x.price && m.lvl >= x.lvl ? '' : 'disabled'}>${m.lvl >= x.lvl ? 'Bauen' : `Ab Stufe ${x.lvl}`}</button>`}</div>`;
     }).join('');
     return `${h}</div>`;
   }
 
   /* ---------- Software ---------- */
-  // Softwarebude am Firmensitz (ab Stufe 1), Ausbau zum Entwicklerhaus im Technologiepark (ab Stufe 3)
+  // Softwarebude am Firmensitz, Ausbau zum Entwicklerhaus im Technologiepark
   function softCard(m) {
     const s = m.soft || { lvl: 0 }, t = now(), cur = K.SOFT[s.lvl], nx = s.next ? K.SOFT[s.next] : null;
     let h = `<div class="card"><div class="row"><b>🧑‍💻 ${cur ? esc(cur.name) : 'Softwaresparte'}</b>${cur ? `<span class="tag ok">${cur.max} Plätze für Entwickler</span>` : '<span class="tag">optional</span>'}</div>
@@ -1840,7 +1899,7 @@
     if (P.peak && !P.peak.room && (P.peak.now || P.peak.soon)) h += `<div class="card small" style="margin:8px 0 0;border-color:var(--bad)"><b>${P.peak.now ? '🔥 Hochsaison!' : '⚠️ Bald Hochsaison'}</b> Im ${esc(andList(P.peak.months))} wollen besonders viele gleichzeitig rein. Ohne Serverraum können deine Server in die Knie gehen, dann sind die Nutzer sauer.
       <div style="margin-top:6px"><button class="btn small" data-act="gorooms">Serverraum bauen (${eur(P.peak.price)})</button></div></div>`;
     if (P.offer) h += `<div class="card small" style="margin:8px 0 0"><b>💰 Kaufangebot: ${eur(P.offer.price)}</b> von ${P.offer.buyer ? esc(P.offer.buyer) : 'einem Konzern aus der Großstadt'}, gilt bis ${gt(P.offer.until)}.
-      <div class="mute">${P.offer.buyer ? `${esc(P.offer.buyer)} übernimmt dein Produkt samt Nutzern.` : 'Der Konzern stellt es in Byte City ein, die Nutzer müssen sich etwas Neues suchen.'} Danach kannst du ein neues Produkt anfangen, nur zwei Wochen lang nicht für dieselbe Zielgruppe.</div>
+      <div class="mute">${P.offer.buyer ? `${esc(P.offer.buyer)} übernimmt dein Produkt samt Nutzern.` : 'Der Konzern stellt es in Funkelfurt ein, die Nutzer müssen sich etwas Neues suchen.'} Danach kannst du ein neues Produkt anfangen, nur zwei Wochen lang nicht für dieselbe Zielgruppe.</div>
       ${ui.confirm === `sell${P.slot}`
     ? `<div class="card small" style="margin:8px 0 0"><b>Wirklich für ${eur(P.offer.price)} verkaufen?</b>
       <div class="mute">${esc(P.name)} gehört dann nicht mehr dir${P.users ? `, und die ${P.users === 1 ? 'Abo-Einnahme' : 'Abo-Einnahmen'} von zuletzt ${eur(P.income)} pro Tag ${P.users === 1 ? 'fällt' : 'fallen'} weg` : ''}. Das lässt sich nicht rückgängig machen.</div>
@@ -1927,7 +1986,7 @@
           <div class="row"><b>${i.icon} ${esc(i.name)}</b><span class="tag">${i.targets} mögliche Kunden</span></div><div class="mute small">${esc(i.text)}</div>${i.rivals.length ? `<div class="small rivals">Gibt es schon von: ${i.rivals.map((r) => esc(r.firm)).join(', ')}</div>` : ''}</button>`).join('')}
         ${pick ? `<label class="field" style="margin-top:8px">Name für ${esc(pick.name)}<input id="prodname" maxlength="24" placeholder="leer lassen für einen Vorschlag"></label>
         <button class="btn" data-act="prodstart">Entwicklung starten (${K.PROD.v1} h Arbeit)</button>` : ''}</div>`;
-    } else if (s.lvl < 2) h += `<div class="card"><b>💡 Eigenes Produkt</b><div class="mute small">Mit dem Entwicklerhaus (ab Firmenstufe 3) kannst du ein eigenes Produkt bauen, das Kunden im Abo nutzen. Bis dahin baut deine Bude Software im Auftrag.</div></div>`;
+    } else if (s.lvl < 2) h += `<div class="card"><b>💡 Eigenes Produkt</b><div class="mute small">Mit dem Entwicklerhaus (ab Firmenstufe ${K.SOFT[2].lvl}) kannst du ein eigenes Produkt bauen, das Kunden im Abo nutzen. Bis dahin baut deine Bude Software im Auftrag.</div></div>`;
     // Entwickler
     const devs = m.staff.filter((e) => e.role === 'dev');
     h += `<div class="card"><div class="row"><b>👩‍💻 Entwickler</b><span class="tag">${devs.length} von ${K.SOFT[s.lvl].max}</span></div>`;
@@ -1952,7 +2011,7 @@
   // Kategorien aus dem Finanzbuch des Servers. fix = fällt regelmäßig an.
   const FIN_CAT = {
     ki: ['🗄️', 'KI-Anfragen', 1], kibetrieb: ['🗄️', 'KI-Betrieb', 1],
-    proj: ['🛠️', 'Projekte'], wart: ['🔧', 'Wartungsverträge', 1], ms: ['☁️', 'Managed Services', 1], tk: ['🎫', 'Tickets'], ziel: ['🎯', 'Wochenziele'],
+    proj: ['🛠️', 'Projekte'], wart: ['🔧', 'Wartungsverträge', 1], netz: ['📡', 'Netzentgelt', 1], ms: ['☁️', 'Managed Services', 1], tk: ['🎫', 'Tickets'], ziel: ['🎯', 'Wochenziele'],
     geh: ['👥', 'Gehälter', 1], miete: ['🏢', 'Miete', 1], mat: ['📦', 'Material für Projekte'], schul: ['🎓', 'Schulungen und Zertifikate'],
     ausb: ['🏗️', 'Ausbau und Räume'], abf: ['📄', 'Abfindungen'], schad: ['💥', 'Schäden und Ausfälle'], team: ['🎉', 'Teamevents'], vert: ['🤝', 'Kundenpflege und Abwerben'],
     amt: ['🏛️', 'Stadtverwaltung (Ausgleich)'], zins: ['🏦', 'Überziehungszinsen'], kred: ['🏦', 'Kredit aufgenommen'], tilg: ['🏦', 'Kredit getilgt'], steuer: ['🏛️', 'Gewerbesteuer'], foerd: ['🏛️', 'Wirtschaftsförderung'],
@@ -2007,7 +2066,7 @@
     const F = ui.fin;
     if (!F || Date.now() - (ui.finAt || 0) > 30000) loadFin();
     if (!F) return '<p class="mute">Lädt …</p>';
-    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.ki || 0) + (fx.soft || 0), fixOut = fx.geh + fx.miete + (fx.kibetrieb || 0) + fx.filiale + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
+    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.netz || 0) + (fx.ki || 0) + (fx.soft || 0), fixOut = fx.geh + fx.miete + (fx.kibetrieb || 0) + fx.filiale + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
     let h = `<div class="fintiles"><div><span class="mute small">Kontostand</span><b class="${m.cash < 0 ? 'ko' : ''}">${eur(m.cash)}</b></div>
       <div><span class="mute small">Firmenwert</span><b>${eur(m.value)}</b></div>
       <div><span class="mute small">Schnitt pro Tag</span><b class="${m.avgNet < 0 ? 'ko' : m.avgNet > 0 ? 'ok' : ''}">${m.avgNet == null ? '–' : sgn(m.avgNet)}</b></div>
@@ -2021,6 +2080,7 @@
     const fout = [['geh', fx.geh, `${fx.gehN} ${fx.gehN === 1 ? 'Person' : 'Leute'}`], ['miete', fx.miete, 'Firmensitz']];
     if (fx.filialeN) fout.push(['miete', fx.filiale, `${fx.filialeN} ${fx.filialeN === 1 ? 'Niederlassung' : 'Niederlassungen'}`]);
     if (fx.softRent) fout.push(['miete', fx.softRent, fx.softName || 'Softwarebude']);
+    if (fx.netz) fin.push(['netz', fx.netz, `${fx.netzN} ${fx.netzN === 1 ? 'Dorf' : 'Dörfer'}`]);
     if (fx.ki) {
       fin.push(['ki', fx.ki, 'Rechenzentrum']);
       fout.push(['kibetrieb', fx.kibetrieb, 'Strom und Kühlung']);
@@ -2134,7 +2194,9 @@
     let h = `<div class="card"><div class="row"><h3>${esc(m.name)}</h3><span class="tag hot">Stufe ${m.lvl} · ${K.LEVELS[m.lvl].name}</span></div>
       <div class="mute small">Firmenwert ${eur(m.value)} · ${m.done} Projekte fertig · Umsatz ${eur(m.earned)}</div>
       ${rivalLine(S.firms.find((f) => f.mine) || {})}
-      ${m.lvl < K.LEVELS.length - 1 ? `<div class="small" style="margin-top:8px">🎯 Nächste Stufe (${K.LEVELS[m.lvl + 1].name}): ${levelProgress(m)}${levelNote(m)}</div>` : ''}
+      ${m.lvl < K.LEVELS.length - 1 ? `<div class="small" style="margin-top:8px">🎯 Nächste Stufe ${m.lvl + 1}${K.LEVELS[m.lvl + 1].name !== K.LEVELS[m.lvl].name ? ` (${K.LEVELS[m.lvl + 1].name})` : ''}: ${levelProgress(m)}${levelNote(m)}</div>` : ''}
+      <button class="btn sec small" style="margin-top:8px" data-act="levelpath" aria-expanded="${!!ui.levelPath}">ℹ️ ${ui.levelPath ? 'Weg zuklappen' : 'Alle Stufen und was sie bringen'}</button>
+      ${ui.levelPath ? levelPath(m) : ''}
       ${now() < m.protectedUntil ? `<div class="ok small">🛡️ Neu in der Stadt: Bis ${gt(m.protectedUntil)} kann dir niemand Kunden abwerben.</div>` : ''}
       ${m.negSince != null ? '<div class="ko small"><b>Notverwaltung:</b> Dein Konto ist im Minus und die Bank gibt nichts mehr. Alle 24 Spielstunden geht ein Mitarbeiter, bis wieder Geld da ist.</div>' : ''}
     </div>`;
@@ -2143,6 +2205,10 @@
     h += sec('fin', '📊 Finanzen', ui.secs.fin ? finSection(m) : '', false, m.avgNet == null ? '' : `${sgn(m.avgNet)} pro Tag`);
     if (K.SPECS) h += sec('spec', '🎯 Spezialisierung', specSection(m), false, m.spec ? `${K.SPECS[m.spec]?.icon || ''} ${K.SPECS[m.spec]?.name || ''}` : m.lvl >= K.SPEC.lvl ? '!' : `ab Stufe ${K.SPEC.lvl}`);
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), false, m.build ? 'im Bau' : '');
+    if (S.villages && K.FIBER) {
+      const mineB = S.villages.find((v) => v.state === 'build' && v.co === m.id), on = S.villages.filter((v) => v.state === 'done').length;
+      h += sec('fiber', '📡 Glasfaser in die Dörfer', fiberSection(m), false, m.lvl < K.FIBER.lvl ? `ab Stufe ${K.FIBER.lvl}` : mineB ? 'im Bau' : `${on} von ${S.villages.length} am Netz`);
+    }
     if (m.rz?.site) {
       const s = m.rz.site;
       h += sec('site', '🗄️ Rechenzentrum', sitePanel(m), false, s.outage ? 'Störung!' : s.build ? 'Reserve im Bau' : s.mirror ? 'Abgesichert' : 'Online');
@@ -2271,8 +2337,8 @@
     if (!sf.hack || !m || !K.HACKS || m.lvl < K.HACK.lvl) return '';
     const blocked = sf.hack.block;
     const rows = blocked ? `<p class="small mute">${esc(blocked)}</p>` : Object.entries(K.HACKS).map(([k,h]) =>
-      `<button class="raid-choice" data-act="hack" data-f="${sf.id}" data-k="${k}" ${m.cash < h.cost ? 'disabled' : ''}>
-        <span>${h.icon}</span><span>${esc(h.name)}<small>${esc(h.text)}</small></span><b>${eur(h.cost)} ›</b>
+      `<button class="raid-choice" data-act="hack" data-f="${sf.id}" data-k="${k}" ${m.cash < h.cost || m.lvl < h.lvl ? 'disabled' : ''}>
+        <span>${h.icon}</span><span>${esc(h.name)}<small>${m.lvl < h.lvl ? `Ab Stufe ${h.lvl}. ` : ''}${esc(h.text)}</small></span><b>${eur(h.cost)} ›</b>
       </button>`).join('');
     return `<details class="sec" data-sec="hack" style="margin-top:10px"${ui.secs.hack ? ' open' : ''}>
       <summary>🕶️ Angreifen</summary><div class="in">
@@ -2327,7 +2393,7 @@
     return `<div class="paper"><div class="mast"><b>📰 ${esc(PK.name)}</b><span class="mute small">Ausgabe ${E.no} · ${gday(E.d * 24)}</span></div>
       <div class="row" style="margin:4px 0 10px">${i + 1 < P.length ? `<button class="linkbtn small" data-act="paper" data-v="${i + 1}">‹ Ältere Ausgabe</button>` : '<span></span>'}
         ${i > 0 ? `<button class="linkbtn small" data-act="paper" data-v="${i - 1}">Neuere Ausgabe ›</button>` : '<span></span>'}</div>
-      ${E.top ? `<div class="mute small">${rub(E.top.r)}</div><h3 class="head">${esc(E.top.text)}</h3>` : '<h3 class="head">Ein ruhiger Tag in Byte City.</h3><p class="small mute">Keine besonderen Vorkommnisse. Die Kaffeemaschinen der Stadt laufen trotzdem auf Hochtouren.</p>'}
+      ${E.top ? `<div class="mute small">${rub(E.top.r)}</div><h3 class="head">${esc(E.top.text)}</h3>` : '<h3 class="head">Ein ruhiger Tag in Funkelfurt.</h3><p class="small mute">Keine besonderen Vorkommnisse. Die Kaffeemaschinen der Stadt laufen trotzdem auf Hochtouren.</p>'}
       ${groups.map(([r, l]) => `<div class="rub">${rub(r)}</div>${l.map((x) => `<p class="small">${esc(x.text)}</p>`).join('')}`).join('')}
       ${E.more ? `<p class="mute small">Dazu ${E.more === 1 ? 'eine kleinere Meldung' : `${E.more} kleinere Meldungen`} unter 🏙️ Stadt.</p>` : ''}
       <div class="card small lage"><b>Lage in der Stadt</b>${lage.map((x) => `<div>${x}</div>`).join('')}</div></div>`;
@@ -2360,11 +2426,11 @@
   }
   function showIntro() {
     const m = me();
-    showModal(`<h2>Willkommen in Byte City! 👋</h2>
+    showModal(`<h2>Willkommen in Funkelfurt! 👋</h2>
       <p class="mute" style="margin:0">${esc(m.name)} startet klein: eine Garage im Dorf, du als Gründer und ein bisschen Startkapital. So geht's los:</p>
       <div class="steps">
         <div class="step"><span class="ic">📋</span><div><b>Aufträge an Land ziehen</b><div class="small mute">Unter Anfragen suchen Kunden ein Angebot für ihre IT-Aufträge. Biete verdeckt, aber nicht zu billig: Hardware und Gehälter kosten echtes Geld.</div></div></div>
-        <div class="step"><span class="ic">🛠️</span><div><b>Erledigen und Kunden behalten</b><div class="small mute">Jeder fertige Auftrag bringt einen Wartungsvertrag mit täglichen Einnahmen.</div></div></div>
+        <div class="step"><span class="ic">🛠️</span><div><b>Erledigen und Kunden behalten</b><div class="small mute">Ein fertiger Auftrag bringt meist einen Wartungsvertrag mit täglichen Einnahmen.</div></div></div>
         <div class="step"><span class="ic">🏢</span><div><b>Wachsen</b><div class="small mute">Stell Leute ein, bau aus und schalte neue Stadtteile frei. Weitere Bereiche tauchen auf, sobald du sie brauchst.</div></div></div>
       </div>
       <p class="small mute">Oben links begleitet dich eine kleine Checkliste durch die ersten Schritte. Alles Weitere steht im Handbuch unter dem Zahnrad. Die Stadt läuft übrigens weiter, auch wenn du offline bist.</p>
@@ -2420,7 +2486,7 @@
       ${r.fixes?.length ? `<h4>🔧 Fehlerbehebungen</h4><ul class="rellist">${r.fixes.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</section>`;
   }
   function newsModal(list) {
-    return `<h2>🎉 Neu in Byte City</h2><p class="mute small" style="margin-top:-4px">Seit deinem letzten Besuch hat sich etwas getan.</p>
+    return `<h2>🎉 Neu in Byte City</h2><p class="mute small" style="margin-top:-4px">Seit deinem letzten Besuch habe ich weitergebaut.</p>
       ${list.map(releaseHtml).join('')}
       <div class="modfoot"><button class="btn" data-act="news-ok">Gelesen, weiter geht's</button></div>`;
   }
@@ -2493,7 +2559,7 @@
       ${tool(m.soft?.prod?.job || m.soft?.prod2?.job ? 'Softwareprodukte: laufende Versionen sofort veröffentlichen (beide Produkte)' : 'Softwareprodukt: gerade wird keine Version entwickelt', btn('product', 0, '📱 Fertig'))}
       ${tool(`Ruf erhöhen (jetzt ${Math.round(m.rep || 0)})`, btn('rep', 0, '+50'), btn('rep', 1, '+500'))}
       ${tool('Geld gutschreiben', btn('money', 0, '+10.000 €'), btn('money', 1, '+100.000 €'))}
-      ${tool(`Firmenstufe eins höher (jetzt ${m.lvl || 1})`, btn('level', 0, '⬆ Stufe'))}
+      ${tool(`Firmenstufe erhöhen (jetzt ${m.lvl || 1})`, btn('level', 0, '+1'), btn('level', 1, 'Nächster Zehner'))}
       ${ext}
       <div class="row end" style="margin-top:14px"><button class="btn" data-act="close">Schließen</button></div>`);
     $('modalc').classList.add('testwin'); // breiter, schließt mit Esc
@@ -2631,6 +2697,9 @@
       case 'plancert': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'plan', employeeId: id, cert: sel?.value }); return; }
       case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
       // Erste Wahl sofort, ein Wechsel kostet Geld und braucht einen zweiten Klick
+      case 'fiber': await act({ type: 'fiber', village: b.dataset.v }); return;
+      case 'villagego': focusAt({ x: Number(b.dataset.x), y: Number(b.dataset.y) }, 2.2); return;
+      case 'fiberopen': ui.sel = null; inspector(); openTab('firm'); ui.secs.fiber = true; renderAll(true); document.querySelector('[data-sec="fiber"]')?.scrollIntoView({ block: 'start' }); return;
       case 'spec': { const v = b.dataset.v; if (!me()?.spec || ui.confirm === `spec${v}`) { ui.confirm = ''; await act({ type: 'spec', spec: v }); return; } ui.confirm = `spec${v}`; break; }
       case 'room': await act({ type: 'room', room: b.dataset.r }); return;
       case 'salesoffice': await act({ type: 'salesoffice' }); return;
@@ -2790,9 +2859,10 @@
       case 'paper': ui.paperIdx = Number(b.dataset.v) || 0; break;
       case 'react-pick': ui.reactOpen = ui.reactOpen === Number(b.dataset.id) ? null : Number(b.dataset.id); break;
       case 'react': ui.reactOpen = null; await act({ type: 'react', logId: Number(b.dataset.id), emoji: b.dataset.v }, true); return;
-      case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; session = await api('/api/session'); showAuth(); return;
+      case 'logout': await api('/api/logout', {}).catch(() => {}); $('modal').hidden = true; S = null; ui.announces = null; ui.announceAck = 0; session = await api('/api/session'); showAuth(); return;
       case 'close': $('modal').hidden = true; return;
       case 'hb': handbook(b.dataset.k); return;
+      case 'levelpath': ui.levelPath = !ui.levelPath; renderAll(true); return;
       case 'releases': showReleases(); return;
       case 'bugreport': showBugReport(); return;
       case 'ai-toggle': aiShow(!ai.open); return;
@@ -2807,6 +2877,7 @@
         return;
       }
       case 'ai-reset': ai.msgs = []; ai.hi = null; aiSave(); aiRender(); api('/api/assistant/reset', {}).catch(() => {}); $('aiq').focus(); return;
+      case 'announce-ok': ui.announceAck = Number(b.dataset.at); $('modal').hidden = true; await api('/api/announce/seen', { at: ui.announceAck }).catch(() => { ui.announceAck = 0; }); return;
       case 'news-ok': ui.news = null; $('modal').hidden = true; await api('/api/news/seen', {}).catch(() => {}); return;
       case 'bfilter-reset': ui.boerse = null; break;
       case 'away-close': ui.away = null; banners(); await act({ type: 'seen' }, true); return;
@@ -2835,7 +2906,7 @@
       const has = m.staff.filter((e) => e.certs.includes(k)), learn = m.staff.filter((e) => learning(e, k));
       const cand = m.staff.filter((e) => fits(e, k)).sort((a, b) => staffBusy(a) - staffBusy(b) || a.certs.length - b.certs.length || a.id - b.id);
       const past = has.length ? 0 : miss.past[k] || 0, open = miss.open[k] || 0;
-      const roleOk = m.staff.some((e) => c.roles.includes(e.role)), near = !c.topics.length || c.topics.some((s) => svc(s)?.lvl <= m.lvl + 1);
+      const roleOk = m.staff.some((e) => c.roles.includes(e.role)), near = !c.topics.length || c.topics.some((s) => svc(s)?.lvl <= m.lvl + 10);
       if (!past && !open && !(roleOk && near && (has.length || learn.length || cand.length))) return null; // Folgestufen erst zeigen, wenn jemand die Vorstufe hat
       return { k, c, has, learn, cand, past, open, prio: (past + open) * 10 + (c.gate && !has.length ? 2 : 0) - (has.length ? 5 : 0) };
     }).filter(Boolean).sort((a, b) => b.prio - a.prio);
@@ -2859,7 +2930,9 @@
   }
   function certOverview() {
     const C = K.CERTS || {}, R = K.ROLES || {};
-    const firm = Object.values(K.FIRM_CERTS || {}).map((A) => `<li>${A.icon} <b>${esc(A.name)}</b>: ab Stufe ${A.lvl}, ${eur(A.price)}${A.staff ? `, jemand im Team braucht das ${esc([].concat(A.staff).map((x) => C[x]?.name || x).join(' oder das '))}` : ''}. ${esc(A.text)}</li>`).join('');
+    // „das Security-Zertifikat“, aber „das Zertifikat Glasfaser-Techniker“
+    const needs = (staff) => { const n = [].concat(staff).map((x) => C[x]?.name || x).join(' oder '); return /zertifikat$/i.test(n) ? n : `Zertifikat ${n}`; };
+    const firm = Object.values(K.FIRM_CERTS || {}).map((A) => `<li>${A.icon} <b>${esc(A.name)}</b>: ab Stufe ${A.lvl}, ${eur(A.price)}${A.staff ? `, jemand im Team braucht das ${esc(needs(A.staff))}` : ''}. ${esc(A.text)}</li>`).join('');
     const roles = Object.entries(R).map(([r, rn]) => {
       const list = Object.entries(C).filter(([, c]) => c.roles.includes(r));
       if (!list.length) return '';
@@ -2908,7 +2981,7 @@
     if (t.dataset.t) {
       const T = S.tenders.find((x) => x.id === Number(t.dataset.t)), v = Number(t.value);
       ui.draft[t.dataset.t] = v;
-      if (T) { const PK = K.PACKAGES?.[tPkg(T)] || { price: 1, mat: 1 }, price = Math.round((T.bud * v * PK.price) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10; t.nextElementSibling.textContent = `${v} % = ${eur(price)}${mat ? ` (Marge ${eur(price - mat)})` : ''}`; }
+      if (T) { const PK = K.PACKAGES?.[tPkg(T)] || { price: 1, mat: 1 }, price = Math.round((T.bud * v * PK.price * (T.fame || 1)) / 1000) * 10, mat = Math.round((T.mat * PK.mat) / 10) * 10; t.nextElementSibling.textContent = `${v} % = ${eur(price)}${mat ? ` (Marge ${eur(price - mat)})` : ''}`; }
     }
     if (t.dataset.pol === 'pct') $('polpct').textContent = `${t.value} % vom Budget`;
     if (t.dataset.pol === 'msPct') $('polmspct').textContent = `${t.value} % vom üblichen Preis`;

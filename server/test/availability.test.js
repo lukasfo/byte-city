@@ -10,7 +10,7 @@ import { freshWorld, finiteNumbers } from './helpers.js';
 
 function setup() {
   const { W, C } = freshWorld({ bots: 0 });
-  Object.assign(C, { cash: 2e9, lvl: 10, rz: { aiLevel: 1, d: 'industrie', x: 1, y: 1, until: 0 } });
+  Object.assign(C, { cash: 2e9, lvl: 100, rz: { aiLevel: 1, d: 'industrie', x: 1, y: 1, until: 0 } });
   const send = (type, data) => act(W, C.id, { type, ...data });
   const mirror = () => send('site', { op: 'mirror', price: mirrorCost(C) });
   const rack = (index, price) => send('lab', { op: 'rack', index, price });
@@ -36,9 +36,9 @@ test('Sechs Racks zählen erst nach Aufbau zum Firmenwert und zur Leistung', () 
     assert.equal(trainingPower(C, 0), (i + 1) * 250);
     assert.equal(value(C, W), Math.round(C.cash + (worth - Math.round(cash)) + prices[i] * .6));
   }
-  assert.equal(C.rz.lab.rackCapital, 395e6);
+  assert.equal(C.rz.lab.rackCapital, 2.6e6);
   assert.throws(() => rack(6), GameError);
-  assert.equal(mirrorCost(C), 243240000);
+  assert.equal(mirrorCost(C), 1872000);
 });
 
 test('Rack mitten im Takt beschleunigt nur den verbleibenden Anteil', () => {
@@ -54,24 +54,24 @@ test('Reserve kostet denselben Anteil vor wie nach Erweiterungen und sperrt vera
   const cash = C.cash;
   assert.throws(() => send('site', { op: 'mirror', price: 1 }), GameError);
   mirror();
-  assert.equal(cash - C.cash, 6240000);
+  assert.equal(cash - C.cash, 312000);
   assert.throws(() => mirror(), GameError);
   assert.throws(() => rack(0), GameError);
   assert.throws(() => send('rzai', { level: 2 }), GameError);
-  assert.equal(compute(C).revenue, 250000);
+  assert.equal(compute(C).revenue, 1400);
   C.rz = JSON.parse(JSON.stringify(C.rz));
   skip();
-  assert.equal(compute(C).cost, 55000);
-  assert.equal(compute(C).revenue, 280000);
-  assert.equal(computeView(C).next.price, 16160000);
+  assert.equal(compute(C).cost, 308);
+  assert.equal(compute(C).revenue, 1568);
+  assert.equal(computeView(C).next.price, 204800);
   assert.throws(() => mirror(), GameError);
-  assert.throws(() => rack(0, 15e6), GameError);
-  assert.throws(() => send('rzai', { level: 2, price: 10100000 }), GameError);
-  rack(0, 24e6); send('rzai', { level: 2, price: 16160000 });
+  assert.throws(() => rack(0, 100000), GameError);
+  assert.throws(() => send('rzai', { level: 2, price: 128000 }), GameError);
+  rack(0, 160000); send('rzai', { level: 2, price: 204800 });
   skip();
-  assert.equal(C.fin.cur.ausb, -(6240000 + 24e6 + 16160000));
-  assert.equal(mirrorCost(C), .6 * (400000 + 20100000 + 15e6));
-  assert.equal(view(W, C.id).me.rz.lab.rackPrice, 40e6);
+  assert.equal(C.fin.cur.ausb, -(312000 + 160000 + 204800));
+  assert.equal(mirrorCost(C), .6 * (400000 + 248000 + 100000));
+  assert.equal(view(W, C.id).me.rz.lab.rackPrice, 256000);
 });
 
 test('KI-Last erzeugt Störung, pausiert Training und Hosting. Notdienst verkürzt genau einmal.', () => {
@@ -134,12 +134,12 @@ test('Lastprofil bleibt gebunden und liefert keine versteckten Ausfallzeitpunkte
   const mode = mode => send('site', { op: 'mode', mode });
   assert.throws(() => mode('constructor'), GameError);
   mode('peak');
-  assert.ok(compute(C).revenue > 250000);
+  assert.ok(compute(C).revenue > 1400);
   assert.throws(() => mode('safe'), GameError);
   advance(W, 24.1);
   const budget = C.rz.budget;
   mode('safe');
-  assert.ok(compute(C).revenue < 250000);
+  assert.ok(compute(C).revenue < 1400);
   assert.equal(C.rz.budget, budget);
   assert.doesNotMatch(JSON.stringify(view(W, C.id).me.rz.site), /budget|risk|shieldUntil/);
 });

@@ -7,11 +7,11 @@ import { HACK } from '../src/game/data.js';
 import { hackBlock, hackGuard, stepHackCases } from '../src/game/world/hack.js';
 import { freshWorld, finiteNumbers } from './helpers.js';
 
-// Spielerfirma auf Stufe 2 mit einer Security-Person, das Ziel ist ein Bot ohne Schutz
+// Spielerfirma auf Stufe 20 mit einer Security-Person, das Ziel ist ein Bot ohne Schutz
 function setup() {
   const { W, C } = freshWorld();
   const B = Object.values(W.companies).find((x) => x.bot);
-  W.t += 100; C.lvl = 2; C.cash = 50000; B.cash = 40000;
+  W.t += 100; C.lvl = 20; C.cash = 50000; B.cash = 40000;
   C.staff.push({ id: 9001, name: 'Mallory', role: 'sec', skill: 8, mot: 80, sal: 200, certs: ['security'] });
   B.staff = B.staff.filter((e) => e.role !== 'sec' && e.role !== 'admin');
   B.staff.forEach((e) => { e.certs = []; });
@@ -23,7 +23,7 @@ test('Angriff braucht Stufe, Security im Team und hält Schutzregeln ein', () =>
   const { W, C, B } = setup();
   assert.equal(hackBlock(C, W, B), '');
   assert.match(hackBlock(C, W, C), /eigene Firma/);
-  C.lvl = 1; assert.match(hackBlock(C, W, B), /Stufe/); C.lvl = 2;
+  C.lvl = 1; assert.match(hackBlock(C, W, B), /Stufe/); C.lvl = 20;
   const sec = C.staff.pop(); assert.match(hackBlock(C, W, B), /Security/); C.staff.push(sec);
   sec.sickUntil = W.t + 5; assert.match(hackBlock(C, W, B), /nicht im Büro/); delete sec.sickUntil;
   const created = B.created; B.created = W.t - 1; assert.match(hackBlock(C, W, B), /geschützt/); B.created = created;
@@ -188,7 +188,7 @@ test('Erfolg, Rückzug und Rauswurf schließen die Sitzung endgültig ab',()=>{
 
 test('Firewall wartet auf den Start, danach gilt das Tempo der jeweiligen Schutzstufe',()=>{
   for(const [level,beat] of [650,590,530,470].entries()){
-    const s=createRun({level,kind:'ddos'},0);
+    const s=createRun({level,kind:'ddos',fw:1},0);
     s.index=s.route.indexOf('fire');
     const before=snapshot(s,10000);
     assert.equal(before.p.waiting,true);

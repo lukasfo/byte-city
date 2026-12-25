@@ -1,6 +1,7 @@
 // Erzeugt eine neue Stadt: Straßen, Stadtteile, Kunden-Gebäude, freie Grundstücke für Firmen und Bäume.
 // Die Karte ist bewusst locker bebaut, damit jedes Gebäude gut zu sehen und anzuklicken ist.
-import { DISTRICTS, NAME_PARTS, SURNAMES, PLACES, FIRST_NAMES, SERVICES, SCALE } from './data.js';
+import { PORT_RECTS, PORT_DISTRICTS, portDistrict, portTiles, isPortRoad } from '../../public/js/port-karte.js';
+import { DISTRICTS, NAME_PARTS, SURNAMES, PLACES, FIRST_NAMES, SERVICES, SCALE, tier } from './data.js';
 
 export const MAP_W = 80;
 export const MAP_H = 64;
@@ -11,6 +12,7 @@ const OLD_TOWN = 24; // Altstadt oben (y 0..23), darunter das Ausflugsgebiet
 // Innen vier Viertel wie bisher: Kleinstadt, Gewerbegebiet, Dorf (Start), Industrie.
 // Außen herum: rechts Innenstadt und Technologiepark, unten Weiler, Vorstadt und das Seeufer mit einem See.
 export function districtAt(x, y) {
+  const port = portDistrict(x, y); if (port) return port;
   if (x >= EAST) return y < OLD_TOWN ? 'altstadt' : 'ausflug';
   if (x >= OLD) return y < HALF ? 'innenstadt' : y < OLD ? 'technologiepark' : 'seeufer';
   if (y >= OLD) return x < HALF ? 'weiler' : 'vorstadt';
@@ -18,6 +20,8 @@ export function districtAt(x, y) {
   return y < HALF ? 'gewerbe' : 'industrie';
 }
 export const NEW_DISTRICTS = ['innenstadt', 'technologiepark', 'weiler', 'vorstadt', 'seeufer'];
+// Bauplätze in der Hafenstadt: Land direkt an einer Straße
+export const portLots = (d) => portTiles('.').filter(([x, y]) => portDistrict(x, y) === d && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isPortRoad(x + dx, y + dy)));
 export const EAST_DISTRICTS = ['altstadt', 'ausflug'];
 
 export function districtRects() {
@@ -33,6 +37,7 @@ export function districtRects() {
     seeufer: { x0: OLD, y0: OLD, x1: OW - 1, y1: MAP_H - 1 },
     altstadt: { x0: EAST, y0: 0, x1: MAP_W - 1, y1: OLD_TOWN - 1 },
     ausflug: { x0: EAST, y0: OLD_TOWN, x1: MAP_W - 1, y1: MAP_H - 1 },
+    ...PORT_RECTS,
   };
 }
 
@@ -78,13 +83,67 @@ export function lakeTiles() {
   return out;
 }
 
-export function roadTiles() {
+export function gridTiles() { // das Raster, wie es bis 2.0.13 gebaut wurde
   const set = new Set();
   for (const [x0, y0, x1, y1] of ROAD_LINES) {
     for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) set.add(`${x},${y}`);
   }
   return [...set].map((k) => k.split(',').map(Number));
 }
+
+/* Straßenplan: wenige Hauptstraßen vom Kern zu den Toren, dazwischen Nebenstraßen, die meist an einer anderen Straße enden, statt sie
+   zu kreuzen. Blöcke verschieden groß, die Ecken der Karte bleiben frei. Bewusst ruhig: gerade Stücke, eine Kurve nur, wo sie Sinn hat.
+   Wo eine Straße bis an den Kartenrand reicht, wächst die Stadt dahinter weiter: ARMS in map3d.js. */
+const STREETS = [
+  // Hauptstraßen: Kuhglockental - Innenstadt - Brezelheim, Flughafen - Hafen, Innenstadt - Moosbergen, Hinterholzen
+  [[0, 20], [46, 20], [46, 14], [64, 14], [64, 7], [79, 7]], [[40, 0], [40, 63]],
+  [[79, 60], [60, 60], [60, 40], [51, 40], [51, 29], [58, 29], [58, 14]], [[0, 52], [20, 52], [20, 40], [51, 40]], [[40, 60], [60, 60]],
+  // Kleinstadt und Gewerbe
+  [[6, 20], [6, 7], [20, 7], [20, 20]], [[13, 3], [13, 14], [20, 14]], [[20, 7], [20, 4]], [[20, 9], [46, 9]], [[30, 9], [30, 20]],
+  // Innenstadt und Altstadt
+  [[46, 14], [46, 4], [64, 4], [64, 7]], [[52, 4], [52, 20], [64, 20]], [[58, 4], [58, 14]], [[64, 14], [64, 29]], [[70, 7], [70, 13], [75, 13], [75, 20], [64, 20]],
+  // Dorf und Industrie
+  [[8, 20], [8, 40], [20, 40]], [[0, 30], [20, 30]], [[14, 30], [14, 36]], [[20, 20], [20, 40]], [[29, 20], [29, 40]], [[29, 31], [40, 31]],
+  // Technologiepark und Ausflugsgebiet
+  [[40, 29], [51, 29]], [[58, 29], [79, 29]], [[71, 38], [79, 38]], [[71, 29], [71, 45], [60, 45]],
+  // Weiler und Vorstadt
+  [[8, 40], [8, 58]], [[27, 40], [27, 55], [20, 55], [20, 52]], [[27, 47], [40, 47]], [[33, 47], [33, 63]], [[27, 55], [33, 55]],
+];
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const key = (x, y) => y * MAP_W + x, onMap = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;
+// Günstigster Weg von from (Felder) bis goal(x, y). Bestehende Straßen werden gern genutzt, dicht daneben wird ungern gebaut
+function route(road, taken, from, goal) {
+  const best = new Map(), open = [], push = (c, x, y, d, p) => { const k = key(x, y) * 5 + d; if ((best.get(k)?.c ?? Infinity) <= c) return; best.set(k, { c, p }); let i = open.length; open.push([c, x, y, d]); while (i) { const q = (i - 1) >> 1; if (open[q][0] <= open[i][0]) break; [open[q], open[i]] = [open[i], open[q]]; i = q; } };
+  const pop = () => { const top = open[0], last = open.pop(); if (open.length) { open[0] = last; for (let i = 0; ;) { let m = i; for (const q of [2 * i + 1, 2 * i + 2]) if (q < open.length && open[q][0] < open[m][0]) m = q; if (m === i) break; [open[m], open[i]] = [open[i], open[m]]; i = m; } } return top; };
+  const cost = (x, y) => { if (road.has(key(x, y))) return .8; let n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (onMap(x + a, y + b) && road.has(key(x + a, y + b))) n++; return 1 + Math.max(0, n - 1) * .6; };
+  for (const [x, y] of from) if (onMap(x, y) && !taken.has(key(x, y))) push(cost(x, y), x, y, 4, null);
+  while (open.length) {
+    const [c, x, y, d] = pop(), k = key(x, y) * 5 + d; if (best.get(k).c < c) continue;
+    if (goal(x, y)) { const out = []; for (let q = k; q != null; q = best.get(q).p) { const t = Math.floor(q / 5); out.push([t % MAP_W, Math.floor(t / MAP_W)]); } return out; }
+    SIDES.forEach(([a, b], e) => { const u = x + a, v = y + b; if (onMap(u, v) && !taken.has(key(u, v))) push(c + cost(u, v) + (d !== 4 && d !== e ? 4 : 0), u, v, e, k); });
+  }
+  return null;
+}
+// places: was schon steht, [{ x, y, r }]: Straßen gehen drum herum, und jeder bekommt eine Zufahrt. extra: Straßen, die bleiben
+// (Neubaugebiete). Gibt null zurück, wenn jemand keine Straße bekäme.
+export function growTown(places = [], extra = []) {
+  const road = new Set(extra.map(([x, y]) => key(x, y))), taken = new Set(lakeTiles().map(([x, y]) => key(x, y)));
+  for (const p of places) for (let y = p.y - p.r; y <= p.y + p.r; y++) for (let x = p.x - p.r; x <= p.x + p.r; x++) if (onMap(x, y)) taken.add(key(x, y));
+  const lay = (way) => { for (const [x, y] of way) road.add(key(x, y)); };
+  const free = ([x, y]) => { for (let r = 0; r < 5; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (onMap(x + a, y + b) && !taken.has(key(x + a, y + b))) return [x + a, y + b]; return [x, y]; };
+  for (const way of STREETS) { const P = way.map(free); for (let i = 1; i < P.length; i++) { const w = route(road, taken, [P[i - 1]], (x, y) => x === P[i][0] && y === P[i][1]); if (w) lay(w); } }
+  // Alles, was nicht am Netz hängt, bekommt den kürzesten Anschluss
+  const [gx, gy] = STREETS[0][0], main = new Set(), spread = (k) => { const todo = [k]; main.add(k); while (todo.length) { const q = todo.pop(), x = q % MAP_W, y = Math.floor(q / MAP_W); for (const [a, b] of SIDES) { const n = key(x + a, y + b); if (onMap(x + a, y + b) && road.has(n) && !main.has(n)) { main.add(n); todo.push(n); } } } };
+  spread(key(gx, gy)); const join = (from) => { const w = route(road, taken, from, (x, y) => main.has(key(x, y))); if (!w) return false; lay(w); for (const [x, y] of w) if (!main.has(key(x, y))) spread(key(x, y)); return true; };
+  for (const k of [...road]) if (!main.has(k) && !join([[k % MAP_W, Math.floor(k / MAP_W)]])) return null;
+  for (const p of places) {
+    const doors = []; for (let i = -p.r; i <= p.r; i++) doors.push([p.x + i, p.y - p.r - 1], [p.x + i, p.y + p.r + 1], [p.x - p.r - 1, p.y + i], [p.x + p.r + 1, p.y + i]);
+    if (!doors.some(([x, y]) => onMap(x, y) && main.has(key(x, y))) && !join(doors)) return null;
+  }
+  return [...road].map((k) => [k % MAP_W, Math.floor(k / MAP_W)]);
+}
+let town = null;
+export const roadTiles = () => (town ||= growTown()).map((p) => [...p]);
 
 function mulberry32(a) {
   return () => {
@@ -95,13 +154,13 @@ function mulberry32(a) {
   };
 }
 
-const CUSTOMERS = { dorf: 7, stadt: 8, gewerbe: 6, industrie: 6, weiler: 6, vorstadt: 8, technologiepark: 6, seeufer: 6, innenstadt: 9, altstadt: 8, ausflug: 6 };
-const PLOTS = { dorf: 8, stadt: 6, gewerbe: 3, industrie: 3, weiler: 5, vorstadt: 4, technologiepark: 3, seeufer: 2, innenstadt: 3, altstadt: 3, ausflug: 2 };
-const SPACING = { dorf: 3, stadt: 2, gewerbe: 3, industrie: 3, weiler: 3, vorstadt: 2, technologiepark: 3, seeufer: 3, innenstadt: 2, altstadt: 2, ausflug: 3 }; // Mindestabstand zwischen Gebäuden in Kacheln
+const CUSTOMERS = { dorf: 7, stadt: 8, gewerbe: 6, industrie: 6, weiler: 6, vorstadt: 8, technologiepark: 6, seeufer: 6, innenstadt: 9, altstadt: 8, ausflug: 6, grachten: 8, moewenkai: 6, speicher: 7, container: 6 };
+const PLOTS = { dorf: 8, stadt: 6, gewerbe: 3, industrie: 3, weiler: 5, vorstadt: 4, technologiepark: 3, seeufer: 2, innenstadt: 3, altstadt: 3, ausflug: 2, grachten: 3, moewenkai: 2, speicher: 3, container: 2 };
+const SPACING = { dorf: 3, stadt: 2, gewerbe: 3, industrie: 3, weiler: 3, vorstadt: 2, technologiepark: 3, seeufer: 3, innenstadt: 2, altstadt: 2, ausflug: 3, grachten: 2, moewenkai: 2, speicher: 2, container: 3 }; // Mindestabstand zwischen Gebäuden in Kacheln
 const TREES = { dorf: 0.22, stadt: 0.06, gewerbe: 0.07, industrie: 0.05, weiler: 0.24, vorstadt: 0.08, technologiepark: 0.12, seeufer: 0.14, innenstadt: 0.04, altstadt: 0.05, ausflug: 0.2 };
 // Arbeitsplätze beim Kunden, grob aus der Größe (nur als Eindruck sichtbar)
 export const seatsFor = (scale, r) => Math.max(3, Math.round(6 * Math.pow(2.6, scale - 1) * (0.8 + r * 0.4)));
-const SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2, altstadt: 1, ausflug: 2 };
+const SIZE = { dorf: 1, stadt: 1, gewerbe: 2, industrie: 3, weiler: 1, vorstadt: 1, technologiepark: 2, seeufer: 2, innenstadt: 2, altstadt: 1, ausflug: 2, grachten: 1, moewenkai: 1, speicher: 2, container: 3 };
 
 // Abwechslungsreiche Kundennamen: Nachnamen, Ortsbezüge, Vornamen, Kürzel und fertige Namen. Keine doppelten Namen
 // und kein Nachname zweimal in einer Welt (solange die Liste reicht).
@@ -145,6 +204,7 @@ export function generateCity(seed, only, keep) {
     if (isRoad(x, y)) continue;
     if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => roadSet.has(`${x + dx},${y + dy}`))) cand[districtAt(x, y)].push([x, y]);
   }
+  for (const d of PORT_DISTRICTS) cand[d] = portLots(d);
   const used = keep ? [...keep.used] : [];
   const free = (x, y, sp) => used.every(([ux, uy]) => Math.max(Math.abs(ux - x), Math.abs(uy - y)) >= sp);
   const take = (list, n, sp) => {
@@ -158,7 +218,7 @@ export function generateCity(seed, only, keep) {
   const names = keep ? keep.names : new Set(), surnames = keep ? keep.surnames : new Set();
   let id = keep ? keep.nextId : 1;
   for (const d of Object.keys(DISTRICTS)) {
-    if (only && !only.includes(d)) continue;
+    if (!CUSTOMERS[d] || (only && !only.includes(d))) continue; // die Dörfer im Umland kommen extra dazu (fiber.js)
     const list = shuffle(cand[d]);
     // Grundstücke für Firmen brauchen Platz für große Gebäude
     for (const [x, y] of take(list, PLOTS[d], Math.max(3, SPACING[d]))) plots.push({ x, y, d });
@@ -166,7 +226,7 @@ export function generateCity(seed, only, keep) {
       const { part, name } = customerName(d, rnd, names, surnames);
       const pool = shuffle([...(part[3] || DISTRICTS[d].services)]);
       // Jeder Kunde hat mindestens eine Leistung, die man mit der Freischaltstufe des Stadtteils anbieten kann
-      const easy = pool.filter((s) => SERVICES[s].lvl <= DISTRICTS[d].lvl);
+      const easy = pool.filter((s) => tier(SERVICES[s].lvl) <= tier(DISTRICTS[d].lvl));
       const services = [...new Set([easy[0] || pool[0], ...pool.slice(0, 2 + Math.floor(rnd() * 2))])];
       const scale = pick(SCALE[d]);
       customers.push({ id: id++, name, d, x, y, kind: part[2], services, size: SIZE[d], scale, seats: seatsFor(scale, rnd()) });

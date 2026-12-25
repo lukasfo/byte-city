@@ -1,18 +1,22 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-    <img src="docs/logo.svg" alt="Byte City" width="360">
+    <img src="docs/logo.svg" alt="Byte City" width="260">
   </picture>
 </h1>
 
-Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-Systemhaus in einer gemeinsamen Stadt auf einer schwebenden 3D-Insel und konkurriert mit den anderen um Kunden, Aufträge und Fachkräfte. Die Welt läuft auf dem Server weiter, auch wenn niemand online ist.
+Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-Systemhaus in einer gemeinsamen Welt auf einem 3D-Planeten und konkurriert mit den anderen um Kunden, Aufträge und Fachkräfte. Die Welt läuft auf dem Server weiter, auch wenn niemand online ist.
 
-![Byte City im Spiel: Technologiepark mit Entwicklerhaus und Bereich Software](docs/screenshots/spiel.webp)
+![Byte City im Spiel: eigene Firmenzentrale in der Stadt und Bereich Software](docs/screenshots/spiel.webp)
+
+| Der ganze Planet | Hafenstadt Salzhafen |
+| --- | --- |
+| ![Der Planet mit Funkelfurt und Salzhafen](docs/screenshots/planet.webp) | ![Salzhafen mit Grachten, Leuchtturm und Containerhafen](docs/screenshots/hafen.webp) |
 
 ## Features
 
-- **Gemeinsame Welt:** alle Firmen auf einer Karte, verdeckte Angebote auf Kundenanfragen, Abwerben von Kunden und Mitarbeitern
-- **Aufbau:** von der Garage zum Tech-Campus, vier Stadtteile, Räume, Niederlassungen und Managed Services
+- **Gemeinsame Welt:** ein frei drehbarer Planet mit der Hauptstadt Funkelfurt und der Hafenstadt Salzhafen, Tag und Nacht im Lauf der Spieluhr, alle Firmen auf einer Karte, verdeckte Angebote auf Kundenanfragen, Abwerben von Kunden und Mitarbeitern
+- **Aufbau:** von der Garage zum Tech-Campus, Stadtteile, die sich mit der Firmenstufe öffnen, Räume, Niederlassungen und Managed Services
 - **Softwaresparte:** optional eine Softwarebude für Auftragsentwicklung, später ein Entwicklerhaus mit eigenem Produkt im Abo
 - **Eigene Firmenlogos:** Spieler laden ihr eigenes Logo hoch, es erscheint auf der Karte, an der Firmenzentrale, in der Rangliste und am Infoscreen. Die Verwaltung kann einzelne Logos entfernen oder eigene Logos ganz abschalten
 - **Steuern statt klicken:** Richtlinien erledigen Routine, wichtige Entscheidungen bleiben Chefsache, ein Bericht fasst die Abwesenheit zusammen
@@ -22,9 +26,11 @@ Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-System
 - **Infoscreen:** schreibgeschützte Live-Ansicht unter `/tv` für einen Bildschirm, mit Kamerafahrt, Rangliste und Ereignissen
 
 <details>
-<summary>Übersicht der Karte</summary>
+<summary>Weitere Bilder: Übersicht der Karte und Anmeldung</summary>
 
-![Übersicht der Karte](docs/screenshots/karte.webp)
+![Übersicht der Karte mit Funkelfurt, Landstraße und Dörfern](docs/screenshots/karte.webp)
+
+![Anmeldung mit Logo vor dem Planeten](docs/screenshots/anmeldung.webp)
 
 </details>
 
@@ -146,27 +152,29 @@ DATABASE_URL=postgres://bytecity:<passwort>@localhost:5432/bytecity npm start
 server/
 ├── src/            API, Login und Spielserver
 │   └── game/       Spiellogik: Regeln und Zahlen (data.js), Stadt, Simulation, Speichern, Texte
-├── public/         Browser-Spiel (index.html, js/app.js Oberfläche, js/map3d.js 3D-Karte)
+├── public/         Browser-Spiel (index.html, js/app.js Oberfläche, js/map3d.js 3D-Karte, js/planet.js Planet drumherum)
 ├── migrations/     Datenbank-Schema
 └── tools/          Balancing-Simulation (node tools/balance.mjs)
 ```
 
 Das Spielkonzept mit Regeln und Balancing steht in [docs/KONZEPT.md](docs/KONZEPT.md).
 
+So sehen Häuser auf der Karte aus und so groß sind sie: [docs/BAUWEISE.md](docs/BAUWEISE.md).
+
 ### Versionen und Neuigkeiten
 
 Byte City zählt Versionen als `MAJOR.MINOR.PATCH`. Jede Änderung, die Spieler bemerken, bekommt eine neue Version und einen kurzen Eintrag in [server/src/releases.js](server/src/releases.js):
 
-1. Oben einen neuen Eintrag anlegen, wenn der oberste schon auf `main` veröffentlicht ist. Sonst den obersten ergänzen: Alle Änderungen, die bis zum nächsten Release in `develop` landen, teilen sich einen Eintrag und eine Version.
+1. Oben einen neuen Eintrag mit der nächsten Version anlegen, schon beim Pull Request auf `develop`. Nicht jede Version wird einzeln veröffentlicht: Ein Release nimmt alle mit, die sich angesammelt haben.
 2. Version wählen: in kleinen Schritten. Fehlerbehebungen und auch neue Funktionen erhöhen die letzte Stelle (1.6.0 → 1.6.1). Die mittlere oder erste Stelle steigt nur bei größeren Meilensteinen, die der Maintainer festlegt.
 3. Beim neuen Eintrag dieselbe Version in `server/package.json` eintragen (`npm version <x.y.z> --no-git-tag-version` im Ordner `server`). Ein Test prüft, dass beide gleich sind.
-4. Texte für Spieler schreiben: neue Funktionen mit kurzem Titel und ein bis drei Sätzen, was sich ändert und warum es nützt; Fehlerbehebungen als ein Satz. Keine internen Namen oder Zahlen aus dem Code, reine Verwaltungs- und Technikänderungen weglassen.
+4. Texte für Spieler schreiben: neue Funktionen mit kurzem Titel und ein bis drei Sätzen, was sich ändert und warum es nützt; Fehlerbehebungen als ein Satz. Persönlich in der Ich-Form statt „wir“, ab und zu darf ein kleiner Spaß dabei sein. Keine internen Namen oder Zahlen aus dem Code, reine Verwaltungs- und Technikänderungen weglassen.
 
 ### Branches und Releases
 
 - `develop` sammelt die Arbeit an der nächsten Version. Neue Branches zweigen von `develop` ab, Pull Requests zielen auf `develop`. Jeder Push auf `develop` baut ein Test-Image `ghcr.io/lukasfo/byte-city:develop`.
 - `main` ist das veröffentlichte Spiel. Nur aus `main` entstehen die Images `latest`, die Versionsnummer und der einzelne Build.
-- Release: Pull Request von `develop` nach `main` mit dem Titel „Version x.y.z“. Vorher in `develop` Titel und Datum des obersten Eintrags in `releases.js` festlegen. Beim Mergen „Create a merge commit“ wählen, damit `develop` und `main` danach auf demselben Stand sind. Danach auf dem Server wie gewohnt aktualisieren.
+- Release: Pull Request von `develop` nach `main` mit dem Titel „Version x.y.z“. x.y.z ist die oberste Version in `releases.js`, dazwischenliegende Versionen sind automatisch dabei. Vorher in `develop` die neuen Einträge kurz durchlesen. Beim Mergen „Create a merge commit“ wählen, damit `develop` und `main` danach auf demselben Stand sind. Danach auf dem Server wie gewohnt aktualisieren.
 - Hotfix für das laufende Spiel: Branch von `main`, Pull Request auf `main`, danach `main` per Pull Request in `develop` zurückführen.
 - Test-Image ausprobieren: siehe „Testumgebung neben dem Live-Spiel“.
 

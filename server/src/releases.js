@@ -1,10 +1,10 @@
 // Versionen und Neuigkeiten von Byte City.
 //
-// Bei jeder Änderung, die Spieler merken: den obersten Eintrag ergänzen, solange er noch nicht
-// auf main veröffentlicht ist. Sonst oben einen neuen anlegen und die Version in
-// server/package.json gleich setzen. Alles bis zum nächsten Release teilt sich einen Eintrag.
+// Jede Änderung, die Spieler merken, bekommt schon in develop eine eigene Version: oben einen neuen
+// Eintrag anlegen und die Version in server/package.json gleich setzen. Fertige Einträge nicht mehr
+// ergänzen. Ein Release nach main nimmt alle Versionen mit, die sich angesammelt haben.
 // Der oberste Eintrag ist die aktuelle Version. Spieler sehen nach dem Update einmal ein Fenster
-// mit allen Einträgen, die sie noch nicht bestätigt haben.
+// mit allen Einträgen, die sie noch nicht bestätigt haben, auch wenn es mehrere sind.
 //
 // Versionsnummer MAJOR.MINOR.PATCH:
 // - PATCH (1.6.0 -> 1.6.1): Normalfall, auch für neue Funktionen
@@ -12,9 +12,188 @@
 //
 // Texte: für Spieler geschrieben, nicht für Entwickler. Erklären, was sich für sie ändert und warum,
 // ein bis drei Sätze pro Punkt, keine internen Namen oder Zahlen aus dem Code.
+// Ton: persönlich in der Ich-Form, denn das Spiel entwickelt eine Einzelperson. Nie „wir“, kein
+// Werbeton, ab und zu ein kleiner Spaß (siehe CLAUDE.md).
 // Reine Verwaltungs- und Technikänderungen gehören nicht hierher.
 
 export const RELEASES = [
+  {
+    version: '2.0.14',
+    date: '2026-12-24',
+    title: 'Zwei Städte, neu gezeichnet',
+    intro: 'Von oben sahen meine Städte aus wie mit dem Lineal gezogen. Waren sie auch.',
+    features: [
+      { title: 'Salzhafen ist kein Quadrat mehr', text: 'Die Hafenstadt hat einen ganz neuen Grundriss: eine zerklüftete Küste mit Landzungen, gebogene Kanäle, Strände, Parks und einen Marktplatz mit Brunnen. Stand dort etwas, wo jetzt Wasser oder Straße ist, ist es auf einen freien Platz im selben Stadtteil umgezogen. Die Umzugskisten habe ich getragen.' },
+      { title: 'Funkelfurt ohne Schachbrett', text: 'Das Straßennetz ist neu und ruhiger: wenige Hauptstraßen, dazwischen verschieden lange Nebenstraßen mit runden Kurven. Im Osten wächst ein Wohnviertel aus der Stadt heraus, im Süden und Westen laufen Straßen weiter ins Grüne. Deine Firma und deine Kunden stehen dort, wo sie immer standen.' },
+      { title: 'Aus Salzhaven wird Salzhafen', text: 'Eine Hafenstadt darf auch wie ein Hafen geschrieben werden.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.13',
+    date: '2026-12-24',
+    title: 'Space-Z mit Anzeigetafel',
+    features: [
+      { title: 'Countdown an der Montagehalle', text: 'Die Zeit bis zum nächsten Start steht jetzt groß auf zwei Tafeln an der Halle statt als Schrift in der Luft. Gestartet wird zu jeder vollen Stunde, damit eine Rakete auch etwas Besonderes bleibt.' },
+    ],
+    fixes: [
+      'Die Straße zu Space-Z schließt am Dorf und am Tor sauber an, und ihre Kurven sind rund.',
+    ],
+  },
+  {
+    version: '2.0.12',
+    date: '2026-12-24',
+    title: 'Fairer Start, weniger Marathon',
+    features: [
+      { title: 'Dein guter Name zahlt sich aus', text: 'Ab Stufe 61 legen Kunden bei Projekten etwas auf deinen Preis drauf, mit jeder Stufe ein bisschen mehr. So merkst du auch weit oben, dass es vorangeht, ohne dass du den anderen gleich davonfliegst.' },
+      { title: 'Ganz nach oben in vernünftiger Zeit', text: 'Für die Stufen über 70 brauchst du weniger Firmenwert als bisher. Ich habe nachgerechnet, und der alte Weg hätte eher für deine Enkel gepasst.' },
+      { title: 'Kleine Firmen kommen besser voran', text: 'Neben einer viel größeren Firma gewinnst du Wartungskunden jetzt leichter für dich. Außerdem brauchst du für die Stufen 31 bis 40 nur noch halb so viele Wartungsverträge. Wer später einsteigt, bleibt dort nicht mehr hängen.' },
+      { title: 'Mehr Geduld mit Neulingen', text: 'Kunden, die am Anfang direkt bei dir anfragen, warten jetzt deutlich länger auf dein Angebot. Du musst also nicht mehr alle zwei Stunden reinschauen. Hast du geboten, sagen sie dafür schnell Bescheid.' },
+    ],
+    fixes: [
+      'Bei der Rückzahlung für alte KI-Käufe zählt jetzt mit, was deine KI damit schon verdient hat. Sonst hätten ein paar Firmen auf einen Schlag uneinholbar viel Geld gehabt.',
+    ],
+  },
+  {
+    version: '2.0.11',
+    date: '2026-12-24',
+    title: 'Ankündigungen bleiben stehen',
+    features: [],
+    fixes: [
+      'Ankündigungen der Stadtverwaltung bleiben jetzt so lange offen, bis du „Alles klar“ drückst. Bisher waren sie nach dem Neuladen der Seite einfach weg, auch wenn du sie noch gar nicht gelesen hattest.',
+    ],
+  },
+  {
+    version: '2.0.10',
+    date: '2026-12-24',
+    title: 'Space-Z hebt ab',
+    features: [
+      { title: 'Ein Raumhafen am Meer', text: 'Westlich von Funkelfurt steht jetzt Space-Z, mit zwei Startrampen, Montagehalle, Kontrollzentrum und großen Antennen. Von weit oben tippst du auf das Schild und fliegst hin.' },
+      { title: 'Raketenstarts zum Zuschauen', text: 'Alle paar Minuten rollt eine Rakete zur Rampe und startet ins All, für alle zur selben Zeit. Der Countdown steht unter dem Schild. Mitfliegen kannst du noch nicht, ich musste auch am Boden bleiben.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.9',
+    date: '2026-12-24',
+    title: 'Planet ohne Bauzäune',
+    features: [],
+    fixes: [
+      'Die gestrichelten Rahmen mit „noch unbebaut“ sind vom Planeten verschwunden. Dort wächst jetzt ganz normale Landschaft, bis mir etwas Gutes dafür einfällt.',
+    ],
+  },
+  {
+    version: '2.0.8',
+    date: '2026-12-24',
+    title: 'Ausgebüxte Emojis',
+    features: [],
+    fixes: [
+      'Beim Knopf für die Firmenstufen, in der Stufenliste und beim Vergleichen von Bewerbern waren noch Emojis zu sehen. Dort sind jetzt die gleichen Symbole wie überall sonst.',
+    ],
+  },
+  {
+    version: '2.0.7',
+    date: '2026-12-24',
+    title: '100 Firmenstufen',
+    features: [
+      {
+        title: 'Von Stufe 1 bis Stufe 100',
+        text: 'Statt zehn großer Sprünge gibt es jetzt 100 kleinere Stufen. Stadtteile, Leistungen, Gebäude und alles andere habe ich darüber verteilt, damit öfter etwas Neues dazukommt. Deine Firma steht jetzt auf dem Zehnfachen ihrer alten Stufe, aus Stufe 4 wird also 40, und behält alles, was sie schon hat.',
+      },
+      {
+        title: 'Der Weg nach oben',
+        text: 'Im Bereich Firma klappst du mit „Alle Stufen und was sie bringen“ den ganzen Weg auf. Da siehst du, wo du stehst, was als Nächstes kommt und was du dafür brauchst. Ja, ich habe alle 100 Stufen einzeln sortiert.',
+      },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.6',
+    date: '2026-12-24',
+    title: 'Glasfaser unter der Erde',
+    features: [
+      { title: 'Schönere Baustellen', text: 'Legst du Glasfaser in ein Dorf, zieht jetzt eine richtige Baustelle die Straße entlang: Der Bagger gräbt, das Rohr kommt in den Graben, und dahinter wächst wieder Gras. Ist alles fertig, liegt die Leitung unter der Erde, wo sie hingehört. Am Ortseingang steht dann ein Verteilerkasten in der Farbe der Firma, die gebaut hat.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.5',
+    date: '2026-12-24',
+    title: 'Überall ganz nah ran',
+    features: [
+      { title: 'Nah heranzoomen, wo du willst', text: 'Bisher ging das nur in den Städten und an der Landstraße. Jetzt kommst du überall auf dem Planeten so nah heran, auch an das kleinste Dorf, an Berggipfel und an die Eisinseln. Ja, man kann jetzt Kühe zählen.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.4',
+    date: '2026-12-24',
+    title: 'Echte Inseln am Nord- und Südpol',
+    features: [
+      { title: 'Zwei Eisinseln', text: 'Die weißen Flecken an den Polen haben mir selbst nicht gefallen, sie sind weg. Jetzt liegt an jedem Pol eine Eisinsel mit eigener Küste, Gletschern und Bergen, und im Meer ringsum treiben Eisschollen und Eisberge. Die Schiffe fahren brav außen herum, ich habe da mal einen Film gesehen.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.3',
+    date: '2026-12-24',
+    title: 'Salzhafen ist gewachsen',
+    intro: 'Neben Funkelfurt sah Salzhafen ein bisschen nach Modelleisenbahn aus. Also habe ich noch einmal nachgemessen.',
+    features: [
+      { title: 'Häuser in der richtigen Größe', text: 'Grachtenhäuser, Speicher und Fischerhütten in Salzhafen sind jetzt so groß wie die Häuser in Funkelfurt. Auch in den Dörfern habe ich nachgebessert. Deine Kunden bleiben, wo sie sind, nur den Kopf stößt sich an der Haustür keiner mehr.' },
+    ],
+    fixes: [
+      'Die Container im Hafen sind wieder bunt und gestapelt. Zwischendurch waren alle rot und lagen nebeneinander.',
+      'In den Dörfern an der Landstraße steht kein Bauernhof mehr halb in der Kirche.',
+    ],
+  },
+  {
+    version: '2.0.2',
+    date: '2026-12-24',
+    title: 'Aufträge bleiben das Hauptgeschäft',
+    features: [
+      { title: 'KI ist jetzt ein Zubrot', text: 'Bisher hat die eigene KI bei großen Firmen so viel Geld gedruckt, dass du deine Kunden eigentlich hättest vergessen können. Das wollte ich nicht. Jetzt verdienst du auch ganz oben das meiste mit Aufträgen, Wartung und Managed Services, und die KI kommt als gutes Nebengeschäft dazu.' },
+      { title: 'GPUs und Forschung viel günstiger', text: 'Passend dazu kosten GPU-Cluster, Trainingsracks, Modelle und Weiterbildungen nur noch einen Bruchteil. Hast du schon zum alten Preis gekauft, bekommst du den Unterschied automatisch zurück. Die Quittung brauche ich nicht.' },
+      { title: 'Ganz nach oben mit weniger Firmenwert', text: 'Weil die KI keine Millionen mehr abwirft, habe ich den nötigen Firmenwert für die höchsten Firmenstufen gesenkt. Der Ruf dafür bleibt gleich.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.1',
+    date: '2026-12-24',
+    title: 'Nichts mehr verpassen',
+    features: [],
+    fixes: [
+      'Nach einem Update zeigt dir das Neuigkeiten-Fenster jetzt alles, was seit deinem letzten Besuch dazugekommen ist. Bisher war nach drei Versionen Schluss, dabei baue ich schneller, als mancher Urlaub dauert.',
+    ],
+  },
+  {
+    version: '2.0.0',
+    date: '2026-12-23',
+    title: 'Byte City liegt jetzt auf einem Planeten',
+    intro: 'Eigentlich wollte ich nur den Kartenrand etwas schöner machen. Jetzt gibt es einen ganzen Planeten. Ich baue Byte City allein, deshalb freue ich mich über jeden, der sich die neue Welt anschaut. Und falls irgendwo ein Baum im Meer steht: Sag mir über „Fehler melden“ Bescheid.',
+    features: [
+      { title: 'Ein ganzer Planet', text: 'Ich habe deiner Stadt eine Weltkugel gebaut, mit Küsten, Wäldern und Bergen. Zoome heraus, bis du sie ganz siehst, und drehe sie mit dem Finger oder der Maus in jede Richtung. Der Knopf „Alles“ zeigt die ganze Stadt, ein zweiter Druck den ganzen Planeten. Flache-Erde-Fans müssen jetzt leider stark sein.' },
+      { title: 'Tag und Nacht aus dem All', text: 'Von weit oben siehst du, wo gerade Tag und wo Nacht ist. Auf der dunklen Seite leuchten die Fenster und Laternen deiner Stadt, und Wolken ziehen über Land und Meer. Wer da nachts noch Licht hat, arbeitet vermutlich in der IT.' },
+      { title: 'Sonne, Mond und Sterne', text: 'Hinter dem Planeten findest du jetzt Sonne, Mond und einen Sternenhimmel mit Milchstraße. Drehst du den Planeten, wandern sie aus dem Bild und wieder hinein. Der Mond nimmt über vier Spielwochen zu und wieder ab, ganz ohne Diät.' },
+      { title: 'Neuer Anmeldebildschirm', text: 'Hinter der Anmeldung dreht sich jetzt ein Planet mit Wolken, leuchtenden Städten und Datenleitungen von Stadt zu Stadt. Falls dir dein Passwort gerade nicht einfällt, hast du wenigstens etwas zum Anschauen.' },
+      { title: 'Orte mit eigenen Namen', text: 'Das Spiel heißt weiter Byte City, deine Stadt darin habe ich Funkelfurt getauft. Auch die Hafenstadt und alle Dörfer haben eigene Namen, und die Zeitung erscheint als Funkelfurter Bote.' },
+      { title: 'Neues Logo', text: 'Ich habe Byte City ein neues Logo spendiert: der Schriftzug vor dem Planeten, mit leuchtenden Fenstern in den Buchstaben. Du siehst es bei der Anmeldung, oben links im Spiel und im Browser-Tab.' },
+      { title: 'Salzhafen, die Stadt am Meer', text: 'Südlich von Funkelfurt liegt jetzt eine Hafenstadt mit Grachten, Speichern, Leuchtturm und Riesenrad. Ab Firmenstufe 4 warten dort eigene Kunden auf dich, vom Käsekontor bis zum Containerterminal. Auch Käse braucht schließlich ein Backup. Der Knopf ⚓ auf der Karte bringt dich hin.' },
+      { title: 'Landstraße und Dörfer', text: 'Eine befahrene Landstraße verbindet beide Städte, auch deine Firmenwagen sind darauf unterwegs. Und überall auf dem Planeten habe ich kleine Dörfer verteilt, mit Kirche, Höfen und Feldern.' },
+      { title: 'Kunden in den Dörfern', text: 'In sechs Dörfern rund um Funkelfurt gibt es jetzt Kunden für dich: Höfe, Werkstätten, Läden und Praxen. Die Anfahrt dauert länger als in der Stadt, dafür zahlen sie mehr. „Haben Sie es schon mal aus- und wieder eingeschaltet?“ gilt auch auf dem Land.' },
+      { title: 'Glasfaser verlegen', text: 'Bevor ein Dorf anfragt, braucht es eine Leitung. Lege sie unter Firma selbst oder warte, bis es eine andere Firma tut. Auf der Karte siehst du den Bagger arbeiten und das Kabel an der Straße entlang wachsen. Im Spiel geht der Ausbau sogar voran.' },
+      { title: 'Neuer Schwerpunkt Internetanbieter', text: 'Werde selbst zum Internetanbieter, mit eigenen Zertifikaten und neuen Aufträgen, auch in der Stadt: Internetanschlüsse, Hausnetze, Richtfunk und Standleitungen. Keine Lust darauf? Dann spielst du einfach weiter wie bisher.' },
+      { title: 'Unterwegs auf dem Planeten', text: 'Ein leerer Himmel war mir zu langweilig. Jetzt fliegen Flugzeuge um die Welt, Containerschiffe fahren von Salzhafen übers Meer, und Heißluftballons treiben über das Land. Mit etwas Glück entdeckst du auch Wale, Zugvögel und Rehe. IT-Support brauchen die zum Glück nicht.' },
+      { title: 'Gute Leute sind schnell weg', text: 'Wird ein Bewerber eingestellt, rückt nicht mehr sofort jemand Neues nach. Bis der Platz wieder besetzt ist, kann es eine Weile dauern. Schau also öfter mal vorbei und warte nicht zu lange, wenn dir jemand gefällt. Fachkräftemangel, jetzt auch in Funkelfurt.' },
+      { title: 'Platz für später', text: 'Ich habe auf dem Planeten schon Flächen abgesteckt, auf denen noch nichts gebaut ist. In Funkelfurt ändert sich für deine Firma nichts: Alle Kunden, Straßen und Firmen stehen da, wo sie vorher waren.' },
+    ],
+    fixes: [
+      'Zufriedene Wartungskunden bleiben jetzt meistens bei dir, auch wenn eine andere Firma dort einen Auftrag erledigt. Komplettkunden behältst du dann mit allen Diensten, solange sie nicht unzufrieden sind.',
+      'Wechselt ein Kunde doch, bekommst du alles in einer Meldung: warum er geht und welche Dienste er mitnimmt. Schlussmachen per Einzelnachricht ist damit vorbei.',
+      'Beim Herauszoomen tauchen keine Bäume mehr plötzlich auf, und die Karte läuft flüssiger.',
+    ],
+  },
   {
     version: '1.8.3',
     date: '2026-12-23',
@@ -698,9 +877,10 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-// Was ein Spieler noch nicht bestätigt hat (höchstens die neuesten drei). Wer noch nie etwas bestätigt hat,
-// spielt schon länger als es Versionen gibt und sieht alles ab 1.0.0.
-export function unseenReleases(seen, max = 3) {
-  if (!seen) return RELEASES.slice(0, max);
+// Was ein Spieler noch nicht bestätigt hat. Ein Release kann viele kleine Versionen enthalten, deshalb liegt die
+// Grenze hoch und schützt nur nach sehr langer Pause vor einer endlosen Liste. Wer noch nie etwas bestätigt
+// hat, spielt schon länger als es Versionen gibt und sieht die neuesten drei.
+export function unseenReleases(seen, max = 25) {
+  if (!seen) return RELEASES.slice(0, 3);
   return RELEASES.filter((r) => compareVersions(r.version, seen) > 0).slice(0, max);
 }

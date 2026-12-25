@@ -13,7 +13,7 @@ const fill = (C, n) => { let id = 97000; while (seated(C).length < n) C.staff.pu
 
 test('Kleine Firma bekommt das Siegel, kleine Kunden ziehen sie vor, große nicht', () => {
   const { W, C } = freshWorld();
-  C.lvl = 2; C.cash = 1e5;
+  C.lvl = 20; C.cash = 1e5;
   act(W, C.id, { type: 'audit', cert: 'msp' });
   C.auditM = null; C.msp = true; fcGranted(C, W, 'msp');
   assert.ok(fcOn(C, 'msp'));
@@ -24,7 +24,7 @@ test('Kleine Firma bekommt das Siegel, kleine Kunden ziehen sie vor, große nich
 
 test('Zu groß: kein Audit, und wer wächst, verliert das Siegel; Leihkräfte zählen nicht', () => {
   const { W, C } = freshWorld();
-  C.lvl = 2; C.cash = 1e5;
+  C.lvl = 20; C.cash = 1e5;
   fill(C, MSP.staff + 1);
   assert.throws(() => act(W, C.id, { type: 'audit', cert: 'msp' }), /nur für kleine Firmen/);
   C.staff = C.staff.slice(0, MSP.staff);
