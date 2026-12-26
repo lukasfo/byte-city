@@ -20,6 +20,7 @@ import { createSpace } from './raumfahrt.js';
 import { SPACE, JOINT, spaceOut } from './raumfahrt-karte.js';
 import { createTravel } from './planet-reise.js';
 import { createPort } from './port.js';
+import { createCorps } from './konzern-bau.js';
 import { createVillages } from './doerfer.js';
 
 let cv = null;
@@ -1529,13 +1530,13 @@ function fillStatic(S, G) {
   port.fill(S, G, busy); hamlets.fill(S, G); space.fill(S, G);
 }
 // Zeichner der Hafenstadt mit dem Werkzeug dieser Datei
-const kit = { hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub, road, facing, tree, Mesher, dispose, boat: (i) => makeBoat(i), birdGeo: () => birdGeo(), low: () => LOW, grass: (x, y) => grassAt(x, y), mesh: (M) => M.mesh(mat),
+const kit = { hxy, pick, shade, windows, door, sign, truck, car, chimney, awning, B, P, frame, sub, road, facing, tree, Mesher, dispose, boat: (i) => makeBoat(i), birdGeo: () => birdGeo(), low: () => LOW, grass: (x, y) => grassAt(x, y), mesh: (M) => M.mesh(mat),
   // Fenster brauchen je Haus einen eigenen Wert, sonst fielen sie in der Ferne zu einem Lichtpunkt zusammen
   glow(v, fn) { GLOW = v >= .04 ? v + (++winSeed % 1e4) * 1e-7 : v; fn(); GLOW = 0; },
   lamp: (p) => lampSpots.push(p), weighted, inCity: (x, y) => inMap(x, y) || onIsland(x, y),
   lot: (G, S, x, y, type) => lot(frame(G, x, y), (a, b, rot, s) => frame(S, a, b, rot, s), x, y, type, 'rural', (k) => hxy(x, y, k)),
   trees(S, x, y, n, r) { const F = frame(S, x, y); for (let i = 0; i < n; i++) plantTree(F, tries((a) => [(r(i * 20 + a) - .5) * .7, (r(i * 20 + 10 + a) - .5) * .7]), (k) => r(90 + i * 5 + k), r(80 + i) < .2 ? 'bush' : 'round'); } };
-const port = createPort(kit), towns = createVillages(kit), hamlets = createHamlets(kit), space = createSpace(kit), travel = createTravel({ ...kit, plane: (F, col) => plane(F, col), cargo: port.cargo });
+const port = createPort(kit), corps = createCorps(kit), towns = createVillages(kit), hamlets = createHamlets(kit), space = createSpace(kit), travel = createTravel({ ...kit, plane: (F, col) => plane(F, col), cargo: port.cargo });
 const SPACE_SIGN = { name: SPACE.name, x: SPACE.x0 + 10, y: SPACE.y0 + 6, h: 0 };
 const country = (x, y) => (y >= H - .5 && y <= PORT.y0 ? countryDist(x, y) : Infinity); // Abstand zur Landstraße
 function build() {
@@ -2186,6 +2187,7 @@ function park(M, c, r) {
 
 function corp(M, c, r) {
   const look = c.look || 'tower', F = frame(M, c.x, c.y, 0, 1);
+  if (corps.has(look)) { corps.build(look, F, r); return; }
   if (look === 'store') {
     F.box(0, 0, -.3, 2.4, .7, 1.7, '#e8e1d2'); F.box(0, .5, .56, 2.4, .2, .02, '#e0874a'); F.box(0, .7, -.3, 2.42, .04, 1.72, '#d2c5aa');
     F.box(0, .05, .56, .8, .4, .02, P.glass2); sign(frame(M, c.x, c.y, 0, 3), 0, .25, .19, .5, '#3f8a6a');

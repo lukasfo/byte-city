@@ -849,6 +849,10 @@ export const NEWS = {
     '{g} schnappt {f} den Wartungsvertrag von {c} weg.',
     'Wechsel in der Stadt: {c} zieht mit der IT von {f} zu {g} um.',
   ],
+  corps: [
+    '🏢 Neue Konzerne in der Stadt: {n} große Namen eröffnen Standorte. Die Parkplätze sind schon jetzt voll.',
+    '🏢 {n} Konzerne ziehen her. Der Bürgermeister hat die Schere fürs Durchschneiden gleich in der Hand behalten.',
+  ],
   fullsw: [
     '🤝 {c} holt sich alles aus einer Hand: Die Dienste von {f} macht jetzt {g}.',
     '🤝 Aufgeräumt bei {c}: Statt mehrerer Dienstleister kümmert sich nur noch {g}. Bei {f} klingelt das Telefon seltener.',

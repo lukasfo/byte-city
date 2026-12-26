@@ -18,6 +18,16 @@
 
 export const RELEASES = [
   {
+    version: '2.0.20',
+    date: '2026-12-26',
+    title: 'Große Namen in Salzhafen',
+    features: [
+      { title: 'Vier Konzerne am Hafen', text: 'Salzhafen bekommt eigene Großkunden: die Reederei Kistenkönig, die Windkraft-Leute von Böenwerk, die Fischfabrik von Kapitän Krabbe und das uralte Handelshaus Pfeffersack. Jeder hat ein eigenes Gebäude, das du schon von weitem erkennst. Der Fisch auf dem Dach ist Absicht.' },
+      { title: 'Jeder tickt anders', text: 'Die Reederei hat es bei Einsätzen vor Ort besonders eilig, zu den Windrädern geht es mit dem Boot, und in der Fischfabrik freut man sich über Software für Lager und Produktion. Was wem wichtig ist, steht beim Kunden. Als Eintrittskarte zählen Referenzen aus dem Grachtenviertel.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.19',
     date: '2026-12-25',
     title: 'Servicedesk ohne Panikmache',

@@ -16,6 +16,7 @@ import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
 import { generateCity, districtAt, seatsFor, customerName, freeAreas, footTiles, footR, gridTiles, growTown, portLots, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
 import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
+import { placeFixed } from './konzerne.js';
 import { stepOnsite } from './onsite.js';
 import {
   rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, atVillage, areaClosed, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
@@ -242,7 +243,7 @@ function stepManaged(W, h, overloaded) {
 function placeCorps(W, n = 4) {
   const taken = [...W.customers, ...W.plots].flatMap((p) => footTiles(p));
   let areas = freeAreas(W.map, taken);
-  const order = CORPS.map((_, i) => i).sort(() => rnd() - 0.5).slice(0, n);
+  const order = CORPS.map((_, i) => i).filter((i) => !CORPS[i].site).sort(() => rnd() - 0.5).slice(0, n);
   let id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
   for (const i of order) {
     const K = CORPS[i], d = K.d.find((x) => DISTRICTS[x] && areas.some((a) => a.d === x)) || areas.find((a) => DISTRICTS[a.d] && tier(DISTRICTS[a.d].lvl) >= 3)?.d;
@@ -469,6 +470,7 @@ function stepWorld(W, h) {
   if (!W.kiBal) { W.kiBal = true; for (const C of Object.values(W.companies)) rebalanceAi(C, W); }
   // Konzerne: 4 Stück pro Welt, als großer Bau über 3×3 Kacheln
   if (!W.corps) { W.corps = true; placeCorps(W); }
+  if (!W.corpsPort) { W.corpsPort = true; placeFixed(W, 'hafen'); } // 2.0.20: vier Konzerne in Salzhafen
   if (!W.stadium) { W.stadium = true; placeStadium(W); }
   if (!W.airport) { W.airport = true; placeAirport(W); }
   // 1.5.10: Tierpark und Freizeitpark im Ausflugsgebiet (erst nach der Kartenerweiterung, damit Platz da ist)
