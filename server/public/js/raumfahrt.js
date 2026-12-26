@@ -135,6 +135,10 @@ export function createSpace(K) {
   let L = null; const PUFFS = 46, TRAIL = 64, STEAM = 8;
   const mesh = (fn) => { const M = new K.Mesher(false); fn(K.frame(M, 0, 0), M); const m = K.mesh(M); m.visible = false; m.castShadow = false; return m; };
   const O = new THREE.Object3D();
+  // Logo der betreuenden Firma, ringsum auf dem Rumpf
+  function sticker(m, map) {
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, s = new THREE.Mesh(new THREE.PlaneGeometry(.34, .34), new THREE.MeshBasicMaterial({ map, toneMapped: false })); s.position.set(Math.sin(a) * .207, 1.36, Math.cos(a) * .207); s.rotation.y = a; m.add(s); }
+  }
   function puff(i, x, y, z, s) { O.position.set(x, y, z); O.rotation.set(i * 1.7, i * 2.3, i); O.scale.set(s, s * (.72 + i % 3 * .12), s * (.85 + i % 4 * .08)); O.updateMatrix(); L.smoke.setMatrixAt(i, O.matrix); }
   // Leuchtziffern auf beiden Tafeln, waagrechte und senkrechte Striche wie bei einem Wecker
   function show(text) {
@@ -149,17 +153,17 @@ export function createSpace(K) {
   return {
     fill,
     build(scene) {
-      this.drop(); const g = new THREE.Group(), add = (m) => { g.add(m); return m; }; L = { g, color: '', rocket: null, seen: -1 };
+      this.drop(); const g = new THREE.Group(), add = (m) => { g.add(m); return m; }; L = { g, look: '', rocket: null, seen: -1 };
       L.crawler = add(mesh(crawler)); const f = add(mesh((F) => { F.cone(0, 0, 0, .17, -1.5, '#ffb347', 10); F.cone(0, 0, 0, .11, -.95, '#fff6d0', 8); for (const [x, z] of [[.28, 0], [-.28, 0], [0, .28], [0, -.28]]) F.cone(x, 0, z, .09, -1, '#ffd166', 7); })); f.material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); L.flame = f;
       L.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), PUFFS + TRAIL + STEAM); L.smoke.frustumCulled = false; L.smoke.visible = false; add(L.smoke);
       const digit = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ffa53a', toneMapped: false }), 60); digit.frustumCulled = false; L.digit = add(digit);
       scene.add(g);
     },
-    // t: Sekunden der echten Uhr, px: Bildpunkte je Feld, booked: gebuchte Starts (siehe launchAt)
-    step(t, px, booked) {
-      if (!L) return; const q = launchAt(t, booked), { T } = q, P = PADS[q.pad], live = T > -PLAN.OUT, big = Math.max(1, 5 / px);
+    // t: Sekunden der echten Uhr, px: Bildpunkte je Feld, owner: Firma mit dem Wartungsvertrag { key, color, map }, booked: gebuchte Starts
+    step(t, px, owner, booked) {
+      if (!L) return; const q = launchAt(t, booked), mine = !q.co && owner, look = mine ? mine.key : q.color, { T } = q, P = PADS[q.pad], live = T > -PLAN.OUT, big = Math.max(1, 5 / px);
       L.digit.visible = px > 1.5; const text = countdown(T); if (L.digit.visible && text !== L.text) { L.text = text; show(text); }
-      if (live && (L.color !== q.color || !L.rocket)) { if (L.rocket) K.dispose(L.rocket); L.g.add(L.rocket = mesh((F) => rocket(F, q.color))); L.color = q.color; }
+      if (live && (L.look !== look || !L.rocket)) { if (L.rocket) K.dispose(L.rocket); L.g.add(L.rocket = mesh((F) => rocket(F, mine ? mine.color : q.color))); if (mine) sticker(L.rocket, mine.map); L.look = look; }
       const near = px > 1.5, up = PAD + .1;
       // Raupe bringt die Rakete hinaus und fährt leer zurück
       const s0 = T + PLAN.OUT, k = s0 / PLAN.ROLL, back = (s0 - PLAN.ROLL - 8) / PLAN.ROLL, [cx, cz] = rollAt(back > 0 ? 1 - back : k, q.pad), climb = back > 0 ? 1 - back : k; L.crawler.visible = near && live && back < 1; L.crawler.position.set(cx, PAD * smooth(.86, .93, climb), cz);

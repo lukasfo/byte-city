@@ -9,17 +9,17 @@ const near = (p, x, y, r = 1) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) 
 
 // Setzt alle Konzerne einer Gruppe, die es in dieser Welt noch nicht gibt. Gibt die Zahl der neuen zurück.
 export function placeFixed(W, group) {
-  let n = 0;
+  let n = 0, last = '';
   CORPS.forEach((K, i) => {
     if (K.group !== group || W.customers.some((c) => c.corp === i)) return;
     const at = clearSite(W, K);
     if (!at) return;
     const id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
-    W.customers.push({ id, name: K.name, d: K.d[0], x: at[0], y: at[1], kind: 'corp', look: K.look, services: [...K.services], size: 3, scale: 5.5, seats: seatsFor(5.5, rnd()), corp: i, persona: pick(Object.keys(PERSONAS)), since: W.t });
-    worldLog(W, `${K.icon} ${K.name} eröffnet einen Standort im Stadtteil ${DISTRICTS[K.d[0]].name}. Konzerne arbeiten nur mit großen Systemhäusern (ab Stufe ${Math.max(OPEN.corp, DISTRICTS[K.d[0]].lvl)}).`, 'city');
-    n++;
+    W.customers.push({ id, name: K.name, d: K.d[0], x: at[0], y: at[1], kind: 'corp', look: K.look, services: [...K.services], size: 3, scale: K.scale || 5.5, seats: seatsFor(K.scale || 5.5, rnd()), corp: i, persona: pick(Object.keys(PERSONAS)), since: W.t });
+    worldLog(W, `${K.icon} ${K.name} ${K.place ? `sucht ab jetzt IT-Partner für den ${K.place}` : `eröffnet einen Standort im Stadtteil ${DISTRICTS[K.d[0]].name}`}. Konzerne arbeiten nur mit großen Systemhäusern (ab Stufe ${K.lvl || Math.max(OPEN.corp, DISTRICTS[K.d[0]].lvl)}).`, 'city');
+    n++; last = K.name;
   });
-  if (n) news(W, 'corps', { n });
+  if (n) news(W, n > 1 ? 'corps' : 'corp1', { n, c: last });
   return n;
 }
 

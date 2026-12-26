@@ -86,3 +86,18 @@ test('Spieler sehen die Besonderheit beim Kunden', () => {
   advance(W, 0.2);
   for (const c of view(W, C.id).customers.filter((x) => x.corp && by(W, x.look) && CORPS[by(W, x.look).corp].site)) assert.ok(c.corp.extra?.length > 20, c.name);
 });
+
+test('Space-Z: erst ab hoher Stufe, mit ISO 27001 und Referenzen, eigene Aufträge', () => {
+  const { W, C } = freshWorld();
+  advance(W, 0.2);
+  const cu = by(W, 'space'), T = { id: 1, c: cu.id, s: 'startleit', bids: {} };
+  C.lvl = 64;
+  assert.match(lockReason(C, W, T), /ab Stufe 65/);
+  C.lvl = 70;
+  assert.match(lockReason(C, W, T), /Technologiepark/);
+  C.refs = { technologiepark: 5 };
+  assert.match(lockReason(C, W, T), /zertifiziert|Zertifikat/i);
+  assert.equal(kritisOf(cu), 'weltraum');
+  for (const s of ['startleit', 'antennen', 'bordnetz']) assert.deepEqual(W.customers.filter((c) => c.services.includes(s)).map((c) => c.name), ['Space-Z']);
+  assert.equal(view(W, C.id).customers.find((c) => c.id === cu.id).corp.place, 'Raumhafen');
+});

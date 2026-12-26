@@ -117,6 +117,10 @@ export const SERVICES = {
   ki: { name: 'KI-Assistenten im Unternehmen einführen', lvl: 54, work: 40, bud: [18000, 32000], roles: ['berater', 'admin'], rep: 40, mat: 0.15, ms: ['m365', 'docu'] },
   zerotrust: { name: 'Zero-Trust-Umbau der ganzen IT', lvl: 57, work: 60, bud: [28000, 50000], roles: ['sec', 'admin'], rep: 55, mat: 0.2, ms: ['firewall', 'sla'] },
   notfallrz: { name: 'Ausweich-Rechenzentrum für den Notfall', lvl: 59, work: 66, bud: [32000, 56000], roles: ['admin', 'sec'], rep: 60, mat: 0.4, rz: true, ms: ['rzhost', 'backup'] },
+  // nur für Space-Z
+  startleit: { name: 'Startkontrolle, die niemals ausfällt', lvl: 65, work: 74, bud: [40000, 66000], roles: ['admin', 'sec'], rep: 80, mat: 0.35, ms: ['sla', 'network'] },
+  antennen: { name: 'Antennennetz für Funk ins All', lvl: 65, work: 64, bud: [34000, 58000], roles: ['tech', 'admin'], rep: 70, mat: 0.5, ms: ['network'] },
+  bordnetz: { name: 'Bordnetz der Rakete absichern', lvl: 66, work: 70, bud: [38000, 64000], roles: ['sec'], rep: 80, mat: 0.2, ms: ['firewall'] },
   kurski: { name: 'Schulung: KI sicher im Arbeitsalltag', lvl: 52, work: 8, bud: [2000, 3600], roles: ['berater'], rep: 8, mat: 0, room: 'schulung', kurs: true, ms: ['awareness'] },
   // Nur beim Rathaus (hall): öffentliche Ausschreibungen, der günstigste Preis gewinnt
   buergeramt: { name: 'Bürgeramt online: Termine und Anträge', lvl: 47, work: 30, bud: [10000, 18000], roles: ['admin', 'berater'], rep: 26, mat: 0.15, hall: true, ms: ['helpdesk'] },
@@ -745,7 +749,7 @@ export const CERTS = {
   bk2: { name: 'Datensicherung Experte', icon: '💾', roles: ['admin'], cost: 1200, hours: 18, need: 'bk1', topics: ['backup', 'nas', 'archiv', 'iaas', 'notfall', 'notfallrz', 'eakte'], ms: ['backup'] },
   net1: { name: 'Netzwerk Basis', icon: '🌐', roles: ['admin', 'tech'], cost: 600, hours: 12, topics: ['netz', 'gastwlan', 'schulnetz'], ms: ['network'] },
   net2: { name: 'Netzwerk Profi', icon: '🌐', roles: ['admin', 'tech'], cost: 1100, hours: 16, need: 'net1', topics: ['netz', 'gastwlan', 'schulnetz', 'glasfaser', 'kamera', 'ratsnetz', 'inselwlan'], ms: ['network'] },
-  net3: { name: 'Netzwerk Experte', icon: '🌐', roles: ['admin'], cost: 1800, hours: 22, need: 'net2', topics: ['netz', 'schulnetz', 'glasfaser', 'standorte', 'rz', 'ratsnetz', 'inselwlan', 'glasfaserring'], ms: ['network'] },
+  net3: { name: 'Netzwerk Experte', icon: '🌐', roles: ['admin'], cost: 1800, hours: 22, need: 'net2', topics: ['netz', 'schulnetz', 'glasfaser', 'standorte', 'rz', 'ratsnetz', 'inselwlan', 'glasfaserring', 'antennen'], ms: ['network'] },
   // Glasfaser: für Anschlüsse und Leitungen, Voraussetzung für das Firmenzertifikat Netzbetreiber
   fiber1: { name: 'Glasfaser-Techniker', icon: '🔌', roles: ['tech', 'admin'], cost: 900, hours: 14, need: 'net1', topics: ['glasfaser', 'internet', 'hausnetz', 'richtfunk'], ms: ['network'] },
   fiber2: { name: 'Netzplaner', icon: '🔌', roles: ['tech', 'admin'], cost: 1500, hours: 20, need: 'fiber1', topics: ['glasfaser', 'hausnetz', 'richtfunk', 'standleitung', 'glasfaserring'], ms: ['network', 'sla'] },
@@ -753,7 +757,7 @@ export const CERTS = {
   fw2: { name: 'Firewall Stufe 2', icon: '🧱', roles: ['sec', 'admin'], cost: 1300, hours: 18, need: 'fw1', topics: ['netz', 'glasfaser', 'standorte', 'security'], ms: ['firewall'] },
   fw3: { name: 'Firewall Stufe 3', icon: '🧱', roles: ['sec'], cost: 2000, hours: 24, need: 'fw2', topics: ['netz', 'standorte', 'soc', 'rz', 'security'], ms: ['firewall', 'sla'] },
   secbase: { name: 'Security-Grundlagen', icon: '🔐', roles: ['sec', 'admin', 'berater'], cost: 700, hours: 12, topics: ['security', 'passwort', 'mfa', 'dsgvo', 'kursphish', 'kursdsgvo'], ms: ['av', 'awareness'] },
-  security: { name: 'Security-Zertifikat', icon: '🛡️', roles: ['sec', 'admin'], cost: 1800, hours: 24, need: 'secbase', topics: ['security', 'soc', 'rz', 'secaudit', 'mfa', 'notfall', 'zerotrust', 'wahl'], ms: ['av', 'awareness', 'firewall'], gate: ['soc', 'rz', 'zerotrust'] },
+  security: { name: 'Security-Zertifikat', icon: '🛡️', roles: ['sec', 'admin'], cost: 1800, hours: 24, need: 'secbase', topics: ['security', 'soc', 'rz', 'secaudit', 'mfa', 'notfall', 'zerotrust', 'wahl', 'startleit', 'bordnetz'], ms: ['av', 'awareness', 'firewall'], gate: ['soc', 'rz', 'zerotrust'] },
   m365s: { name: 'Modern-Work-Spezialist', icon: '☁️', roles: ['berater', 'admin', 'tech'], cost: 700, hours: 12, topics: ['m365', 'mfa', 'mdm', 'video', 'os', 'kurs365', 'kurski'], ms: ['m365'] },
   microsoft: { name: 'Microsoft-Partner', icon: '🪟', roles: ['berater', 'admin', 'tech'], cost: 1400, hours: 20, need: 'm365s', topics: ['m365', 'workplace', 'rollout', 'os', 'mdm', 'ki', 'buergeramt'], ms: ['m365', 'workplace'], gate: ['workplace'] },
   cloud: { name: 'Cloud-Zertifikat', icon: '⛅', roles: ['admin'], cost: 1200, hours: 20, topics: ['iaas', 'server'], ms: ['patch'], gate: ['iaas'] },
@@ -844,6 +848,7 @@ export const KRITIS = {
     gesundheit: { name: 'Gesundheit', icon: '🏥', re: /klinik|krankenhaus/ },
     finanzen: { name: 'Finanzen', icon: '🏦', re: /bankhaus|sparkasse|börsenbüro/ },
     verkehr: { name: 'Verkehr', icon: '✈️', re: /flughafen|airport|stellwerk/ },
+    weltraum: { name: 'Weltraum', icon: '🛰️', re: /raumhafen/ },
   },
   budget: 1.35, // Aufschlag auf das Budget von Anfragen
   fee: 1.25, // Aufschlag auf den marktüblichen Wartungspreis
@@ -948,6 +953,11 @@ export const CORPS = [
     services: ['archiv', 'dbmove', 'iaas', 'cloudmig', 'secaudit', 'workplace'], hint: 'handelt seit 400 Jahren, die Buchhaltung vermutlich auch',
     extra: 'Hier laufen noch Programme aus einer anderen Zeit. Gut für Firmen, die umziehen, archivieren und Altes flottmachen.',
     onsite: { jobs: ['Lochkarten aus dem Keller holen', 'Bildschirme im Kontor von 1623', 'Archiv im Dachspeicher verkabeln', 'Faxgerät würdevoll verabschieden', 'Server zwischen Zimt und Nelken umbauen'] } },
+  // Raumhafen: steht schon als Kulisse auf der Karte (public/js/raumfahrt.js), hier wird er Kunde. lvl = eigene Firmenstufe, place = Ortsangabe
+  { name: 'Space-Z', icon: '🚀', d: ['technologiepark'], place: 'Raumhafen', lvl: 65, scale: 6, group: 'raumhafen', site: [[-49, 13]], look: 'space', cert: 'security', ref: 'technologiepark', kritis: 'weltraum',
+    services: ['startleit', 'antennen', 'bordnetz', 'notfallrz', 'zerotrust', 'soc'], hint: 'zählt rückwärts, auch bei deiner Frist',
+    extra: 'Der anspruchsvollste Kunde von allen. Wer den Wartungsvertrag hat, dessen Farbe und Logo fliegen auf der Rakete mit.',
+    onsite: { techs: [3, 4], hours: [5, 8], wait: 24, pay: 100, jobs: ['Kabelbaum an der Startrampe prüfen', 'Bildschirme in der Leitwarte tauschen', 'Antenne auf den Satelliten ausrichten', 'Funkloch in der Montagehalle stopfen', 'Countdown-Anzeige zählt wieder vorwärts'] } },
 ];
 
 // Vor-Ort-Einsätze bei Konzernen: Wer einen Konzern wartet, muss regelmäßig mehrere Techniker hinschicken.
@@ -964,9 +974,9 @@ export const ONSITE = {
 export const AREAS = {
   support: { name: 'Support und Wartung', icon: '🛟', services: ['stoerung', 'wartung'] },
   arbeitsplatz: { name: 'Arbeitsplatz, Telefonie und Modern Work', icon: '💻', services: ['arbeitsplatz', 'hwtausch', 'm365', 'os', 'mdm', 'video', 'workplace', 'rollout', 'telefon', 'headsets', 'kasse', 'stadionkasse', 'ticketscan', 'checkin', 'fids', 'zooticket', 'parkticket', 'fotopoint', 'tierpflege', 'ki', 'buergeramt', 'eakte'] },
-  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung', 'zoowlan', 'gehegecam', 'parkwlan', 'wartezeit', 'ratsnetz', 'inselwlan'] },
+  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung', 'zoowlan', 'gehegecam', 'parkwlan', 'wartezeit', 'ratsnetz', 'inselwlan', 'antennen'] },
   isp: { name: 'Internet und Glasfaser', icon: '📡', services: ['glasfaser', 'internet', 'hausnetz', 'richtfunk', 'standleitung', 'glasfaserring'] },
-  security: { name: 'Security', icon: '🛡️', services: ['security', 'mfa', 'passwort', 'soc', 'secaudit', 'notfall', 'kamera', 'zerotrust', 'wahl', 'leitstelle', 'zaun', 'fahrnetz'] },
+  security: { name: 'Security', icon: '🛡️', services: ['security', 'mfa', 'passwort', 'soc', 'secaudit', 'notfall', 'kamera', 'zerotrust', 'wahl', 'leitstelle', 'zaun', 'fahrnetz', 'startleit', 'bordnetz'] },
   cloud: { name: 'Cloud und Datensicherung', icon: '☁️', services: ['iaas', 'cloudmig', 'backup', 'archiv', 'notfallrz'] },
   druck: { name: 'Drucken', icon: '🖨️', services: ['drucker', 'proddruck'] },
   beratung: { name: 'Schulungen und Beratung', icon: '🎓', services: ['digital', 'dsgvo', 'kurs365', 'kursphish', 'kursdsgvo', 'kursazubi', 'kursdatev', 'kurstafel', 'kurski'] },

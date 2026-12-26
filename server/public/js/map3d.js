@@ -17,7 +17,7 @@ import { PORT, GATES, COUNTRY, countryDist, inPort, portTiles } from './port-kar
 import { VILLAGES, LINKS, laneDist } from './dorf-karte.js';
 import { createHamlets } from './dorf-bau.js';
 import { createSpace } from './raumfahrt.js';
-import { SPACE, JOINT, spaceOut } from './raumfahrt-karte.js';
+import { SPACE, JOINT, DRIVE, spaceOut } from './raumfahrt-karte.js';
 import { createTravel } from './planet-reise.js';
 import { createPort } from './port.js';
 import { createCorps } from './konzern-bau.js';
@@ -1788,7 +1788,15 @@ function lot(T, M, x, y, type, style, rr) {
   }
 }
 
+// Wer Space-Z betreut, fliegt mit Farbe und Logo auf der Rakete mit
+let spaceOwner = null;
 function customer(M, G, c) {
+  if (c.look === 'space') { // Raumhafen: das Gelände zeichnet raumfahrt.js, hier nur die Fahne vor dem Kontrollzentrum
+    const f = c.holderColor ? view.firms.find((q) => q.id === c.holder && !q.branch) : null; spaceOwner = f ? { key: f.id + f.color + JSON.stringify(f.logo || 0), color: f.color, map: logoTexture(f) } : null;
+    if (c.holderColor) { const F = M(c.x + 1.35, c.y + 1.2, 0, 1); F.cyl(0, 0, 0, .014, .9, '#9aa3ab', 5); F.box(.13, .72, 0, .25, .17, .012, c.holderColor); }
+    picks.push({ kind: 'customer', id: c.id, x: c.x - .4, y: c.y + .4, h: .5, big: true, name: c.name });
+    return;
+  }
   // Flughafen: Terminal und Startbahn zeichnet airport(); hier nur die Fahne des Vertragspartners auf dem Terminaldach
   if (c.kind === 'airport') {
     const z = AP ? AP.zA + .25 : c.y + .65, x = AP ? AP.tx : c.x;
@@ -3197,6 +3205,9 @@ function roadNear(x, y) {
 const laneTiles = new Map(VILLAGES.filter((v) => v.lane).flatMap((v) => v.tiles.map((t) => [t + '', LINKS.find((l) => l.id === v.id)])));
 const linkOf = (p) => (inPort(p[0], p[1]) ? LINKS[0] : laneTiles.get(p + '') || null);
 function roadPath(a, b) {
+  // Zum Raumhafen: bis Kuhglockental, dann über die Zufahrt durchs Tor
+  if (spaceOut(...a) === 0) return spaceOut(...b) === 0 ? [a, b] : roadPath(b, a).reverse();
+  if (spaceOut(...b) === 0) return [...roadPath(a, JOINT), ...DRIVE.filter((_, i) => i % 6 === 0), [-48.74, 11.5]];
   const s = roadNear(a[0], a[1]), t = roadNear(b[0], b[1]);
   if (!s && t && country(a[0], a[1]) < 3) return roadPath(b, a).reverse(); // Rückweg
   // Ziel in einem Dorf direkt an der Landstraße: dort anhalten, wo es am nächsten ist
@@ -3907,7 +3918,7 @@ function loop(now) {
   }
   if (hamlets.step(gameTime(), now)) dirty = true;
   travel.step(now / 1000, dt, cv.clientHeight * state.zoom / 70);
-  space.step(Date.now() / 1000 + (window.__spaceT || 0), cv.clientHeight * state.zoom / 70);
+  space.step(Date.now() / 1000 + (window.__spaceT || 0), cv.clientHeight * state.zoom / 70, spaceOwner);
   port.step(now / 1000, dt, SKYU.uLights.value, far < .9 && Math.hypot(state.tx - PORT.x0 - PORT.w / 2, state.tz - PORT.y0 - PORT.h / 2) < 40 + 70 / state.zoom * Math.max(1, aspect()));
   // Schärfe erst umstellen, wenn die Karte ruht: Dabei entstehen alle Zeichenflächen neu, das ruckelt mitten im Zoomen
   if (!TV && now - lastInput > 250 && !cine && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer
