@@ -362,7 +362,8 @@ export const msLoad = (cu, s) => MANAGED[s].load * Math.pow(msSize(cu, s), 0.6);
 export const hasCert = (C, k) => C.staff.some((e) => e.certs?.includes(k));
 // KRITIS: Kunde aus der kritischen Infrastruktur (am Namen erkannt, Konzerne haben eigene Regeln)
 export const kritisOf = (cu) => {
-  if (!cu || cu.corp != null || cu.kind === 'stadium' || cu.kind === 'zoo' || cu.kind === 'park') return null;
+  if (cu?.corp != null) return CORPS[cu.corp]?.kritis || null;
+  if (!cu || cu.kind === 'stadium' || cu.kind === 'zoo' || cu.kind === 'park') return null;
   const n = String(cu.name || '').toLowerCase();
   return Object.keys(KRITIS.sectors).find((k) => KRITIS.sectors[k].re.test(n)) || (cu.kind === 'airport' ? 'verkehr' : null);
 };
@@ -477,6 +478,7 @@ export function value(C, W) {
 // Eigenes Software-Produkt: Kunden der Zielgruppe, Preis je Kunde und Einnahmen pro Tag
 export function prodTarget(k, cu) {
   const w = PRODUCTS[k]?.who;
+  if (cu?.corp != null) return CORPS[cu.corp]?.prod === k; // Konzerne nur, wenn es ausdrücklich passt
   if (!w || !cu || special(cu)) return false;
   if (w.svc && cu.services.includes(w.svc)) return true;
   if (w.kind?.includes(cu.kind)) return true;
@@ -568,7 +570,8 @@ export function lockReason(C, W, T) {
   if (cu.corp != null) {
     const K = CORPS[cu.corp];
     if (C.lvl < OPEN.corp) return `Konzerne arbeiten erst mit Firmen ab Stufe ${OPEN.corp} zusammen.`;
-    if (!sv.contract && (C.refs?.industrie || 0) < 2) return `${K.name} will Referenzen aus dem Industriegebiet sehen (${C.refs?.industrie || 0} von 2 Projekten).`;
+    const from = K.ref || 'industrie', refs = C.refs?.[from] || 0;
+    if (!sv.contract && refs < 2) return `${K.name} will Referenzen aus ${K.ref ? `dem Stadtteil ${DISTRICTS[from].name}` : 'dem Industriegebiet'} sehen (${refs} von 2 Projekten).`;
     const techs = C.staff.filter((e) => e.role === 'tech').length;
     if (sv.contract && techs < ONSITE.minTech) return `${K.name} will regelmäßig Techniker vor Ort sehen. Für einen Wartungsvertrag brauchst du mindestens ${ONSITE.minTech} Techniker (du hast ${techs}).`;
     if (!sv.contract && !hasCert(C, K.cert)) return `${K.name} arbeitet nur mit Firmen, die ${CERTS[K.cert].name} sind. Das Zertifikat macht jemand aus deinem Team über eine Schulung.`;

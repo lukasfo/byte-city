@@ -14,14 +14,16 @@ const freeTech = (e, W) => e.role === 'tech' && !e.pid && present(e, W) && !(e.b
 export const onsiteOf = (W, C) => (W.onsite || []).filter((J) => J.co === C.id);
 export const onsiteJob = (W, e) => (W.onsite || []).find((J) => J.who.includes(e.id));
 
+// Manche Konzerne haben eigene Regeln für ihre Einsätze (CORPS onsite)
+const rules = (cu) => ({ ...ONSITE, ...CORPS[cu.corp]?.onsite });
 // Neuer Einsatz bei einem Konzern mit Wartungsvertrag (höchstens einer gleichzeitig je Konzern)
 function newJob(W, C, cu) {
   if ((W.onsite ||= []).some((J) => J.c === cu.id)) return;
-  const need = ri(ONSITE.techs[0], ONSITE.techs[1]), hours = ri(ONSITE.hours[0], ONSITE.hours[1]);
-  const J = { id: nextId(W), c: cu.id, co: C.id, need, work: need * hours, left: need * hours, at: W.t, due: W.t + ONSITE.wait, late: 0, who: [], txt: pick(ONSITE.jobs) };
+  const R = rules(cu), need = ri(R.techs[0], R.techs[1]), hours = ri(R.hours[0], R.hours[1]);
+  const J = { id: nextId(W), c: cu.id, co: C.id, need, work: need * hours, left: need * hours, at: W.t, due: W.t + R.wait, late: 0, who: [], txt: pick(R.jobs) };
   W.onsite.push(J);
   if (!C.bot) {
-    clog(C, W, `${CORPS[cu.corp].icon} ${cu.name} braucht dich vor Ort: ${J.txt}. Dafür sollen ${need} Techniker hinkommen. Die Automatik schickt sie los, sobald welche frei sind.`, 'ask');
+    clog(C, W, `${CORPS[cu.corp].icon} ${cu.name} braucht dich vor Ort: ${J.txt}. ${R.way ? `${R.way} ` : ''}Dafür sollen ${need} Techniker hinkommen. Die Automatik schickt sie los, sobald welche frei sind.`, 'ask');
     pop(W, cu.x, cu.y, 'ticket', 'Vor-Ort-Einsatz', C, true);
   }
 }
@@ -33,7 +35,7 @@ function send(W, C, J, e) {
 }
 
 function done(W, C, J, cu, ct) {
-  const pay = Math.round((J.work * ONSITE.pay * (J.late ? 0.5 : 1)) / 10) * 10;
+  const pay = Math.round((J.work * rules(cu).pay * (J.late ? 0.5 : 1)) / 10) * 10;
   book(C, 'wart', pay); C.earned += pay;
   if (!J.late) ct.sat = Math.min(100, ct.sat + ONSITE.good);
   ct.care = W.t; // die Leute waren ja da

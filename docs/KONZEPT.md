@@ -277,6 +277,8 @@ Simulation (60 Tage, 80 Läufe, jeweils eine Spielerfirma gegen drei Computer-Fi
 
 Pro Welt gibt es vier Konzerne als riesige Kunden (Bau über 3×3 Kacheln, kind 'corp', Aussehen über cu.look). Die Namen sind ausgedacht und zwinkern nur leicht: Elchheim Möbel, Gugelhupf Suchdienste, Birnbaum Elektronik, Dschungelpaket Versand, Volksflitzer Werke, Bohnenstern Kaffeehäuser.
 
+Dazu kommen seit 2.0.20 Konzerne mit festem Standort (CORPS mit `site` und `group`, world/konzerne.js). Sie werden nicht ausgelost, sondern stehen in jeder Welt; laufende Welten bekommen sie beim Update, kleine Kunden im Weg ziehen im selben Stadtteil um. In Salzhafen (group 'hafen'): Kistenkönig Reederei, Böenwerk Offshore, Kapitän Krabbe Fischstäbchen, Pfeffersack Handelshaus. Zusätzliche Felder: `ref` (Stadtteil für Referenzen), `kritis`, `prod` (eigenes Software-Produkt), `onsite` (abweichende Werte zu ONSITE), `extra` (Hinweis für Spieler). Die Gebäude zeichnet public/js/konzern-bau.js.
+
 - Sie arbeiten erst mit Firmen ab Stufe 4, wollen 2 Referenzen aus dem Industriegebiet und jeweils ein bestimmtes Zertifikat.
 - Eigene Großprojekte: Arbeitsplatz-Rollout, Cloud-Migration, Security-Audit (40.000 bis 90.000 € vor Größenzuschlag, sehr viel Arbeit), dazu RZ, SOC, Workplace usw.
 - Mit rund 450 Arbeitsplätzen brauchen sie ein Team von mindestens 4 passenden Leuten, melden viele Tickets und haben kaum Geduld.

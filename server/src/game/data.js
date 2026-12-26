@@ -929,6 +929,25 @@ export const CORPS = [
   { name: 'Dschungelpaket Versand', icon: '📦', d: ['seeufer', 'gewerbe', 'industrie'], look: 'tower', cert: 'cloud', services: ['cloudmig', 'rz', 'netz', 'rollout', 'notfallrz'], hint: 'liefert morgen, erwartet die IT gestern' },
   { name: 'Volksflitzer Werke', icon: '🚗', d: ['industrie', 'seeufer'], look: 'plant', cert: 'security', niche: 'auto', services: ['rz', 'soc', 'secaudit', 'rollout', 'zerotrust'], hint: 'baut Autos, die angeblich sehr sauber sind' },
   { name: 'Bohnenstern Kaffeehäuser', icon: '☕', d: ['innenstadt', 'stadt'], look: 'tower', cert: 'microsoft', services: ['rollout', 'workplace', 'm365', 'netz', 'ki'], hint: 'schreibt deinen Namen falsch auf jeden Becher' },
+  // Ab hier feste Standorte (world/konzerne.js): group = gemeinsam eingeführt, site = mögliche Bauplätze (Mitte von 3×3 Feldern).
+  // ref = Stadtteil für Referenzen statt Industriegebiet, kritis = Branche der kritischen Infrastruktur (verlangt ISO 27001), prod = passt als
+  // Kunde zu diesem eigenen Software-Produkt, onsite = eigene Einsätze (Werte wie ONSITE), way = wie die Leute hinkommen, extra = Hinweis für Spieler
+  { name: 'Kistenkönig Reederei', icon: '🚢', d: ['container'], group: 'hafen', site: [[68, 123], [67, 123], [69, 123], [62, 123]], look: 'reederei', cert: 'net2', ref: 'grachten',
+    services: ['netz', 'standorte', 'kamera', 'richtfunk', 'rz', 'notfallrz'], hint: 'weiß bei 20.000 Kisten genau, welche fehlt',
+    extra: 'Steht die IT, steht der Hafen: Bei Einsätzen vor Ort muss es besonders schnell gehen, dafür zahlt die Reederei mehr.',
+    onsite: { wait: 18, pay: 85, jobs: ['Funk am Containerkai ausgefallen', 'Scanner für 40 Kranführer tauschen', 'WLAN auf der Kaimauer erneuern', 'Kamera am Verladekran ersetzen', 'Bordrechner vor dem Auslaufen prüfen'] } },
+  { name: 'Böenwerk Offshore', icon: '🌬️', d: ['container'], group: 'hafen', site: [[73, 130], [73, 131], [73, 137]], look: 'wind', cert: 'security', ref: 'grachten', kritis: 'energie',
+    services: ['richtfunk', 'netz', 'standorte', 'soc', 'secaudit', 'zerotrust'], hint: 'macht Strom aus schlechtem Wetter',
+    extra: 'Die Windräder stehen draußen im Meer. Einsätze dauern länger, weil deine Leute mit dem Boot hinfahren.',
+    onsite: { hours: [7, 10], wait: 40, pay: 80, way: 'Es geht mit dem Boot raus, also Zeit einplanen.', jobs: ['Steuerung im Windrad 7 tauschen', 'Richtfunk zur Plattform neu ausrichten', 'Netzwerkschrank auf der Umspannplattform', 'Kameras am Windpark entsalzen', 'Notstrom draußen testen'] } },
+  { name: 'Kapitän Krabbe Fischstäbchen', icon: '🐟', d: ['moewenkai'], group: 'hafen', site: [[54, 129], [54, 133]], look: 'fisch', cert: 'mdm1', ref: 'grachten', prod: 'produktion',
+    services: ['proddruck', 'netz', 'mdm', 'server', 'kamera', 'rollout'], hint: 'macht aus krummen Fischen gerade Stäbchen',
+    extra: 'Eine Fabrik mit Kühlhäusern. Hast du eine eigene Software für Lager und Produktion, ist der Konzern dafür ein guter Kunde.',
+    onsite: { techs: [2, 2], jobs: ['Etikettendrucker im Kühlhaus aufwärmen', 'Tablets an der Panierstraße tauschen', 'Fühler im Tiefkühllager vernetzen', 'Waage meldet nur noch Kabeljau', 'WLAN hinter drei Metern Eis'] } },
+  { name: 'Pfeffersack Handelshaus', icon: '🌶️', d: ['speicher'], group: 'hafen', site: [[58, 116], [59, 116], [63, 117], [64, 117], [69, 112]], look: 'handel', cert: 'cloud', ref: 'grachten',
+    services: ['archiv', 'dbmove', 'iaas', 'cloudmig', 'secaudit', 'workplace'], hint: 'handelt seit 400 Jahren, die Buchhaltung vermutlich auch',
+    extra: 'Hier laufen noch Programme aus einer anderen Zeit. Gut für Firmen, die umziehen, archivieren und Altes flottmachen.',
+    onsite: { jobs: ['Lochkarten aus dem Keller holen', 'Bildschirme im Kontor von 1623', 'Archiv im Dachspeicher verkabeln', 'Faxgerät würdevoll verabschieden', 'Server zwischen Zimt und Nelken umbauen'] } },
 ];
 
 // Vor-Ort-Einsätze bei Konzernen: Wer einen Konzern wartet, muss regelmäßig mehrere Techniker hinschicken.
