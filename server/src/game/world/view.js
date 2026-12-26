@@ -78,7 +78,7 @@ export function view(W, companyId, names = {}) {
       const poachable = !!(ct && C && !mine && ct.sat < 50 && W.t - (W.companies[ct.co]?.created ?? 0) >= PROTECT_HOURS);
       return {
         id: cu.id, name: cu.name, d: cu.d, x: cu.x, y: cu.y, kind: cu.kind, services: cu.services, size: cu.size, seats: cu.seats ?? null, ...(cu.v ? { v: cu.v, closed: offGrid(W, cu), drive: C ? driveHours(C, cu) : null } : {}),
-        corp: cu.corp != null ? { icon: CORPS[cu.corp].icon, hint: CORPS[cu.corp].hint, extra: CORPS[cu.corp].extra || null, place: CORPS[cu.corp].place || null, cert: CORPS[cu.corp].cert } : null, look: cu.look || null,
+        corp: cu.corp != null ? { icon: CORPS[cu.corp].icon, hint: CORPS[cu.corp].hint, extra: CORPS[cu.corp].extra || null, place: CORPS[cu.corp].place || null, fcert: CORPS[cu.corp].fcert || null, cert: CORPS[cu.corp].cert } : null, look: cu.look || null,
         stadium: cu.kind === 'stadium' ? { icon: STADIUM.icon, hint: STADIUM.hint, label: 'Stadion' } : VENUES[cu.kind] ? { icon: VENUES[cu.kind].icon, hint: VENUES[cu.kind].hint, label: VENUES[cu.kind].label } : null,
         kritis: kritisOf(cu) ? { name: KRITIS.sectors[kritisOf(cu)].name, icon: KRITIS.sectors[kritisOf(cu)].icon } : null,
         niche: nicheOf(cu) ? { k: nicheOf(cu), must: NICHES[nicheOf(cu)].must && cu.corp == null } : null,

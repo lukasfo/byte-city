@@ -190,7 +190,7 @@ function stepContracts(W, h) {
     const cu0 = customer(W, Number(cid));
     if (cu0 && !(ct.reviewAfter > W.t) && !W.tenders.some((T) => T.c === cu0.id)) {
       const ratio = ct.fee / marketFee(cu0);
-      const want = cu0.corp != null ? CORP_SAT : 60; // Konzerne schauen sich schon bei leichtem Ärger um
+      const want = cu0.corp != null ? CORPS[cu0.corp].sat || CORP_SAT : 60; // Konzerne schauen sich schon bei leichtem Ärger um
       const pressure = Math.max(0, ratio - 0.95) * 1.5 + Math.max(0, (want - ct.sat) / want);
       if (rnd() < 0.012 * pressure * h) retender(W, cu0, ct);
     }
@@ -472,6 +472,7 @@ function stepWorld(W, h) {
   if (!W.corps) { W.corps = true; placeCorps(W); }
   if (!W.corpsPort) { W.corpsPort = true; placeFixed(W, 'hafen'); } // 2.0.20: vier Konzerne in Salzhafen
   if (!W.corpsSpace) { W.corpsSpace = true; placeFixed(W, 'raumhafen'); } // 2.0.21: Space-Z als Kunde
+  if (!W.corpsCity) { W.corpsCity = true; placeFixed(W, 'funkelfurt'); } // 2.0.22: drei Konzerne in Funkelfurt
   if (!W.stadium) { W.stadium = true; placeStadium(W); }
   if (!W.airport) { W.airport = true; placeAirport(W); }
   // 1.5.10: Tierpark und Freizeitpark im Ausflugsgebiet (erst nach der Kartenerweiterung, damit Platz da ist)

@@ -18,6 +18,16 @@
 
 export const RELEASES = [
   {
+    version: '2.0.22',
+    date: '2026-12-26',
+    title: 'Drei Riesen für Funkelfurt',
+    features: [
+      { title: 'Neue Konzerne in der Stadt', text: 'Funkelfurt bekommt drei weitere Großkunden: die Sparstrumpf Bank in der Innenstadt sowie Pillepalle Pharma und Dauerglotz Streaming im Technologiepark. Such mal nach dem Sofa auf dem Dach.' },
+      { title: 'Was ihnen wichtig ist', text: 'Die Bank prüft alles doppelt und wird schnell nervös. Bei Pillepalle zählt der Datenschutz, ohne das passende Firmenzertifikat geht nichts. Dauerglotz meldet sich abends zur besten Sendezeit und hat es dann eilig, zahlt dafür aber gut.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.21',
     date: '2026-12-26',
     title: 'Space-Z sucht IT-Partner',

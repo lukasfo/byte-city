@@ -958,6 +958,20 @@ export const CORPS = [
     services: ['startleit', 'antennen', 'bordnetz', 'notfallrz', 'zerotrust', 'soc'], hint: 'zählt rückwärts, auch bei deiner Frist',
     extra: 'Der anspruchsvollste Kunde von allen. Wer den Wartungsvertrag hat, dessen Farbe und Logo fliegen auf der Rakete mit.',
     onsite: { techs: [3, 4], hours: [5, 8], wait: 24, pay: 100, jobs: ['Kabelbaum an der Startrampe prüfen', 'Bildschirme in der Leitwarte tauschen', 'Antenne auf den Satelliten ausrichten', 'Funkloch in der Montagehalle stopfen', 'Countdown-Anzeige zählt wieder vorwärts'] } },
+  // Funkelfurt: site 'frei' = freiester Platz im Stadtteil. sat = ab dieser Stimmung holt der Konzern Vergleichsangebote ein,
+  // fcert = verlangtes Firmenzertifikat, evening = Einsätze kommen nur abends
+  { name: 'Sparstrumpf Bank', icon: '🧦', d: ['innenstadt'], group: 'funkelfurt', site: 'frei', look: 'bank', cert: 'security', kritis: 'finanzen', sat: 80,
+    services: ['secaudit', 'soc', 'zerotrust', 'archiv', 'workplace', 'notfallrz'], hint: 'legt dein Geld an, am liebsten unter die Matratze',
+    extra: 'Hier wird alles zweimal geprüft. Die Bank wird schneller nervös als andere Konzerne, halte die Stimmung also besonders hoch.',
+    onsite: { jobs: ['Geldautomat spricht nur noch Latein', 'Tresor will ein Update', 'Kontoauszugsdrucker entknoten', 'Kameras in der Schalterhalle tauschen', 'Beraterplätze mit neuer Technik ausstatten'] } },
+  { name: 'Pillepalle Pharma', icon: '💊', d: ['technologiepark'], group: 'funkelfurt', site: 'frei', look: 'pharma', cert: 'praxis', fcert: 'dsgvo',
+    services: ['dsgvo', 'server', 'archiv', 'rollout', 'iaas', 'secaudit'], hint: 'hat gegen alles etwas, außer gegen Papierkram',
+    extra: 'Im Labor geht es um Rezepte und Patientendaten, deshalb zählt hier vor allem der Datenschutz.',
+    onsite: { jobs: ['Laborrechner im Reinraum tauschen', 'Mikroskop ans Netz bringen', 'Etikettendrucker verwechselt Hustensaft', 'Kühlschrank für Impfstoffe überwachen', 'Bildschirm im Schutzanzug bedienen lernen'] } },
+  { name: 'Dauerglotz Streaming', icon: '📺', d: ['technologiepark'], group: 'funkelfurt', site: 'frei', look: 'stream', cert: 'cloud',
+    services: ['rz', 'iaas', 'cloudmig', 'netz', 'standleitung', 'notfallrz'], hint: 'fragt alle zwei Stunden, ob du noch da bist',
+    extra: 'Abends schaut die ganze Stadt zu. Einsätze kommen deshalb zur besten Sendezeit und müssen schnell erledigt sein, werden aber gut bezahlt.',
+    onsite: { evening: true, wait: 16, pay: 95, jobs: ['Serie hängt kurz vor dem Finale', 'Server schwitzt bei der neuen Staffel', 'Bild da, Ton im Urlaub', 'Leitung für den Filmabend verdoppeln', 'Klimaanlage im Rechnersaal retten'] } },
 ];
 
 // Vor-Ort-Einsätze bei Konzernen: Wer einen Konzern wartet, muss regelmäßig mehrere Techniker hinschicken.

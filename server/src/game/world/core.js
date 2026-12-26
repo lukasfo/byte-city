@@ -577,6 +577,8 @@ export function lockReason(C, W, T) {
     if (sv.contract && techs < ONSITE.minTech) return `${K.name} will regelmäßig Techniker vor Ort sehen. Für einen Wartungsvertrag brauchst du mindestens ${ONSITE.minTech} Techniker (du hast ${techs}).`;
     if (!sv.contract && !hasCert(C, K.cert)) return `${K.name} arbeitet nur mit Firmen, die ${CERTS[K.cert].name} sind. Das Zertifikat macht jemand aus deinem Team über eine Schulung.`;
   }
+  const fk = cu.corp != null && !sv.contract && CORPS[cu.corp].fcert;
+  if (fk && !fcOn(C, fk)) return fcWhy(C, fk) || `${cu.name} arbeitet nur mit Firmen, die das Firmenzertifikat ${FIRM_CERTS[fk].name} haben. Das bekommst du über ein Audit (Bereich Firma).`;
   if (dd.lvl > C.lvl) return `Den Stadtteil ${dd.name} schaltest du mit Stufe ${dd.lvl} frei.`;
   if (sv.lvl > C.lvl) return `${sv.name} schaltest du mit Stufe ${sv.lvl} frei.`;
   if (sv.room && !C.rooms[sv.room]) return `Dafür brauchst du einen ${ROOMS[sv.room].name}.`;

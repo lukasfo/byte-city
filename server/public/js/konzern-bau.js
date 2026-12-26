@@ -107,6 +107,73 @@ const ring = [[-.44, .03], [-.3, .12], [-.1, .21], [.12, .25], [.32, .22], [.46,
     truck(F, .1, 1.18, '#e8dcc0', '#24433a'); for (const x of [-1.25, 1.25]) tree(F, x, 1.2, (k) => r(90 + x * 3 + k), 'round');
   }
 
-  const LOOKS = { reederei, wind, fisch, handel };
+  // Bank: Säulenhalle mit Giebel, davor eine goldene Münze, dahinter ein Turm, an dem ein riesiger gefüllter Sparstrumpf hängt
+  function bank(F, r) {
+    yard(F, '#d9d2c2'); const stone = '#efe8d8', gold = '#e0b94f', green = '#24594a';
+    const T = at(F, -.35, -.75), h = block(T, 1.2, .62, 8, '#e4dcc9', {}); T.box(0, h, 0, 1.24, .04, .66, green); T.box(0, h + .04, 0, .9, .1, .44, '#cfc6b2'); T.box(0, h + .14, 0, .94, .025, .48, gold); for (const x of [-.6, -.2, .2, .6]) T.box(x, .02, .318, .035, h - .02, .02, stone);
+    // Halle: Stufen, Säulen, Gebälk, Giebel
+    const z0 = .2; for (let i = 0; i < 3; i++) F.box(-.35, .012 + i * .03, z0 + .02, 1.9 - i * .07, .03, .95 - i * .07, '#d6cdb9'); F.box(-.35, .1, z0 - .1, 1.6, .5, .5, stone);
+    const D = at(F, -.35, z0 - .1); door(D, 0, .193, green, .14, .18, gold); windows(D, 1, .386, .16, 6, 'f', { skip: (i) => i === 2 || i === 3 });
+    for (let i = 0; i < 6; i++) { const x = -1.13 + i * .312; F.cyl(x, .1, z0 + .3, .05, .5, '#fbf7ec', 10, '#fbf7ec', .042); F.box(x, .1, z0 + .3, .13, .03, .13, stone); F.box(x, .57, z0 + .3, .13, .03, .13, stone); }
+    F.box(-.35, .6, z0 + .02, 1.78, .09, .8, stone); F.box(-.35, .69, z0 + .02, 1.84, .03, .86, gold);
+    const y = .72, a = -1.27, b = .57, zf = z0 + .44, zb = z0 - .4, top = [-.35, y + .3]; F.M.tri(F.T(a, y, zf), F.T(b, y, zf), F.T(top[0], top[1], zf), '#fbf7ec'); F.M.tri(F.T(b, y, zb), F.T(a, y, zb), F.T(top[0], top[1], zb), stone);
+    F.M.quad(F.T(b, y, zf), F.T(b, y, zb), F.T(top[0], top[1], zb), F.T(top[0], top[1], zf), green); F.M.quad(F.T(a, y, zb), F.T(a, y, zf), F.T(top[0], top[1], zf), F.T(top[0], top[1], zb), shade(green, .85));
+    disc(F, -.35, y + .12, zf + .01, .085, gold);
+    // Sparstrumpf am Mast: gestreift, dick gefüllt, oben schauen Münzen heraus
+    const sx = .98, sz = -.62, red = '#d9483b', wh = '#fbf7ec', k0 = .42; F.box(sx, .012, sz + .1, .7, .08, .9, stone); F.cyl(sx, .09, sz - .3, .035, 2.05, '#8a929b', 8); F.box(sx, 2.08, sz - .13, .05, .05, .4, '#8a929b');
+    // Schlauch aus Ringen: Bein nach unten, Ferse, Fuß nach vorn, so sieht man ihn von weitem als Strumpf
+    const way = [[0, 2.02, .2], [0, 1.88, .2], [0, 1.74, .17], [0, 1.6, .18], [0, 1.46, .2], [0, 1.32, .22], [0, 1.18, .235], [.02, 1.04, .25], [.07, .9, .27], [.17, .78, .275], [.3, .7, .26], [.44, .65, .245], [.58, .62, .23], [.7, .61, .19], [.77, .61, .1], [.79, .61, .01]].map(([z, y0, q]) => [z, y0 - k0 * .5, q]), M2 = 14;
+    const dir = way.map((_, i) => { const [p, q] = [way[Math.max(0, i - 1)], way[Math.min(way.length - 1, i + 1)]], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; });
+    const S3 = (i, k) => { const u = k / M2 * 6.2832, [z, y1, q] = way[i], [dz, dy] = dir[i]; return F.T(sx + Math.cos(u) * q, y1 + Math.sin(u) * q * dz, sz + z - Math.sin(u) * q * dy); };
+    for (let i = 0; i < way.length - 1; i++) for (let k = 0; k < M2; k++) F.M.quad(S3(i, k), S3(i, k + 1), S3(i + 1, k + 1), S3(i + 1, k), i === 0 || i > 11 ? wh : i === 8 ? gold : i % 2 ? red : wh);
+    for (let i = 0; i < 7; i++) { const q = i / 6 * 6.2832, o = i === 6 ? 0 : .1; F.cyl(sx + Math.cos(q) * o, 2.02 - k0 * .5 + (i % 3) * .02, sz + Math.sin(q) * o, .075, .03, gold, 10, '#f4d77a'); }
+    // Vorplatz mit Münze, Bäumen, Wagen
+    F.box(.95, .012, .65, .3, .1, .16, stone); disc(F, .95, .36, .66, .24, gold); disc(F, .95, .36, .668, .19, '#f4d77a'); F.box(.95, .27, .675, .05, .18, .01, '#a9822f'); F.box(.95, .36, .676, .13, .03, .01, '#a9822f');
+    for (const x of [-1.25, -.85, .15, .55]) tree(F, x, 1.2, (k) => r(20 + x * 9 + k), 'round'); car(F, 1.05, 1.18, '#1d2430'); car(F, -.35, 1.22, '#24594a');
+  }
+
+  // Pharma: zwei weiße Laborflügel mit Glasgang, auf dem Dach eine riesige Kapsel, dazu Tanks und ein Kräutergarten
+  function pharma(F, r) {
+    yard(F, '#8dcf55'); F.box(0, .013, .55, 2.86, .006, .5, '#d9d4c8'); F.box(0, .013, .95, .5, .006, 1, '#d9d4c8'); const teal = '#12a594';
+    const A = at(F, -.68, -.5), h = block(A, .86, 1, 3, '#fbfcfc', { top: '#dfe7e8' }); A.box(0, h, 0, .88, .03, 1.02, teal); const C = at(F, .72, -.62), h2 = block(C, .8, .8, 2, '#fbfcfc', { top: '#dfe7e8' }); C.box(0, h2, 0, .82, .03, .82, teal);
+    const G = at(F, .02, -.25); G.box(0, 0, 0, .3, .4, .34, P.glass, '#dfe7e8'); for (let i = 0; i < 3; i++) G.box(0, .1 + i * .12, 0, .305, .012, .345, '#fbfcfc'); door(G, 0, .17, teal, .12, .17, teal);
+    sign(at(F, -.68, -.5), 0, h - .12, .505, .5, teal);
+    // Kapsel: liegt schräg auf zwei Stützen, halb rot, halb weiß
+    const y = (h + .03) * HAUS, L = .52, R = .2, N = 12, q = .35, cx = -.68, cz = -.5, cy = y + .42, K3 = (u, a, R1) => F.T(cx + u * Math.cos(q) - Math.sin(a) * R1 * Math.sin(q), cy + u * Math.sin(q) + Math.sin(a) * R1 * Math.cos(q), cz + Math.cos(a) * R1);
+    const prof = [[-L, .01], [-L + .06, .12], [-L + .16, .185], [-L + .26, R], [0, R], [.001, R + .008], [L - .26, R + .008], [L - .16, .19], [L - .06, .125], [L, .01]];
+    for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < N; k++) { const a = k / N * 6.2832, b = (k + 1) / N * 6.2832, [u, s] = prof[i], [v, t] = prof[i + 1]; F.M.quad(K3(u, a, s), K3(v, a, t), K3(v, b, t), K3(u, b, s), i < 4 ? '#ffffff' : '#e8473f'); }
+    for (const [u, z] of [[-.22, .1], [-.22, -.1], [.26, .1], [.26, -.1]]) F.cyl(cx + u, y, cz + z, .025, .3 + u * .25, '#9aa3ab', 6);
+    // Lüftung, Tanks und Gewächshaus mit Heilkräutern
+    for (let i = 0; i < 4; i++) C.cyl(-.24 + i * .16, h2 + .03, -.2, .035, .16, '#c3ced1', 8); C.box(.1, h2 + .03, .15, .4, .08, .2, '#c3ced1');
+    for (let i = 0; i < 3; i++) { F.cyl(-1.2 + i * .27, .012, .35, .1, .4, '#eef3f4', 12, '#dfe7e8'); F.cyl(-1.2 + i * .27, .22, .35, .103, .05, [teal, '#e8473f', '#f2a531'][i], 12); F.cone(-1.2 + i * .27, .412, .35, .1, .05, '#c3ced1', 12); }
+    F.box(.85, .012, 1.0, .9, .03, .6, '#a9835c'); for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) F.blob(.5 + i * .17, .07, .8 + k * .19, .055, ['#4fae4a', '#7cc35a', '#b58be0', '#f2c14e'][Math.floor(r(30 + i * 3 + k) * 4)], i + k, .9);
+    for (const x of [.4, .7, 1, 1.3]) { for (const z of [.7, 1.3]) F.box(x, .02, z, .014, .3, .014, '#ffffff'); F.box(x, .31, 1, .014, .012, .6, '#ffffff'); } F.box(.85, .31, 1, .92, .012, .012, '#e6eef0'); for (const z of [.7, 1.3]) F.box(.85, .31, z, .92, .012, .012, '#ffffff');
+    tree(F, -1.1, 1.15, (k) => r(60 + k), 'round'); tree(F, -.6, 1.2, (k) => r(70 + k), 'round'); car(F, .3, .55, '#fbfcfc'); car(F, -.4, .55, teal);
+  }
+
+  // Streaming: dunkle Rechnerhalle als Riesenfernseher, auf dem Dach ein Sofa mit Popcorn, daneben Kühlung und Antennen
+  function stream(F, r) {
+    yard(F, '#b8b4c2'); const dark = '#2b2440', vio = '#7a4fd1', w = 2.3, d = 1.2, h = 1.12, z = -.62;
+    F.box(0, 0, z, w, h, d, dark, '#3d3558'); F.box(0, 0, z, w + .01, .05, d + .01, '#1a1628');
+    // Bildschirm mit laufendem Programm: Sonnenuntergang aus Streifen, abends leuchtet er
+    const zf = z + d / 2; F.box(-.1, .16, zf, 1.86, .88, .04, '#14101f'); const sky = ['#2f2a78', '#5a3aa0', '#a04aa8', '#e0608a', '#f59a5c', '#f7c86a'];
+    sky.forEach((c, i) => F.box(-.1, .92 - i * .1, zf + .022, 1.74, .1, .004, c)); glow(1 / 255, () => disc(F, .22, .5, zf + .03, .16, '#fff0b8')); F.box(-.1, .22, zf + .034, 1.74, .22, .004, '#27204f'); for (let i = 0; i < 9; i++) F.box(-.84 + i * .185, .44, zf + .034, .12, .04 + r(i) * .2, .004, '#27204f'); F.box(.05, .27, zf + .04, 1.3, .02, .004, '#6b6390');
+    glow(1 / 255, () => { F.box(-.32, .27, zf + .044, .56, .02, .004, '#4fe0c8'); for (let i = 0; i < 9; i++) for (let k = 0; k < 2; k++) if (r(120 + i * 2 + k) < .6) F.box(-.87 + i * .185 + k * .05, .3 + (i % 3) * .05, zf + .038, .025, .03, .004, '#ffe9a8'); });
+    if (!K.low()) for (let i = 0; i < 9; i++) glow(.2 + r(20 + i) * .8, () => F.box(1.02, .2 + i * .09, zf + .004, .1, .03, .004, i % 3 ? '#4fe0c8' : vio));
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) F.box(s * (w / 2 + .004), .2, z - .44 + i * .22, .008, .7, .1, '#3d3558');
+    // Sofa auf dem Dach
+    const y = h, sx = -.25, sz = z + .1, so = '#e0608a', S = (x, y0, z0, a, b, c, col) => F.box(sx + x, y + y0, sz + z0, a, b, c, col, shade(col, 1.1)); for (const x of [-.4, .4]) for (const q of [-.15, .15]) S(x, 0, q, .05, .06, .05, '#6b4a33');
+    S(0, .06, 0, 1, .14, .44, shade(so, .85)); S(-.21, .2, .04, .39, .09, .34, so); S(.21, .2, .04, .39, .09, .34, so); S(0, .06, -.2, 1, .46, .13, so); S(-.5, .06, 0, .13, .32, .46, so); S(.5, .06, 0, .13, .32, .46, so); S(-.3, .29, -.08, .2, .18, .07, '#4fe0c8');
+    const px = sx + .78; F.cyl(px, y, sz, .1, .24, '#f7f5ef', 10, '#f7f5ef', .14); for (let i = 0; i < 5; i++) F.box(px + Math.cos(i * 1.257) * .115, y + .02, sz + Math.sin(i * 1.257) * .115, .03, .2, .03, '#d9483b'); for (let i = 0; i < 7; i++) F.blob(px + Math.cos(i * .9) * .08, y + .26 + (i % 2) * .04, sz + Math.sin(i * .9) * .08, .05, i % 2 ? '#fff6d8' : '#f7e3a0', i, .9);
+    // Kühlgeräte, Notstrom und Antenne
+    for (let i = 0; i < 4; i++) { F.box(-1.1 + i * .34, .012, .35, .28, .2, .26, '#d7dbe0'); F.cyl(-1.1 + i * .34, .212, .35, .1, .02, '#5c6670', 10, '#3a3f47'); } F.box(.5, .012, .35, .5, .22, .26, vio); F.box(.7, .23, .35, .05, .12, .05, '#5c6670');
+    F.cyl(1.2, 0, .3, .025, 1.3, '#d7dbe0', 6); for (const [k, a] of [[.7, .3], [.95, -.4]]) F.cyl(1.2 + a * .2, k, .36, .1, .03, '#f7f5ef', 10); glow(1 / 255, () => F.blob(1.2, 1.33, .3, .025, '#ff5a4a'));
+    const H = at(F, -.75, .85), hh = block(H, .7, .34, 1, '#efeaf7', { door: true }); door(H, 0, .17, vio, .1, .16, vio); H.box(0, hh, 0, .74, .025, .38, vio); sign(H, .1, hh + .02, .16, .34, vio, '#4fe0c8');
+    for (let i = 0; i < 4; i++) if (r(80 + i) < .8) car(F, .1 + i * .3, 1.05, pick(P.car, r(90 + i))); tree(F, 1.2, 1.2, (k) => r(95 + k), 'round');
+  }
+  // Runde Scheibe auf einer Fläche nach vorn
+  function disc(F, x, y, z, R, col, N = 18) { for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832; F.M.tri(F.T(x, y, z), F.T(x + Math.cos(a) * R, y + Math.sin(a) * R, z), F.T(x + Math.cos(b) * R, y + Math.sin(b) * R, z), col); } }
+
+  const LOOKS = { reederei, wind, fisch, handel, bank, pharma, stream };
   return { has: (look) => !!LOOKS[look], build: (look, F, r) => LOOKS[look](F, r) };
 }
