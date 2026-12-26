@@ -16,6 +16,7 @@ export const onsiteJob = (W, e) => (W.onsite || []).find((J) => J.who.includes(e
 
 // Manche Konzerne haben eigene Regeln für ihre Einsätze (CORPS onsite)
 const rules = (cu) => ({ ...ONSITE, ...CORPS[cu.corp]?.onsite });
+const EVENING = 18; // ab dieser Uhrzeit beginnt die beste Sendezeit
 // Neuer Einsatz bei einem Konzern mit Wartungsvertrag (höchstens einer gleichzeitig je Konzern)
 function newJob(W, C, cu) {
   if ((W.onsite ||= []).some((J) => J.c === cu.id)) return;
@@ -48,7 +49,10 @@ export function stepOnsite(W, h) {
   // Neue Einsätze: nur bei Konzernen mit Wartungsvertrag
   for (const [cid, ct] of Object.entries(W.contracts)) {
     const cu = customer(W, Number(cid)), C = W.companies[ct.co];
-    if (cu?.corp != null && C && rnd() < ONSITE.rate * h) newJob(W, C, cu);
+    if (cu?.corp == null || !C) continue;
+    const late = rules(cu).evening, hour = ((W.t % 24) + 24) % 24; // nur abends: dann entsprechend öfter, damit es insgesamt gleich viele bleiben
+    if (late && hour < EVENING) continue;
+    if (rnd() < ONSITE.rate * h * (late ? 24 / (24 - EVENING) : 1)) newJob(W, C, cu);
   }
   if (!W.onsite?.length) return;
   // Vertrag weg oder Firma weg: Einsatz fällt aus, Leute fahren heim
