@@ -39,7 +39,7 @@ import { salesTrips, salesLoad } from './sales.js';
 import { bidLoad } from './capacity.js';
 import { softwareOf } from './pflege.js';
 import { fullView } from './komplett.js';
-import { fiberView, fiberIncome, driveHours } from './fiber.js';
+import { fiberView, fiberIncome, fiberCount, driveHours } from './fiber.js';
 import { onsiteTrips, onsiteOf, onsiteJob } from './onsite.js';
 
 // ---------- Ansicht für einen Spieler ----------
@@ -240,7 +240,7 @@ export function financeView(W, companyId) {
       ki: compute(C).revenue, kibetrieb: compute(C).cost,
       wart: mc.reduce((a, [, ct]) => a + ct.fee, 0), wartN: mc.length,
       ms: ms.reduce((a, [, s, x]) => a + (s === 'rzhost' && C.rz?.outage ? 0 : x.fee), 0), msN: ms.length,
-      netz: fiberIncome(W, C), netzN: fiberIncome(W, C) / FIBER.fee,
+      netz: fiberIncome(W, C), netzN: fiberCount(W, C),
       geh: payroll(C), gehN: C.staff.length,
       miete: hqRent(C), extras: extrasRent(C), vtb: salesRent(C), rz: rzRent(C), filiale: br * BRANCH.rent, filialeN: br,
       soft: prodIncome(W, C), softN: subsOf(W, C.id).length, softRent: SOFT[softLvl(C)]?.rent || 0, softName: SOFT[softLvl(C)]?.name || null,
@@ -293,7 +293,8 @@ function softMap(F) {
 export const catalog = { LAB, PACKAGES: Object.fromEntries(Object.entries(PACKAGES).map(([k, { name, icon, price, work, mat, ms, text }]) => [k, { name, icon, price, work, mat, ms, text }])), HACKS, HACK, SOFT, PRODUCTS, TEMPO, PROD, TEAM_EVENTS, AREAS, FIRM_CERTS, TEMP: { lvl: TEMP.lvl, two: TEMP.two, days: TEMP.days, fee: TEMP.fee }, MSP: { staff: MSP.staff }, PLANS, CAMPAIGNS, AZUBI: { days: AZUBI.days, three: AZUBI.three }, SURVEIL: { every: SURVEIL.every, redo: SURVEIL.redo, share: SURVEIL.share }, NICHES: Object.fromEntries(Object.entries(NICHES).map(([k, N]) => [k, { name: N.name, icon: N.icon, cert: N.cert, must: N.must }])), KRITIS: { cert: 'iso27001', sectors: Object.fromEntries(Object.entries(KRITIS.sectors).map(([k, v]) => [k, { name: v.name, icon: v.icon }])) }, CARE: CARE_KINDS, REACTIONS, CERTS, LOGO_SYMBOLS: AW.LOGO_SYMBOLS, LOGO_SHAPES: AW.LOGO_SHAPES, SLOGAN_MAX: AW.SLOGAN_MAX, SPEEDS, ROLES, SERVICES, MANAGED, LEVELS, BUILDINGS, BRANCH, DISTRICTS, ROOMS, SALES_OFFICE, FIRM_COLORS,
   PAPER: { name: PAPER.name, rubrics: RUBRICS },
   // Spezialisierungen ohne Zahlen: nur Name, Symbol und Texte
-  FIBER: { lvl: FIBER.lvl, fee: FIBER.fee },
+  FIBER: { lvl: FIBER.lvl, nets: FIBER.nets, guard: FIBER.guard, rent: { lvl: FIBER.rent.lvl, cost: FIBER.rent.cost, cut: FIBER.rent.cut, max: FIBER.rent.max }, speeds: FIBER.speeds.map((x) => x.name),
+    prices: Object.fromEntries(Object.entries(FIBER.prices).map(([k, x]) => [k, { name: x.name, fee: x.fee }])) },
   SPEC: { lvl: SPEC.lvl, switchPrice: SPEC.switchPrice, switchCool: SPEC.switchCool },
   SPECS: Object.fromEntries(Object.entries(SPECS).map(([k, { name, icon, text, plus }]) => [k, { name, icon, text, plus }])),
   RZ, EXTRAS, EXTRA, OPEN, PATH: levelPath(), LANDMARK, LANDMARKS, CITYHALL: { name: CITYHALL.name, icon: CITYHALL.icon, lvl: CITYHALL.lvl, cert: CITYHALL.cert, hint: CITYHALL.hint } };

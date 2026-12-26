@@ -285,6 +285,15 @@ Dazu kommen seit 2.0.20 Konzerne mit festem Standort (CORPS mit `site` und `grou
 - Anfragen laufen länger (18 bis 30 Stunden) und stehen im Stadtgeflüster. Wartung zahlen sie anteilig weniger (2,2 % statt 4 %, bis 1.5.10 1,2 %), absolut aber sehr viel.
 - Seit 1.5.11 schwerer zu halten (world/onsite.js, ONSITE in data.js): Einen Wartungsvertrag gibt es nur mit mindestens 3 Technikern. Etwa alle 2 bis 3 Spieltage will der Konzern einen Vor-Ort-Einsatz mit 2 bis 3 Technikern für 4 bis 7 Stunden, Frist 30 Stunden. Die Automatik schickt freie Techniker hin, 8 Stunden vor der Frist auch automatisch verteilte von Projekten. Bezahlung 60 € je Technikerstunde (verspätet die Hälfte). Verpasste Frist: Stimmung sinkt um 14, 28, 42 ..., alle 12 Stunden erneut. Konzerne holen schon unter Stimmung 70 Vergleichsangebote ein und kündigen unter 20 statt 15 (Ruf minus 40).
 
+### Glasfaser in den Dörfern (Wettbewerb seit 2.0.23)
+
+- `W.fiber[dorf] = { done, guard, nets, rents }` (world/fiber.js, Werte in `FIBER`). `done` heißt: Das Dorf ist am Netz, Betriebe fragen an. Alte Stände (eine Leitung je Dorf) stellt `moveFiber` einmal um.
+- Der Erste bekommt alle Haushalte (36 bis 44 je Dorf) und 14 Spieltage Schutzzeit. Danach bis zu 3 eigene Netze (weitere kosten 25 % weniger) und 2 Mitnutzer.
+- Einnahme je Haushalt und Tag: günstig 8 €, normal 10 €, teuer 13 €. Zugkraft (verdeckt): 1,6 / 1 / 0,55, bei teuer machen höchstens 72 % mit. Allein ist normal am besten, im Wettbewerb liegen die Tarife nah beieinander.
+- Tempo in drei Stufen: mehr Zugkraft und etwas mehr Einnahme je Haushalt. Die Haushalte nähern sich ihrem Ziel über etwa eine Woche.
+- Mitnutzen ab Stufe 20 mit Netzwerk Basis, 2.500 €, höchstens 2 Dörfer je Firma, 60 % der Zugkraft des besten Netzes, 40 % der Einnahmen gehen an dessen Besitzer. Ein späterer eigener Bau nimmt die Haushalte mit.
+- Computerfirmen bauen keine Netze.
+
 ### Große Karte und Nachfrage
 
 Die Karte hat jetzt 80×64 Kacheln mit elf Stadtteilen und einem See (seit 1.5.9 rechts Altstadt und Ausflugsgebiet, mit Platz für große Freizeitkunden). Die Nachfrage verteilt sich auf alle Kunden, die Gesamtmenge hängt an der Zahl der aktiven Firmen (seit 1.8.0 Faktor bis 6, siehe `DEMAND` in world/core.js; aktiv ist, wer in den letzten drei echten Tagen gespielt hat). Untergrenze ist die frühere Rechnung über alle Firmen mit Faktor bis 3. Die Gesamtmenge ist seit 1.8.0 um die Hälfte angehoben (`DEMAND.scale` 1,2 statt 0,8), weil mit der Zeit immer mehr Kunden zuerst nur ihren Dienstleister fragen und die offene Börse sonst leerer wird. Simulation (60 Tage, 30 Läufe, eine Spielerfirma gegen drei Computer-Firmen): Ausgewogen etwa 145k Firmenwert, Neuling etwa 113k. Der Aufstieg geht schneller (Stufe 4 meist um Tag 50), weil es mehr Kunden ohne Wartungsvertrag gibt. Bei mehr Spielern verteilt sich das wieder.

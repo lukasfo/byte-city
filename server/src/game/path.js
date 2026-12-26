@@ -30,6 +30,7 @@ export function levelPath() {
   BRANCH.at.forEach((l, i) => add(l, '📍', `${i + 1}. Niederlassung`));
   for (const m of Object.values(MANAGED)) add(m.lvl, m.icon, m.name);
   for (const c of Object.values(FIRM_CERTS)) add(c.lvl, c.icon, `Firmenzertifikat ${c.name}`);
+  add(FIBER.rent.lvl, '📡', 'Glasfasernetze in den Dörfern mitnutzen');
   add(FIBER.lvl, '🌐', 'Glasfaser in die Dörfer legen');
   for (const h of Object.values(HACKS)) add(h.lvl, '🕶️', `Hackerangriff: ${h.name}`);
   add(RZ.lvl, '🗄️', `Eigenes ${RZ.name}`, true);

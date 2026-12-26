@@ -114,10 +114,10 @@ export function createHamlets(K) {
     const g = K.mesh(M), top = K.mesh(U); g.add(top); return { g, top };
   }
   // Verteilerkasten am Ortseingang, Dach und Streifen in der Farbe der Firma, die das Dorf angeschlossen hat
-  function cabinet(v, color) {
+  function cabinet(v, color, slot = 0) { // slot: weitere Netze stehen ein Stück weiter an der Straße
     const M = new K.Mesher(false), R = route(v), x0 = v.lane ? v.from - v.dir * 1.5 : 0;
     let k = 0; if (v.lane) while (k < R.length - 1 && (R[k].p[0] - x0) * v.dir < 0) k++; else { while (k < R.length - 1 && !v.lots.some((l) => Math.hypot(l[0] - R[k].p[0], l[1] - R[k].p[1]) < 1.8)) k++; }
-    const [x, z] = R[k].p, F = K.frame(M, x, z, 0, HAUS);
+    const [x, z] = R[Math.min(R.length - 1, k + Math.round(slot * .42 / STEP))].p, F = K.frame(M, x, z, 0, HAUS);
     F.box(0, -.03, 0, .24, .05, .17, '#b9b4a8'); F.box(0, .02, 0, .2, .2, .12, '#d5dade', '#e4e8ec'); F.box(0, .22, 0, .22, .025, .14, color); F.box(0, .155, 0, .203, .03, .123, color);
     for (const s of [-1, 1]) { F.box(0, .03, s * .061, .005, .12, .003, '#8a929b'); for (const q of [-.05, .05]) F.box(q, .05, s * .061, .06, .006, .003, '#8a929b'); F.box(.018, .1, s * .062, .008, .025, .004, '#4a4f58'); }
     const mesh = K.mesh(M); mesh.receiveShadow = true; return mesh;
@@ -128,11 +128,12 @@ export function createHamlets(K) {
     // Stand der Leitungen aus der Ansicht, still = ruhende Ebene, live = bewegte Ebene
     sync(list, still, live) {
       home = still; moving = live;
+      for (const [id, L] of lines) if (!(list || []).some((st) => st.id === id)) { drop(L); lines.delete(id); fresh = true; }
       for (const st of list || []) {
-        const v = VILLAGES.find((q) => q.id === st.id), old = lines.get(st.id), sig = [st.state, st.color, st.start, st.end].join(); if (!v || old?.sig === sig) continue;
+        const v = VILLAGES.find((q) => q.id === st.v), old = lines.get(st.id), sig = [st.state, st.color, st.start, st.end, st.slot].join(); if (!v || old?.sig === sig) continue;
         if (old) { drop(old); lines.delete(st.id); } if (st.state === 'open') continue;
         const color = st.color || '#8a929b', L = { st, sig }; lines.set(st.id, L); fresh = true;
-        if (st.state === 'done') { home.add(L.box = cabinet(v, color)); continue; }
+        if (st.state === 'done') { home.add(L.box = cabinet(v, color, st.slot)); continue; }
         Object.assign(L, build(v)); for (const p of L.parts) home.add(p.mesh); moving.add((L.dig = site(color)).g);
       }
     },

@@ -7,7 +7,7 @@ import { roadTiles, MAP_W, MAP_H } from '../src/game/city.js';
 import { atVillage, offGrid, areaClosed } from '../src/game/world/core.js';
 import { newTender, resolveTender } from '../src/game/world/market.js';
 import { patience, newTicket } from '../src/game/world/company.js';
-import { driveHours, fiberCost, fiberHours, stepFiber } from '../src/game/world/fiber.js';
+import { driveHours, fiberCost, fiberHours, stepFiber, homesOf } from '../src/game/world/fiber.js';
 import { stepCustomerLife } from '../src/game/world/customers.js';
 import { financeView } from '../src/game/world/view.js';
 import { VILLAGES, laneDist, villageOf } from '../public/js/dorf-karte.js';
@@ -19,7 +19,7 @@ function isp(o) {
   const w = freshWorld(o), { C } = w; C.lvl = 30; C.cash = 2e5; C.isp = true;
   (C.staff[0].certs ||= []).push('net1', 'fiber1'); return w;
 }
-const done = (W, C, id) => { W.fiber[id] = { co: C.id, start: 0, end: 0, paid: 0, done: true }; };
+const done = (W, C, id) => { W.fiber[id] = { done: true, guard: 0, nets: W.companies[C.id] ? [{ co: C.id, start: 0, end: 0, paid: 0, done: true, n: 40, price: 'mid', lvl: 1 }] : [], rents: [] }; };
 
 test('Karte: Dorfstraßen beginnen an einer Straße der Stadt und haben keine Lücken, Grundstücke liegen daneben', () => {
   const roads = new Set(roadTiles().map(String)), seen = new Set();
@@ -67,11 +67,11 @@ test('Leitung legen: Voraussetzungen, Bau, Netzentgelt', () => {
   assert.throws(go, /schon eine Leitung/); assert.throws(() => act(W, C.id, { type: 'fiber', village: VILLAGES[3].id }), /unterwegs/);
   assert.equal(view(W, C.id).villages.find((x) => x.id === v.id).state, 'build');
   const cu = W.customers.find((c) => c.v === v.id); assert.ok(offGrid(W, cu));
-  W.t = W.fiber[v.id].end; stepFiber(W, .1);
-  assert.ok(W.fiber[v.id].done); assert.ok(!areaClosed(W, cu)); assert.throws(go, /schon am Netz/);
-  const cash = C.cash; stepFiber(W, 24); assert.equal(Math.round(C.cash - cash), FIBER.fee);
-  assert.equal(financeView(W, C.id).fix.netz, FIBER.fee);
-  const seen = view(W, C.id).villages.find((x) => x.id === v.id); assert.equal(seen.state, 'done'); assert.equal(seen.co, C.id);
+  W.t = W.fiber[v.id].nets[0].end; stepFiber(W, .1);
+  assert.ok(W.fiber[v.id].done); assert.ok(!areaClosed(W, cu)); assert.throws(go, /schon ein Netz/);
+  const cash = C.cash, day = homesOf(v) * FIBER.prices.mid.fee; stepFiber(W, 24); assert.equal(Math.round(C.cash - cash), day, 'allein im Dorf: alle Haushalte');
+  assert.equal(Math.round(financeView(W, C.id).fix.netz), day);
+  const seen = view(W, C.id).villages.find((x) => x.id === v.id); assert.equal(seen.state, 'done'); assert.equal(seen.nets[0].co, C.id); assert.ok(seen.guard > W.t);
   C.spec = 'isp'; assert.ok(fiberHours(C, v) < fiberHours({ spec: null }, v));
 });
 
@@ -98,9 +98,9 @@ test('Anfahrt: Projekte und Tickets im Dorf dauern länger, in der Stadt ändert
 });
 
 test('verlässt der Betreiber die Stadt, bleiben fertige Leitungen liegen', () => {
-  const { W, C } = isp(); done(W, C, VILLAGES[0].id); W.fiber[VILLAGES[1].id] = { co: C.id, start: 0, end: 1e6, paid: 1 };
+  const { W, C } = isp(); done(W, C, VILLAGES[0].id); W.fiber[VILLAGES[1].id] = { done: false, guard: 0, nets: [{ co: C.id, start: 0, end: 1e6, paid: 1, done: false, n: 0, price: 'mid', lvl: 1 }], rents: [] };
   removeCompany(W, C.id);
-  assert.equal(W.fiber[VILLAGES[0].id].co, null); assert.ok(W.fiber[VILLAGES[0].id].done); assert.ok(!W.fiber[VILLAGES[1].id]);
+  assert.equal(W.fiber[VILLAGES[0].id].nets.length, 0); assert.ok(W.fiber[VILLAGES[0].id].done); assert.ok(!W.fiber[VILLAGES[1].id]);
   advance(W, 1);
 });
 
