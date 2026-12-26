@@ -569,6 +569,7 @@ export function lockReason(C, W, T) {
   if (sv.rz && !rzReady(C)) return `Dafür brauchst du ein eigenes ${RZ.name} (Bereich Firma, ab Stufe ${RZ.lvl}).`;
   if (cu.corp != null) {
     const K = CORPS[cu.corp];
+    if (C.lvl < K.lvl) return `${K.name} arbeitet erst mit Firmen ab Stufe ${K.lvl} zusammen.`;
     if (C.lvl < OPEN.corp) return `Konzerne arbeiten erst mit Firmen ab Stufe ${OPEN.corp} zusammen.`;
     const from = K.ref || 'industrie', refs = C.refs?.[from] || 0;
     if (!sv.contract && refs < 2) return `${K.name} will Referenzen aus ${K.ref ? `dem Stadtteil ${DISTRICTS[from].name}` : 'dem Industriegebiet'} sehen (${refs} von 2 Projekten).`;

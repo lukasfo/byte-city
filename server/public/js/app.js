@@ -747,12 +747,12 @@
   }
 
   /* ---------- Aufträge ---------- */
-  const SICON = { glasfaser: '📡', internet: '📡', hausnetz: '🔌', richtfunk: '📡', standleitung: '🔗', zooticket: '🎟️', gehegecam: '📹', zoowlan: '📶', tierpflege: '🐾', zaun: '⚡', parkticket: '🎟️', fahrnetz: '🎢', wartezeit: '⏱️', parkwlan: '📶', fotopoint: '📸', checkin: '🛄', terminalwlan: '📶', fids: '🪧', gepaeck: '🧳', towerleitung: '🗼', stadionwlan: '📶', ticketscan: '🎟️', stadionkasse: '🌭', videowand: '📺', presse: '🎙️', nas: '🗄️', headsets: '🎧', hwtausch: '🖥️', passwort: '🔑', gastwlan: '📶', mfa: '🔐', mdm: '📱', os: '🪟', kasse: '🛒', praxis: '💳', server: '🗄️', dsgvo: '📋', video: '📹', archiv: '🗃️', notfall: '🚨', kamera: '📷', glasfaser: '⚡', kurs365: '🎓', kursphish: '🎣', kursdsgvo: '🎓', kursdatev: '🎓', kursazubi: '🎓', kurstafel: '🎓', standorte: '🛰️', stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
+  const SICON = { startleit: '🚀', antennen: '🛰️', bordnetz: '🛡️', glasfaser: '📡', internet: '📡', hausnetz: '🔌', richtfunk: '📡', standleitung: '🔗', zooticket: '🎟️', gehegecam: '📹', zoowlan: '📶', tierpflege: '🐾', zaun: '⚡', parkticket: '🎟️', fahrnetz: '🎢', wartezeit: '⏱️', parkwlan: '📶', fotopoint: '📸', checkin: '🛄', terminalwlan: '📶', fids: '🪧', gepaeck: '🧳', towerleitung: '🗼', stadionwlan: '📶', ticketscan: '🎟️', stadionkasse: '🌭', videowand: '📺', presse: '🎙️', nas: '🗄️', headsets: '🎧', hwtausch: '🖥️', passwort: '🔑', gastwlan: '📶', mfa: '🔐', mdm: '📱', os: '🪟', kasse: '🛒', praxis: '💳', server: '🗄️', dsgvo: '📋', video: '📹', archiv: '🗃️', notfall: '🚨', kamera: '📷', glasfaser: '⚡', kurs365: '🎓', kursphish: '🎣', kursdsgvo: '🎓', kursdatev: '🎓', kursazubi: '🎓', kurstafel: '🎓', standorte: '🛰️', stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
     tafeln: '🧑‍🏫', schulnetz: '📶', iaas: '🗄️', digital: '🧭', proddruck: '🏭', soc: '🚨', rz: '🏢', workplace: '🖥️', wartung: '🔧' };
   const sicon = (s) => SICON[s] || '💼';
   // Dorf oder Stadtteil eines Kunden, für Dörfer dazu die Anfahrt
   const villageName = (id) => S.villages?.find((v) => v.id === id)?.name || dname('doerfer');
-  const placeOf = (c) => (c.v ? villageName(c.v) : dname(c.d));
+  const placeOf = (c) => (c.v ? villageName(c.v) : c.corp?.place || dname(c.d));
   const driveText = (c) => (c.drive ? `🚐 Anfahrt ${dur(c.drive)}` : '');
   // Dörfer ans Glasfasernetz anschließen (Bereich Firma)
   function fiberSection(m) {

@@ -18,6 +18,16 @@
 
 export const RELEASES = [
   {
+    version: '2.0.21',
+    date: '2026-12-26',
+    title: 'Space-Z sucht IT-Partner',
+    features: [
+      { title: 'Der Raumhafen wird Kunde', text: 'Bisher konntest du bei Space-Z nur zuschauen, jetzt kannst du dort arbeiten: Startkontrolle, Antennennetz und Bordnetz wollen betreut werden. Das ist der anspruchsvollste Kunde im Spiel und etwas für sehr große Firmen mit ISO 27001.' },
+      { title: 'Dein Logo fliegt mit', text: 'Hast du den Wartungsvertrag, trägt die Rakete deine Firmenfarbe und dein Logo. Zu jeder vollen Stunde, und alle sehen es. Mehr Reichweite bekommt Werbung nicht.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.20',
     date: '2026-12-26',
     title: 'Große Namen in Salzhafen',

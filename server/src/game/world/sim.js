@@ -471,6 +471,7 @@ function stepWorld(W, h) {
   // Konzerne: 4 Stück pro Welt, als großer Bau über 3×3 Kacheln
   if (!W.corps) { W.corps = true; placeCorps(W); }
   if (!W.corpsPort) { W.corpsPort = true; placeFixed(W, 'hafen'); } // 2.0.20: vier Konzerne in Salzhafen
+  if (!W.corpsSpace) { W.corpsSpace = true; placeFixed(W, 'raumhafen'); } // 2.0.21: Space-Z als Kunde
   if (!W.stadium) { W.stadium = true; placeStadium(W); }
   if (!W.airport) { W.airport = true; placeAirport(W); }
   // 1.5.10: Tierpark und Freizeitpark im Ausflugsgebiet (erst nach der Kartenerweiterung, damit Platz da ist)
