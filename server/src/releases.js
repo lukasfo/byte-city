@@ -18,6 +18,33 @@
 
 export const RELEASES = [
   {
+    version: '2.0.19',
+    date: '2026-12-25',
+    title: 'Servicedesk ohne Panikmache',
+    features: [],
+    fixes: [
+      'Unter Kunden stand manchmal, dein Team komme locker hinterher, und gleich darunter, du bräuchtest viel mehr Leute am Servicedesk. Die Empfehlung kommt jetzt nur noch, wenn dein Team überlastet ist und Tickets auf jemanden warten, und sie nennt eine realistische Zahl.',
+    ],
+  },
+  {
+    version: '2.0.18',
+    date: '2026-12-25',
+    title: 'Straße ohne Ritze',
+    features: [],
+    fixes: [
+      'In der Straße zu Space-Z klaffte ein schmaler Spalt, durch den die Wiese schaute. Der ist zu, und die Übergänge der anderen Landstraßen sind jetzt auch sauber.',
+    ],
+  },
+  {
+    version: '2.0.17',
+    date: '2026-12-25',
+    title: 'Schilder ohne Emojis',
+    features: [],
+    fixes: [
+      'Auf den Namensschildern der Firmen stehen die Wochentitel und der Pokal jetzt als eigene Symbole, auf der Karte und am Infoscreen. Dort hatten sich die letzten Emojis versteckt, ausgerechnet auf dem größten Bildschirm.',
+    ],
+  },
+  {
     version: '2.0.16',
     date: '2026-12-25',
     title: 'Regler mit Griff',

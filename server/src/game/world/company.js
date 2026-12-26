@@ -295,10 +295,15 @@ export function supportBalance(W, C) {
   const open = (W.tickets || []).filter((t) => t.co === C.id && !t.done), queue = open.filter((t) => !t.who).length;
   return { load, cap, open: open.length, queue, workers: workers.length };
 }
-// Empfehlung für den Bereich Kunden: Wie viele Leute am Servicedesk die erwartete Ticketarbeit braucht.
-// Kleine Mengen schaffen die Techniker nebenbei, dann ist der Wert 0.
-const DESK_HOURS = 0.9;
-export const deskAdvice = (W, C) => ({ need: Math.round(supportBalance(W, C).load / DESK_HOURS), have: C.staff.filter((e) => e.role === 'desk').length });
 // Überlastet: mehr Ticketarbeit als Leute dafür und mindestens ein Ticket, um das sich niemand kümmert
 export const deskOver = (b, f = 1) => b.load > b.cap * f && b.queue > 0;
+// Empfehlung für den Bereich Kunden: Wie viele Leute am Servicedesk gerade helfen würden. Sie richtet sich nach derselben
+// Auslastung wie der Text darüber und kommt nur, wenn der Servicedesk wirklich überlastet ist. Gerechnet wird mit dem Tempo
+// durchschnittlicher neuer Leute, und nie mehr zusätzliche Leute als wartende Tickets.
+export function deskAdvice(W, C) {
+  const b = supportBalance(W, C), have = C.staff.filter((e) => e.role === 'desk').length;
+  if (!deskOver(b)) return { need: have, have };
+  const speed = ticketSpeed({ role: 'desk', skill: 5 }) * (1 + modelBonus(C, 'desk'));
+  return { need: have + Math.min(b.queue, Math.ceil((b.load - b.cap) / speed)), have };
+}
 export const ticketOrder = (a, b) => ((b.late || 0) - (a.late || 0)) || (b.sla - a.sla) || a.due - b.due;
