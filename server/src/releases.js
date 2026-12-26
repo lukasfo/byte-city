@@ -18,6 +18,17 @@
 
 export const RELEASES = [
   {
+    version: '2.0.23',
+    date: '2026-12-26',
+    title: 'Netzkampf auf dem Dorf',
+    features: [
+      { title: 'Mehrere Netze je Dorf', text: 'Bisher gehörte ein Dorf dem, der zuerst gebaut hat, und alle anderen schauten in die Röhre. Jetzt ist der Erste zwei Spielwochen lang geschützt, danach dürfen auch andere eine Leitung legen. Wer schon ein Netz hat, behält es, die Schutzzeit beginnt für alle erst jetzt.' },
+      { title: 'Geld gibt es pro Haushalt', text: 'Netzentgelt bekommst du für jeden Haushalt, der dein Netz nutzt. Du bestimmst den Tarif und kannst dein Netz schneller machen. Die Leute vergleichen und ziehen nach und nach um. Bist du allein im Dorf, verdienst du etwa so viel wie bisher.' },
+      { title: 'Mitnutzen statt selbst graben', text: 'Kleinere Firmen können sich ab Stufe 20 günstig in ein vorhandenes Netz einmieten und eigene Haushalte gewinnen. Der Besitzer bekommt dafür Miete. Baust du später selbst, nimmst du deine Haushalte mit.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.22',
     date: '2026-12-26',
     title: 'Drei Riesen für Funkelfurt',

@@ -881,6 +881,11 @@ export const NEWS = {
     '{g} hat {e} von {f} abgeworben.',
     '{e} sagt {f} Tschüss und heuert bei {g} an. Die Abschiedskarte war eher kurz.',
   ],
+  fiber2: [
+    'Jetzt hat {v} die Wahl: Auch {f} bietet dort Glasfaser an. Am Stammtisch wird über Tarife gestritten statt über Fußball.',
+    '{f} hat ein zweites Kabel nach {v} gelegt. Die Kühe haben inzwischen besseres Internet als manche Großstadt.',
+    'Netzkampf in {v}: {f} ist da und verteilt Kugelschreiber.',
+  ],
   fiber: [
     '{v} ist am Netz: {f} hat die Glasfaserleitung fertig. Im Gasthof lief sofort das erste Katzenvideo.',
     'Schnelles Internet in {v}! {f} hat gebuddelt, das halbe Dorf hat zugeschaut.',

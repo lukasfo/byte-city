@@ -858,9 +858,18 @@ KRITIS.cert = FIRM_CERTS.iso27001;
 export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [2, 2.5, 3, 3.5], industrie: [3, 3.5, 4, 5],
   weiler: [1, 1, 1, 1.5], vorstadt: [1, 1.5, 2, 2], technologiepark: [2, 2.5, 3, 3.5], seeufer: [2, 2.5, 3, 3.5], innenstadt: [3, 3.5, 4, 5],
   altstadt: [1, 1.5, 2, 2.5], ausflug: [1.5, 2, 2.5, 3], grachten: [2, 2.5, 3, 3.5], moewenkai: [1.5, 2, 2.5, 3], speicher: [3, 3.5, 4, 5], container: [3.5, 4, 4.5, 5], doerfer: [1, 1.5, 1.5, 2] };
-// Glasfaser in die Dörfer: Grundpreis plus Preis je Feld, dazu die Bauzeit. fee = Netzentgelt pro Spieltag für den, der gebaut hat,
-// bid = kleiner Vorteil bei Anfragen im eigenen Netz (verdeckt), fast = Bautempo mit Schwerpunkt Internetanbieter
-export const FIBER = { lvl: 29, base: 12000, field: 250, hours: 24, fieldHours: 0.5, fast: 0.8, fee: 400, bid: 0.02, way: 1.3 };
+// Glasfaser in die Dörfer: Grundpreis plus Preis je Feld, dazu die Bauzeit. bid = kleiner Vorteil bei Anfragen im eigenen Netz
+// (verdeckt), fast = Bautempo mit Schwerpunkt Internetanbieter.
+// Wettbewerb: höchstens nets eigene Netze und rents Mitnutzer je Dorf, guard = Schutzzeit des Ersten in Spielstunden, next = Preis für
+// weitere Leitungen (das Leerrohr liegt schon), homes = Haushalte je Dorf, move = Spielstunden, bis die meisten Haushalte umgezogen sind
+export const FIBER = { lvl: 29, base: 12000, field: 250, hours: 24, fieldHours: 0.5, fast: 0.8, bid: 0.02, way: 1.3,
+  nets: 3, rents: 2, guard: 336, next: 0.75, homes: { kuckucksried: 36, kruemelbach: 40, kuhglockental: 42, hinterholzen: 38, moosbergen: 44, brezelheim: 40 }, home: 40, move: 168,
+  // Tarif: fee = Einnahme je Haushalt und Spieltag, pull = Zugkraft (verdeckt), max = so viele Haushalte machen höchstens mit
+  prices: { low: { name: 'günstig', fee: 8, pull: 1.6, max: 1 }, mid: { name: 'normal', fee: 10, pull: 1, max: 1 }, high: { name: 'teuer', fee: 13, pull: 0.55, max: 0.72 } }, hold: 48,
+  // Ausbaustufen: cost und hours für den Schritt dorthin, pull = Zugkraft (verdeckt), fee = Aufschlag auf die Einnahme
+  speeds: [{ name: 'Schnell', pull: 1, fee: 1 }, { name: 'Sehr schnell', cost: 6000, hours: 24, pull: 1.6, fee: 1.15 }, { name: 'Rasend schnell', cost: 10000, hours: 36, pull: 2.3, fee: 1.3 }],
+  // Mitnutzen: kleine Firmen mieten sich ein. cut = Anteil an den Einnahmen, den der Netzbesitzer bekommt, pull = Abschlag auf die Zugkraft, max = Dörfer je Firma
+  rent: { lvl: 20, cost: 2500, cut: 0.4, pull: 0.6, max: 2, cert: 'net1' } };
 // Ab welcher Stufe ein Stadtteil Referenzen aus dem vorherigen will
 export const REF_FROM = { gewerbe: 'stadt', industrie: 'gewerbe', technologiepark: 'stadt', seeufer: 'stadt', innenstadt: 'gewerbe', ausflug: 'stadt', speicher: 'grachten', container: 'grachten' };
 export const REF_NEED = 2;
