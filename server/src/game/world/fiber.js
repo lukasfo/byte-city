@@ -52,7 +52,7 @@ export function moveFiber(W) {
     if (F.nets) continue;
     const v = villageOf(id), { co, start, end, paid, done } = F;
     W.fiber[id] = { done: !!done, guard: done && co != null ? W.t + FIBER.guard : 0, nets: co != null && v ? [{ co, start, end, paid, done: !!done, n: done ? homesOf(v) : 0, price: 'mid', lvl: 1 }] : [], rents: [] };
-    if (done && W.companies[co]) clog(W.companies[co], W, `Beim Glasfaser gibt es bald Wettbewerb: Dein Netz in ${v.name} ist noch ${FIBER.guard / 24} Tage geschützt, danach dürfen dort auch andere bauen. Tarif und Tempo stellst du unter Firma ein.`, 'ask');
+    if (done && W.companies[co]) clog(W.companies[co], W, `Beim Glasfaser gibt es bald Wettbewerb: Dein Netz in ${v.name} ist noch ${FIBER.guard / 24} Tage geschützt, danach dürfen dort auch andere bauen. Tarif und Tempo stellst du unter Internet ein.`, 'ask');
   }
 }
 
