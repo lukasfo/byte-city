@@ -291,7 +291,7 @@ Dazu kommen seit 2.0.20 Konzerne mit festem Standort (CORPS mit `site` und `grou
 - Der Erste bekommt alle Haushalte (36 bis 44 je Dorf) und 14 Spieltage Schutzzeit. Danach bis zu 3 eigene Netze (weitere kosten 25 % weniger) und 2 Mitnutzer.
 - Einnahme je Haushalt und Tag: günstig 8 €, normal 10 €, teuer 13 €. Zugkraft (verdeckt): 1,6 / 1 / 0,55, bei teuer machen höchstens 72 % mit. Allein ist normal am besten, im Wettbewerb liegen die Tarife nah beieinander.
 - Tempo in drei Stufen: mehr Zugkraft und etwas mehr Einnahme je Haushalt. Die Haushalte nähern sich ihrem Ziel über etwa eine Woche.
-- Mitnutzen ab Stufe 20 mit Netzwerk Basis, 2.500 €, höchstens 2 Dörfer je Firma, 60 % der Zugkraft des besten Netzes, 40 % der Einnahmen gehen an dessen Besitzer. Ein späterer eigener Bau nimmt die Haushalte mit.
+- Mitnutzen ab Stufe 20 mit Netzwerk Basis, 2.500 €, höchstens 2 Dörfer je Firma, 60 % der Zugkraft des besten Netzes, 40 % der Einnahmen gehen an dessen Besitzer. Ein späterer eigener Bau nimmt die Haushalte mit. Seit 2.0.24 jederzeit kündbar, ohne Geld zurück.
 - Computerfirmen bauen keine Netze.
 
 ### Große Karte und Nachfrage

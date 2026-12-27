@@ -88,6 +88,18 @@ test('Mitnutzen: günstig, mit Miete für den Besitzer, später eigenes Netz mit
   assert.throws(() => act(W, D.id, { type: 'fiberrent', village: VILLAGES[3].id }), /höchstens 2/);
 });
 
+test('Mitnutzen kündigen: Platz sofort frei, Haushalte gehen zurück, kein Geld zurück', () => {
+  const { W, list: [A, B, D] } = firms(3), E = { ...D, id: 999999 }; W.companies[E.id] = E;
+  go(W, A, 'fiber'); finish(W); W.fiber[v.id].guard = 0;
+  assert.throws(() => go(W, B, 'fiberleave'), /kein Netz mit/); assert.throws(() => go(W, A, 'fiberleave'), /kein Netz mit/);
+  go(W, B, 'fiberrent'); go(W, D, 'fiberrent'); assert.throws(() => go(W, E, 'fiberrent'), /alle Plätze/);
+  pass(W, 20); const cash = B.cash, kept = homes(W, D); go(W, B, 'fiberleave');
+  assert.equal(B.cash, cash); assert.equal(fiberIncome(W, B), 0); assert.equal(homes(W, D), kept, 'andere Mitnutzer bleiben');
+  assert.equal(view(W, B.id).villages.find((q) => q.id === v.id).mine, null);
+  go(W, E, 'fiberrent'); go(W, E, 'fiberleave'); go(W, D, 'fiberleave');
+  pass(W, 60); assert.ok(homes(W, A) > H * .95, 'das Dorf geht nach und nach an den Besitzer zurück');
+});
+
 test('Alte Spielstände: Leitung, Haushalte und Einnahmen bleiben, die Schutzzeit beginnt mit dem Update', () => {
   const { W, list: [A, B] } = firms(2);
   W.fiber = { [VILLAGES[0].id]: { co: A.id, start: 0, end: 5, paid: 9, done: true }, [VILLAGES[1].id]: { co: A.id, start: W.t, end: W.t + 50, paid: 9 }, [VILLAGES[2].id]: { co: null, start: 0, end: 5, paid: 9, done: true } };
