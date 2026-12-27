@@ -6,6 +6,7 @@
 import { HAUS } from './bauweise.js';
 import { VILLAGES, laneDist } from './dorf-karte.js';
 import { COUNTRY, inPort } from './port-karte.js';
+import { umlandDist } from './umland-karte.js';
 import { smooth } from './planet-gelaende.js';
 import { createRoads } from './dorf-strasse.js';
 
@@ -26,11 +27,12 @@ export function createHamlets(K) {
     const lo = Math.min(v.from, v.to), hi = Math.max(v.from, v.to);
     for (const [k, d] of inside) {
       const [x, y] = k.split(',').map(Number), r = (q) => hxy(x, y, q); if (Math.abs(y - v.main) <= 2 && x >= lo && x <= hi) continue; // zeichnet hamlet()
-      const h = (cx, cy) => ([[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => !land(cx + a, cy + b)) ? -.05 : laneDist(cx - .5, cy - .5) < .88 && (cx < lo || cx > hi + 1) ? -.03 : 0); // am Dorfrand bündig, unter der Straße etwas tiefer
+      const h = (cx, cy) => ([[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => !land(cx + a, cy + b)) ? -.05 : Math.min(laneDist(cx - .5, cy - .5), umlandDist(cx - .5, cy - .5, 2)) < .88 && (cx < lo || cx > hi + 1) ? -.03 : 0); // am Dorfrand bündig, unter der Straße etwas tiefer
       const edge = [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => !land(x + a, y + b)));
-      if (edge || d < 1.6 || r(5) < smooth(4, 8, d) * .7) {
+      const road = umlandDist(x, y, 2) < 1.5;
+      if (edge || road || d < 1.6 || r(5) < smooth(4, 8, d) * .7) {
         G.quad([x - .5, h(x, y + 1), y + .5], [x + .5, h(x + 1, y + 1), y + .5], [x + .5, h(x + 1, y), y - .5], [x - .5, h(x, y), y - .5], K.grass(x, y));
-        if (d > 1.6 && r(8) < (edge ? .4 : .12)) K.trees(S, x, y, 1, (q) => r(40 + q));
+        if (d > 1.6 && !road && r(8) < (edge ? .4 : .12)) K.trees(S, x, y, 1, (q) => r(40 + q));
       } else K.lot(G, S, x, y, K.weighted([['meadow', 30], ['grove', 14], ['crop', 16], ['pasture', 9], ['orchard', 7], ['hay', 6], ['allot', 2]], r(9)));
     }
   }
@@ -62,7 +64,7 @@ export function createHamlets(K) {
     for (const i of [2, n - 3]) streetLamp(S, side(i, 1, .44));
     for (const [i, s] of [[4, 1], [n - 4, -1]]) roadSign(S, side(i, s, .78), .4, .16, .19, [[.09, .28], [.035, .18]]);
     for (let i = 3; i < n - 4; i += 2) for (const s of [1, -1]) {
-      const p = at(i, s * (.95 + hxy(i, s + 3, 4) * .15), 0); if (i < 7 || hxy(i, s + v.main, 9) < .4) continue;
+      const p = at(i, s * (.95 + hxy(i, s + 3, 4) * .15), 0); if (i < 7 || hxy(i, s + v.main, 9) < .4 || umlandDist(p[0], p[2], 2) < .9) continue;
       K.tree(K.frame(S, p[0], p[2], 0, 1.3, -.03), 0, 0, (k) => hxy(i, s * 3 + k + v.main, 81), 'round');
     }
   }

@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.27',
+    date: '2026-12-27',
+    title: 'Straßen ins Umland',
+    features: [
+      { title: 'Landstraßen zu 14 weiteren Dörfern', text: 'Rund um Funkelfurt habe ich ein Straßennetz gebaut. Es verbindet 14 Dörfer miteinander und mit der Stadt, von Nebelmoor bis Rübenau. Unterwegs sind Autos, ein Bus und ein paar Traktoren, die es nicht eilig haben. Kunden und Glasfaser gibt es dort noch nicht, aber der Weg ist schon mal geteert.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.25',
     date: '2026-12-27',
     title: 'Hier entsteht Ährenfeld',

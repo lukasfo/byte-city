@@ -5,6 +5,7 @@
  */
 import { PORT, inPort, portRim, countryDist } from './port-karte.js';
 import { laneDist } from './dorf-karte.js';
+import { umlandDist } from './umland-karte.js';
 import { spaceOut } from './raumfahrt-karte.js';
 
 export const R = 400; // Radius in Kartenfeldern
@@ -48,14 +49,15 @@ function fbm(d, f, n) { let s = 0, a = .55; for (let i = 0; i < n; i++) { s += a
 
 const spots = REGIONS.map((r) => ({ d: dirOf(r.lat, r.lon), rad: Math.hypot(r.w, r.h) / 2, open: r.status === 'offen' }));
 // Geländewert: unter 0 Meer, darüber Land. Rund um jede Region wird er auf LAND gezogen, dort ist es eben.
-export function terrain(d) {
+// wild: ohne die Straßen im Umland. So hängen die Plätze der Dörfer nicht davon ab, welche Straßen es gibt.
+export function terrain(d, wild) {
   let t = fbm(d, 2.1, 6) * 1.25 - .04;
   for (const s of spots) {
     const c = dot(d, s.d); if (c < .8) continue;
     const dist = Math.acos(Math.min(1, c)) * R, k = 1 - smooth(s.rad * 1.5, s.rad * 2.4, dist);
     t = mix(t, LAND, k);
   }
-  return Math.abs(d[1]) > OPEN ? polar(d, t) : shore(d, t);
+  return Math.abs(d[1]) > OPEN ? polar(d, t) : shore(d, t, wild);
 }
 /* Eisinseln: An beiden Polen liegt offenes Meer und mittendrin eine Insel mit zerklüfteter Küste, Gletschern und Bergen. */
 const OPEN = .86; // ab hier (Sinus der Breite) weicht das Land dem Polarmeer
@@ -76,14 +78,14 @@ export const terrainAt = (x, y) => terrain(toPlanet(dirAt(x - (REGIONS[0].w - 1)
    Landstraße ist das Gelände vorgegeben und läuft nach außen in das natürliche aus. */
 const portNear = (x, y) => 1 - smooth(10, 35, Math.hypot(Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w, 0), Math.max(PORT.y0 - y, y - PORT.y0 - PORT.h - 32, 0)));
 function field(d) { if (dot(d, CU) < .84) return null; const [u, v] = mapAt(toWorld(d)); return [u + (REGIONS[0].w - 1) / 2, v + (REGIONS[0].h - 1) / 2]; }
-function shore(d, t) {
+function shore(d, t, wild) {
   const q = field(d); if (!q) return t; const [x, y] = q, k = portNear(x, y);
   if (k > 0) {
     const far = smooth(0, 6, Math.max(PORT.x0 - x, x - PORT.x0 - PORT.w)), f = portRim(x, y) + 1.6 + far * (Math.sin(x * .33 + 1) * 1.6 + Math.sin(y * .27 + x * .11) * 1.8);
     t = mix(t, clamp(f * .025, -.3, LAND), k);
   }
   const s = spaceOut(x, y); if (s < 7) t = mix(t, clamp(t, .06, LAND), 1 - smooth(1, 7, s)); // Space-Z liegt auf einer Landzunge in der Bucht
-  const l = laneDist(x, y); if (l < 14) t = mix(t, clamp(t, .06, LAND), 1 - smooth(6, 14, l));
+  const l = Math.min(laneDist(x, y), wild ? Infinity : umlandDist(x, y, 14)); if (l < 14) t = mix(t, clamp(t, .06, LAND), 1 - smooth(6, 14, l));
   if (x > 18 && x < 64 && y > 58 && y < 108) { const c = (1 - smooth(5, 14, countryDist(x, y))) * (1 - smooth(100, 104, y)); if (c > 0) t = mix(t, clamp(t, .06, LAND), c); }
   return t;
 }
@@ -235,7 +237,7 @@ export function villages() {
     if (near && (Math.max(-x, -y, x - c.w, y - c.h) < 15 || inPort(x, y, 8) || spaceOut(x, y) < 10 || (y > 55 && y < 112 && countryDist(x, y) < 8))) return;
     if (spots.some((s, i) => i && dot(s.d, d) > Math.cos((s.rad + 9) / R))) return;
     const e = norm([d[2], 0, -d[0]]), n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
-    for (let i = 0; i < 9; i++) { const a = i / 8 * 6.283, s = i ? 7 / R : 0, t = terrain(norm([0, 1, 2].map((k) => d[k] + (e[k] * Math.cos(a) + n[k] * Math.sin(a)) * s))); if (t < .05 || t > .175) return; }
+    for (let i = 0; i < 9; i++) { const a = i / 8 * 6.283, s = i ? 7 / R : 0, t = terrain(norm([0, 1, 2].map((k) => d[k] + (e[k] * Math.cos(a) + n[k] * Math.sin(a)) * s)), true); if (t < .05 || t > .175) return; }
     const i = all.length, v = { d, name: (i < NAMES.length ? '' : 'Neu-') + NAMES[i % NAMES.length] }; all.push(v);
     const [p, q] = [-1, 1].map((k) => cellOf(d.map((o) => o + k * .02)));
     for (let x1 = p[0]; x1 <= q[0]; x1++) for (let y1 = p[1]; y1 <= q[1]; y1++) for (let z1 = p[2]; z1 <= q[2]; z1++) { const k = x1 * 1024 + y1 * 32 + z1; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(d); }
