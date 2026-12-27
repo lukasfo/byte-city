@@ -861,9 +861,13 @@ export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [
 // Glasfaser in die Dörfer: Grundpreis plus Preis je Feld, dazu die Bauzeit. bid = kleiner Vorteil bei Anfragen im eigenen Netz
 // (verdeckt), fast = Bautempo mit Schwerpunkt Internetanbieter.
 // Wettbewerb: höchstens nets eigene Netze und rents Mitnutzer je Dorf, guard = Schutzzeit des Ersten in Spielstunden, next = Preis für
-// weitere Leitungen (das Leerrohr liegt schon), homes = Haushalte je Dorf, move = Spielstunden, bis die meisten Haushalte umgezogen sind
-export const FIBER = { lvl: 29, base: 12000, field: 250, hours: 24, fieldHours: 0.5, fast: 0.8, bid: 0.02, way: 1.3,
-  nets: 3, rents: 2, guard: 336, next: 0.75, homes: { kuckucksried: 36, kruemelbach: 40, kuhglockental: 42, hinterholzen: 38, moosbergen: 44, brezelheim: 40 }, home: 40, move: 168,
+// weitere Leitungen im selben Dorf (das Leerrohr liegt schon), far = ab so vielen Feldern gilt field und hours für jedes weitere Feld,
+// own = eigene Netze je Firma ab Firmenstufe, more = Aufschlag auf den Preis je eigenem Netz, das man schon hat, asks = Anfragen: so viele
+// Dörfer am Netz fragen voll an, sind es mehr, verteilt sich dieselbe Menge. job = Zertifikat, ohne das niemand Leitungen legt. homes = Haushalte je Dorf, move = Spielstunden, bis die meisten Haushalte umgezogen sind
+export const FIBER = { lvl: 29, base: 12000, field: 250, hours: 24, fieldHours: 0.5, fast: 0.8, bid: 0.02, way: 1.3, far: { from: 50, field: 100, hours: 0.2 },
+  own: [[29, 3], [40, 4], [50, 5], [60, 6], [75, 7], [90, 8]], more: 0.2, asks: 6, job: 'fiber1',
+  nets: 3, rents: 2, guard: 336, next: 0.75, homes: { kuckucksried: 36, kruemelbach: 40, kuhglockental: 42, hinterholzen: 38, moosbergen: 44, brezelheim: 40,
+    nebelmoor: 44, lindwurmsau: 48, honigfelden: 52, igelsbrunn: 46, klapperbach: 42, schneckenlohe: 52, tannenzwick: 56, ruebenau: 66, kaulquappel: 44, erlenfluester: 60, wolkenstieg: 38, gaensewied: 42, fuchsenried: 46, apfelruh: 44 }, home: 40, move: 168,
   // Tarif: fee = Einnahme je Haushalt und Spieltag, pull = Zugkraft (verdeckt), max = so viele Haushalte machen höchstens mit
   prices: { low: { name: 'günstig', fee: 8, pull: 1.6, max: 1 }, mid: { name: 'normal', fee: 10, pull: 1, max: 1 }, high: { name: 'teuer', fee: 13, pull: 0.55, max: 0.72 } }, hold: 48,
   // Ausbaustufen: cost und hours für den Schritt dorthin, pull = Zugkraft (verdeckt), fee = Aufschlag auf die Einnahme

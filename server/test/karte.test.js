@@ -18,7 +18,7 @@ test('neue Welt hat Altstadt und Ausflugsgebiet mit Kunden und Straßen', () => 
 });
 
 test('eine alte, 64 Felder breite Welt bekommt die Erweiterung dazu, alles Alte bleibt', () => {
-  const { W } = freshWorld();
+  const { W } = freshWorld(); advance(W, .1); // einmal laufen lassen, der erste Schritt rückt Kunden in Salzhafen auf ihre Grundstücke
   // Welt wie vor 1.5.9 nachbauen: nur bis x = 63, keine neuen Stadtteile, eine Straße aus einem Neubaugebiet
   W.map.w = 64; W.map64 = true; delete W.mapEast;
   W.customers = W.customers.filter((c) => c.x < 64); W.plots = W.plots.filter((p) => p.x < 64);

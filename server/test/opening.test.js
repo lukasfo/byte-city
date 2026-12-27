@@ -37,6 +37,7 @@ test('Eröffnungs-Anfrage ist mit fairem Preis so gut wie sicher', () => {
 test('Verwaltung sieht Eröffnungs-Anfragen und Vergaben im Hintergrund-Protokoll', () => {
   const { W, C } = freshWorld({ bots: 2 });
   advance(W, 72);
+  for (let i = 0; i < 5 && !adminInsight(W, {}).log.some((l) => l.k === 'auftrag'); i++) advance(W, 24); // wann der erste Auftrag vergeben wird, ist Zufall
   const I = adminInsight(W, { 1: 'Tester' });
   const me = I.firms.find((f) => f.id === C.id);
   assert.equal(me.owner, 'Tester');

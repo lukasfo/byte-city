@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, act, view, removeCompany } from '../src/game/world.js';
 import { FIBER } from '../src/game/data.js';
-import { stepFiber, moveFiber, fiberIncome, fiberCost, homesOf } from '../src/game/world/fiber.js';
+import { stepFiber, moveFiber, fiberIncome, fiberCost, fiberTeam, netMax, homesOf } from '../src/game/world/fiber.js';
 import { offGrid } from '../src/game/world/core.js';
 import { VILLAGES } from '../public/js/dorf-karte.js';
 import { freshWorld, finiteNumbers } from './helpers.js';
@@ -127,4 +127,28 @@ test('Ansicht: Anteile und Tarife ja, Zugkraft nein', () => {
   const x = view(W, B.id).villages.find((q) => q.id === v.id), y = view(W, A.id).villages.find((q) => q.id === v.id);
   assert.equal(x.nets.length, 2); assert.equal(x.mine, null); assert.equal(y.mine.income, H * 10); assert.equal(y.mine.next.cost, FIBER.speeds[1].cost);
   assert.doesNotMatch(JSON.stringify([x, y, view(W, A.id).const?.FIBER || '']), /pull/);
+});
+
+test('Eigene Netze: Obergrenze nach Firmenstufe, jedes weitere kostet mehr, vorhandene bleiben', () => {
+  const { W, list: [A] } = firms(1); A.cash = 1e7;
+  const give = (n) => { W.fiber = {}; for (const q of VILLAGES.slice(2, 2 + n)) W.fiber[q.id] = { done: true, guard: 0, nets: [{ co: A.id, start: 0, end: 0, paid: 0, done: true, n: 40, price: 'mid', lvl: 1 }], rents: [] }; };
+  assert.deepEqual([29, 39, 40, 50, 60, 75, 90, 100].map(netMax), [3, 3, 4, 5, 6, 7, 8, 8]);
+  give(3); assert.throws(() => go(W, A, 'fiber'), /Mehr als 3 eigene Netze.*Ab Stufe 40 sind es 4/);
+  A.lvl = 40; const seen = view(W, A.id).villages.find((q) => q.id === v.id), cash = A.cash; go(W, A, 'fiber');
+  assert.equal(cash - A.cash, fiberCost(v, null, 3)); assert.equal(seen.cost, fiberCost(v, null, 3)); assert.ok(Math.abs(fiberCost(v, null, 3) / fiberCost(v) - 1.6) < .01);
+  give(8); const had = fiberIncome(W, A); pass(W, 1); assert.ok(had > 0 && fiberIncome(W, A) >= had - 1, 'wer schon mehr hat, behält alle'); assert.equal(fiberTeam(W, A).own, 8);
+});
+
+test('Bauen und Ausbauen bindet jemanden mit Glasfaser-Zertifikat, alte Baustellen laufen weiter', () => {
+  const { W, list: [A] } = firms(1), e = A.staff[0]; A.staff = [e]; const me = () => view(W, A.id).me.staff.find((x) => x.id === e.id);
+  e.certs = ['net1']; e.pid = 0; assert.throws(() => go(W, A, 'fiber'), /Netzbetreiber/, 'ohne die Fachkraft ruht das Firmenzertifikat');
+  e.certs = ['net1', 'fiber1']; e.pid = 77; assert.throws(() => go(W, A, 'fiber'), /gerade beschäftigt/, 'von Hand eingeteilt bleibt beim Projekt');
+  e.auto = true; go(W, A, 'fiber'); const N = W.fiber[v.id].nets[0];
+  assert.equal(e.pid, 0); assert.equal(e.busyUntil, N.end); assert.equal(me().fiber.name, v.name); assert.equal(fiberTeam(W, A).free, 0);
+  finish(W); W.t += .01; assert.equal(me().fiber, null); assert.equal(fiberTeam(W, A).free, 1);
+  e.trainUntil = W.t + 5; assert.throws(() => go(W, A, 'fiberspeed'), /gerade beschäftigt/); assert.match(view(W, A.id).villages.find((q) => q.id === v.id).mine.next.block, /gerade beschäftigt/); delete e.trainUntil;
+  go(W, A, 'fiberspeed'); assert.equal(me().fiber.up, true); assert.ok(e.busyUntil > W.t);
+  // Baustelle von früher, ohne zugeteilte Person: wird fertig, auch wenn niemand mehr das Zertifikat hat
+  const q = VILLAGES[3]; W.fiber[q.id] = { done: false, guard: 0, nets: [{ co: A.id, start: W.t, end: W.t + 9, paid: 1, done: false, n: 0, price: 'mid', lvl: 1 }], rents: [] };
+  e.certs = []; W.t += 40; stepFiber(W, 40); assert.ok(W.fiber[q.id].done); assert.equal(W.fiber[v.id].nets[0].lvl, 2);
 });

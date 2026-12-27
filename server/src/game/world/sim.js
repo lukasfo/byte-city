@@ -10,7 +10,7 @@ import * as GR from '../growth.js';
 import { STAY,
   JOBS,
   AREA_OF, ROLES, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
-  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP, OPEN, MAX_LVL, tier, isNewbie
+  STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP, OPEN, MAX_LVL, tier, isNewbie, FIBER,
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
 import { generateCity, districtAt, seatsFor, customerName, freeAreas, footTiles, footR, gridTiles, growTown, portLots, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
@@ -37,7 +37,7 @@ import { stepTax } from './tax.js';
 import { stepSales, hasSales, stamp } from './sales.js';
 import { stepFollow } from './pflege.js';
 import { stepFull } from './komplett.js';
-import { addVillages, moveFiber, stepFiber } from './fiber.js';
+import { addVillages, VILLAGE_SET, moveFiber, stepFiber } from './fiber.js';
 import { listText } from './wechsel.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
@@ -418,9 +418,9 @@ function stepWorld(W, h) {
     for (const l of [W.log, ...Object.values(W.companies).map((C) => C.log)].flat()) if (l?.text) l.text = l.text.replaceAll('Salzhaven', 'Salzhafen');
   }
   // 2.0.0: Betriebe in den Dörfern im Umland, die Dörfer brauchen erst Glasfaser
-  if (!W.villages) {
-    addVillages(W);
-    worldLog(W, '📡 Die Dörfer rund um Funkelfurt wollen schnelles Internet. Wer das Firmenzertifikat Netzbetreiber hat, kann ab Stufe 29 Glasfaser dorthin legen, danach vergeben Höfe, Praxen und Betriebe dort Aufträge.');
+  if (W.villages !== VILLAGE_SET) {
+    const old = W.villages; addVillages(W);
+    worldLog(W, old ? '📡 Entlang der neuen Landstraßen im Umland wollen jetzt auch die 14 Dörfer von Nebelmoor bis Rübenau schnelles Internet. Liegt dort eine Leitung, vergeben Höfe, Praxen und Betriebe Aufträge.' : '📡 Die Dörfer rund um Funkelfurt wollen schnelles Internet. Wer das Firmenzertifikat Netzbetreiber hat, kann ab Stufe 29 Glasfaser dorthin legen, danach vergeben Höfe, Praxen und Betriebe dort Aufträge.');
   }
   // Monitoring und Patch-Management sind seit 2026-12 ein Dienst (Schlüssel patch)
   if (!W.rmm) {
@@ -566,10 +566,12 @@ function stepWorld(W, h) {
   // Große Karte 2026-12: Die Nachfrage verteilt sich auf mehr Kunden. Gesamtmenge hängt an der Zahl der Firmen, nicht an der Kartengröße.
   const spread = 27 / Math.max(27, W.customers.filter((c) => !special(c) && !atPort(c) && !atVillage(c)).length);
   const demand = cityDemand(W) * spread * DEMAND.scale;
+  // Sind viele Dörfer am Netz, fragt jedes etwas seltener an. Sonst brächte jede neue Leitung der ganzen Stadt mehr Aufträge
+  const rural = Math.min(1, FIBER.asks / Math.max(1, Object.values(W.fiber || {}).filter((F) => F.done).length));
   for (const cu of W.customers) {
     if (areaClosed(W, cu)) continue;
     if (W.tenders.some((T) => T.c === cu.id) || (W.busyUntil[cu.id] || 0) > W.t) continue;
-    let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || VENUES[cu.kind] ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand;
+    let rate = cu.corp != null ? CORP_RATE : cu.kind === 'stadium' || cu.kind === 'airport' || cu.kind === 'cityhall' || VENUES[cu.kind] ? STADIUM_RATE * demand : (TENDER_RATE[cu.d] ?? 0.05) * demand * (atVillage(cu) ? rural : 1);
     let s;
     if (ev?.rate && applies(ev, null, cu.d)) {
       const hit = ev.services ? cu.services.filter((x) => ev.services.includes(x)) : cu.services;

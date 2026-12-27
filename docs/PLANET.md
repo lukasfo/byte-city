@@ -12,10 +12,11 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 | `planet-licht.js` | Tag und Nacht nach Ort, Lichtpunkte für Fenster und Laternen |
 | `port-karte.js` | Grundriss der Hafenstadt Salzhafen und Verlauf der Landstraße, nutzen Server und Karte gemeinsam |
 | `port.js` | zeichnet Salzhafen und die Landstraße samt Schiffen, Kränen und Leuchtfeuer |
-| `dorf-karte.js` | Grundriss der sechs Dörfer mit Kunden: Straßen, Grundstücke, Leitungen, nutzen Server und Karte gemeinsam |
+| `dorf-wege.js` | Grundriss der sechs Dörfer neben der Stadt und ihrer Straßen |
+| `dorf-karte.js` | alle 20 Dörfer mit Kunden: Grundstücke und Leitungen, nutzen Server und Karte gemeinsam |
 | `dorf-bau.js` | zeichnet diese Dörfer, ihre Felder, die Glasfaser-Baustellen und Verteilerkästen |
 | `dorf-strasse.js` | Fahrbahn, Laternen und Schilder aller Landstraßen |
-| `umland-karte.js` | Straßennetz zu 14 weiteren Dörfern: Verlauf und Abstand, reine Rechnung, getestet in `test/umland.test.js` |
+| `umland-karte.js` | Straßennetz zu 14 Dörfern im Umland: Verlauf und Abstand, reine Rechnung, getestet in `test/umland.test.js` |
 | `umland.js` | zeichnet dieses Straßennetz mit Bäumen, Schildern und Verkehr |
 | `raumfahrt-karte.js` | Raumhafen Space-Z: Grundriss, Zufahrt und Startplan, reine Rechnung, getestet in `test/raumfahrt.test.js` |
 | `raumfahrt.js` | zeichnet Space-Z mit Logo, Rampen und Raketenstarts |
@@ -57,8 +58,8 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 - Rund um Salzhafen und die Landstraße legt `fields()` in `port.js` Wiesen, Felder und Höfe an, mit denselben Bausteinen wie in der Stadt (`lot()` in `map3d.js`). Weiter draußen übernimmt das Gelände des Planeten.
 - Nah heranzoomen kann man überall auf dem Planeten gleich weit. Außerhalb der gebauten Karte zielt die Kamera auf die Höhe des Geländes (`groundAt()` in `map3d.js`), damit auch Berge in der Bildmitte bleiben. Der Schatten gilt immer für die Stadt im Blick.
 - Dörfer stehen, wo das Land rundherum eben ist (`villages()` in `planet-gelaende.js`). Sie sind Kulisse und teilen sich wenige Bauformen.
-- Sechs Dörfer haben Kunden (`VILLAGES` in `dorf-karte.js`). Zwei liegen an der Landstraße nach Salzhafen, vier haben eine eigene Straße vom Stadtrand und zählen im Raster von Funkelfurt weiter, auch mit negativen Feldern. `LINKS` beschreibt alle Übergänge aus der Stadt hinaus, Verkehr und Firmenwagen nutzen sie. `shore()` hält das Land entlang der Straßen eben und trocken.
-- Straßennetz im Umland: `PLAN` in `umland-karte.js` nennt je Straße Stützpunkte und Dörfer, `from` und `to` lassen sie in eine vorhandene Straße einmünden. Im Dorf verläuft sie gerade von West nach Ost, das Dorf dreht sich danach. Die Straßen liegen auf der Höhe des Geländes, `shore()` hält es dort eben. Die Plätze der Dörfer rechnet `villages()` bewusst ohne diese Straßen (`terrain(d, true)`), damit eine neue Straße keine Dörfer verschiebt oder umbenennt. Kunden und Glasfaser gibt es dort noch nicht, dafür müsste ein Dorf in `VILLAGES` wandern.
+- 20 Dörfer haben Kunden (`VILLAGES` in `dorf-karte.js`). 14 davon stehen am Straßennetz im Umland (`far`), sechs gleich neben der Stadt (`dorf-wege.js`). Von diesen sechs liegen zwei an der Landstraße nach Salzhafen, vier haben eine eigene Straße vom Stadtrand und zählen im Raster von Funkelfurt weiter, auch mit negativen Feldern. `LINKS` beschreibt alle Übergänge aus der Stadt hinaus, Verkehr und Firmenwagen nutzen sie. `shore()` hält das Land entlang der Straßen eben und trocken.
+- Straßennetz im Umland: `PLAN` in `umland-karte.js` nennt je Straße Stützpunkte und Dörfer, `from` und `to` lassen sie in eine vorhandene Straße einmünden. Im Dorf verläuft sie gerade von West nach Ost, das Dorf dreht sich danach. `shore()` hält das Gelände dort eben, und `rise()` in `planet.js` hebt es auf die Höhe der Stadt, damit Häuser, Firmenwagen und Baustellen ohne eigene Bodenhöhe auskommen. Die Plätze der Dörfer rechnet `villages()` bewusst ohne diese Straßen (`terrain(d, true)`), damit eine neue Straße keine Dörfer verschiebt oder umbenennt. `dorf-karte.js` sucht zu jedem Dorf den kürzesten Weg vom Stadtrand, dort verlaufen die Leitung und die Fahrt der Firmenwagen. Ein weiteres Dorf braucht einen Eintrag in `PLACES`, einen Halt in `PLAN`, Haushalte in `FIBER.homes` und eine höhere Zahl in `VILLAGE_SET` (fiber.js), damit laufende Welten seine Kunden bekommen.
 - Glasfaser: Der Server kennt je Dorf Beginn und Ende des Baus (`fiber.js`), die Karte zeigt an der passenden Stelle eine wandernde Baustelle (Bagger, offener Graben, frische Erde, erstes Gras). Fertige Leitungen liegen unter der Erde, am Ortseingang steht ein Verteilerkasten in der Farbe der Firma.
 
 ## Space-Z

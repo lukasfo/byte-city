@@ -1,10 +1,10 @@
 /*
  * Byte City – die Dörfer mit Kunden zeichnen: eigene Landstraßen vom Stadtrand, Häuser an der Dorfstraße, Felder ringsum und die
  * Baustelle, die beim Verlegen der Glasfaser am Straßenrand entlangwandert. Grundriss in dorf-karte.js. Die beiden Dörfer an der
- * Landstraße nach Salzhafen zeichnet port.js, ihre Baustellen und Verteilerkästen kommen von hier. Gerechnet wird wie in der Stadt flach in Kartenfeldern.
+ * Landstraße nach Salzhafen zeichnet port.js, die Straßen im Umland umland.js, ihre Baustellen und Verteilerkästen kommen von hier. Gerechnet wird wie in der Stadt flach in Kartenfeldern.
  */
 import { HAUS } from './bauweise.js';
-import { VILLAGES, laneDist } from './dorf-karte.js';
+import { VILLAGES, ROW, laneDist } from './dorf-karte.js';
 import { COUNTRY, inPort } from './port-karte.js';
 import { umlandDist } from './umland-karte.js';
 import { smooth } from './planet-gelaende.js';
@@ -15,7 +15,7 @@ export function createHamlets(K) {
   const { hxy, pick, shade, B } = K, { streetLamp, roadSign, ribbon } = createRoads(K), lanes = VILLAGES.filter((v) => v.lane);
 
   /* ---------- Straße, Häuser, Felder ---------- */
-  function fill(S, G) { for (const v of lanes) { lands(S, G, v); hamlet(S, G, v); lane(S, G, v); } }
+  function fill(S, G) { for (const v of lanes) { lands(S, G, v); hamlet(S, G, v); lane(S, G, v); } for (const v of VILLAGES) if (v.far) hamlet(S, G, v); }
   // Wiesen und Felder links und rechts der Straße, außen taucht der Rasen ins Gelände ein.
   function lands(S, G, v) {
     const xs = v.road.map((p) => p[0]), ys = v.road.map((p) => p[1]), inside = new Map(), is = (x, y) => inside.has(x + ',' + y), land = (x, y) => is(x, y) || K.inCity(x, y);
@@ -37,23 +37,25 @@ export function createHamlets(K) {
     }
   }
   function hamlet(S, G, v) {
-    const lots = new Set(v.lots.map(String)), r0 = (k) => hxy(v.from, v.main, k), spots = v.tiles.slice(3, -2).flatMap(([x, y]) => [[x, -1], [x, 1]].filter(([, s]) => v.lots.every((p) => p[1] !== y + s || Math.abs(p[0] - x) > 1))), [church, up] = pick(spots, r0(1)); // neben keinem Kunden
+    const row = (s, k = 1) => (v.far ? Math.round((v.main + s * (k - 1 + ROW)) * 10) / 10 : v.main + s * k); // im Umland liegt die Dorfmitte nicht auf ganzen Feldern
+    const lots = new Set(v.lots.map(String)), r0 = (k) => hxy(v.from, v.main, k), spots = v.tiles.slice(3, -2).flatMap(([x]) => [[x, -1], [x, 1]].filter(([, s]) => v.lots.every((p) => p[1] !== row(s) || Math.abs(p[0] - x) > 1))), [church, up] = pick(spots, r0(1)); // neben keinem Kunden
     const yard = (x, y, s = 1) => {
       const col = shade(K.grass(x, y), 1.02 + hxy(x, y, 7) * .05), a = s / 2, h = .004;
       if (s > 1) G.quad([x - a, h, y + a], [x + a, h, y + a], [x + a, h, y - a], [x - a, h, y - a], col); else K.frame(G, x, y).box(0, -.05, 0, 1, .05, 1, col);
     };
     for (const [x, y] of v.tiles) {
-      K.road(K.frame(G, x, y), x, y);
+      if (!v.far) K.road(K.frame(G, x, y), x, y);
+      else if (Math.abs(x - v.x) % 3 === 0 && Math.abs(x - v.x) < 4) { const s = x === v.x ? -1 : 1; streetLamp(S, [x + .5, y + s * .56, 0, s]); }
       for (const s of [-1, 1]) {
-        const r = (k) => hxy(x, y + s, 300 + k), rot = s < 0 ? 0 : Math.PI, atChurch = s === up && Math.abs(x - church) < 2;
-        if (!lots.has([x, y + s] + '')) {
-          yard(x, y + s);
-          const near = v.lots.some((p) => p[1] === y + s && Math.abs(p[0] - x) === 1), last = x === v.to;
-          if (atChurch || last || r(1) < (near ? .5 : .12)) K.trees(S, x, y + s, atChurch ? 1 : 2, (k) => r(20 + k)); // Garten, neben Kunden bleibt es luftig
-          else (B[K.weighted(HOMES, r(2))] || B.house)(K.frame(S, x, y + s, rot, HAUS), (k) => r(40 + k));
+        const y1 = row(s), r = (k) => hxy(x, y1, 300 + k), rot = s < 0 ? 0 : Math.PI, atChurch = s === up && Math.abs(x - church) < 2;
+        if (!lots.has([x, y1] + '') && !(v.far && umlandDist(x, y1, 2) < .95)) { // am Ortsrand biegt die Straße manchmal schon ab
+          yard(x, y1);
+          const near = v.lots.some((p) => p[1] === y1 && Math.abs(p[0] - x) === 1), last = x === v.to;
+          if (atChurch || last || r(1) < (near ? .5 : .12)) K.trees(S, x, y1, atChurch ? 1 : 2, (k) => r(20 + k)); // Garten, neben Kunden bleibt es luftig
+          else (B[K.weighted(HOMES, r(2))] || B.house)(K.frame(S, x, y1, rot, HAUS), (k) => r(40 + k));
         }
         // zweite Reihe: Kirche mit Dorfplatz, Höfe und Felder
-        const y2 = y + s * 2; if (atChurch) { if (x === church) { yard(x, y2, 2.9); B.church(K.frame(S, x, y2, 0, 1.5), (k) => r(500 + k)); const F = K.frame(G, x + 1, y2); F.cyl(0, 0, 0, .16, .07, '#cfc6b4', 10, '#6cc7ee'); F.cyl(0, .07, 0, .02, .1, '#cfc6b4', 6); } continue; }
+        const y2 = row(s, 2); if (atChurch) { if (x === church) { yard(x, y2, 2.9); B.church(K.frame(S, x, y2, 0, 1.5), (k) => r(500 + k)); const F = K.frame(G, x + 1, y2); F.cyl(0, 0, 0, .16, .07, '#cfc6b4', 10, '#6cc7ee'); F.cyl(0, .07, 0, .02, .1, '#cfc6b4', 6); } continue; }
         if (r(3) < .3) { yard(x, y2); (B[pick(['farmhouse', 'barn', 'stable', 'barn'], r(4))] || B.barn)(K.frame(S, x, y2, rot, HAUS), (k) => r(600 + k)); }
         else K.lot(G, S, x, y2, K.weighted([['crop', 30], ['orchard', 18], ['pasture', 14], ['allot', 12], ['meadow', 12], ['hay', 8]], r(5)));
       }
@@ -76,7 +78,7 @@ export function createHamlets(K) {
   const PIPE = '#f08a24', SOIL = '#8f6b45', DARK = '#4d3826', OFF = .6, STEP = .25, OPEN = 2.5, FILLED = 4, GREEN = 4;
   // Verlauf neben der Straße in gleichen Schritten: Punkt, Richtung quer dazu und Seite. Die zweite Leitung an der Landstraße liegt gegenüber
   function route(v) {
-    const end = v.line[v.line.length - 1], way = v.lane ? [...v.way, ...v.tiles.filter((t) => (t[0] - end[0]) * v.dir <= 1)] : [[v.gate[0], v.gate[1] + .5], ...COUNTRY.slice(0, COUNTRY.findIndex((p) => p[1] > end[1]) + 1)], s = v.id === 'kruemelbach' ? -1 : 1, P = [way[0]];
+    const end = v.line[v.line.length - 1], way = v.far ? v.line : v.lane ? [...v.way, ...v.tiles.filter((t) => (t[0] - end[0]) * v.dir <= 1)] : [[v.gate[0], v.gate[1] + .5], ...COUNTRY.slice(0, COUNTRY.findIndex((p) => p[1] > end[1]) + 1)], s = v.id === 'kruemelbach' ? -1 : 1, P = [way[0]];
     let left = STEP;
     for (let i = 1; i < way.length; i++) { const a = way[i - 1], b = way[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let d = left; for (; d <= l; d += STEP) P.push([a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l]); left = d - l; }
     return P.map((p, i) => { const a = P[Math.max(0, i - 2)], b = P[Math.min(P.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; return { p: [p[0] + n[0] * OFF * s, p[1] + n[1] * OFF * s], n, s, dir: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; });

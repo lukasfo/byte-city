@@ -3209,10 +3209,18 @@ function roadNear(x, y) {
 // Über welche Landstraße liegt diese Straßenkachel? null = in der Stadt
 const laneTiles = new Map(VILLAGES.filter((v) => v.lane).flatMap((v) => v.tiles.map((t) => [t + '', LINKS.find((l) => l.id === v.id)])));
 const linkOf = (p) => (inPort(p[0], p[1]) ? LINKS[0] : laneTiles.get(p + '') || null);
+const farAt = ([x, y]) => VILLAGES.find((v) => v.far && Math.hypot(v.x - x, v.y - y) < 7);
 function roadPath(a, b) {
   // Zum Raumhafen: bis Kuhglockental, dann über die Zufahrt durchs Tor
   if (spaceOut(...a) === 0) return spaceOut(...b) === 0 ? [a, b] : roadPath(b, a).reverse();
   if (spaceOut(...b) === 0) return [...roadPath(a, JOINT), ...DRIVE.filter((_, i) => i % 6 === 0), [-48.74, 11.5]];
+  // In ein Dorf am Straßennetz im Umland: zum passenden Stadtrand und von dort immer der Landstraße nach
+  if (farAt(a)) return farAt(b) ? [a, b] : roadPath(b, a).reverse();
+  if (farAt(b)) {
+    const { gate, line } = farAt(b), k = line.reduce((m, p, i) => (Math.hypot(p[0] - b[0], p[1] - b[1]) < Math.hypot(line[m][0] - b[0], line[m][1] - b[1]) ? i : m), 0), out = roadPath(a, gate).slice(0, -1), at = new Map(out.map((p, i) => [p + '', i]));
+    const j = line.slice(0, k).findLastIndex((p) => at.has(p + '')); // aus Salzhafen kommend unterwegs abbiegen, nicht erst in die Stadt
+    return [...(j < 0 ? out : out.slice(0, at.get(line[j] + ''))), ...line.slice(Math.max(0, j), k + 1), b];
+  }
   const s = roadNear(a[0], a[1]), t = roadNear(b[0], b[1]);
   if (!s && t && country(a[0], a[1]) < 3) return roadPath(b, a).reverse(); // Rückweg
   // Ziel in einem Dorf direkt an der Landstraße: dort anhalten, wo es am nächsten ist
@@ -3374,9 +3382,10 @@ function applyQuality() {
   document.documentElement.classList.toggle('bc-gfx-low', LOW);
   resize();
 }
+const FARS = VILLAGES.filter((v) => v.far).map((v) => [v.x, 0, v.y]);
 let townBtn = null, sunHome = null; // Der Schatten gilt für die Gegend, die man gerade ansieht: Stadt, Hafen oder die Dörfer links und rechts
 const atSpace = () => state.tx < -38 && state.tz < 40; // Space-Z im Blick
-const sunSpot = () => (inSite(state.tx, state.tz) ? [SITE.x, 0, SITE.y] : atSpace() ? [-46, 0, 14] : atHarbour() ? [PORT.x0 + PORT.w / 2, 0, PORT.y0 + PORT.h / 2] : [state.tx < -8 ? -14 : state.tx > W + 8 ? W + 14 : W / 2, 0, H / 2]);
+const sunSpot = () => (inSite(state.tx, state.tz) ? [SITE.x, 0, SITE.y] : FARS.find((p) => Math.hypot(p[0] - state.tx, p[2] - state.tz) < 16) || atSpace() ? [-46, 0, 14] : atHarbour() ? [PORT.x0 + PORT.w / 2, 0, PORT.y0 + PORT.h / 2] : [state.tx < -8 ? -14 : state.tx > W + 8 ? W + 14 : W / 2, 0, H / 2]);
 function placeSun() {
   const c = sunHome = new THREE.Vector3(...sunSpot()), ext = Math.max(W, H) * .78;
   sun.position.set(c.x - 30, 60, c.z + 42); sun.target.position.copy(c);

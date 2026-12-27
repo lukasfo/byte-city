@@ -1,17 +1,17 @@
 /*
  * Byte City – Straßennetz im Umland: Landstraßen, die Dörfer rund um Funkelfurt miteinander und mit der Stadt verbinden. Reine Daten und
  * Rechnung ohne three.js, Felder zählen im Raster der Stadt weiter. Gezeichnet wird in umland.js, das Gelände hält shore() in
- * planet-gelaende.js entlang der Straßen eben und trocken. Kunden gibt es in diesen Dörfern noch nicht.
+ * planet-gelaende.js entlang der Straßen eben und trocken. Kunden und Leitungen dieser Dörfer stehen in dorf-karte.js.
  */
 import { COUNTRY } from './port-karte.js';
-import { VILLAGES } from './dorf-karte.js';
+import { NEAR } from './dorf-wege.js';
 
 // Mitte der angeschlossenen Dörfer. Die Plätze rechnet villages() in planet-gelaende.js aus, ein Test prüft, dass sie übereinstimmen.
 export const PLACES = {
   Nebelmoor: [-24, -22], Lindwurmsau: [22, -34], Honigfelden: [66, -36], Igelsbrunn: [106, -26], Klapperbach: [125.9, -1.4], Schneckenlohe: [170.5, .9], Tannenzwick: [195.9, -15.3], 'Rübenau': [204.1, -53.3],
   Kaulquappel: [127.3, 29.5], 'Erlenflüster': [205.4, 71.4], Wolkenstieg: [-28.5, 42.1], 'Gänsewied': [74, 88], Fuchsenried: [92, 116], Apfelruh: [6, 90],
 };
-export const HALF = 5; // so weit läuft die Straße von der Dorfmitte aus gerade, immer von West nach Ost
+export const HALF = 5; // so weit läuft die Straße von der Dorfmitte aus gerade, immer von West nach Ost. Die beiden Punkte bei 70 % halten die Kurve im Dorf gerade
 // Eine neue Straße: Stützpunkte [x, y] oder Dorfnamen in der Reihenfolge der Fahrt. from und to: Straße, in die sie dort einmündet,
 // eine vorhandene oder eine weiter oben. Der Stützpunkt rutscht dann auf deren Mitte. west: Dörfer, die sie nach Westen durchfährt.
 const PLAN = [
@@ -44,10 +44,10 @@ function nearest(W, x, y) {
   for (let i = 1; i < W.length; i++) { const [ax, ay] = W[i - 1], ux = W[i][0] - ax, uy = W[i][1] - ay, t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy || 1))), p = [ax + ux * t, ay + uy * t], d = Math.hypot(p[0] - x, p[1] - y); if (d < best.d) best = { d, p }; }
   return best;
 }
-const known = new Map([['landstrasse', COUNTRY], ...VILLAGES.filter((v) => v.lane).map((v) => [v.id, v.road])]);
+const known = new Map([['landstrasse', COUNTRY], ...NEAR.filter((v) => v.lane).map((v) => [v.id, v.road])]);
 // Alle Straßen: way = Punkte im Abstand von höchstens einem Feld, stops = Dörfer daran
 export const ROADS = PLAN.map(({ id, stops, from, to, west }) => {
-  const K = stops.flatMap((s) => { if (Array.isArray(s)) return [s]; const [x, y] = PLACES[s], h = west ? -HALF : HALF; return [[x - h, y], [x, y], [x + h, y]]; });
+  const K = stops.flatMap((s) => { if (Array.isArray(s)) return [s]; const [x, y] = PLACES[s], h = west ? -HALF : HALF; return [-1, -.7, 0, .7, 1].map((k) => [x + k * h, y]); });
   if (from) K[0] = nearest(known.get(from), ...K[0]).p; if (to) K[K.length - 1] = nearest(known.get(to), ...K[K.length - 1]).p;
   const way = smoothWay(K), len = way.reduce((a, p, i) => (i ? a + Math.hypot(p[0] - way[i - 1][0], p[1] - way[i - 1][1]) : 0), 0);
   known.set(id, way); return { id, way, len, from, to, stops: stops.filter((s) => typeof s === 'string') };
