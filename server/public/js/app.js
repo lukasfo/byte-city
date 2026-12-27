@@ -783,6 +783,7 @@
       b += `<div class="small" style="margin-top:6px">Dein Tarif:</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${Object.entries(F.prices).map(([k, x]) => `<button class="chip" data-act="fiberprice" data-v="${v.id}" data-k="${k}" aria-pressed="${cur?.price === k}" ${me.hold && cur?.price !== k ? 'disabled' : ''}>${esc(x.name)} · ${eur(x.fee * me.plus)}</button>`).join('')}</div>`;
       b += `<div class="small mute" style="margin-top:3px">${me.hold ? `Wieder änderbar in ${dur(me.hold - t)}` : 'Pro Haushalt und Tag. Günstig lockt mehr Haushalte an, bei teuer verzichten manche.'}</div>`;
       if (me.rent) b += `<div class="small mute">${Math.round(F.rent.cut * 100)} % deiner Einnahmen gehen als Miete an den Netzbesitzer. Baust du hier selbst, kommen deine Haushalte mit.</div>`;
+      if (me.rent) btns += `<button class="btn sec small" data-act="fiberleave" data-v="${v.id}" title="Dein Platz wird sofort frei, die Haushalte wechseln zu anderen Anbietern">${ui.confirm === `fiberleave${v.id}` ? 'Wirklich kündigen? Kein Geld zurück' : 'Mitnutzen kündigen'}</button>`;
       if (me.up) b += `<div class="small" style="margin-top:5px">Ausbau fertig in ${dur(Math.max(0, me.up.end - t))}</div>`;
       if (me.next) btns += `<button class="btn small" data-act="fiberspeed" data-v="${v.id}" ${m.cash < me.next.cost ? 'disabled' : ''} title="Schnellere Netze ziehen mehr Haushalte an und bringen je Haushalt etwas mehr">⚡ Auf „${esc(me.next.name)}“ ausbauen (${eur(me.next.cost)})</button>`;
     }
@@ -2723,6 +2724,7 @@
       case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
       // Erste Wahl sofort, ein Wechsel kostet Geld und braucht einen zweiten Klick
       case 'fiber': case 'fiberrent': case 'fiberspeed': await act({ type: b.dataset.act, village: b.dataset.v }); return;
+      case 'fiberleave': { const k = `fiberleave${b.dataset.v}`; if (ui.confirm === k) { ui.confirm = ''; await act({ type: 'fiberleave', village: b.dataset.v }); return; } ui.confirm = k; break; }
       case 'fiberprice': await act({ type: 'fiberprice', village: b.dataset.v, price: b.dataset.k }); return;
       case 'villagego': focusAt({ x: Number(b.dataset.x), y: Number(b.dataset.y) }, 2.2); return;
       case 'fiberopen': ui.sel = null; inspector(); openTab('firm'); ui.secs.fiber = true; renderAll(true); document.querySelector('[data-sec="fiber"]')?.scrollIntoView({ block: 'start' }); return;

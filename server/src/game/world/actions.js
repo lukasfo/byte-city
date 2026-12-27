@@ -22,7 +22,7 @@ import { specOf, specNext } from './spec.js';
 import { rentTemp, endTemp } from './temp.js';
 import { hireAzubi } from './azubi.js';
 import { fullOffer } from './komplett.js';
-import { layFiber, rentFiber, priceFiber, speedFiber } from './fiber.js';
+import { layFiber, rentFiber, endRentFiber, priceFiber, speedFiber } from './fiber.js';
 import { dropServices, lostText } from './wechsel.js';
 
 // Schulung erst, wenn sich die echte Stufe gezeigt hat
@@ -281,6 +281,7 @@ export function act(W, companyId, a) {
     }
     case 'fiber': return layFiber(C, W, a.village, GameError);
     case 'fiberrent': return rentFiber(C, W, a.village, GameError);
+    case 'fiberleave': return endRentFiber(C, W, a.village, GameError);
     case 'fiberprice': return priceFiber(C, W, a.village, a.price, GameError);
     case 'fiberspeed': return speedFiber(C, W, a.village, GameError);
     case 'upgrade': {

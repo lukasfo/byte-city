@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.24',
+    date: '2026-12-27',
+    title: 'Raus aus dem Mietvertrag',
+    features: [
+      { title: 'Mitnutzen kündigen', text: 'Nutzt du in einem Dorf ein fremdes Glasfasernetz mit, kannst du das jetzt jederzeit kündigen. Dein Platz ist sofort wieder frei, für dich in einem anderen Dorf und hier für jemand anderen. Deine Haushalte suchen sich dann einen neuen Anbieter, ganz ohne Warteschleife.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.23',
     date: '2026-12-26',
     title: 'Netzkampf auf dem Dorf',

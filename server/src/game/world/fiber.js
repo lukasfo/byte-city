@@ -105,6 +105,16 @@ export function rentFiber(C, W, id, GameError) {
   if (host) clog(host, W, `${C.name} nutzt dein Netz in ${v.name} mit und zahlt dir dafür jeden Tag Miete.`, 'ok');
   return `Du bist in ${v.name} dabei`;
 }
+// Mitnutzen beenden: Der Platz ist sofort frei, die Haushalte verteilen sich nach und nach auf die übrigen Anbieter. Kein Geld zurück
+export function endRentFiber(C, W, id, GameError) {
+  const v = need(id, GameError), F = W.fiber?.[v.id], N = rentOf(F, C);
+  if (!N) throw new GameError(`Du nutzt in ${v.name} kein Netz mit.`);
+  F.rents = rents(F).filter((x) => x !== N);
+  const host = W.companies[best(F)?.co];
+  clog(C, W, `Du nutzt das Netz in ${v.name} nicht mehr mit. Deine Haushalte dort suchen sich einen anderen Anbieter.`);
+  if (host) clog(host, W, `${C.name} nutzt dein Netz in ${v.name} nicht mehr mit. Die Miete fällt weg, dafür ist wieder ein Platz frei.`);
+  return `Mitnutzen in ${v.name} beendet`;
+}
 // Tarif ändern: gilt für das eigene Netz oder den Platz als Mitnutzer
 export function priceFiber(C, W, id, price, GameError) {
   const v = need(id, GameError), F = W.fiber?.[v.id], N = netOf(F, C) || rentOf(F, C);
