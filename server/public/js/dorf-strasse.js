@@ -2,6 +2,8 @@
  * Byte City – Landstraßen außerhalb der Städte: Fahrbahn, Bordstein, Gehweg und Mittellinie folgen einer Kurve, in denselben Maßen wie
  * die Straßen in der Stadt. Dazu Laternen und Schilder am Rand. Werkzeug (Netze, Farben) kommt als K aus map3d.js.
  */
+import { umlandDist } from './umland-karte.js';
+
 export function createRoads(K) {
   const { P, glow } = K;
   // Quer zur Straße ausgerichtet bauen: (nx, nz) zeigt von der Fahrbahn weg und wird zu +x. frame() kann nur in Vierteldrehungen.
@@ -32,6 +34,7 @@ export function createRoads(K) {
     for (let i = 0; i < N - 1; i++) {
       const j = i + 1; strip(i, j, .36, -.36, .008, P.road);
       for (const s of [1, -1]) {
+        const p0 = at(i, .43 * s, 0), p1 = at(j, .43 * s, 0); if (umlandDist((p0[0] + p1[0]) / 2, (p0[2] + p1[2]) / 2, 1) < .42) continue; // hier mündet eine Straße ein
         const o = (a, b) => (s > 0 ? [b, a] : [-a, -b]), band = (a, b, h0, h1, col) => { const [p, q] = o(a, b); strip(i, j, p, q, s > 0 ? h1 : h0, col, s > 0 ? h0 : h1); };
         band(.349, .36, .03, .03, P.curb); band(.348, .349, 0, .03, P.curb); band(.36, .5, .025, .025, P.walk); band(.5, .501, .025, -.05, P.walk);
       }
