@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { dirAt, toPlanet } from './planet-gelaende.js';
 import { ROADS, PLACES, HALF, umlandDist } from './umland-karte.js';
-import { laneDist } from './dorf-karte.js';
+import { laneDist } from './dorf-wege.js';
 import { countryDist } from './port-karte.js';
 import { createRoads } from './dorf-strasse.js';
 import { lightPoints } from './planet-licht.js';

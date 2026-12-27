@@ -12,6 +12,7 @@ import { stepCustomerLife } from '../src/game/world/customers.js';
 import { financeView } from '../src/game/world/view.js';
 import { VILLAGES, laneDist, villageOf } from '../public/js/dorf-karte.js';
 import { countryDist, inPort } from '../public/js/port-karte.js';
+import { umlandDist } from '../public/js/umland-karte.js';
 import { freshWorld, finiteNumbers } from './helpers.js';
 
 // Firma, die Leitungen legen darf
@@ -27,7 +28,7 @@ test('Karte: Dorfstraßen beginnen an einer Straße der Stadt und haben keine L�
     assert.ok(roads.has(String(v.gate)), v.id); assert.ok(v.len > 10 && v.lots.length === 4, v.id);
     for (let i = 1; i < v.road.length; i++) assert.ok(Math.hypot(v.road[i][0] - v.road[i - 1][0], v.road[i][1] - v.road[i - 1][1]) < 1.3, `${v.id}: ohne Lücke`);
     for (const [x, y] of v.lots) {
-      const d = v.lane ? laneDist(x, y) : countryDist(x, y);
+      const d = v.far ? umlandDist(x, y) : v.lane ? laneDist(x, y) : countryDist(x, y);
       assert.ok(d >= .95 && d < 1.7, `${v.id} ${x},${y}: ${d}`);
       assert.ok(!inPort(x, y) && (x < 0 || y >= MAP_H || x >= MAP_W || y < 0)); assert.ok(!seen.has(`${x},${y}`)); seen.add(`${x},${y}`);
     }
@@ -73,6 +74,23 @@ test('Leitung legen: Voraussetzungen, Bau, Netzentgelt', () => {
   assert.equal(Math.round(financeView(W, C.id).fix.netz), day);
   const seen = view(W, C.id).villages.find((x) => x.id === v.id); assert.equal(seen.state, 'done'); assert.equal(seen.nets[0].co, C.id); assert.ok(seen.guard > W.t);
   C.spec = 'isp'; assert.ok(fiberHours(C, v) < fiberHours({ spec: null }, v));
+});
+
+test('eine Welt mit sechs Dörfern bekommt die neuen dazu, Kunden und Netze bleiben', () => {
+  const { W, C } = freshWorld(); advance(W, .1); const near = new Set(VILLAGES.filter((v) => !v.far).map((v) => v.id));
+  W.villages = true; W.customers = W.customers.filter((c) => !atVillage(c) || near.has(c.v)); done(W, C, VILLAGES[0].id);
+  const old = JSON.stringify(W.customers.map((c) => [c.id, c.name, c.x, c.y])), n = W.customers.length;
+  advance(W, .1); assert.equal(W.customers.length, n + (VILLAGES.length - near.size) * 4);
+  assert.equal(JSON.stringify(W.customers.slice(0, n).map((c) => [c.id, c.name, c.x, c.y])), old); assert.ok(W.fiber[VILLAGES[0].id].done);
+  advance(W, .1); assert.equal(W.customers.length, n + (VILLAGES.length - near.size) * 4, 'nur einmal');
+});
+
+test('Leitungen in weite Dörfer führen ohne Lücke vom Stadtrand bis ins Dorf', () => {
+  for (const v of VILLAGES.filter((q) => q.far)) {
+    v.line.slice(1).forEach((p, i) => assert.ok(Math.hypot(p[0] - v.line[i][0], p[1] - v.line[i][1]) < 1.3, `${v.id}: Lücke bei ${p}`));
+    const end = v.line[v.line.length - 1]; assert.ok(v.lots.every(([x, y]) => Math.hypot(x - end[0], y - end[1]) < 8), v.id);
+    assert.ok(FIBER.homes[v.id] > 30, v.id); assert.ok(fiberCost(v) / homesOf(v) / FIBER.prices.mid.fee < 70, `${v.id} rechnet sich`);
+  }
 });
 
 test('am Netz kommen Anfragen, auch für andere Firmen', () => {

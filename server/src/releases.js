@@ -18,6 +18,17 @@
 
 export const RELEASES = [
   {
+    version: '2.0.28',
+    date: '2026-12-27',
+    title: 'Glasfaser bis Rübenau',
+    features: [
+      { title: '14 neue Dörfer mit Kunden', text: 'Nebelmoor, Gänsewied, Rübenau und elf weitere Dörfer an den neuen Landstraßen wollen jetzt ans Netz. Liegt eine Leitung, vergeben Höfe, Praxen und Betriebe dort Aufträge. Weiter draußen kostet der Bau mehr, dafür wohnen dort meist auch mehr Haushalte.' },
+      { title: 'Ohne Fachleute keine Leitung', text: 'Bisher haben sich Leitungen fast von selbst verlegt. Jetzt brauchst du für jeden Bau und jeden Ausbau jemanden mit dem Zertifikat Glasfaser-Techniker, und die Person ist so lange beschäftigt. Was schon im Bau ist, wird ganz normal fertig.' },
+      { title: 'Mehr Netze, aber teurer', text: 'Wie viele eigene Netze du haben darfst, wächst mit deiner Firmenstufe, von drei bis acht. Mit jedem eigenen Netz wird die nächste Leitung teurer. Hast du schon mehr, behältst du alle.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.27',
     date: '2026-12-27',
     title: 'Straßen ins Umland',

@@ -32,6 +32,7 @@ export function levelPath() {
   for (const c of Object.values(FIRM_CERTS)) add(c.lvl, c.icon, `Firmenzertifikat ${c.name}`);
   add(FIBER.rent.lvl, '📡', 'Glasfasernetze in den Dörfern mitnutzen');
   add(FIBER.lvl, '🌐', 'Glasfaser in die Dörfer legen');
+  for (const [l, n] of FIBER.own.slice(1)) add(l, '🌐', `${n} eigene Glasfasernetze`);
   for (const h of Object.values(HACKS)) add(h.lvl, '🕶️', `Hackerangriff: ${h.name}`);
   add(RZ.lvl, '🗄️', `Eigenes ${RZ.name}`, true);
   for (const x of Object.values(EXTRAS)) add(x.lvl, x.icon, x.name);

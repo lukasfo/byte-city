@@ -158,7 +158,7 @@
   const me = () => S.me;
   const dname = (d) => K.DISTRICTS[d]?.name || 'Stadtrand';
   const svc = (s) => K.SERVICES[s];
-  const freeStaff = (roles) => me().staff.filter((e) => !e.pid && !e.sick && !e.training && e.role !== 'sales' && (!roles || roles.includes(e.role)));
+  const freeStaff = (roles) => me().staff.filter((e) => !e.pid && !e.sick && !e.training && !e.fiber && e.role !== 'sales' && (!roles || roles.includes(e.role)));
   // Spielzeit läuft zwischen zwei Abfragen weiter, damit Fristen flüssig herunterzählen
   const now = () => S.t + (Date.now() - receivedAt) / 1000 / K.SPEEDS[S.speed].secPerHour;
 
@@ -772,6 +772,9 @@
     let h = `<p class="intro">${TAB.net[3]}</p><div class="card"><div class="row"><h3>Dein Netz</h3>${live.length ? `<span class="tag ok">${eur(live.reduce((x, v) => x + v.mine.income, 0))} pro Tag</span>` : ''}</div>
       <div class="small">${live.length ? `Du versorgst ${homes === 1 ? 'einen Haushalt' : `${homes} Haushalte`} in ${live.length === 1 ? 'einem Dorf' : `${live.length} Dörfern`}.` : own.length ? 'Noch surft niemand über dich, aber der Bautrupp ist unterwegs.' : 'Noch surft niemand über dich. Such dir unten ein Dorf aus.'}</div>`;
     for (const v of own) { const n = v.nets.find((x) => !x.done && firm(x.co)?.mine); if (n) h += `<div class="small" style="margin-top:5px">🏗️ Leitung nach ${esc(v.name)} fertig in ${dur(Math.max(0, n.end - t))}</div>`; }
+    const T = m.fiberTeam;
+    if (m.lvl >= F.lvl && isp) h += `<div class="small mute" style="margin-top:5px">Eigene Netze: ${T.own} von ${Math.max(T.own, T.max)}${T.next ? `, mehr ab Stufe ${T.next}` : ''}${T.own ? '. Mit jedem wird die nächste Leitung teurer' : ''}.</div>
+      <div class="small mute">🔌 Mit Zertifikat ${hbLink(K.CERTS.fiber1.name)}: ${T.staff ? `${T.staff === 1 ? 'eine Person' : `${T.staff} Leute`}, ${T.free ? `${T.free === T.staff ? '' : `davon ${T.free} `}gerade frei` : 'gerade beschäftigt'}` : 'niemand'}. Ohne sie wird nichts gebaut.</div>`;
     if (m.lvl < F.lvl) h += `<div class="small mute" style="margin-top:5px">Netze anderer Firmen kannst du schon mitnutzen. Eigene Leitungen legst du ab Stufe ${F.lvl}.</div>`;
     else if (!isp) h += `<div class="small mute" style="margin-top:5px">Für eigene Leitungen braucht deine Firma das Firmenzertifikat ${hbLink(K.FIRM_CERTS.isp.name)}. Mitnutzen geht auch ohne.</div><button class="btn sec small" style="margin-top:6px" data-act="tab" data-k="firm" data-open="iso">Zu den Firmenzertifikaten</button>`;
     h += '</div>';
@@ -819,11 +822,12 @@
       if (me.rent) b += `<div class="small mute">${Math.round(F.rent.cut * 100)} % deiner Einnahmen gehen als Miete an den Netzbesitzer. Baust du hier selbst, kommen deine Haushalte mit.</div>`;
       if (me.rent) btns += `<button class="btn sec small" data-act="fiberleave" data-v="${v.id}" title="Dein Platz wird sofort frei, die Haushalte wechseln zu anderen Anbietern">${ui.confirm === `fiberleave${v.id}` ? 'Wirklich kündigen? Kein Geld zurück' : 'Mitnutzen kündigen'}</button>`;
       if (me.up) b += `<div class="small" style="margin-top:5px">Ausbau fertig in ${dur(Math.max(0, me.up.end - t))}</div>`;
-      if (me.next) btns += `<button class="btn small" data-act="fiberspeed" data-v="${v.id}" ${m.cash < me.next.cost ? 'disabled' : ''} title="Schnellere Netze ziehen mehr Haushalte an und bringen je Haushalt etwas mehr">⚡ Auf „${esc(me.next.name)}“ ausbauen (${eur(me.next.cost)})</button>`;
+      if (me.next) btns += `<button class="btn small" data-act="fiberspeed" data-v="${v.id}" ${m.cash < me.next.cost || me.next.block ? 'disabled' : ''} title="Schnellere Netze ziehen mehr Haushalte an und bringen je Haushalt etwas mehr. Bindet jemanden mit Glasfaser-Zertifikat für ${dur(me.next.hours)}">⚡ Auf „${esc(me.next.name)}“ ausbauen (${eur(me.next.cost)})</button>`;
+      if (me.next?.block) b += `<div class="small mute" style="margin-top:5px">Zum Ausbau: ${esc(me.next.block)}</div>`;
     }
     if (v.cost && !v.block) btns += `<button class="btn small" data-act="fiber" data-v="${v.id}" ${m.cash < v.cost ? 'disabled' : ''}>${m.cash < v.cost ? `Noch ${eur(v.cost - m.cash)} sparen` : v.state === 'open' ? 'Leitung legen' : `Eigenes Netz bauen (${eur(v.cost)})`}</button>`;
     if (v.rentBlock === '') btns += `<button class="btn sec small" data-act="fiberrent" data-v="${v.id}" ${m.cash < F.rent.cost ? 'disabled' : ''}>Netz mitnutzen (${eur(F.rent.cost)})</button>`;
-    if (v.cost && !v.block) b += `<div class="small mute" style="margin-top:5px">Bauzeit etwa ${dur(v.hours)}</div>`;
+    if (v.cost && !v.block) b += `<div class="small mute" style="margin-top:5px">Bauzeit etwa ${dur(v.hours)}. So lange ist jemand mit dem Zertifikat ${hbLink(K.CERTS.fiber1.name)} auf der Baustelle.</div>`;
     const why = v.guard && !me ? '' : v.block && m.fcerts?.isp?.active && m.lvl >= F.lvl ? v.block : v.rentBlock && m.lvl < F.lvl ? v.rentBlock : '';
     return `${b}${why ? `<div class="small mute">${esc(why)}</div>` : ''}<div style="margin-top:7px;display:flex;gap:8px;flex-wrap:wrap">${btns}<button class="btn sec small" data-act="villagego" data-x="${v.x}" data-y="${v.y}">🔍 Auf der Karte</button></div>`;
   }
@@ -1315,6 +1319,7 @@
       if (e.pid === -1 || e.pid === -2) { const p = e.pid === -2 ? m.soft?.prod2 : m.soft?.prod; return `🧑‍💻 am eigenen Produkt${p ? ` (${esc(p.name)})` : ''}`; }
       const T = (m.tickets || []).find((x) => x.wid === e.id);
       if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
+      if (e.fiber) return `🔌 ${e.fiber.up ? `baut das Netz in ${esc(e.fiber.name)} aus` : `verlegt Glasfaser nach ${esc(e.fiber.name)}`}, noch ${dur(e.fiber.until - t)}`;
       if (e.tour) return `💼 beim Kunden ${esc(e.tour.name)}`;
       if (e.onsite) return `🔧 im Vor-Ort-Einsatz bei ${esc(e.onsite.name)}`;
       if (e.role === 'sales') return m.pol.sales === false ? '💼 im Büro, Kundenbesuche sind ausgeschaltet' : '💼 im Büro, plant den nächsten Kundenbesuch';

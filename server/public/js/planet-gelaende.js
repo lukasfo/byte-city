@@ -4,7 +4,7 @@
  * Richtungen sind Einheitsvektoren [x, y, z] vom Mittelpunkt aus, y zeigt zum Nordpol. Eine Einheit = ein Kartenfeld.
  */
 import { PORT, inPort, portRim, countryDist } from './port-karte.js';
-import { laneDist } from './dorf-karte.js';
+import { laneDist } from './dorf-wege.js';
 import { umlandDist } from './umland-karte.js';
 import { spaceOut } from './raumfahrt-karte.js';
 

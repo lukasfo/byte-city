@@ -11,6 +11,7 @@ import { portOut } from './port-karte.js';
 import { mid, tone, haze, HAZE } from './kugel.js';
 import { LU, LIGHT } from './planet-licht.js';
 import { createSky } from './planet-himmel.js';
+import { umlandDist } from './umland-karte.js';
 
 const EDGES = [0, .03, .42, .6]; // Geländewerte von Küste, Ende des Strands, Fels und Schnee
 const CACHE = 1600, CACHE_SMALL = 900, SPOTS = 9; // Kacheln im Speicher (auf kleinen Geräten), Baumplätze je feinster Kachel und Richtung
@@ -80,9 +81,10 @@ export function createPlanet(still, moving, G) {
   // Übergang zur Stadt. w: Richtung in der Welt. dist: Abstand zur Kartenmitte, out: Felder außerhalb des Spielfelds
   function edge(w) { const [x, z] = mapAt(w), [a, b] = G.size(); return { x: x + mid.value.x, z: z + mid.value.y, dist: Math.hypot(x, z), out: Math.max(Math.abs(x) - a / 2, Math.abs(z) - b / 2) }; }
   // Rund um die Stadt hebt sich das Gelände bis knapp unter ihren Wiesenrand und läuft erst weit draußen wieder aus.
+  // An den Straßen im Umland bleibt es oben, so stehen Häuser und Autos dort auf derselben Höhe wie in der Stadt.
   // Unter dem Spielfeld bleibt es tief, dort ist der See eingelassen.
   function rise(w, t, d) {
-    if (w[1] < .84) return 0; const e = edge(w), h = (LIFT - .03) * smooth(0, 3, e.out) * (1 - smooth(110, 200, e.dist)), p = portLift(d, t);
+    if (w[1] < .84) return 0; const e = edge(w), h = (LIFT - .03) * smooth(0, 3, e.out) * Math.max(1 - smooth(110, 200, e.dist), 1 - smooth(8, 15, umlandDist(e.x, e.z, 16))), p = portLift(d, t);
     return p ? mix(h, p[1], p[0]) : h;
   }
   let lawnC = new Map(); // Farbe der Stadtwiese je Feld, gilt für eine Jahreszeit

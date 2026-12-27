@@ -288,7 +288,10 @@ Dazu kommen seit 2.0.20 Konzerne mit festem Standort (CORPS mit `site` und `grou
 ### Glasfaser in den Dörfern (Wettbewerb seit 2.0.23)
 
 - `W.fiber[dorf] = { done, guard, nets, rents }` (world/fiber.js, Werte in `FIBER`). `done` heißt: Das Dorf ist am Netz, Betriebe fragen an. Alte Stände (eine Leitung je Dorf) stellt `moveFiber` einmal um.
-- Der Erste bekommt alle Haushalte (36 bis 44 je Dorf) und 14 Spieltage Schutzzeit. Danach bis zu 3 eigene Netze (weitere kosten 25 % weniger) und 2 Mitnutzer.
+- Seit 2.0.28 sind es 20 Dörfer: sechs neben der Stadt und 14 am Straßennetz im Umland. Preis: 12.000 € plus 250 € je Feld, ab dem 50. Feld 100 €. Je eigenem Netz, das die Firma schon hat, kommen 20 % dazu. Obergrenze eigener Netze nach Firmenstufe (`FIBER.own`): 3 ab Stufe 29, dann 40, 50, 60, 75 und 90 je eines mehr. Beim normalen Tarif ist das erste Netz nach 47 bis 62 Spieltagen bezahlt.
+- Bau und Ausbau binden eine Person mit dem Zertifikat `fiber1` für die ganze Bauzeit (`sendFitter`, `busyUntil` und `e.fiber`). Frei geht vor, sonst wird jemand aus einem automatisch verteilten Projekt geholt. Baustellen von früher haben niemanden eingetragen und werden trotzdem fertig.
+- Nachfrage: Bis sechs Dörfer am Netz (`FIBER.asks`) fragt jedes voll an, darüber verteilt sich dieselbe Menge auf alle.
+- Der Erste bekommt alle Haushalte (36 bis 66 je Dorf) und 14 Spieltage Schutzzeit. Danach bis zu 3 eigene Netze (weitere kosten 25 % weniger) und 2 Mitnutzer.
 - Einnahme je Haushalt und Tag: günstig 8 €, normal 10 €, teuer 13 €. Zugkraft (verdeckt): 1,6 / 1 / 0,55, bei teuer machen höchstens 72 % mit. Allein ist normal am besten, im Wettbewerb liegen die Tarife nah beieinander.
 - Tempo in drei Stufen: mehr Zugkraft und etwas mehr Einnahme je Haushalt. Die Haushalte nähern sich ihrem Ziel über etwa eine Woche.
 - Mitnutzen ab Stufe 20 mit Netzwerk Basis, 2.500 €, höchstens 2 Dörfer je Firma, 60 % der Zugkraft des besten Netzes, 40 % der Einnahmen gehen an dessen Besitzer. Ein späterer eigener Bau nimmt die Haushalte mit. Seit 2.0.24 jederzeit kündbar, ohne Geld zurück.

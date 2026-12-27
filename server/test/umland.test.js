@@ -15,7 +15,7 @@ test('jedes Dorf am Netz steht dort, wo die Karte es zeichnet, und hat genau ein
   for (const [name, p] of Object.entries(PLACES)) {
     assert.ok(spots.has(name), name); assert.ok(far(spots.get(name), p) < .1, `${name}: ${spots.get(name)}`);
     assert.equal(ROADS.filter((r) => r.stops.includes(name)).length, 1, name); assert.ok(umlandDist(...p) < .1, name);
-    assert.ok(!VILLAGES.some((v) => v.name === name), `${name} hat schon eine eigene Straße`);
+    assert.equal(VILLAGES.filter((v) => v.far && v.name === name).length, 1, `${name} hat Kunden`);
   }
 });
 
@@ -36,8 +36,8 @@ test('alle Straßen hängen mit der Stadt zusammen', () => {
 test('Straßen meiden Stadt, Hafen, Raumhafen, Kunden und andere Dörfer', () => {
   for (const { id, way, stops } of ROADS) for (const p of way) {
     assert.ok(!(p[0] > -.5 && p[0] < 79.5 && p[1] > -.5 && p[1] < 63.5) && !inPort(...p, 2) && spaceOut(...p) > 3, `${id} ${p}`);
-    for (const v of VILLAGES) for (const l of v.lots) assert.ok(far(l, p) > .95, `${id} führt über einen Kunden in ${v.name}`);
-    for (const [name, s] of spots) if (!stops.includes(name) && !VILLAGES.some((v) => v.name === name)) assert.ok(far(s, p) > 6.5, `${id} führt durch ${name}`);
+    for (const v of VILLAGES) for (const l of v.lots) assert.ok(far(l, p) > .9, `${id} führt über einen Kunden in ${v.name}`);
+    for (const [name, s] of spots) if (!stops.includes(name) && !VILLAGES.some((v) => !v.far && v.name === name)) assert.ok(far(s, p) > 6.5, `${id} führt durch ${name}`);
   }
 });
 

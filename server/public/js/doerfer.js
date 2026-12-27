@@ -2,15 +2,13 @@
  * Byte City – Dörfer auf dem ganzen Planeten: bewohnte Landschaft zwischen den Städten. Wo eines steht, rechnet villages() in
  * planet-gelaende.js aus. Gezeichnet werden wenige Bauformen, die sich alle Dörfer teilen, das spart Speicher. Jedes Dorf wird so
  * gedreht und gedehnt, dass es nach dem Biegen (kugel.js) auf der Kugel seine echte Form hat.
- * Dörfer am Straßennetz (umland-karte.js) stehen längs zur Straße. Kunden
- * gibt es hier nicht, nur in den Dörfern aus dorf-karte.js. Die stehen neben der Stadt und haben eigene Straßen.
+ * Kunden gibt es hier nicht, nur in den Dörfern aus dorf-karte.js. Die zeichnen dorf-bau.js und port.js.
  */
 import * as THREE from 'three';
 import { BALL, toWorld, mapAt, villages } from './planet-gelaende.js';
 import { HAUS } from './bauweise.js';
 import { STOPS } from './port-karte.js';
 import { VILLAGES } from './dorf-karte.js';
-import { PLACES } from './umland-karte.js';
 import { windowsOf, lightPoints } from './planet-licht.js';
 
 const FORMS = 7;
@@ -52,7 +50,7 @@ export function createVillages(K) {
         const w = toWorld(v.d), [x, z] = mapAt(w), a = Math.hypot(x, z) / BALL, k = a < .02 ? 1 : a / Math.sin(a), u = a < .02 ? 1 : x / a / BALL, t = a < .02 ? 0 : z / a / BALL, f = forms[i % FORMS], m = new THREE.Mesh(f.geo, mat);
         // quer zur Kartenmitte dehnen, das Biegen staucht es wieder zurück
         const S = new THREE.Matrix4().set(u * u + k * t * t, 0, u * t * (1 - k), 0, 0, 1, 0, 0, u * t * (1 - k), 0, t * t + k * u * u, 0, 0, 0, 0, 1);
-        m.matrix.makeTranslation(mid.x + x, height(v.d, w) + .005, mid.y + z).multiply(S).multiply(new THREE.Matrix4().makeRotationY(PLACES[v.name] ? (hxy(i, 1, 9) < .5 ? 0 : Math.PI) : hxy(i, 1, 9) * 6.283)); m.matrixAutoUpdate = false; m.receiveShadow = true; group.add(m); names.push({ name: v.name, x: mid.x + x, y: mid.y + z, h: height(v.d, w) + 1.6 });
+        m.matrix.makeTranslation(mid.x + x, height(v.d, w) + .005, mid.y + z).multiply(S).multiply(new THREE.Matrix4().makeRotationY(hxy(i, 1, 9) * 6.283)); m.matrixAutoUpdate = false; m.receiveShadow = true; group.add(m); names.push({ name: v.name, x: mid.x + x, y: mid.y + z, h: height(v.d, w) + 1.6 });
         for (let j = 0; j < f.lights.length; j += 4) { V.set(f.lights[j], f.lights[j + 1], f.lights[j + 2]).applyMatrix4(m.matrix); out.push(V.x, V.y, V.z, f.lights[j + 3]); }
       });
       still.add(group); moving.add(points = lightPoints(out));
