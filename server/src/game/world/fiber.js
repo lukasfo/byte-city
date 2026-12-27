@@ -5,14 +5,37 @@
 import { FIBER, FIRM_CERTS, DISTRICTS, CERTS } from '../data.js';
 import { VILLAGES, villageOf } from '../../../public/js/dorf-karte.js';
 import { book } from '../finance.js';
-import { eur, fcOn, baseFor, clog, chron, news, worldLog, pop, atVillage, hasCert } from './core.js';
+import { eur, fcOn, baseFor, clog, chron, news, worldLog, pop, atVillage, hasCert, avail, holdsTicket } from './core.js';
 import { newBusiness } from './customers.js';
 
 const nets = (F) => F?.nets || [], live = (F) => nets(F).filter((N) => N.done), rents = (F) => F?.rents || [];
 const netOf = (F, C) => nets(F).find((N) => N.co === C?.id), rentOf = (F, C) => rents(F).find((N) => N.co === C?.id);
 export const homesOf = (v) => FIBER.homes[v.id] || FIBER.home;
-export const fiberCost = (v, F) => Math.round((FIBER.base + FIBER.field * v.len) * (F?.done ? FIBER.next : 1) / 50) * 50;
-export const fiberHours = (C, v) => Math.round((FIBER.hours + FIBER.fieldHours * v.len) * (C?.spec === 'isp' ? FIBER.fast : 1));
+// Eigene Netze einer Firma, auch die im Bau, und wie viele es auf ihrer Stufe höchstens sein dürfen
+export const ownNets = (W, C) => Object.values(W.fiber || {}).filter((F) => netOf(F, C)).length;
+export const netMax = (lvl) => FIBER.own.reduce((n, [l, x]) => (lvl >= l ? x : n), FIBER.own[0][1]);
+// Nahe Felder zählen voll, weit draußen geht es über freies Land schneller und günstiger voran
+const byLen = (v, near, far) => near * Math.min(v.len, FIBER.far.from) + far * Math.max(0, v.len - FIBER.far.from);
+// own: so viele eigene Netze hat die Firma schon, jedes macht die nächste Leitung teurer
+export const fiberCost = (v, F, own = 0) => Math.round((FIBER.base + byLen(v, FIBER.field, FIBER.far.field)) * (F?.done ? FIBER.next : 1) * (1 + FIBER.more * own) / 50) * 50;
+export const fiberHours = (C, v) => Math.round((FIBER.hours + byLen(v, FIBER.fieldHours, FIBER.far.hours)) * (C?.spec === 'isp' ? FIBER.fast : 1));
+// Bauen und ausbauen kann nur jemand mit dem Glasfaser-Zertifikat, und so lange ist die Person beschäftigt
+const skilled = (C) => C.staff.filter((e) => e.certs?.includes(FIBER.job));
+export const fiberJob = (W, e) => (e.fiber && e.busyUntil > W.t && e.busyUntil === e.fiber.until ? villageOf(e.fiber.v) && { name: villageOf(e.fiber.v).name, up: !!e.fiber.up, until: e.fiber.until } : null);
+// Zuerst wer frei ist. Sonst jemand, den die Automatik an ein Projekt gesetzt hat, dort springt dann jemand anderes ein
+function fitter(C, W) {
+  const can = skilled(C).filter((e) => !e.plan && !holdsTicket(e, W));
+  return can.find((e) => avail(e, W)) || can.find((e) => e.pid > 0 && e.auto && avail({ ...e, pid: 0 }, W)) || null;
+}
+function noFitter(C, W) {
+  if (fitter(C, W)) return '';
+  const name = CERTS[FIBER.job].name, n = skilled(C).length;
+  return n ? `${n === 1 ? `Nur ${skilled(C)[0].name} hat im Team das Zertifikat ${name} und ist` : `Alle mit dem Zertifikat ${name} sind`} gerade beschäftigt.` : `Dafür braucht jemand im Team das Zertifikat ${name}.`;
+}
+function sendFitter(C, W, v, end, up) {
+  const e = fitter(C, W); e.pid = 0; e.auto = false; delete e.ticketHold;
+  e.busyUntil = end; e.fiber = { v: v.id, until: end, ...(up ? { up: true } : {}) }; return e;
+}
 // Bestes Netz im Dorf: dort hängen die Mitnutzer
 const best = (F) => live(F).sort((a, b) => b.lvl - a.lvl || a.end - b.end)[0] || null;
 // Einnahmen je Spieltag eines Netzes oder Mitnutzers, vor der Miete
@@ -36,9 +59,11 @@ export function driveHours(C, cu) {
   return Math.min(3, Math.max(1, Math.round(Math.hypot(cu.x - x, cu.y - y) / 20) / 2));
 }
 
-// Betriebe in allen Dörfern anlegen, einmal je Welt. Bis zur Leitung fragt dort niemand an.
+// Betriebe in allen Dörfern anlegen. Wer schon da ist, bleibt, so bekommt eine alte Welt nur die neuen Dörfer dazu.
+// Bis zur Leitung fragt dort niemand an.
+export const VILLAGE_SET = 2; // höher zählen, wenn Dörfer dazukommen
 export function addVillages(W) {
-  W.villages = true; W.fiber ||= {};
+  W.villages = VILLAGE_SET; W.fiber ||= {};
   const surnames = new Set(W.customers.map((c) => c.name.split(' ').pop()));
   for (const v of VILLAGES) {
     const more = { names: [], surnames }; // im selben Dorf keine Branche doppelt
@@ -52,7 +77,7 @@ export function moveFiber(W) {
     if (F.nets) continue;
     const v = villageOf(id), { co, start, end, paid, done } = F;
     W.fiber[id] = { done: !!done, guard: done && co != null ? W.t + FIBER.guard : 0, nets: co != null && v ? [{ co, start, end, paid, done: !!done, n: done ? homesOf(v) : 0, price: 'mid', lvl: 1 }] : [], rents: [] };
-    if (done && W.companies[co]) clog(W.companies[co], W, `Beim Glasfaser gibt es bald Wettbewerb: Dein Netz in ${v.name} ist noch ${FIBER.guard / 24} Tage geschützt, danach dürfen dort auch andere bauen. Tarif und Tempo stellst du unter Firma ein.`, 'ask');
+    if (done && W.companies[co]) clog(W.companies[co], W, `Beim Glasfaser gibt es bald Wettbewerb: Dein Netz in ${v.name} ist noch ${FIBER.guard / 24} Tage geschützt, danach dürfen dort auch andere bauen. Tarif und Tempo stellst du unter Internet ein.`, 'ask');
   }
 }
 
@@ -65,8 +90,10 @@ export function fiberBlock(C, W, v) {
   if (nets(F).length >= FIBER.nets) return `In ${v.name} liegen schon ${FIBER.nets} Netze, mehr passt nicht unter die Straße.`;
   if (C.lvl < FIBER.lvl) return `Leitungen verlegen kannst du ab Stufe ${FIBER.lvl}.`;
   if (!fcOn(C, 'isp')) return `Dafür braucht deine Firma das Firmenzertifikat ${FIRM_CERTS.isp.name}.`;
+  const max = netMax(C.lvl), more = FIBER.own.find(([l]) => l > C.lvl);
+  if (ownNets(W, C) >= max) return `Mehr als ${max} eigene Netze gehen auf deiner Stufe nicht.${more ? ` Ab Stufe ${more[0]} sind es ${more[1]}.` : ''}`;
   if (Object.values(W.fiber || {}).some((x) => nets(x).some((N) => !N.done && N.co === C.id))) return 'Dein Bautrupp ist noch unterwegs. Erst die eine Leitung, dann die nächste.';
-  return '';
+  return noFitter(C, W);
 }
 const days = (h) => { const d = Math.ceil(h / 24); return d === 1 ? 'einen Tag' : `${d} Tage`; };
 // Warum kann sich diese Firma hier nicht einmieten? '' = geht
@@ -86,11 +113,12 @@ const need = (id, GameError) => { const v = villageOf(String(id)); if (!v) throw
 const pay = (C, x, what, GameError) => { if (C.cash < x) throw new GameError(`${what} kostet ${eur(x)}.`); book(C, 'ausb', -x); };
 
 export function layFiber(C, W, id, GameError) {
-  const v = need(id, GameError), F = W.fiber?.[v.id], why = fiberBlock(C, W, v), cost = fiberCost(v, F), hours = fiberHours(C, v);
+  const v = need(id, GameError), F = W.fiber?.[v.id], why = fiberBlock(C, W, v), cost = fiberCost(v, F, ownNets(W, C)), hours = fiberHours(C, v);
   if (why) throw new GameError(why);
   pay(C, cost, `Die Leitung nach ${v.name}`, GameError);
+  const e = sendFitter(C, W, v, W.t + hours);
   ((W.fiber ||= {})[v.id] ||= { done: false, guard: 0, nets: [], rents: [] }).nets.push({ co: C.id, start: W.t, end: W.t + hours, paid: cost, done: false, n: 0, price: 'mid', lvl: 1 });
-  clog(C, W, `Der Bautrupp rollt: Glasfaser nach ${v.name} (${eur(cost)}, etwa ${hours} Spielstunden). Auf der Karte siehst du die Leitung wachsen.`, 'ok');
+  clog(C, W, `Der Bautrupp rollt: ${e.name} verlegt Glasfaser nach ${v.name} (${eur(cost)}, etwa ${hours} Spielstunden). Auf der Karte siehst du die Leitung wachsen.`, 'ok');
   for (const N of live(F)) if (W.companies[N.co]) clog(W.companies[N.co], W, `${C.name} legt eine eigene Leitung nach ${v.name}. Bald können sich die Haushalte dort aussuchen, wessen Netz sie nehmen.`, 'ask');
   pop(W, v.gate[0], v.gate[1], 'build', 'Glasfaser', C);
   return `Leitung nach ${v.name} wird gelegt`;
@@ -130,7 +158,9 @@ export function speedFiber(C, W, id, GameError) {
   if (!N?.done) throw new GameError(`Du hast in ${v.name} kein eigenes Netz.`);
   if (N.up) throw new GameError('Hier wird schon ausgebaut.');
   if (!S) throw new GameError('Schneller geht es nicht.');
+  const why = noFitter(C, W); if (why) throw new GameError(why);
   pay(C, S.cost, 'Der Ausbau', GameError);
+  sendFitter(C, W, v, W.t + S.hours, true);
   N.up = { start: W.t, end: W.t + S.hours };
   return `Ausbau in ${v.name} läuft`;
 }
@@ -181,7 +211,9 @@ export const fiberView = (W, C) => VILLAGES.map((v) => {
   const F = W.fiber?.[v.id], own = netOf(F, C), rent = rentOf(F, C), mine = own?.done ? own : rent, S = own?.done && !own.up ? FIBER.speeds[own.lvl] : null;
   return { id: v.id, name: v.name, x: v.x, y: v.y, state: F?.done ? 'done' : F ? 'build' : 'open', homes: homesOf(v), guard: guarded(W, F) || null,
     nets: [...nets(F).map((N) => ({ co: N.co, done: N.done, n: Math.round(N.n), price: N.price, lvl: N.lvl, ...(N.done ? {} : { start: N.start, end: N.end }) })), ...rents(F).map((N) => ({ co: N.co, done: true, rent: true, n: Math.round(N.n), price: N.price }))],
-    mine: mine ? { rent: !own?.done, plus: FIBER.speeds[(own?.done ? own.lvl : best(F)?.lvl || 1) - 1].fee, income: Math.round(payouts(F)[C.id] || 0), hold: mine.held > W.t ? mine.held : null, up: own?.up || null, next: S ? { name: S.name, cost: S.cost, hours: S.hours } : null } : null,
-    ...(C && !own ? { cost: fiberCost(v, F), hours: fiberHours(C, v), block: fiberBlock(C, W, v), rentBlock: F?.done && !rent ? rentBlock(C, W, v) : null } : {}),
+    mine: mine ? { rent: !own?.done, plus: FIBER.speeds[(own?.done ? own.lvl : best(F)?.lvl || 1) - 1].fee, income: Math.round(payouts(F)[C.id] || 0), hold: mine.held > W.t ? mine.held : null, up: own?.up || null, next: S ? { name: S.name, cost: S.cost, hours: S.hours, block: noFitter(C, W) } : null } : null,
+    ...(C && !own ? { cost: fiberCost(v, F, ownNets(W, C)), hours: fiberHours(C, v), block: fiberBlock(C, W, v), rentBlock: F?.done && !rent ? rentBlock(C, W, v) : null } : {}),
     drive: C ? driveHours(C, { d: 'doerfer', x: v.x, y: v.y }) : null, n: W.customers.filter((c) => c.v === v.id).length };
 });
+// Für die Übersicht im Bereich Internet: eigene Netze, Obergrenze und wer mit Glasfaser-Zertifikat gerade Zeit hat
+export const fiberTeam = (W, C) => ({ own: ownNets(W, C), max: netMax(C.lvl), next: FIBER.own.find(([l]) => l > C.lvl)?.[0] || null, staff: skilled(C).length, free: skilled(C).filter((e) => avail(e, W) && !e.plan && !holdsTicket(e, W)).length });

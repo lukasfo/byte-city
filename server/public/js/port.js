@@ -9,6 +9,7 @@ import { terrainAt, smooth } from './planet-gelaende.js';
 import { HAUS } from './bauweise.js';
 import { createRoads } from './dorf-strasse.js';
 import { VILLAGES } from './dorf-karte.js';
+import { umlandDist } from './umland-karte.js';
 
 export const SEA = -.16; // Höhe des Wassers, der Kai liegt auf 0
 // Fahrplan im Hafen in Sekunden: alle CYC ein Schiff, IN einlaufen, STAY am Kai, PORT insgesamt. Den Rest der Zeit ist es auf See
@@ -243,7 +244,7 @@ export function createPort(K) {
     const SIGNS = [[4, 1], [N - 5, -1]]; // Wegweiser an den Stadttoren, rechts für alle, die ankommen
     // Allee, Kilometersteine und Laternen an den Ortsausgängen
     for (let i = 3; i < N - 2; i += 2) for (const s of [1, -1]) {
-      const p = at(i, s * (.85 + hxy(i, s + 3, 4) * .12), 0); if (hxy(i, s + 5, 9) < .12 || SIGNS.some(([j, q]) => Math.abs(i - j) < 2 && q === -s) || STOPS.some((v) => p[2] > v.y0 - .6 && p[2] < v.y1 + .6)) continue;
+      const p = at(i, s * (.85 + hxy(i, s + 3, 4) * .12), 0); if (hxy(i, s + 5, 9) < .12 || umlandDist(p[0], p[2], 2) < .9 || SIGNS.some(([j, q]) => Math.abs(i - j) < 2 && q === -s) || STOPS.some((v) => p[2] > v.y0 - .6 && p[2] < v.y1 + .6)) continue;
       K.tree(K.frame(S, p[0], p[2], 0, 1.35, -.03), 0, 0, (k) => hxy(i, s * 3 + k + 9, 81), 'round');
     }
     STOPS.forEach((v, i) => roadside(S, G, v, i));
@@ -266,13 +267,13 @@ export function createPort(K) {
       const d = near(x, y); if (d < 9.5 + Math.sin(x * .7 + y * .3) * 1.6 + Math.sin(y * .9 - x * .4) * 1.4 && terrainAt(x, y) > .03) inside.set(x + ',' + y, d);
     }
     for (const [k, d] of inside) {
-      const [x, y] = k.split(',').map(Number), r = (q) => hxy(x, y, q), road = countryDist(x, y), village = STOPS.some((v) => y > v.y0 - 1.5 && y < v.y1 + 1.5) && road < 6;
+      const [x, y] = k.split(',').map(Number), r = (q) => hxy(x, y, q), road = Math.min(countryDist(x, y), umlandDist(x, y, 2)), village = STOPS.some((v) => y > v.y0 - 1.5 && y < v.y1 + 1.5) && road < 6;
       const edge = [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => !is(x + dx, y + dy) && portAt(x + dx, y + dy) === null && !K.inCity(x + dx, y + dy)));
       if (edge || village || road < 1.6 || r(5) < smooth(5, 10, d) * .7) {
         // Rasen, am äußeren Rand taucht er ins Gelände ein
-        const h = (cx, cy) => ([[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([dx, dy]) => !is(cx + dx, cy + dy) && portAt(cx + dx, cy + dy) === null && !K.inCity(cx + dx, cy + dy)) ? -.05 : countryDist(cx - .5, cy - .5) < .88 ? -.03 : 0);
+        const h = (cx, cy) => ([[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([dx, dy]) => !is(cx + dx, cy + dy) && portAt(cx + dx, cy + dy) === null && !K.inCity(cx + dx, cy + dy)) ? -.05 : Math.min(countryDist(cx - .5, cy - .5), umlandDist(cx - .5, cy - .5, 2)) < .88 ? -.03 : 0);
         G.quad([x - .5, h(x, y + 1), y + .5], [x + .5, h(x + 1, y + 1), y + .5], [x + .5, h(x + 1, y), y - .5], [x - .5, h(x, y), y - .5], K.grass(x, y));
-        if (edge && r(8) < .4) K.trees(S, x, y, 1, (q) => r(40 + q)); continue;
+        if (edge && r(8) < .4 && umlandDist(x, y, 2) > 1.5) K.trees(S, x, y, 1, (q) => r(40 + q)); continue;
       }
       K.lot(G, S, x, y, K.weighted([['meadow', 34], ['grove', 18], ['crop', 9], ['pasture', 6], ['orchard', 5], ['hay', 4], ['park', portOut(x, y) < 3 ? 10 : 0], ['allot', 2], ['farmhouse', 1.2], ['house', 1.5]], r(9)));
     }
@@ -295,7 +296,7 @@ export function createPort(K) {
     const y = v.y0 + 3.2, x = roadX(y) + 1.65 + 1.2 * wide(y); K.frame(G, x, y).box(0, -.05, 0, 1.5, .055, 1.5, shade(K.grass(40, 40), 1.05)); B.church(K.frame(S, x, y, 0, 1.5), (j) => r(700 + j));
     // Ortsschilder: so weit vor dem Dorf, dass sie frei vor keinem Haus stehen
     for (const [start, s] of [[v.y0 - .6, -1], [v.y1 + .6, 1]]) {
-      let y = start, p = beside(y, s, .74); while (homesAt.some(([hx, hy]) => Math.hypot(hx - p[0], hy - p[1]) < 1.35)) { y += s * .1; p = beside(y, s, .74); }
+      let y = start, p = beside(y, s, .74); while (homesAt.some(([hx, hy]) => Math.hypot(hx - p[0], hy - p[1]) < 1.35) || umlandDist(p[0], p[1], 2) < .8) { y += s * .1; p = beside(y, s, .74); }
       roadSign(S, p, .36, .13, .16, [[.05, .24]]);
     }
     for (let i = 0; i < 14; i++) { const yy = v.y0 + r(300 + i) * (v.y1 - v.y0), s = i % 2 ? 1 : -1; K.trees(S, roadX(yy) + s * (4.4 + r(320 + i) * 1.4), yy, 1, (j) => r(400 + i * 40 + j)); }

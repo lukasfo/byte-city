@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 import { AIRPORTS, SEEWAYS, WHALES, birds, circle, flights, ofMap, onMap, passing } from './planet-routen.js';
-import { smooth, terrain, toWorld, villages } from './planet-gelaende.js';
+import { mapAt, smooth, terrain, toWorld, villages } from './planet-gelaende.js';
+import { umlandDist } from './umland-karte.js';
 import { SEA, SHIP } from './port.js';
 
 const PLANES = 4, SHIPS = 10, COLORS = ['#2f6fd6', '#d9483b', '#3aa365', '#f2a541', '#7a4fd1', '#1f9ea8', '#e86f9a'];
@@ -120,8 +121,8 @@ export function createTravel(K) {
       L.balloons = [ring(-22, 42, 9), ring(98, 38, 10), ring(20, 92, 8), ring(112, 24, 7), ...far.map((d) => circle(d, 14))].map((R, i) => ({ R, o: hxy(i, 4, 9), y: 4.5 + hxy(i, 5, 9) * 3, m: add(mesh((F) => balloon(F, i), 1.15)) }));
       L.flocks = L.birds.map(() => add(flock()));
       L.whales = WHALES.flatMap((d, i) => { const R = circle(d, 9); return Array.from({ length: 2 + (i % 2) }, (_, k) => ({ R, o: k * .045 + hxy(i, 1, 5) * .3, s: k ? 1 + .4 * hxy(i, k, 6) : 1.7, m: add(mesh(whale)), f: add(mesh((F) => { for (const [x, z] of [[0, 0], [-.05, .03], [.05, -.03]]) F.cone(x, .5, z, .07, -.5, '#eaf6fb', 5); F.cyl(0, .4, 0, .02, .16, '#ffffff', 5, '#ffffff', .11); })) })); });
-      const meadow = (d) => { const t = terrain(d); return t > .06 && t < .3; };
-      L.herds = [...[[-13, 34], [-24, 47], [92, 45], [96, 22], [22, 84], [62, 90], [40, -22], [-16, 8]].map(([x, y]) => ofMap(x, y)), ...V0.filter((_, i) => i % 5 === 2).map((v) => ofMapNear(v.d))].filter(meadow).map((d, i) => { const r = (k) => hxy(i, k, 57); return { R: circle(d, 2.2), o: r(1) * 9, y: height(d, toWorld(d)), m: add(mesh((F) => { for (let k = 0; k < 4 + Math.floor(r(2) * 4); k++) deer(F, (k % 3 - 1 + (r(60 + k) - .5) * .5) * .75, (Math.floor(k / 3) - .8 + (r(80 + k) - .5) * .5) * .75, r, k); })) }; });
+      const meadow = (d) => { const t = terrain(d), [x, y] = mapAt(toWorld(d)); return t > .06 && t < .3 && umlandDist(x + mid.x, y + mid.y) > 4.3; }; // Rehe laufen im Kreis und sollen auf keine Straße geraten
+      L.herds = [...[[-11, 34], [-24, 47], [92, 45], [96, 22], [22, 82], [62, 95], [40, -22], [-22, 6]].map(([x, y]) => ofMap(x, y)), ...V0.filter((_, i) => i % 5 === 2).map((v) => ofMapNear(v.d))].filter(meadow).map((d, i) => { const r = (k) => hxy(i, k, 57); return { R: circle(d, 2.2), o: r(1) * 9, y: height(d, toWorld(d)), m: add(mesh((F) => { for (let k = 0; k < 4 + Math.floor(r(2) * 4); k++) deer(F, (k % 3 - 1 + (r(60 + k) - .5) * .5) * .75, (Math.floor(k / 3) - .8 + (r(80 + k) - .5) * .5) * .75, r, k); })) }; });
       scene.add(g);
     },
     // px: Bildpunkte je Feld

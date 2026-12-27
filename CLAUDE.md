@@ -13,6 +13,16 @@ Diese Regeln gelten für alle, die am Code arbeiten, auch für KI-Assistenten.
 - Commit-Nachrichten auf Deutsch, kurz und sachlich. Keine Session-Zeilen, keine Links zu KI-Chats.
 - Das Repository ist öffentlich: keine Personennamen, keine Zugangsdaten, keine Hinweise auf private Server in Code, Kommentaren oder Doku.
 
+## Roadmap
+
+[ROADMAP.md](ROADMAP.md) zeigt öffentlich, was geplant ist. Sie gehört zu jeder Arbeit dazu:
+
+- Vor neuen Funktionen und größeren Umbauten lesen: Steht das Thema schon darin, und berührt die Arbeit einen anderen geplanten Punkt?
+- Ein Punkt auf der Roadmap ist noch kein Auftrag. Umgesetzt wird er erst, wenn der Maintainer es sagt.
+- Setzt ein Pull Request einen Punkt um, nimmt er ihn im selben Zug aus der Roadmap. Ist nur ein Teil fertig, bleibt der Rest stehen.
+- Neue Punkte nur aufnehmen, wenn der Maintainer sie zusagt oder auf die Liste setzen will. Eigene Ideen erst vorschlagen.
+- Kurz und verständlich schreiben, ohne Termine zu versprechen.
+
 ## Versionen und Neuigkeiten
 
 - Jeder Pull Request auf `develop`, den Spieler bemerken, bekommt eine eigene Version mit eigenem, kurzem Eintrag in `server/src/releases.js`. Nicht jede Version wird einzeln veröffentlicht: Ein Release nach `main` nimmt alle mit, die sich angesammelt haben, und Spieler sehen dann alle neuen Einträge auf einmal.

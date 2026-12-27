@@ -18,6 +18,45 @@
 
 export const RELEASES = [
   {
+    version: '2.0.28',
+    date: '2026-12-27',
+    title: 'Glasfaser bis Rübenau',
+    features: [
+      { title: '14 neue Dörfer mit Kunden', text: 'Nebelmoor, Gänsewied, Rübenau und elf weitere Dörfer an den neuen Landstraßen wollen jetzt ans Netz. Liegt eine Leitung, vergeben Höfe, Praxen und Betriebe dort Aufträge. Weiter draußen kostet der Bau mehr, dafür wohnen dort meist auch mehr Haushalte.' },
+      { title: 'Ohne Fachleute keine Leitung', text: 'Bisher haben sich Leitungen fast von selbst verlegt. Jetzt brauchst du für jeden Bau und jeden Ausbau jemanden mit dem Zertifikat Glasfaser-Techniker, und die Person ist so lange beschäftigt. Was schon im Bau ist, wird ganz normal fertig.' },
+      { title: 'Mehr Netze, aber teurer', text: 'Wie viele eigene Netze du haben darfst, wächst mit deiner Firmenstufe, von drei bis acht. Mit jedem eigenen Netz wird die nächste Leitung teurer. Hast du schon mehr, behältst du alle.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.27',
+    date: '2026-12-27',
+    title: 'Straßen ins Umland',
+    features: [
+      { title: 'Landstraßen zu 14 weiteren Dörfern', text: 'Rund um Funkelfurt habe ich ein Straßennetz gebaut. Es verbindet 14 Dörfer miteinander und mit der Stadt, von Nebelmoor bis Rübenau. Unterwegs sind Autos, ein Bus und ein paar Traktoren, die es nicht eilig haben. Kunden und Glasfaser gibt es dort noch nicht, aber der Weg ist schon mal geteert.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.26',
+    date: '2026-12-27',
+    title: 'Internet bekommt einen eigenen Platz',
+    features: [
+      { title: 'Neuer Bereich „Internet“', text: 'Deine Glasfasernetze stecken nicht mehr unter Firma, sondern haben ab Stufe 20 einen eigenen Knopf in der Leiste. Dort siehst du auf einen Blick, was dein Netz einbringt, welche Dörfer noch auf eine Leitung warten und wo andere Firmen schon sind. Tipp ein Dorf an, dann klappen Tarif und Ausbau auf.' },
+      { title: 'Bald: Internet aus dem All', text: 'Im neuen Bereich kündige ich schon etwas an: Satelliten-Internet mit eigenen Satelliten. Starten kannst du noch nichts, aber nach oben ist ja Platz.' },
+    ],
+    fixes: ['Knöpfe wie „Bewerber ansehen“ klappen den passenden Abschnitt jetzt auch wirklich auf.'],
+  },
+  {
+    version: '2.0.25',
+    date: '2026-12-27',
+    title: 'Hier entsteht Ährenfeld',
+    features: [
+      { title: 'Großbaustelle hinter dem Gebirge', text: 'Zoom ganz weit raus: Hinter den Bergen drehen sich jetzt Kräne. Dort baue ich Ährenfeld, die nächste Stadt auf dem Planeten. Tipp auf das Schild und schau dich um. Kunden gibt es dort noch nicht, nur Bauarbeiter und sehr viel Weizen.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.24',
     date: '2026-12-27',
     title: 'Raus aus dem Mietvertrag',

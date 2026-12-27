@@ -41,10 +41,10 @@ export function onMap(d, t) {
 export const AIRPORTS = [{ id: 'funkelfurt', region: 'byte-city' }]; // die Landebahn selbst zeichnet map3d.js
 const reg = (id) => { const r = REGIONS.find((q) => q.id === id); return [r.lat, r.lon]; };
 // Rundflüge ab Funkelfurt: Start nach Osten, Landung aus Westen. from, to: Punkte [x, y] der Karte, an denen der Steigflug endet und der Anflug beginnt
-const FLIGHTS = [[reg('frei-1'), reg('frei-4'), reg('frei-5'), reg('frei-3')], [[55, 80], [10, 130], reg('frei-4'), [-50, 50], [-30, 0], reg('frei-2')], [[50, 60], [62, 140], [30, -160], reg('frei-3')], [reg('frei-1'), [-20, 60], [-58, 20], [-30, -50], reg('frei-2')]];
+const FLIGHTS = [[reg('aehrenfeld'), reg('frei-4'), reg('frei-5'), reg('frei-3')], [[55, 80], [10, 130], reg('frei-4'), [-50, 50], [-30, 0], reg('frei-2')], [[50, 60], [62, 140], [30, -160], reg('frei-3')], [reg('aehrenfeld'), [-20, 60], [-58, 20], [-30, -50], reg('frei-2')]];
 export const flights = (from, to) => FLIGHTS.map((F) => track([ofMap(...from), ofMap(from[0] + 30, from[1]), ...F.map(ll), ofMap(to[0] - 30, to[1]), ofMap(...to)]));
 // Flieger, die nur vorbeiziehen, und Zugvögel
-export const passing = () => [[reg('frei-3'), [60, -30], [58, 60], [20, 100], [0, 10], reg('frei-2')], [reg('frei-4'), [0, 170], reg('frei-5'), [-60, -60], [-45, 60]], [[75, -100], [40, -20], reg('frei-1'), [30, 140], [60, 170]]].map((P) => track(P.map(ll), true));
+export const passing = () => [[reg('frei-3'), [60, -30], [58, 60], [20, 100], [0, 10], reg('frei-2')], [reg('frei-4'), [0, 170], reg('frei-5'), [-60, -60], [-45, 60]], [[75, -100], [40, -20], reg('aehrenfeld'), [30, 140], [60, 170]]].map((P) => track(P.map(ll), true));
 export const birds = () => [[[33, 4], [43, 20], [50, 12], [44, -2]], [[20, 36], [2, 44], [-10, 30], [5, 25]], [[45, -80], [30, -95], [35, -110]], [[-20, 110], [-35, 125], [-40, 100]], [[28, 12], [24, 18], [30, 24], [36, 17]]].map((P) => track(P.map(ll), true));
 
 /* ---------- Wasser ---------- */

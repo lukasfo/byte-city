@@ -1,8 +1,8 @@
 /*
  * Byte City – Dörfer auf dem ganzen Planeten: bewohnte Landschaft zwischen den Städten. Wo eines steht, rechnet villages() in
  * planet-gelaende.js aus. Gezeichnet werden wenige Bauformen, die sich alle Dörfer teilen, das spart Speicher. Jedes Dorf wird so
- * gedreht und gedehnt, dass es nach dem Biegen (kugel.js) auf der Kugel seine echte Form hat. Kunden
- * gibt es hier nicht, nur in den Dörfern aus dorf-karte.js. Die stehen neben der Stadt und haben eigene Straßen.
+ * gedreht und gedehnt, dass es nach dem Biegen (kugel.js) auf der Kugel seine echte Form hat.
+ * Kunden gibt es hier nicht, nur in den Dörfern aus dorf-karte.js. Die zeichnen dorf-bau.js und port.js.
  */
 import * as THREE from 'three';
 import { BALL, toWorld, mapAt, villages } from './planet-gelaende.js';
@@ -34,7 +34,7 @@ export function createVillages(K) {
       const left = i % 2 ? 1 : -1, x = left * (1.6 + r(120 + i) * (len - 1.2)) + (left > 0 && i > 3 ? .8 : 0), z = i < 4 ? -2.3 - Math.floor(i / 2) * 1.35 : 3.1 + r(130 + i) * .6; if (Math.abs(x - cx) < 1.5 && i < 2) continue; if (i > 3 && Math.abs(x - side) < 2.2) continue;
       const w = 1.6 + r(140 + i) * .5, d = 1.1, c = pick(['#e9c46a', '#9fc76b', '#c9a35a', '#d9c27a', '#7fb552'], r(150 + i)); G.box(x, -.02, z, w, .03, d, '#8b6a3e'); for (let j = 0; j < 7; j++) G.box(x, .01, z - d / 2 + (j + .5) * d / 7, w * .96, .04, .085, c);
     }
-    for (let i = 0; i < 9; i++) { const a = r(160 + i) * 6.28, q = 3.4 + r(170 + i) * 1.6; K.trees(M, Math.cos(a) * (len + .4) * q / 4, Math.sin(a) * q, 1, (j) => r(1100 + i * 40 + j)); }
+    for (let i = 0; i < 9; i++) { const a = r(160 + i) * 6.28, q = 3.4 + r(170 + i) * 1.6; if (Math.abs(Math.sin(a) * q) < 1) continue; K.trees(M, Math.cos(a) * (len + .4) * q / 4, Math.sin(a) * q, 1, (j) => r(1100 + i * 40 + j)); }
     for (const x of [-len * .6, side + .3, len * .55]) { G.cyl(x, 0, -.3, .012, .34, '#4a4f58', 5); K.glow(1 / 255, () => G.box(x, .33, -.27, .05, .018, .08, '#fff3b0')); lamps.push(x, .3, -.25, 0); }
     return { geo: K.mesh(M).geometry, lights: windowsOf(M.p, M.g, []).concat(lamps) };
   }
