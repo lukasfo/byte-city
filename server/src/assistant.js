@@ -47,6 +47,7 @@ export const TARGETS = [
   ['team.tickets', 'team', 'Team > Tickets: Störungen der Wartungskunden, Servicedesk'],
   ['customers.prey', 'customers', 'Kunden > Unzufrieden bei der Konkurrenz: Kunden abwerben'],
   ['soft', 'soft', 'Software: Softwaresparte, Entwickler, eigenes Produkt'],
+  ['net', 'net', 'Internet: Glasfaser in die Dörfer, eigene Netze, Mitnutzen, Tarife und Ausbau (ab Stufe 20)'],
   ['firm', 'firm', 'Firma: Überblick der eigenen Firma'],
   ['firm.pol', 'firm', 'Firma > Richtlinien (Automatik): Leute automatisch zuweisen, automatisch einstellen'],
   ['firm.sales', 'firm', 'Firma > Vertrieb: Auslastung des Vertriebs, Kundenbesuche, automatisch bieten'],
