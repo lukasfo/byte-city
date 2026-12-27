@@ -490,6 +490,8 @@ Redis (geplante Ereignisse, Live-Nachrichten) ──── Simulations-Worker (F
 
 ## MVP und Roadmap
 
+Dieser Abschnitt beschreibt den ursprünglichen Plan. Was aktuell ansteht, steht in der [Roadmap](../ROADMAP.md).
+
 Der erste Multiplayer-Stand soll das Kerngefühl liefern: **mit anderen auf einer Karte auf Anfragen bieten.**
 
 1. **MVP, erste Testrunde**
