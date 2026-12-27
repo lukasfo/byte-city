@@ -2,11 +2,21 @@
 
 Was für Byte City geplant ist. Die Liste zeigt Ideen und Vorhaben, keine festen Termine oder Zusagen. Was schon im Spiel ist, steht in den [Neuigkeiten](server/src/releases.js).
 
-## Geplant
+## Als Nächstes
 
 ### Zertifikate für den Vertrieb
 
 Schulungen und Zertifikate soll es auch für Vertriebler geben, nicht nur für die Technik.
+
+## Geplant
+
+### Mehr Steuerung im Vertrieb
+
+Der Vertrieb soll sich genauer lenken lassen als heute. Welche Einstellungen dazukommen, ist noch offen.
+
+### Technikstandorte für Internetanbieter
+
+Internetanbieter sollen eigene Standorte mit Routern und Netztechnik aufbauen. Die kosten Geld, machen das Netz aber schneller und ausfallsicherer. So wird der Ausbau mehr zur Abwägung.
 
 ### Umstieg auf Node.js 24
 
@@ -14,6 +24,6 @@ Der Server läuft heute mit Node.js 22, dessen Support am 30. April 2027 endet. 
 
 ## Größere Ideen für später
 
-### Eigenes Satellitennetz
+### Satelliten-Internet
 
-Ein weiteres Geschäftsfeld neben Software und KI: Firmen buchen Raketen am Raumhafen Space-Z, bringen eigene Satelliten ins All und bauen und pflegen damit ihr eigenes Netz.
+Internetanbieter lassen eigene Satelliten bauen und bringen sie mit Raketen vom Raumhafen Space-Z ins All. Jeder weitere Satellit verbessert das Netz am Himmel. Damit erreichen sie auch Dörfer, die keine direkte Anbindung haben.
