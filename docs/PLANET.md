@@ -17,6 +17,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 | `dorf-strasse.js` | Fahrbahn, Laternen und Schilder aller Landstraßen |
 | `raumfahrt-karte.js` | Raumhafen Space-Z: Grundriss, Zufahrt und Startplan, reine Rechnung, getestet in `test/raumfahrt.test.js` |
 | `raumfahrt.js` | zeichnet Space-Z mit Logo, Rampen und Raketenstarts |
+| `baustelle.js` | zeichnet die Großbaustelle Ährenfeld mit Kränen, Bagger und Kippern |
 | `planet-routen.js` | Flug- und Schiffsrouten, Zugvögel, Wale: reine Mathematik, getestet in `test/reise.test.js` |
 | `seewege.js` | berechnete Schiffswege, erzeugt von `tools/seewege.mjs` |
 | `planet-reise.js` | zeichnet und bewegt Flugzeuge, Schiffe, Ballons und Tiere auf dem ganzen Planeten |
@@ -27,8 +28,8 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 ## Aufbau der Welt
 
 - Eine Einheit ist ein Kartenfeld, der Radius beträgt 400 Felder. Die Karte (80 × 64) bedeckt damit rund 0,25 % der Oberfläche.
-- Alle Regionen stehen in `REGIONS`: Ort, Größe und Status `offen` oder `frei`. Unter jeder Region ist das Gelände eben und trocken, auch unter den freien.
-- Vorgemerkt sind fünf freie Flächen in Stadtgröße. Im Spiel sind sie nicht markiert, dort wächst gewöhnliche Landschaft. Lage, Namen und Inhalt sind offen, weitere passen jederzeit dazu.
+- Alle Regionen stehen in `REGIONS`: Ort, Größe und Status `offen`, `bau` oder `frei`. Unter jeder Region ist das Gelände eben und trocken, auch unter den freien.
+- Auf einer Region mit Status `bau` steht eine Baustelle als Kulisse (Ährenfeld, `baustelle.js`), der Wald macht dort Platz (`atSite()`). Vorgemerkt sind vier freie Flächen in Stadtgröße. Im Spiel sind sie nicht markiert, dort wächst gewöhnliche Landschaft. Lage, Namen und Inhalt sind offen, weitere passen jederzeit dazu.
 - Gelände entsteht aus einer Formel und braucht keinen Speicher und keine Übertragung. Wer die Formel ändert, verschiebt Küsten und Berge, die Regionen bleiben eben.
 - An beiden Polen liegt eine Eisinsel im offenen Meer: `iceland()` in `planet-gelaende.js` legt die Küste fest, `glacier()` in `planet.js` die Farben, `makeFloes()` die Eisschollen und Eisberge. Schiffswege bleiben frei. Weiß eingefärbt wird nur das Land der Inseln, nie das Meer.
 

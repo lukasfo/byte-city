@@ -15,7 +15,7 @@ export const MAX_H = 20; // kein Berg ist höher
 // „frei“ hält den Platz für später frei: Das Gelände ist dort eben und trocken, Spieler sehen nur Landschaft.
 export const REGIONS = [
   { id: 'byte-city', name: 'Funkelfurt', lat: 40, lon: 10, w: 80, h: 64, status: 'offen' },
-  { id: 'frei-1', name: 'Freie Fläche 1', lat: 12, lon: 42, w: 80, h: 64, status: 'frei' },
+  { id: 'aehrenfeld', name: 'Ährenfeld', lat: 12, lon: 42, w: 80, h: 64, status: 'bau' },
   { id: 'frei-2', name: 'Freie Fläche 2', lat: 8, lon: -30, w: 80, h: 64, status: 'frei' },
   { id: 'frei-3', name: 'Freie Fläche 3', lat: 38, lon: -88, w: 80, h: 64, status: 'frei' },
   { id: 'frei-4', name: 'Freie Fläche 4', lat: -28, lon: 118, w: 80, h: 64, status: 'frei' },
@@ -244,5 +244,9 @@ export function villages() {
   for (let i = 0; i < spread; i++) { const y = 1 - 2 * (i + .5) / spread, a = i * 2.39996 + cell(i, 3, 5) * .02, l = Math.sqrt(1 - y * y); put(norm([Math.cos(a) * l + (cell(i, 1, 1) - .5) * .05, y + (cell(i, 2, 2) - .5) * .05, Math.sin(a) * l + (cell(i, 4, 4) - .5) * .05])); }
   return all;
 }
+// Großbaustelle (baustelle.js): So weit rund um die Mitte einer Region mit Status 'bau' wächst kein Wald
+export const SITE_R = 18;
+const sites = REGIONS.filter((r) => r.status === 'bau').map((r) => dirOf(r.lat, r.lon));
+export const atSite = (d) => sites.some((s) => dot(s, d) > Math.cos(SITE_R / R));
 // Steht hier ein Dorf? Dort wachsen keine Bäume des Waldes
 export function atVillage(d) { villages(); const [x, y, z] = cellOf(d); return !!grid.get(x * 1024 + y * 32 + z)?.some((v) => dot(v, d) > Math.cos(VILLAGE_R / R)); }

@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.25',
+    date: '2026-12-27',
+    title: 'Hier entsteht Ährenfeld',
+    features: [
+      { title: 'Großbaustelle hinter dem Gebirge', text: 'Zoom ganz weit raus: Hinter den Bergen drehen sich jetzt Kräne. Dort baue ich Ährenfeld, die nächste Stadt auf dem Planeten. Tipp auf das Schild und schau dich um. Kunden gibt es dort noch nicht, nur Bauarbeiter und sehr viel Weizen.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.24',
     date: '2026-12-27',
     title: 'Raus aus dem Mietvertrag',
