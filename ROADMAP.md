@@ -26,4 +26,8 @@ Der Server läuft heute mit Node.js 22, dessen Support am 30. April 2027 endet. 
 
 ### Satelliten-Internet
 
-Internetanbieter lassen eigene Satelliten bauen und bringen sie mit Raketen vom Raumhafen Space-Z ins All. Jeder weitere Satellit verbessert das Netz am Himmel. Damit erreichen sie auch Dörfer, die keine direkte Anbindung haben.
+Internetanbieter lassen eigene Satelliten bauen und bringen sie mit Raketen vom Raumhafen Space-Z ins All. Jeder weitere Satellit verbessert das Netz am Himmel.
+
+- **Teurer Start, große Reichweite:** Die Anfangsinvestition ist hoch, dafür deckt das Netz viel mehr ab als einzelne Leitungen. Auf Dauer ist es die günstigere Alternative zur Glasfaser.
+- **Für alle Dörfer:** Dörfer ohne direkte Anbindung kommen so ins Internet. Auch Dörfer mit Anschluss können es buchen.
+- **Reserveleitung für Firmen:** Firmen, auch in der Stadt, buchen Satelliten-Internet als Absicherung. Fällt das normale Internet aus, bleiben sie darüber online.
