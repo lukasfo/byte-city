@@ -16,6 +16,7 @@ import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
 import { generateCity, districtAt, seatsFor, customerName, freeAreas, footTiles, footR, gridTiles, growTown, portLots, MAP_W, MAP_H, NEW_DISTRICTS, EAST_DISTRICTS } from '../city.js';
 import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
+import { placeFixed } from './konzerne.js';
 import { stepOnsite } from './onsite.js';
 import {
   rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, atVillage, areaClosed, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
@@ -36,7 +37,7 @@ import { stepTax } from './tax.js';
 import { stepSales, hasSales, stamp } from './sales.js';
 import { stepFollow } from './pflege.js';
 import { stepFull } from './komplett.js';
-import { addVillages, stepFiber } from './fiber.js';
+import { addVillages, moveFiber, stepFiber } from './fiber.js';
 import { listText } from './wechsel.js';
 
 const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
@@ -189,7 +190,7 @@ function stepContracts(W, h) {
     const cu0 = customer(W, Number(cid));
     if (cu0 && !(ct.reviewAfter > W.t) && !W.tenders.some((T) => T.c === cu0.id)) {
       const ratio = ct.fee / marketFee(cu0);
-      const want = cu0.corp != null ? CORP_SAT : 60; // Konzerne schauen sich schon bei leichtem Ärger um
+      const want = cu0.corp != null ? CORPS[cu0.corp].sat || CORP_SAT : 60; // Konzerne schauen sich schon bei leichtem Ärger um
       const pressure = Math.max(0, ratio - 0.95) * 1.5 + Math.max(0, (want - ct.sat) / want);
       if (rnd() < 0.012 * pressure * h) retender(W, cu0, ct);
     }
@@ -242,7 +243,7 @@ function stepManaged(W, h, overloaded) {
 function placeCorps(W, n = 4) {
   const taken = [...W.customers, ...W.plots].flatMap((p) => footTiles(p));
   let areas = freeAreas(W.map, taken);
-  const order = CORPS.map((_, i) => i).sort(() => rnd() - 0.5).slice(0, n);
+  const order = CORPS.map((_, i) => i).filter((i) => !CORPS[i].site).sort(() => rnd() - 0.5).slice(0, n);
   let id = Math.max(0, ...W.customers.map((c) => c.id)) + 1;
   for (const i of order) {
     const K = CORPS[i], d = K.d.find((x) => DISTRICTS[x] && areas.some((a) => a.d === x)) || areas.find((a) => DISTRICTS[a.d] && tier(DISTRICTS[a.d].lvl) >= 3)?.d;
@@ -469,6 +470,9 @@ function stepWorld(W, h) {
   if (!W.kiBal) { W.kiBal = true; for (const C of Object.values(W.companies)) rebalanceAi(C, W); }
   // Konzerne: 4 Stück pro Welt, als großer Bau über 3×3 Kacheln
   if (!W.corps) { W.corps = true; placeCorps(W); }
+  if (!W.corpsPort) { W.corpsPort = true; placeFixed(W, 'hafen'); } // 2.0.20: vier Konzerne in Salzhafen
+  if (!W.corpsSpace) { W.corpsSpace = true; placeFixed(W, 'raumhafen'); } // 2.0.21: Space-Z als Kunde
+  if (!W.corpsCity) { W.corpsCity = true; placeFixed(W, 'funkelfurt'); } // 2.0.22: drei Konzerne in Funkelfurt
   if (!W.stadium) { W.stadium = true; placeStadium(W); }
   if (!W.airport) { W.airport = true; placeAirport(W); }
   // 1.5.10: Tierpark und Freizeitpark im Ausflugsgebiet (erst nach der Kartenerweiterung, damit Platz da ist)
@@ -512,6 +516,7 @@ function stepWorld(W, h) {
   for (const C of Object.values(W.companies)) if (C.rz) stepSite(C, W, h);
   // Angebote für Managed Services: Der Kunde lässt sich ein paar Stunden Zeit
   if (W.msOffers?.length) { const due = W.msOffers.filter((O) => O.at <= W.t); W.msOffers = W.msOffers.filter((O) => O.at > W.t); due.forEach((O) => msResolve(W, O)); }
+  if (!W.fiber2) { W.fiber2 = true; moveFiber(W); } // 2.0.23: mehrere Netze je Dorf
   stepFiber(W, h);
   stepFull(W); // Komplettangebote und Komplettkunden
   // Aufgeflogene Hackerangriffe: Die Polizei kommt

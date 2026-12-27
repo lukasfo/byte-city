@@ -17,9 +17,10 @@ import { PORT, GATES, COUNTRY, countryDist, inPort, portTiles } from './port-kar
 import { VILLAGES, LINKS, laneDist } from './dorf-karte.js';
 import { createHamlets } from './dorf-bau.js';
 import { createSpace } from './raumfahrt.js';
-import { SPACE, JOINT, spaceOut } from './raumfahrt-karte.js';
+import { SPACE, JOINT, DRIVE, spaceOut } from './raumfahrt-karte.js';
 import { createTravel } from './planet-reise.js';
 import { createPort } from './port.js';
+import { createCorps } from './konzern-bau.js';
 import { createVillages } from './doerfer.js';
 
 let cv = null;
@@ -1529,13 +1530,13 @@ function fillStatic(S, G) {
   port.fill(S, G, busy); hamlets.fill(S, G); space.fill(S, G);
 }
 // Zeichner der Hafenstadt mit dem Werkzeug dieser Datei
-const kit = { hxy, pick, shade, windows, door, chimney, awning, B, P, frame, sub, road, facing, tree, Mesher, dispose, boat: (i) => makeBoat(i), birdGeo: () => birdGeo(), low: () => LOW, grass: (x, y) => grassAt(x, y), mesh: (M) => M.mesh(mat),
+const kit = { hxy, pick, shade, windows, door, sign, truck, car, chimney, awning, B, P, frame, sub, road, facing, tree, Mesher, dispose, boat: (i) => makeBoat(i), birdGeo: () => birdGeo(), low: () => LOW, grass: (x, y) => grassAt(x, y), mesh: (M) => M.mesh(mat),
   // Fenster brauchen je Haus einen eigenen Wert, sonst fielen sie in der Ferne zu einem Lichtpunkt zusammen
   glow(v, fn) { GLOW = v >= .04 ? v + (++winSeed % 1e4) * 1e-7 : v; fn(); GLOW = 0; },
   lamp: (p) => lampSpots.push(p), weighted, inCity: (x, y) => inMap(x, y) || onIsland(x, y),
   lot: (G, S, x, y, type) => lot(frame(G, x, y), (a, b, rot, s) => frame(S, a, b, rot, s), x, y, type, 'rural', (k) => hxy(x, y, k)),
   trees(S, x, y, n, r) { const F = frame(S, x, y); for (let i = 0; i < n; i++) plantTree(F, tries((a) => [(r(i * 20 + a) - .5) * .7, (r(i * 20 + 10 + a) - .5) * .7]), (k) => r(90 + i * 5 + k), r(80 + i) < .2 ? 'bush' : 'round'); } };
-const port = createPort(kit), towns = createVillages(kit), hamlets = createHamlets(kit), space = createSpace(kit), travel = createTravel({ ...kit, plane: (F, col) => plane(F, col), cargo: port.cargo });
+const port = createPort(kit), corps = createCorps(kit), towns = createVillages(kit), hamlets = createHamlets(kit), space = createSpace(kit), travel = createTravel({ ...kit, plane: (F, col) => plane(F, col), cargo: port.cargo });
 const SPACE_SIGN = { name: SPACE.name, x: SPACE.x0 + 10, y: SPACE.y0 + 6, h: 0 };
 const country = (x, y) => (y >= H - .5 && y <= PORT.y0 ? countryDist(x, y) : Infinity); // Abstand zur Landstraße
 function build() {
@@ -1787,7 +1788,15 @@ function lot(T, M, x, y, type, style, rr) {
   }
 }
 
+// Wer Space-Z betreut, fliegt mit Farbe und Logo auf der Rakete mit
+let spaceOwner = null;
 function customer(M, G, c) {
+  if (c.look === 'space') { // Raumhafen: das Gelände zeichnet raumfahrt.js, hier nur die Fahne vor dem Kontrollzentrum
+    const f = c.holderColor ? view.firms.find((q) => q.id === c.holder && !q.branch) : null; spaceOwner = f ? { key: f.id + f.color + JSON.stringify(f.logo || 0), color: f.color, map: logoTexture(f) } : null;
+    if (c.holderColor) { const F = M(c.x + 1.35, c.y + 1.2, 0, 1); F.cyl(0, 0, 0, .014, .9, '#9aa3ab', 5); F.box(.13, .72, 0, .25, .17, .012, c.holderColor); }
+    picks.push({ kind: 'customer', id: c.id, x: c.x - .4, y: c.y + .4, h: .5, big: true, name: c.name });
+    return;
+  }
   // Flughafen: Terminal und Startbahn zeichnet airport(); hier nur die Fahne des Vertragspartners auf dem Terminaldach
   if (c.kind === 'airport') {
     const z = AP ? AP.zA + .25 : c.y + .65, x = AP ? AP.tx : c.x;
@@ -2186,6 +2195,7 @@ function park(M, c, r) {
 
 function corp(M, c, r) {
   const look = c.look || 'tower', F = frame(M, c.x, c.y, 0, 1);
+  if (corps.has(look)) { corps.build(look, F, r); return; }
   if (look === 'store') {
     F.box(0, 0, -.3, 2.4, .7, 1.7, '#e8e1d2'); F.box(0, .5, .56, 2.4, .2, .02, '#e0874a'); F.box(0, .7, -.3, 2.42, .04, 1.72, '#d2c5aa');
     F.box(0, .05, .56, .8, .4, .02, P.glass2); sign(frame(M, c.x, c.y, 0, 3), 0, .25, .19, .5, '#3f8a6a');
@@ -3195,6 +3205,9 @@ function roadNear(x, y) {
 const laneTiles = new Map(VILLAGES.filter((v) => v.lane).flatMap((v) => v.tiles.map((t) => [t + '', LINKS.find((l) => l.id === v.id)])));
 const linkOf = (p) => (inPort(p[0], p[1]) ? LINKS[0] : laneTiles.get(p + '') || null);
 function roadPath(a, b) {
+  // Zum Raumhafen: bis Kuhglockental, dann über die Zufahrt durchs Tor
+  if (spaceOut(...a) === 0) return spaceOut(...b) === 0 ? [a, b] : roadPath(b, a).reverse();
+  if (spaceOut(...b) === 0) return [...roadPath(a, JOINT), ...DRIVE.filter((_, i) => i % 6 === 0), [-48.74, 11.5]];
   const s = roadNear(a[0], a[1]), t = roadNear(b[0], b[1]);
   if (!s && t && country(a[0], a[1]) < 3) return roadPath(b, a).reverse(); // Rückweg
   // Ziel in einem Dorf direkt an der Landstraße: dort anhalten, wo es am nächsten ist
@@ -3905,7 +3918,7 @@ function loop(now) {
   }
   if (hamlets.step(gameTime(), now)) dirty = true;
   travel.step(now / 1000, dt, cv.clientHeight * state.zoom / 70);
-  space.step(Date.now() / 1000 + (window.__spaceT || 0), cv.clientHeight * state.zoom / 70);
+  space.step(Date.now() / 1000 + (window.__spaceT || 0), cv.clientHeight * state.zoom / 70, spaceOwner);
   port.step(now / 1000, dt, SKYU.uLights.value, far < .9 && Math.hypot(state.tx - PORT.x0 - PORT.w / 2, state.tz - PORT.y0 - PORT.h / 2) < 40 + 70 / state.zoom * Math.max(1, aspect()));
   // Schärfe erst umstellen, wenn die Karte ruht: Dabei entstehen alle Zeichenflächen neu, das ruckelt mitten im Zoomen
   if (!TV && now - lastInput > 250 && !cine && pixelRatio() !== renderer.getPixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); } // erst hier, sonst blitzt es kurz leer

@@ -277,11 +277,22 @@ Simulation (60 Tage, 80 Läufe, jeweils eine Spielerfirma gegen drei Computer-Fi
 
 Pro Welt gibt es vier Konzerne als riesige Kunden (Bau über 3×3 Kacheln, kind 'corp', Aussehen über cu.look). Die Namen sind ausgedacht und zwinkern nur leicht: Elchheim Möbel, Gugelhupf Suchdienste, Birnbaum Elektronik, Dschungelpaket Versand, Volksflitzer Werke, Bohnenstern Kaffeehäuser.
 
+Dazu kommen seit 2.0.20 Konzerne mit festem Standort (CORPS mit `site` und `group`, world/konzerne.js). Sie werden nicht ausgelost, sondern stehen in jeder Welt; laufende Welten bekommen sie beim Update, kleine Kunden im Weg ziehen im selben Stadtteil um. In Salzhafen (group 'hafen'): Kistenkönig Reederei, Böenwerk Offshore, Kapitän Krabbe Fischstäbchen, Pfeffersack Handelshaus. Zusätzliche Felder: `ref` (Stadtteil für Referenzen), `kritis`, `prod` (eigenes Software-Produkt), `onsite` (abweichende Werte zu ONSITE), `extra` (Hinweis für Spieler). Die Gebäude zeichnet public/js/konzern-bau.js. Seit 2.0.21 gehört Space-Z dazu (group 'raumhafen', `lvl` 65, `scale` 6, `place` als Ortsangabe): Das Gelände zeichnet raumfahrt.js, eigene Leistungen startleit, antennen und bordnetz, die Rakete trägt Farbe und Logo der Firma mit dem Wartungsvertrag. Seit 2.0.22 in Funkelfurt (group 'funkelfurt', `site: 'frei'` = freiester 3×3-Platz im Stadtteil): Sparstrumpf Bank (`sat` 80), Pillepalle Pharma (`fcert` dsgvo), Dauerglotz Streaming (`onsite.evening`, Einsätze erst ab 18 Uhr).
+
 - Sie arbeiten erst mit Firmen ab Stufe 4, wollen 2 Referenzen aus dem Industriegebiet und jeweils ein bestimmtes Zertifikat.
 - Eigene Großprojekte: Arbeitsplatz-Rollout, Cloud-Migration, Security-Audit (40.000 bis 90.000 € vor Größenzuschlag, sehr viel Arbeit), dazu RZ, SOC, Workplace usw.
 - Mit rund 450 Arbeitsplätzen brauchen sie ein Team von mindestens 4 passenden Leuten, melden viele Tickets und haben kaum Geduld.
 - Anfragen laufen länger (18 bis 30 Stunden) und stehen im Stadtgeflüster. Wartung zahlen sie anteilig weniger (2,2 % statt 4 %, bis 1.5.10 1,2 %), absolut aber sehr viel.
 - Seit 1.5.11 schwerer zu halten (world/onsite.js, ONSITE in data.js): Einen Wartungsvertrag gibt es nur mit mindestens 3 Technikern. Etwa alle 2 bis 3 Spieltage will der Konzern einen Vor-Ort-Einsatz mit 2 bis 3 Technikern für 4 bis 7 Stunden, Frist 30 Stunden. Die Automatik schickt freie Techniker hin, 8 Stunden vor der Frist auch automatisch verteilte von Projekten. Bezahlung 60 € je Technikerstunde (verspätet die Hälfte). Verpasste Frist: Stimmung sinkt um 14, 28, 42 ..., alle 12 Stunden erneut. Konzerne holen schon unter Stimmung 70 Vergleichsangebote ein und kündigen unter 20 statt 15 (Ruf minus 40).
+
+### Glasfaser in den Dörfern (Wettbewerb seit 2.0.23)
+
+- `W.fiber[dorf] = { done, guard, nets, rents }` (world/fiber.js, Werte in `FIBER`). `done` heißt: Das Dorf ist am Netz, Betriebe fragen an. Alte Stände (eine Leitung je Dorf) stellt `moveFiber` einmal um.
+- Der Erste bekommt alle Haushalte (36 bis 44 je Dorf) und 14 Spieltage Schutzzeit. Danach bis zu 3 eigene Netze (weitere kosten 25 % weniger) und 2 Mitnutzer.
+- Einnahme je Haushalt und Tag: günstig 8 €, normal 10 €, teuer 13 €. Zugkraft (verdeckt): 1,6 / 1 / 0,55, bei teuer machen höchstens 72 % mit. Allein ist normal am besten, im Wettbewerb liegen die Tarife nah beieinander.
+- Tempo in drei Stufen: mehr Zugkraft und etwas mehr Einnahme je Haushalt. Die Haushalte nähern sich ihrem Ziel über etwa eine Woche.
+- Mitnutzen ab Stufe 20 mit Netzwerk Basis, 2.500 €, höchstens 2 Dörfer je Firma, 60 % der Zugkraft des besten Netzes, 40 % der Einnahmen gehen an dessen Besitzer. Ein späterer eigener Bau nimmt die Haushalte mit. Seit 2.0.24 jederzeit kündbar, ohne Geld zurück.
+- Computerfirmen bauen keine Netze.
 
 ### Große Karte und Nachfrage
 

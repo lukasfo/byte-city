@@ -60,7 +60,7 @@ Die Stadt liegt auf einer Weltkugel. Man zoomt stufenlos von der Straße bis zur
 ## Space-Z
 
 - Der Raumhafen zählt wie Salzhafen im Raster von Funkelfurt weiter (`SPACE`, Felder um x −55, y 10). `shore()` hält die Landzunge trocken und eben.
-- Startplan: Alle `TAKT` Sekunden (zur vollen Stunde) startet Space-Z selbst. Rampe, Farbe und Ablauf folgen allein aus der Uhrzeit, darum sehen alle denselben Start. Die Tafeln an der Montagehalle zeigen den Countdown.
+- Startplan: Alle `TAKT` Sekunden (zur vollen Stunde) startet Space-Z selbst. Rampe, Farbe und Ablauf folgen allein aus der Uhrzeit, darum sehen alle denselben Start. Hat eine Firma den Wartungsvertrag, bekommt die Rakete deren Farbe und Logo (`spaceOwner` in map3d.js). Die Tafeln an der Montagehalle zeigen den Countdown.
 - Vorbereitet für gekaufte Starts: `launchAt(t, booked)` nimmt eine Liste `{ at, color, co }` entgegen, jeder Eintrag ist ein zusätzlicher Start zwischen den stündlichen. Zum Kaufen fehlen noch Server, Spielstand und Oberfläche. Zwei Starts sollten mindestens `PLAN.GONE` plus Rollzeit auseinanderliegen.
 
 ## Unterwegs

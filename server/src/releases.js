@@ -18,6 +18,56 @@
 
 export const RELEASES = [
   {
+    version: '2.0.24',
+    date: '2026-12-27',
+    title: 'Raus aus dem Mietvertrag',
+    features: [
+      { title: 'Mitnutzen kündigen', text: 'Nutzt du in einem Dorf ein fremdes Glasfasernetz mit, kannst du das jetzt jederzeit kündigen. Dein Platz ist sofort wieder frei, für dich in einem anderen Dorf und hier für jemand anderen. Deine Haushalte suchen sich dann einen neuen Anbieter, ganz ohne Warteschleife.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.23',
+    date: '2026-12-26',
+    title: 'Netzkampf auf dem Dorf',
+    features: [
+      { title: 'Mehrere Netze je Dorf', text: 'Bisher gehörte ein Dorf dem, der zuerst gebaut hat, und alle anderen schauten in die Röhre. Jetzt ist der Erste zwei Spielwochen lang geschützt, danach dürfen auch andere eine Leitung legen. Wer schon ein Netz hat, behält es, die Schutzzeit beginnt für alle erst jetzt.' },
+      { title: 'Geld gibt es pro Haushalt', text: 'Netzentgelt bekommst du für jeden Haushalt, der dein Netz nutzt. Du bestimmst den Tarif und kannst dein Netz schneller machen. Die Leute vergleichen und ziehen nach und nach um. Bist du allein im Dorf, verdienst du etwa so viel wie bisher.' },
+      { title: 'Mitnutzen statt selbst graben', text: 'Kleinere Firmen können sich ab Stufe 20 günstig in ein vorhandenes Netz einmieten und eigene Haushalte gewinnen. Der Besitzer bekommt dafür Miete. Baust du später selbst, nimmst du deine Haushalte mit.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.22',
+    date: '2026-12-26',
+    title: 'Drei Riesen für Funkelfurt',
+    features: [
+      { title: 'Neue Konzerne in der Stadt', text: 'Funkelfurt bekommt drei weitere Großkunden: die Sparstrumpf Bank in der Innenstadt sowie Pillepalle Pharma und Dauerglotz Streaming im Technologiepark. Such mal nach dem Sofa auf dem Dach.' },
+      { title: 'Was ihnen wichtig ist', text: 'Die Bank prüft alles doppelt und wird schnell nervös. Bei Pillepalle zählt der Datenschutz, ohne das passende Firmenzertifikat geht nichts. Dauerglotz meldet sich abends zur besten Sendezeit und hat es dann eilig, zahlt dafür aber gut.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.21',
+    date: '2026-12-26',
+    title: 'Space-Z sucht IT-Partner',
+    features: [
+      { title: 'Der Raumhafen wird Kunde', text: 'Bisher konntest du bei Space-Z nur zuschauen, jetzt kannst du dort arbeiten: Startkontrolle, Antennennetz und Bordnetz wollen betreut werden. Das ist der anspruchsvollste Kunde im Spiel und etwas für sehr große Firmen mit ISO 27001.' },
+      { title: 'Dein Logo fliegt mit', text: 'Hast du den Wartungsvertrag, trägt die Rakete deine Firmenfarbe und dein Logo. Zu jeder vollen Stunde, und alle sehen es. Mehr Reichweite bekommt Werbung nicht.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.20',
+    date: '2026-12-26',
+    title: 'Große Namen in Salzhafen',
+    features: [
+      { title: 'Vier Konzerne am Hafen', text: 'Salzhafen bekommt eigene Großkunden: die Reederei Kistenkönig, die Windkraft-Leute von Böenwerk, die Fischfabrik von Kapitän Krabbe und das uralte Handelshaus Pfeffersack. Jeder hat ein eigenes Gebäude, das du schon von weitem erkennst. Der Fisch auf dem Dach ist Absicht.' },
+      { title: 'Jeder tickt anders', text: 'Die Reederei hat es bei Einsätzen vor Ort besonders eilig, zu den Windrädern geht es mit dem Boot, und in der Fischfabrik freut man sich über Software für Lager und Produktion. Was wem wichtig ist, steht beim Kunden. Als Eintrittskarte zählen Referenzen aus dem Grachtenviertel.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.19',
     date: '2026-12-25',
     title: 'Servicedesk ohne Panikmache',

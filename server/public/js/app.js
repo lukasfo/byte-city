@@ -413,7 +413,8 @@
     const colorOf = (id) => firm(id)?.color || null;
     BCMap.update({
       map: { w: S.map.w, h: S.map.h, roads: S.map.roads, districts: S.map.districts, trees: S.map.trees, water: S.map.water, sites: S.map.sites },
-      villages: (S.villages || []).map((v) => ({ id: v.id, state: v.state, start: v.start, end: v.end, color: colorOf(v.co) })),
+      // je Netz eine Leitung im Bau oder ein Verteilerkasten, ohne Besitzer ein grauer Kasten
+      villages: (S.villages || []).flatMap((v) => { const own = v.nets.filter((n) => !n.rent); return own.length || v.state !== 'done' ? own.map((n, i) => ({ id: `${v.id}:${n.co}`, v: v.id, slot: i, state: n.done ? 'done' : 'build', start: n.start, end: n.end, color: colorOf(n.co) })) : [{ id: `${v.id}:`, v: v.id, slot: 0, state: 'done', color: null }]; }),
       clock: { t: S.t, speed: S.speed }, // Tageszeit und Jahreszeit auf der Karte
       customers: S.customers.map((c) => {
         return {
@@ -747,28 +748,50 @@
   }
 
   /* ---------- Aufträge ---------- */
-  const SICON = { glasfaser: '📡', internet: '📡', hausnetz: '🔌', richtfunk: '📡', standleitung: '🔗', zooticket: '🎟️', gehegecam: '📹', zoowlan: '📶', tierpflege: '🐾', zaun: '⚡', parkticket: '🎟️', fahrnetz: '🎢', wartezeit: '⏱️', parkwlan: '📶', fotopoint: '📸', checkin: '🛄', terminalwlan: '📶', fids: '🪧', gepaeck: '🧳', towerleitung: '🗼', stadionwlan: '📶', ticketscan: '🎟️', stadionkasse: '🌭', videowand: '📺', presse: '🎙️', nas: '🗄️', headsets: '🎧', hwtausch: '🖥️', passwort: '🔑', gastwlan: '📶', mfa: '🔐', mdm: '📱', os: '🪟', kasse: '🛒', praxis: '💳', server: '🗄️', dsgvo: '📋', video: '📹', archiv: '🗃️', notfall: '🚨', kamera: '📷', glasfaser: '⚡', kurs365: '🎓', kursphish: '🎣', kursdsgvo: '🎓', kursdatev: '🎓', kursazubi: '🎓', kurstafel: '🎓', standorte: '🛰️', stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
+  const SICON = { startleit: '🚀', antennen: '🛰️', bordnetz: '🛡️', glasfaser: '📡', internet: '📡', hausnetz: '🔌', richtfunk: '📡', standleitung: '🔗', zooticket: '🎟️', gehegecam: '📹', zoowlan: '📶', tierpflege: '🐾', zaun: '⚡', parkticket: '🎟️', fahrnetz: '🎢', wartezeit: '⏱️', parkwlan: '📶', fotopoint: '📸', checkin: '🛄', terminalwlan: '📶', fids: '🪧', gepaeck: '🧳', towerleitung: '🗼', stadionwlan: '📶', ticketscan: '🎟️', stadionkasse: '🌭', videowand: '📺', presse: '🎙️', nas: '🗄️', headsets: '🎧', hwtausch: '🖥️', passwort: '🔑', gastwlan: '📶', mfa: '🔐', mdm: '📱', os: '🪟', kasse: '🛒', praxis: '💳', server: '🗄️', dsgvo: '📋', video: '📹', archiv: '🗃️', notfall: '🚨', kamera: '📷', glasfaser: '⚡', kurs365: '🎓', kursphish: '🎣', kursdsgvo: '🎓', kursdatev: '🎓', kursazubi: '🎓', kurstafel: '🎓', standorte: '🛰️', stoerung: '🩺', arbeitsplatz: '💻', backup: '💾', drucker: '🖨️', m365: '☁️', netz: '🌐', telefon: '☎️', datev: '🧾', security: '🛡️',
     tafeln: '🧑‍🏫', schulnetz: '📶', iaas: '🗄️', digital: '🧭', proddruck: '🏭', soc: '🚨', rz: '🏢', workplace: '🖥️', wartung: '🔧' };
   const sicon = (s) => SICON[s] || '💼';
   // Dorf oder Stadtteil eines Kunden, für Dörfer dazu die Anfahrt
   const villageName = (id) => S.villages?.find((v) => v.id === id)?.name || dname('doerfer');
-  const placeOf = (c) => (c.v ? villageName(c.v) : dname(c.d));
+  const placeOf = (c) => (c.v ? villageName(c.v) : c.corp?.place || dname(c.d));
   const driveText = (c) => (c.drive ? `🚐 Anfahrt ${dur(c.drive)}` : '');
-  // Dörfer ans Glasfasernetz anschließen (Bereich Firma)
+  // Glasfaser in die Dörfer (Bereich Firma): eigene Netze, Mitnutzen, Tarif und Tempo
+  const fiberMine = () => S.villages.filter((v) => v.mine);
   function fiberSection(m) {
-    const t = now(), F = K.FIBER, own = S.villages.filter((v) => v.state === 'done' && v.co === m.id).length;
-    let h = `<p class="mute small" style="margin-top:0">In den Dörfern im Umland warten Höfe, Praxen und kleine Betriebe auf schnelles Internet. Erst wenn eine Leitung liegt, vergeben sie Aufträge, dann an alle Firmen ab Stufe ${F.lvl}. Wer die Leitung legt, bekommt dafür jeden Tag ${eur(F.fee)} Netzentgelt.</p>`;
-    if (!m.fcerts?.isp?.active) h += `<p class="small">Zum Verlegen braucht deine Firma das Firmenzertifikat ${hbLink(K.FIRM_CERTS.isp.name)} (weiter unten unter Firmenzertifikate).</p>`;
-    if (own) h += `<p class="small ok">📡 ${own === 1 ? 'Ein Dorf hängt' : `${own} Dörfer hängen`} an deinem Netz: ${eur(own * F.fee)} pro Tag.</p>`;
-    return h + S.villages.map((v) => {
-      const by = v.co && firm(v.co), who = by ? (by.mine ? 'von dir' : `von <b style="color:${by.color}">${esc(by.name)}</b>`) : '';
-      const tag = v.state === 'done' ? '<span class="tag ok">✓ am Netz</span>' : v.state === 'build' ? '<span class="tag">im Bau</span>' : `<span>${eur(v.cost)}</span>`;
-      let b = `<div class="card"><div class="row"><b>${esc(v.name)}</b>${tag}</div><div class="mute small">${v.n} Betriebe${v.drive ? ` · 🚐 Anfahrt ${dur(v.drive)}` : ''}${v.state === 'open' ? ` · Bauzeit etwa ${dur(v.hours)}` : ''}</div>`;
-      if (v.state === 'done') b += `<div class="small">Leitung ${who || 'liegt'}${by ? ' gelegt' : ''}.</div>`;
-      if (v.state === 'build') b += `<div class="small">Leitung wird ${who} gelegt, fertig in ${dur(Math.max(0, v.end - t))}</div><div class="bar"><i style="width:${Math.min(100, Math.max(0, (t - v.start) / (v.end - v.start) * 100))}%"></i></div>`;
-      const lay = v.state === 'open' ? `<button class="btn small" data-act="fiber" data-v="${v.id}" ${v.block || m.cash < v.cost ? 'disabled' : ''}>${!v.block && m.cash < v.cost ? `Noch ${eur(v.cost - m.cash)} sparen` : 'Leitung legen'}</button>` : '';
-      return `${b}${v.block && m.fcerts?.isp?.active && m.lvl >= F.lvl ? `<div class="small mute">${esc(v.block)}</div>` : ''}<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">${lay}<button class="btn sec small" data-act="villagego" data-x="${v.x}" data-y="${v.y}">🔍 Auf der Karte</button></div></div>`;
-    }).join('');
+    const F = K.FIBER, mine = fiberMine(), sum = mine.reduce((a, v) => a + v.mine.income, 0), isp = m.fcerts?.isp?.active;
+    let h = `<p class="mute small" style="margin-top:0">Liegt in einem Dorf eine Leitung, vergeben die Betriebe dort Aufträge an alle Firmen ab Stufe ${F.lvl}. Für jeden Haushalt, der dein Netz nutzt, bekommst du jeden Tag Netzentgelt. Wer zuerst baut, ist ${Math.round(F.guard / 24)} Tage geschützt, danach dürfen auch andere bauen oder ein Netz mitnutzen.</p>`;
+    if (!isp && m.lvl >= F.lvl) h += `<p class="small">Für eigene Leitungen braucht deine Firma das Firmenzertifikat ${hbLink(K.FIRM_CERTS.isp.name)} (weiter unten unter Firmenzertifikate). Mitnutzen geht auch ohne.</p>`;
+    if (mine.length) h += `<p class="small ok">📡 Du versorgst Haushalte in ${mine.length === 1 ? 'einem Dorf' : `${mine.length} Dörfern`}: ${eur(sum)} pro Tag.</p>`;
+    return h + S.villages.map((v) => fiberCard(v, m)).join('');
+  }
+  function fiberCard(v, m) {
+    const t = now(), F = K.FIBER, me = v.mine, live = v.nets.filter((n) => n.done), dig = v.nets.filter((n) => !n.done), used = live.reduce((a, n) => a + n.n, 0);
+    const tag = me ? `<span class="tag ok">${eur(me.income)} pro Tag</span>` : v.state === 'done' ? '<span class="tag">am Netz</span>' : v.state === 'build' ? '<span class="tag">im Bau</span>' : `<span>${eur(v.cost)}</span>`;
+    const name = (n) => { const f = firm(n.co); return f ? (f.mine ? '<b>Dein Netz</b>' : `<b style="color:${f.color}">${esc(f.name)}</b>`) : 'Eine Firma'; };
+    let b = `<div class="card"><div class="row"><b>${esc(v.name)}</b>${tag}</div><div class="mute small">${v.homes} Haushalte · ${v.n} Betriebe${v.drive ? ` · 🚐 Anfahrt ${dur(v.drive)}` : ''}</div>`;
+    // Wer versorgt wie viele Haushalte: ein Balken in den Farben der Firmen, darunter die Liste
+    if (live.length) {
+      b += `<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(128,140,134,.22);margin:7px 0 5px" aria-hidden="true">${live.map((n) => `<i style="width:${n.n / v.homes * 100}%;background:${firm(n.co)?.color || '#8a929b'}"></i>`).join('')}</div>`;
+      b += live.map((n) => `<div class="small row"><span>${firm(n.co)?.mine && n.rent ? '<b>Du</b>' : name(n)}${n.rent ? ' (nutzt mit)' : ''}: ${n.n}</span><span class="mute">Tarif ${esc(F.prices[n.price].name)}${n.lvl ? ` · ${esc(F.speeds[n.lvl - 1])}` : ''}</span></div>`).join('');
+      if (used < v.homes - 1) b += `<div class="small mute">Noch ohne Glasfaser: ${v.homes - used}</div>`;
+    } else if (v.state === 'done') b += '<div class="small">Die Leitung gehört der Gemeinde. Um die Haushalte kümmert sich gerade niemand.</div>';
+    for (const n of dig) b += `<div class="small" style="margin-top:5px">${firm(n.co)?.mine ? 'Deine Leitung' : `Leitung von ${name(n)}`} ist fertig in ${dur(Math.max(0, n.end - t))}</div><div class="bar"><i style="width:${Math.min(100, Math.max(0, (t - n.start) / (n.end - n.start) * 100))}%"></i></div>`;
+    if (v.guard) b += `<div class="small mute">🛡️ ${me && !me.rent ? 'Du bist hier noch geschützt' : 'Schutzzeit für den Ersten'}: ${dur(v.guard - t)}</div>`;
+    let btns = '';
+    if (me) {
+      const cur = v.nets.find((n) => firm(n.co)?.mine && n.done);
+      b += `<div class="small" style="margin-top:6px">Dein Tarif:</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${Object.entries(F.prices).map(([k, x]) => `<button class="chip" data-act="fiberprice" data-v="${v.id}" data-k="${k}" aria-pressed="${cur?.price === k}" ${me.hold && cur?.price !== k ? 'disabled' : ''}>${esc(x.name)} · ${eur(x.fee * me.plus)}</button>`).join('')}</div>`;
+      b += `<div class="small mute" style="margin-top:3px">${me.hold ? `Wieder änderbar in ${dur(me.hold - t)}` : 'Pro Haushalt und Tag. Günstig lockt mehr Haushalte an, bei teuer verzichten manche.'}</div>`;
+      if (me.rent) b += `<div class="small mute">${Math.round(F.rent.cut * 100)} % deiner Einnahmen gehen als Miete an den Netzbesitzer. Baust du hier selbst, kommen deine Haushalte mit.</div>`;
+      if (me.rent) btns += `<button class="btn sec small" data-act="fiberleave" data-v="${v.id}" title="Dein Platz wird sofort frei, die Haushalte wechseln zu anderen Anbietern">${ui.confirm === `fiberleave${v.id}` ? 'Wirklich kündigen? Kein Geld zurück' : 'Mitnutzen kündigen'}</button>`;
+      if (me.up) b += `<div class="small" style="margin-top:5px">Ausbau fertig in ${dur(Math.max(0, me.up.end - t))}</div>`;
+      if (me.next) btns += `<button class="btn small" data-act="fiberspeed" data-v="${v.id}" ${m.cash < me.next.cost ? 'disabled' : ''} title="Schnellere Netze ziehen mehr Haushalte an und bringen je Haushalt etwas mehr">⚡ Auf „${esc(me.next.name)}“ ausbauen (${eur(me.next.cost)})</button>`;
+    }
+    if (v.cost && !v.block) btns += `<button class="btn small" data-act="fiber" data-v="${v.id}" ${m.cash < v.cost ? 'disabled' : ''}>${m.cash < v.cost ? `Noch ${eur(v.cost - m.cash)} sparen` : v.state === 'open' ? 'Leitung legen' : `Eigenes Netz bauen (${eur(v.cost)})`}</button>`;
+    if (v.rentBlock === '') btns += `<button class="btn sec small" data-act="fiberrent" data-v="${v.id}" ${m.cash < F.rent.cost ? 'disabled' : ''}>Netz mitnutzen (${eur(F.rent.cost)})</button>`;
+    if (v.cost && !v.block) b += `<div class="small mute" style="margin-top:5px">Bauzeit etwa ${dur(v.hours)}</div>`;
+    const why = v.guard && !me ? '' : v.block && m.fcerts?.isp?.active && m.lvl >= F.lvl ? v.block : v.rentBlock && m.lvl < F.lvl ? v.rentBlock : '';
+    return `${b}${why ? `<div class="small mute">${esc(why)}</div>` : ''}<div style="margin-top:7px;display:flex;gap:8px;flex-wrap:wrap">${btns}<button class="btn sec small" data-act="villagego" data-x="${v.x}" data-y="${v.y}">🔍 Auf der Karte</button></div></div>`;
   }
   // Info-Karte zu einem Kunden (für die Karte)
   function customerCard(c) {
@@ -794,7 +817,7 @@
   }
   // Charakter des Kunden: nur ein Eindruck, keine Zahlen
   function personaLine(c) {
-    if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div><div class="small mute">🔧 Zahlt für die Wartung sehr gut, will aber regelmäßig mehrere Techniker vor Ort sehen und ist schnell verärgert.</div>${c.niche && K.NICHES?.[c.niche.k] ? `<div class="small mute">${K.NICHES[c.niche.k].icon} Zieht Firmen mit ${hbLink(K.FIRM_CERTS[K.NICHES[c.niche.k].cert].name)} etwas vor.</div>` : ''}`;
+    if (c.corp) return `<div class="small mute">${c.corp.icon} Konzern: ${esc(c.corp.hint)}</div>${c.corp.extra ? `<div class="small">${esc(c.corp.extra)}</div>` : ''}${c.corp.fcert ? `<div class="small">${K.FIRM_CERTS[c.corp.fcert].icon} Nimmt nur Angebote von Firmen mit dem Firmenzertifikat ${hbLink(K.FIRM_CERTS[c.corp.fcert].name)} an.</div>` : ''}${c.kritis ? `<div class="small">${c.kritis.icon} Kritische Infrastruktur (${esc(c.kritis.name)}): nimmt nur Angebote von Firmen mit ${hbLink(K.FIRM_CERTS?.[K.KRITIS?.cert]?.name || 'ISO 27001')} an.</div>` : ''}<div class="small mute">🔧 Zahlt für die Wartung sehr gut, will aber regelmäßig mehrere Techniker vor Ort sehen und ist schnell verärgert.</div>${c.niche && K.NICHES?.[c.niche.k] ? `<div class="small mute">${K.NICHES[c.niche.k].icon} Zieht Firmen mit ${hbLink(K.FIRM_CERTS[K.NICHES[c.niche.k].cert].name)} etwas vor.</div>` : ''}`;
     const kr = c.kritis ? `<div class="small">${c.kritis.icon} Kritische Infrastruktur (${esc(c.kritis.name)}): nimmt nur Angebote von Firmen mit ${hbLink(K.FIRM_CERTS?.[K.KRITIS?.cert]?.name || 'ISO 27001')} an und zahlt dafür gut.</div>` : '';
     if (c.airport) return `<div class="small mute">${c.airport.icon} Flughafen: ${esc(c.airport.hint)}</div>${kr}${c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : ''}`;
     if (kr) return kr + (c.persona ? `<div class="small mute">${esc(c.persona.name)}: ${esc(c.persona.hint)}</div>` : '');
@@ -2209,8 +2232,8 @@
     if (K.SPECS) h += sec('spec', '🎯 Spezialisierung', specSection(m), false, m.spec ? `${K.SPECS[m.spec]?.icon || ''} ${K.SPECS[m.spec]?.name || ''}` : m.lvl >= K.SPEC.lvl ? '!' : `ab Stufe ${K.SPEC.lvl}`);
     h += sec('hq', '🏠 Firmensitz und Ausbau', hqSection(m), false, m.build ? 'im Bau' : '');
     if (S.villages && K.FIBER) {
-      const mineB = S.villages.find((v) => v.state === 'build' && v.co === m.id), on = S.villages.filter((v) => v.state === 'done').length;
-      h += sec('fiber', '📡 Glasfaser in die Dörfer', fiberSection(m), false, m.lvl < K.FIBER.lvl ? `ab Stufe ${K.FIBER.lvl}` : mineB ? 'im Bau' : `${on} von ${S.villages.length} am Netz`);
+      const mineB = S.villages.some((v) => v.nets.some((n) => !n.done && n.co === m.id)), earn = fiberMine().reduce((a, v) => a + v.mine.income, 0), on = S.villages.filter((v) => v.state === 'done').length;
+      h += sec('fiber', '📡 Glasfaser in die Dörfer', fiberSection(m), false, m.lvl < K.FIBER.rent.lvl ? `ab Stufe ${K.FIBER.rent.lvl}` : mineB ? 'im Bau' : earn ? `${eur(earn)} pro Tag` : `${on} von ${S.villages.length} am Netz`);
     }
     if (m.rz?.site) {
       const s = m.rz.site;
@@ -2700,7 +2723,9 @@
       case 'plancert': { const sel = document.querySelector(`[data-certsel="${b.dataset.e}"]`); await act({ type: 'plan', employeeId: id, cert: sel?.value }); return; }
       case 'fire': if (ui.confirm === `fire${id}`) { ui.confirm = ''; await act({ type: 'fire', employeeId: id }); return; } ui.confirm = `fire${id}`; break;
       // Erste Wahl sofort, ein Wechsel kostet Geld und braucht einen zweiten Klick
-      case 'fiber': await act({ type: 'fiber', village: b.dataset.v }); return;
+      case 'fiber': case 'fiberrent': case 'fiberspeed': await act({ type: b.dataset.act, village: b.dataset.v }); return;
+      case 'fiberleave': { const k = `fiberleave${b.dataset.v}`; if (ui.confirm === k) { ui.confirm = ''; await act({ type: 'fiberleave', village: b.dataset.v }); return; } ui.confirm = k; break; }
+      case 'fiberprice': await act({ type: 'fiberprice', village: b.dataset.v, price: b.dataset.k }); return;
       case 'villagego': focusAt({ x: Number(b.dataset.x), y: Number(b.dataset.y) }, 2.2); return;
       case 'fiberopen': ui.sel = null; inspector(); openTab('firm'); ui.secs.fiber = true; renderAll(true); document.querySelector('[data-sec="fiber"]')?.scrollIntoView({ block: 'start' }); return;
       case 'spec': { const v = b.dataset.v; if (!me()?.spec || ui.confirm === `spec${v}`) { ui.confirm = ''; await act({ type: 'spec', spec: v }); return; } ui.confirm = `spec${v}`; break; }

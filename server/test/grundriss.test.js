@@ -38,7 +38,7 @@ test('Eine alte Welt zieht um: niemand steht auf Straße oder Wasser, alle bleib
     assert.deepEqual([C.x, C.y], [plot.x, plot.y], 'Firma und Grundstück ziehen gemeinsam um');
     const spots = [...W.customers, ...W.plots].map((c) => `${c.x},${c.y}`); assert.equal(new Set(spots).size, spots.length, 'nie zwei auf einem Feld');
     const road = new Set(W.map.roads.map(String)), [a, b] = reach(W.map.roads); assert.ok(nbg.every((p) => road.has(String(p))), 'Neubaugebiet bleibt'); assert.equal(a, b, 'alle Straßen hängen zusammen'); assert.ok(crossings(W.map.roads) < crossings(gridTiles()), 'neuer Plan statt Raster');
-    for (const c of W.customers.filter((q) => !atPort(q) && q.d !== 'doerfer' && q.y >= 0)) {
+    for (const c of W.customers.filter((q) => !atPort(q) && q.d !== 'doerfer' && q.y >= 0 && q.x >= 0)) {
       const r = footR(c); let near = false; for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) { const on = road.has(`${c.x + x},${c.y + y}`); if (Math.max(Math.abs(x), Math.abs(y)) <= r) assert.ok(!on, `${c.name}: Straße durchs Haus`); else if (on) near = true; }
       if (r < 2) assert.ok(near, `${c.name} hat eine Straße`);
     }

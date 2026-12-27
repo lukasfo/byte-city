@@ -117,6 +117,10 @@ export const SERVICES = {
   ki: { name: 'KI-Assistenten im Unternehmen einführen', lvl: 54, work: 40, bud: [18000, 32000], roles: ['berater', 'admin'], rep: 40, mat: 0.15, ms: ['m365', 'docu'] },
   zerotrust: { name: 'Zero-Trust-Umbau der ganzen IT', lvl: 57, work: 60, bud: [28000, 50000], roles: ['sec', 'admin'], rep: 55, mat: 0.2, ms: ['firewall', 'sla'] },
   notfallrz: { name: 'Ausweich-Rechenzentrum für den Notfall', lvl: 59, work: 66, bud: [32000, 56000], roles: ['admin', 'sec'], rep: 60, mat: 0.4, rz: true, ms: ['rzhost', 'backup'] },
+  // nur für Space-Z
+  startleit: { name: 'Startkontrolle, die niemals ausfällt', lvl: 65, work: 74, bud: [40000, 66000], roles: ['admin', 'sec'], rep: 80, mat: 0.35, ms: ['sla', 'network'] },
+  antennen: { name: 'Antennennetz für Funk ins All', lvl: 65, work: 64, bud: [34000, 58000], roles: ['tech', 'admin'], rep: 70, mat: 0.5, ms: ['network'] },
+  bordnetz: { name: 'Bordnetz der Rakete absichern', lvl: 66, work: 70, bud: [38000, 64000], roles: ['sec'], rep: 80, mat: 0.2, ms: ['firewall'] },
   kurski: { name: 'Schulung: KI sicher im Arbeitsalltag', lvl: 52, work: 8, bud: [2000, 3600], roles: ['berater'], rep: 8, mat: 0, room: 'schulung', kurs: true, ms: ['awareness'] },
   // Nur beim Rathaus (hall): öffentliche Ausschreibungen, der günstigste Preis gewinnt
   buergeramt: { name: 'Bürgeramt online: Termine und Anträge', lvl: 47, work: 30, bud: [10000, 18000], roles: ['admin', 'berater'], rep: 26, mat: 0.15, hall: true, ms: ['helpdesk'] },
@@ -745,7 +749,7 @@ export const CERTS = {
   bk2: { name: 'Datensicherung Experte', icon: '💾', roles: ['admin'], cost: 1200, hours: 18, need: 'bk1', topics: ['backup', 'nas', 'archiv', 'iaas', 'notfall', 'notfallrz', 'eakte'], ms: ['backup'] },
   net1: { name: 'Netzwerk Basis', icon: '🌐', roles: ['admin', 'tech'], cost: 600, hours: 12, topics: ['netz', 'gastwlan', 'schulnetz'], ms: ['network'] },
   net2: { name: 'Netzwerk Profi', icon: '🌐', roles: ['admin', 'tech'], cost: 1100, hours: 16, need: 'net1', topics: ['netz', 'gastwlan', 'schulnetz', 'glasfaser', 'kamera', 'ratsnetz', 'inselwlan'], ms: ['network'] },
-  net3: { name: 'Netzwerk Experte', icon: '🌐', roles: ['admin'], cost: 1800, hours: 22, need: 'net2', topics: ['netz', 'schulnetz', 'glasfaser', 'standorte', 'rz', 'ratsnetz', 'inselwlan', 'glasfaserring'], ms: ['network'] },
+  net3: { name: 'Netzwerk Experte', icon: '🌐', roles: ['admin'], cost: 1800, hours: 22, need: 'net2', topics: ['netz', 'schulnetz', 'glasfaser', 'standorte', 'rz', 'ratsnetz', 'inselwlan', 'glasfaserring', 'antennen'], ms: ['network'] },
   // Glasfaser: für Anschlüsse und Leitungen, Voraussetzung für das Firmenzertifikat Netzbetreiber
   fiber1: { name: 'Glasfaser-Techniker', icon: '🔌', roles: ['tech', 'admin'], cost: 900, hours: 14, need: 'net1', topics: ['glasfaser', 'internet', 'hausnetz', 'richtfunk'], ms: ['network'] },
   fiber2: { name: 'Netzplaner', icon: '🔌', roles: ['tech', 'admin'], cost: 1500, hours: 20, need: 'fiber1', topics: ['glasfaser', 'hausnetz', 'richtfunk', 'standleitung', 'glasfaserring'], ms: ['network', 'sla'] },
@@ -753,7 +757,7 @@ export const CERTS = {
   fw2: { name: 'Firewall Stufe 2', icon: '🧱', roles: ['sec', 'admin'], cost: 1300, hours: 18, need: 'fw1', topics: ['netz', 'glasfaser', 'standorte', 'security'], ms: ['firewall'] },
   fw3: { name: 'Firewall Stufe 3', icon: '🧱', roles: ['sec'], cost: 2000, hours: 24, need: 'fw2', topics: ['netz', 'standorte', 'soc', 'rz', 'security'], ms: ['firewall', 'sla'] },
   secbase: { name: 'Security-Grundlagen', icon: '🔐', roles: ['sec', 'admin', 'berater'], cost: 700, hours: 12, topics: ['security', 'passwort', 'mfa', 'dsgvo', 'kursphish', 'kursdsgvo'], ms: ['av', 'awareness'] },
-  security: { name: 'Security-Zertifikat', icon: '🛡️', roles: ['sec', 'admin'], cost: 1800, hours: 24, need: 'secbase', topics: ['security', 'soc', 'rz', 'secaudit', 'mfa', 'notfall', 'zerotrust', 'wahl'], ms: ['av', 'awareness', 'firewall'], gate: ['soc', 'rz', 'zerotrust'] },
+  security: { name: 'Security-Zertifikat', icon: '🛡️', roles: ['sec', 'admin'], cost: 1800, hours: 24, need: 'secbase', topics: ['security', 'soc', 'rz', 'secaudit', 'mfa', 'notfall', 'zerotrust', 'wahl', 'startleit', 'bordnetz'], ms: ['av', 'awareness', 'firewall'], gate: ['soc', 'rz', 'zerotrust'] },
   m365s: { name: 'Modern-Work-Spezialist', icon: '☁️', roles: ['berater', 'admin', 'tech'], cost: 700, hours: 12, topics: ['m365', 'mfa', 'mdm', 'video', 'os', 'kurs365', 'kurski'], ms: ['m365'] },
   microsoft: { name: 'Microsoft-Partner', icon: '🪟', roles: ['berater', 'admin', 'tech'], cost: 1400, hours: 20, need: 'm365s', topics: ['m365', 'workplace', 'rollout', 'os', 'mdm', 'ki', 'buergeramt'], ms: ['m365', 'workplace'], gate: ['workplace'] },
   cloud: { name: 'Cloud-Zertifikat', icon: '⛅', roles: ['admin'], cost: 1200, hours: 20, topics: ['iaas', 'server'], ms: ['patch'], gate: ['iaas'] },
@@ -844,6 +848,7 @@ export const KRITIS = {
     gesundheit: { name: 'Gesundheit', icon: '🏥', re: /klinik|krankenhaus/ },
     finanzen: { name: 'Finanzen', icon: '🏦', re: /bankhaus|sparkasse|börsenbüro/ },
     verkehr: { name: 'Verkehr', icon: '✈️', re: /flughafen|airport|stellwerk/ },
+    weltraum: { name: 'Weltraum', icon: '🛰️', re: /raumhafen/ },
   },
   budget: 1.35, // Aufschlag auf das Budget von Anfragen
   fee: 1.25, // Aufschlag auf den marktüblichen Wartungspreis
@@ -853,9 +858,18 @@ KRITIS.cert = FIRM_CERTS.iso27001;
 export const SCALE = { dorf: [1, 1, 1, 1.5], stadt: [1, 1.5, 2, 2.5], gewerbe: [2, 2.5, 3, 3.5], industrie: [3, 3.5, 4, 5],
   weiler: [1, 1, 1, 1.5], vorstadt: [1, 1.5, 2, 2], technologiepark: [2, 2.5, 3, 3.5], seeufer: [2, 2.5, 3, 3.5], innenstadt: [3, 3.5, 4, 5],
   altstadt: [1, 1.5, 2, 2.5], ausflug: [1.5, 2, 2.5, 3], grachten: [2, 2.5, 3, 3.5], moewenkai: [1.5, 2, 2.5, 3], speicher: [3, 3.5, 4, 5], container: [3.5, 4, 4.5, 5], doerfer: [1, 1.5, 1.5, 2] };
-// Glasfaser in die Dörfer: Grundpreis plus Preis je Feld, dazu die Bauzeit. fee = Netzentgelt pro Spieltag für den, der gebaut hat,
-// bid = kleiner Vorteil bei Anfragen im eigenen Netz (verdeckt), fast = Bautempo mit Schwerpunkt Internetanbieter
-export const FIBER = { lvl: 29, base: 12000, field: 250, hours: 24, fieldHours: 0.5, fast: 0.8, fee: 400, bid: 0.02, way: 1.3 };
+// Glasfaser in die Dörfer: Grundpreis plus Preis je Feld, dazu die Bauzeit. bid = kleiner Vorteil bei Anfragen im eigenen Netz
+// (verdeckt), fast = Bautempo mit Schwerpunkt Internetanbieter.
+// Wettbewerb: höchstens nets eigene Netze und rents Mitnutzer je Dorf, guard = Schutzzeit des Ersten in Spielstunden, next = Preis für
+// weitere Leitungen (das Leerrohr liegt schon), homes = Haushalte je Dorf, move = Spielstunden, bis die meisten Haushalte umgezogen sind
+export const FIBER = { lvl: 29, base: 12000, field: 250, hours: 24, fieldHours: 0.5, fast: 0.8, bid: 0.02, way: 1.3,
+  nets: 3, rents: 2, guard: 336, next: 0.75, homes: { kuckucksried: 36, kruemelbach: 40, kuhglockental: 42, hinterholzen: 38, moosbergen: 44, brezelheim: 40 }, home: 40, move: 168,
+  // Tarif: fee = Einnahme je Haushalt und Spieltag, pull = Zugkraft (verdeckt), max = so viele Haushalte machen höchstens mit
+  prices: { low: { name: 'günstig', fee: 8, pull: 1.6, max: 1 }, mid: { name: 'normal', fee: 10, pull: 1, max: 1 }, high: { name: 'teuer', fee: 13, pull: 0.55, max: 0.72 } }, hold: 48,
+  // Ausbaustufen: cost und hours für den Schritt dorthin, pull = Zugkraft (verdeckt), fee = Aufschlag auf die Einnahme
+  speeds: [{ name: 'Schnell', pull: 1, fee: 1 }, { name: 'Sehr schnell', cost: 6000, hours: 24, pull: 1.6, fee: 1.15 }, { name: 'Rasend schnell', cost: 10000, hours: 36, pull: 2.3, fee: 1.3 }],
+  // Mitnutzen: kleine Firmen mieten sich ein. cut = Anteil an den Einnahmen, den der Netzbesitzer bekommt, pull = Abschlag auf die Zugkraft, max = Dörfer je Firma
+  rent: { lvl: 20, cost: 2500, cut: 0.4, pull: 0.6, max: 2, cert: 'net1' } };
 // Ab welcher Stufe ein Stadtteil Referenzen aus dem vorherigen will
 export const REF_FROM = { gewerbe: 'stadt', industrie: 'gewerbe', technologiepark: 'stadt', seeufer: 'stadt', innenstadt: 'gewerbe', ausflug: 'stadt', speicher: 'grachten', container: 'grachten' };
 export const REF_NEED = 2;
@@ -929,6 +943,44 @@ export const CORPS = [
   { name: 'Dschungelpaket Versand', icon: '📦', d: ['seeufer', 'gewerbe', 'industrie'], look: 'tower', cert: 'cloud', services: ['cloudmig', 'rz', 'netz', 'rollout', 'notfallrz'], hint: 'liefert morgen, erwartet die IT gestern' },
   { name: 'Volksflitzer Werke', icon: '🚗', d: ['industrie', 'seeufer'], look: 'plant', cert: 'security', niche: 'auto', services: ['rz', 'soc', 'secaudit', 'rollout', 'zerotrust'], hint: 'baut Autos, die angeblich sehr sauber sind' },
   { name: 'Bohnenstern Kaffeehäuser', icon: '☕', d: ['innenstadt', 'stadt'], look: 'tower', cert: 'microsoft', services: ['rollout', 'workplace', 'm365', 'netz', 'ki'], hint: 'schreibt deinen Namen falsch auf jeden Becher' },
+  // Ab hier feste Standorte (world/konzerne.js): group = gemeinsam eingeführt, site = mögliche Bauplätze (Mitte von 3×3 Feldern).
+  // ref = Stadtteil für Referenzen statt Industriegebiet, kritis = Branche der kritischen Infrastruktur (verlangt ISO 27001), prod = passt als
+  // Kunde zu diesem eigenen Software-Produkt, onsite = eigene Einsätze (Werte wie ONSITE), way = wie die Leute hinkommen, extra = Hinweis für Spieler
+  { name: 'Kistenkönig Reederei', icon: '🚢', d: ['container'], group: 'hafen', site: [[68, 123], [67, 123], [69, 123], [62, 123]], look: 'reederei', cert: 'net2', ref: 'grachten',
+    services: ['netz', 'standorte', 'kamera', 'richtfunk', 'rz', 'notfallrz'], hint: 'weiß bei 20.000 Kisten genau, welche fehlt',
+    extra: 'Steht die IT, steht der Hafen: Bei Einsätzen vor Ort muss es besonders schnell gehen, dafür zahlt die Reederei mehr.',
+    onsite: { wait: 18, pay: 85, jobs: ['Funk am Containerkai ausgefallen', 'Scanner für 40 Kranführer tauschen', 'WLAN auf der Kaimauer erneuern', 'Kamera am Verladekran ersetzen', 'Bordrechner vor dem Auslaufen prüfen'] } },
+  { name: 'Böenwerk Offshore', icon: '🌬️', d: ['container'], group: 'hafen', site: [[73, 130], [73, 131], [73, 137]], look: 'wind', cert: 'security', ref: 'grachten', kritis: 'energie',
+    services: ['richtfunk', 'netz', 'standorte', 'soc', 'secaudit', 'zerotrust'], hint: 'macht Strom aus schlechtem Wetter',
+    extra: 'Die Windräder stehen draußen im Meer. Einsätze dauern länger, weil deine Leute mit dem Boot hinfahren.',
+    onsite: { hours: [7, 10], wait: 40, pay: 80, way: 'Es geht mit dem Boot raus, also Zeit einplanen.', jobs: ['Steuerung im Windrad 7 tauschen', 'Richtfunk zur Plattform neu ausrichten', 'Netzwerkschrank auf der Umspannplattform', 'Kameras am Windpark entsalzen', 'Notstrom draußen testen'] } },
+  { name: 'Kapitän Krabbe Fischstäbchen', icon: '🐟', d: ['moewenkai'], group: 'hafen', site: [[54, 129], [54, 133]], look: 'fisch', cert: 'mdm1', ref: 'grachten', prod: 'produktion',
+    services: ['proddruck', 'netz', 'mdm', 'server', 'kamera', 'rollout'], hint: 'macht aus krummen Fischen gerade Stäbchen',
+    extra: 'Eine Fabrik mit Kühlhäusern. Hast du eine eigene Software für Lager und Produktion, ist der Konzern dafür ein guter Kunde.',
+    onsite: { techs: [2, 2], jobs: ['Etikettendrucker im Kühlhaus aufwärmen', 'Tablets an der Panierstraße tauschen', 'Fühler im Tiefkühllager vernetzen', 'Waage meldet nur noch Kabeljau', 'WLAN hinter drei Metern Eis'] } },
+  { name: 'Pfeffersack Handelshaus', icon: '🌶️', d: ['speicher'], group: 'hafen', site: [[58, 116], [59, 116], [63, 117], [64, 117], [69, 112]], look: 'handel', cert: 'cloud', ref: 'grachten',
+    services: ['archiv', 'dbmove', 'iaas', 'cloudmig', 'secaudit', 'workplace'], hint: 'handelt seit 400 Jahren, die Buchhaltung vermutlich auch',
+    extra: 'Hier laufen noch Programme aus einer anderen Zeit. Gut für Firmen, die umziehen, archivieren und Altes flottmachen.',
+    onsite: { jobs: ['Lochkarten aus dem Keller holen', 'Bildschirme im Kontor von 1623', 'Archiv im Dachspeicher verkabeln', 'Faxgerät würdevoll verabschieden', 'Server zwischen Zimt und Nelken umbauen'] } },
+  // Raumhafen: steht schon als Kulisse auf der Karte (public/js/raumfahrt.js), hier wird er Kunde. lvl = eigene Firmenstufe, place = Ortsangabe
+  { name: 'Space-Z', icon: '🚀', d: ['technologiepark'], place: 'Raumhafen', lvl: 65, scale: 6, group: 'raumhafen', site: [[-49, 13]], look: 'space', cert: 'security', ref: 'technologiepark', kritis: 'weltraum',
+    services: ['startleit', 'antennen', 'bordnetz', 'notfallrz', 'zerotrust', 'soc'], hint: 'zählt rückwärts, auch bei deiner Frist',
+    extra: 'Der anspruchsvollste Kunde von allen. Wer den Wartungsvertrag hat, dessen Farbe und Logo fliegen auf der Rakete mit.',
+    onsite: { techs: [3, 4], hours: [5, 8], wait: 24, pay: 100, jobs: ['Kabelbaum an der Startrampe prüfen', 'Bildschirme in der Leitwarte tauschen', 'Antenne auf den Satelliten ausrichten', 'Funkloch in der Montagehalle stopfen', 'Countdown-Anzeige zählt wieder vorwärts'] } },
+  // Funkelfurt: site 'frei' = freiester Platz im Stadtteil. sat = ab dieser Stimmung holt der Konzern Vergleichsangebote ein,
+  // fcert = verlangtes Firmenzertifikat, evening = Einsätze kommen nur abends
+  { name: 'Sparstrumpf Bank', icon: '🧦', d: ['innenstadt'], group: 'funkelfurt', site: 'frei', look: 'bank', cert: 'security', kritis: 'finanzen', sat: 80,
+    services: ['secaudit', 'soc', 'zerotrust', 'archiv', 'workplace', 'notfallrz'], hint: 'legt dein Geld an, am liebsten unter die Matratze',
+    extra: 'Hier wird alles zweimal geprüft. Die Bank wird schneller nervös als andere Konzerne, halte die Stimmung also besonders hoch.',
+    onsite: { jobs: ['Geldautomat spricht nur noch Latein', 'Tresor will ein Update', 'Kontoauszugsdrucker entknoten', 'Kameras in der Schalterhalle tauschen', 'Beraterplätze mit neuer Technik ausstatten'] } },
+  { name: 'Pillepalle Pharma', icon: '💊', d: ['technologiepark'], group: 'funkelfurt', site: 'frei', look: 'pharma', cert: 'praxis', fcert: 'dsgvo',
+    services: ['dsgvo', 'server', 'archiv', 'rollout', 'iaas', 'secaudit'], hint: 'hat gegen alles etwas, außer gegen Papierkram',
+    extra: 'Im Labor geht es um Rezepte und Patientendaten, deshalb zählt hier vor allem der Datenschutz.',
+    onsite: { jobs: ['Laborrechner im Reinraum tauschen', 'Mikroskop ans Netz bringen', 'Etikettendrucker verwechselt Hustensaft', 'Kühlschrank für Impfstoffe überwachen', 'Bildschirm im Schutzanzug bedienen lernen'] } },
+  { name: 'Dauerglotz Streaming', icon: '📺', d: ['technologiepark'], group: 'funkelfurt', site: 'frei', look: 'stream', cert: 'cloud',
+    services: ['rz', 'iaas', 'cloudmig', 'netz', 'standleitung', 'notfallrz'], hint: 'fragt alle zwei Stunden, ob du noch da bist',
+    extra: 'Abends schaut die ganze Stadt zu. Einsätze kommen deshalb zur besten Sendezeit und müssen schnell erledigt sein, werden aber gut bezahlt.',
+    onsite: { evening: true, wait: 16, pay: 95, jobs: ['Serie hängt kurz vor dem Finale', 'Server schwitzt bei der neuen Staffel', 'Bild da, Ton im Urlaub', 'Leitung für den Filmabend verdoppeln', 'Klimaanlage im Rechnersaal retten'] } },
 ];
 
 // Vor-Ort-Einsätze bei Konzernen: Wer einen Konzern wartet, muss regelmäßig mehrere Techniker hinschicken.
@@ -945,9 +997,9 @@ export const ONSITE = {
 export const AREAS = {
   support: { name: 'Support und Wartung', icon: '🛟', services: ['stoerung', 'wartung'] },
   arbeitsplatz: { name: 'Arbeitsplatz, Telefonie und Modern Work', icon: '💻', services: ['arbeitsplatz', 'hwtausch', 'm365', 'os', 'mdm', 'video', 'workplace', 'rollout', 'telefon', 'headsets', 'kasse', 'stadionkasse', 'ticketscan', 'checkin', 'fids', 'zooticket', 'parkticket', 'fotopoint', 'tierpflege', 'ki', 'buergeramt', 'eakte'] },
-  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung', 'zoowlan', 'gehegecam', 'parkwlan', 'wartezeit', 'ratsnetz', 'inselwlan'] },
+  netz: { name: 'Netzwerk und Infrastruktur', icon: '🌐', services: ['netz', 'gastwlan', 'standorte', 'server', 'nas', 'rz', 'stadionwlan', 'videowand', 'presse', 'terminalwlan', 'gepaeck', 'towerleitung', 'zoowlan', 'gehegecam', 'parkwlan', 'wartezeit', 'ratsnetz', 'inselwlan', 'antennen'] },
   isp: { name: 'Internet und Glasfaser', icon: '📡', services: ['glasfaser', 'internet', 'hausnetz', 'richtfunk', 'standleitung', 'glasfaserring'] },
-  security: { name: 'Security', icon: '🛡️', services: ['security', 'mfa', 'passwort', 'soc', 'secaudit', 'notfall', 'kamera', 'zerotrust', 'wahl', 'leitstelle', 'zaun', 'fahrnetz'] },
+  security: { name: 'Security', icon: '🛡️', services: ['security', 'mfa', 'passwort', 'soc', 'secaudit', 'notfall', 'kamera', 'zerotrust', 'wahl', 'leitstelle', 'zaun', 'fahrnetz', 'startleit', 'bordnetz'] },
   cloud: { name: 'Cloud und Datensicherung', icon: '☁️', services: ['iaas', 'cloudmig', 'backup', 'archiv', 'notfallrz'] },
   druck: { name: 'Drucken', icon: '🖨️', services: ['drucker', 'proddruck'] },
   beratung: { name: 'Schulungen und Beratung', icon: '🎓', services: ['digital', 'dsgvo', 'kurs365', 'kursphish', 'kursdsgvo', 'kursazubi', 'kursdatev', 'kurstafel', 'kurski'] },

@@ -849,6 +849,14 @@ export const NEWS = {
     '{g} schnappt {f} den Wartungsvertrag von {c} weg.',
     'Wechsel in der Stadt: {c} zieht mit der IT von {f} zu {g} um.',
   ],
+  corp1: [
+    '🚀 {c} öffnet die Tore für Dienstleister. Bewerbungen bitte mit Lebenslauf, Schutzhelm und ruhigen Händen.',
+    '🚀 {c} sucht IT-Partner. Wer nicht bis zehn zählen kann, und zwar rückwärts, braucht nicht anzurufen.',
+  ],
+  corps: [
+    '🏢 Neue Konzerne in der Stadt: {n} große Namen eröffnen Standorte. Die Parkplätze sind schon jetzt voll.',
+    '🏢 {n} Konzerne ziehen her. Der Bürgermeister hat die Schere fürs Durchschneiden gleich in der Hand behalten.',
+  ],
   fullsw: [
     '🤝 {c} holt sich alles aus einer Hand: Die Dienste von {f} macht jetzt {g}.',
     '🤝 Aufgeräumt bei {c}: Statt mehrerer Dienstleister kümmert sich nur noch {g}. Bei {f} klingelt das Telefon seltener.',
@@ -872,6 +880,11 @@ export const NEWS = {
     'Personalkarussell: {e} geht von {f} zu {g}.',
     '{g} hat {e} von {f} abgeworben.',
     '{e} sagt {f} Tschüss und heuert bei {g} an. Die Abschiedskarte war eher kurz.',
+  ],
+  fiber2: [
+    'Jetzt hat {v} die Wahl: Auch {f} bietet dort Glasfaser an. Am Stammtisch wird über Tarife gestritten statt über Fußball.',
+    '{f} hat ein zweites Kabel nach {v} gelegt. Die Kühe haben inzwischen besseres Internet als manche Großstadt.',
+    'Netzkampf in {v}: {f} ist da und verteilt Kugelschreiber.',
   ],
   fiber: [
     '{v} ist am Netz: {f} hat die Glasfaserleitung fertig. Im Gasthof lief sofort das erste Katzenvideo.',
