@@ -40,6 +40,8 @@ Ein Multiplayer-Aufbauspiel für den Browser. Jeder Spieler führt ein IT-System
 
 </details>
 
+Was als Nächstes geplant ist, steht in der [Roadmap](ROADMAP.md).
+
 ## Schnellstart
 
 Voraussetzung: Docker mit Compose-Plugin.
@@ -171,6 +173,7 @@ server/
 
 Weitere Dokumentation:
 
+- [ROADMAP.md](ROADMAP.md): was als Nächstes geplant ist
 - [docs/KONZEPT.md](docs/KONZEPT.md): Spielkonzept mit Regeln und Balancing
 - [docs/PLANET.md](docs/PLANET.md): Aufbau von Planet, Städten und Dörfern
 - [docs/BAUWEISE.md](docs/BAUWEISE.md): wie Häuser auf der Karte aussehen und wie groß sie sind
