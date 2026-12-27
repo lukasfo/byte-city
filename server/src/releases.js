@@ -27,6 +27,16 @@ export const RELEASES = [
     fixes: [],
   },
   {
+    version: '2.0.26',
+    date: '2026-12-27',
+    title: 'Internet bekommt einen eigenen Platz',
+    features: [
+      { title: 'Neuer Bereich „Internet“', text: 'Deine Glasfasernetze stecken nicht mehr unter Firma, sondern haben ab Stufe 20 einen eigenen Knopf in der Leiste. Dort siehst du auf einen Blick, was dein Netz einbringt, welche Dörfer noch auf eine Leitung warten und wo andere Firmen schon sind. Tipp ein Dorf an, dann klappen Tarif und Ausbau auf.' },
+      { title: 'Bald: Internet aus dem All', text: 'Im neuen Bereich kündige ich schon etwas an: Satelliten-Internet mit eigenen Satelliten. Starten kannst du noch nichts, aber nach oben ist ja Platz.' },
+    ],
+    fixes: ['Knöpfe wie „Bewerber ansehen“ klappen den passenden Abschnitt jetzt auch wirklich auf.'],
+  },
+  {
     version: '2.0.25',
     date: '2026-12-27',
     title: 'Hier entsteht Ährenfeld',
