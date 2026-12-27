@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { R, BALL, LIFT, MAX_H, MAX_LEVEL, REGIONS, nearRegion, clamp, mix, smooth, noise, terrain, elevation, iceland, crag, CRAG, norm, dirOf, toWorld, toPlanet, mapAt,
-  faceDir, makeTile, selectTiles, behindHorizon, sunAt, moonAt, portLift, atVillage } from './planet-gelaende.js';
+  faceDir, makeTile, selectTiles, behindHorizon, sunAt, moonAt, portLift, atVillage, atSite } from './planet-gelaende.js';
 import { SEEWAYS } from './planet-routen.js';
 import { portOut } from './port-karte.js';
 import { mid, tone, haze, HAZE } from './kugel.js';
@@ -156,7 +156,7 @@ export function createPlanet(still, moving, G) {
       const w = toWorld(d), e = w[1] > .8 ? edge(w) : null, town = e ? Math.max(1 - smooth(6, 48, e.out), 1 - smooth(4, 40, portOut(e.x, e.z))) : 0;
       const extra = r(7) > mix(THIN, 1, town); if (extra && coarse) continue; // aus der Ferne stehen weniger da
       if (r3 > Math.max(.06 + smooth(.1, .3, noise(d[0] * 9, d[1] * 9, d[2] * 9)) * .7, town * (.42 + noise(d[0] * 40, d[1] * 40, d[2] * 40) * .3))) continue;
-      if ((e && G.keepFree(e.x, e.z)) || atVillage(d)) continue;
+      if ((e && G.keepFree(e.x, e.z)) || atVillage(d) || atSite(d)) continue;
       const h = terrain(d); if (h < .035 || h > .42 || Math.abs(d[1]) > .86) continue;
       if (e && e.dist < 200 ? G.onIsland(e.x, e.z, -.4) : nearRegion(d) > .5) continue;
       const pine = r(4) < Math.max(mix(.32, 1, smooth(.66, .86, Math.abs(d[1]))), smooth(.26, .34, h)), T = pick(pine ? needle : leaf, r(5));
