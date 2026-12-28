@@ -152,3 +152,21 @@ test('Bauen und Ausbauen bindet jemanden mit Glasfaser-Zertifikat, alte Baustell
   const q = VILLAGES[3]; W.fiber[q.id] = { done: false, guard: 0, nets: [{ co: A.id, start: W.t, end: W.t + 9, paid: 1, done: false, n: 0, price: 'mid', lvl: 1 }], rents: [] };
   e.certs = []; W.t += 40; stepFiber(W, 40); assert.ok(W.fiber[q.id].done); assert.equal(W.fiber[v.id].nets[0].lvl, 2);
 });
+
+test('Techniker auf der Baustelle austauschen: nur mit Zertifikat und Zeit, der Bau läuft unverändert weiter', () => {
+  const { W, list: [A] } = firms(1), a = A.staff[0], b = { ...a, id: 777777, name: 'Zweite Kraft', founder: false, certs: [], pid: 0 }, swap = (id) => go(W, A, 'fiberswap', { employeeId: id });
+  A.staff = [a, b];
+  assert.throws(() => swap(b.id), /niemand von dir/);
+  a.pid = 0; go(W, A, 'fiber'); const N = W.fiber[v.id].nets[0], end = N.end, cash = A.cash;
+  assert.throws(() => swap(a.id), /schon/); assert.throws(() => swap(-5), /nicht gefunden/);
+  assert.throws(() => swap(b.id), /Zertifikat/); (b.certs ||= []).push('net1', 'fiber1');
+  b.sickUntil = W.t + 5; assert.throws(() => swap(b.id), /krank/); delete b.sickUntil;
+  b.trainUntil = W.t + 5; assert.throws(() => swap(b.id), /Schulung/); delete b.trainUntil;
+  b.busyUntil = W.t + 5; assert.throws(() => swap(b.id), /nicht im Büro/); delete b.busyUntil;
+  b.pid = 77; swap(b.id);
+  const seen = (e) => view(W, A.id).me.staff.find((x) => x.id === e.id);
+  assert.equal(b.pid, 0); assert.equal(b.busyUntil, end); assert.equal(seen(b).fiber.v, v.id);
+  assert.equal(seen(a).fiber, null); assert.equal(seen(a).away, false);
+  assert.equal(N.end, end); assert.equal(A.cash, cash);
+  finish(W); W.t += .01; assert.ok(N.done); assert.equal(seen(b).fiber, null);
+});

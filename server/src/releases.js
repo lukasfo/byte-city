@@ -18,6 +18,34 @@
 
 export const RELEASES = [
   {
+    version: '2.0.32',
+    date: '2026-12-28',
+    title: 'Der Vertrieb drückt die Schulbank',
+    features: [
+      { title: 'Neue Zertifikate für den Vertrieb', text: 'Zum Vertriebs-Profi kommen drei neue dazu: Der CRM-Spezialist ist mit dem Papierkram schneller fertig, der Angebots-Experte hilft dir bei Anfragen, und der Key-Account-Manager hält deine Wartungskunden bei Laune. Du findest sie im Bereich Team unter Weiterbildung. Visitenkarten bitte selbst mitbringen.' },
+    ],
+    fixes: ['In der Weiterbildung steht jetzt auch beim Vertriebs-Profi, was das Zertifikat bringt. Vorher stand dort nur ein einsamer Punkt.'],
+  },
+  {
+    version: '2.0.31',
+    date: '2026-12-28',
+    title: 'Wer macht hier eigentlich was?',
+    features: [
+      { title: 'Alle Arbeiten unter „Projekte“', text: 'Unter „Projekte“ siehst du jetzt alles, womit dein Team beschäftigt ist: neben Aufträgen auch Tickets, Kundenbesuche, Vor-Ort-Einsätze, eigene Software und Weiterbildung. Die Ausrede „Ich hab gerade voll viel zu tun“ lässt sich damit endlich überprüfen.' },
+      { title: 'Glasfaser ist auch ein Projekt', text: 'Neue Leitungen und Ausbauten stehen dort wie ein Auftrag, mit Fortschritt und der Person auf der Baustelle. Brauchst du sie woanders, tauschst du sie gegen jemand anderen mit dem Zertifikat Glasfaser-Techniker aus. Gebaut wird ohne Pause weiter.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.29',
+    date: '2026-12-28',
+    title: 'Das Kind bekommt einen neuen Namen',
+    features: [
+      { title: 'Eigene Produkte umbenennen', text: 'Dein Software-Produkt kannst du jetzt umbenennen, im Bereich Software direkt unter dem Namen. Nutzer, Bewertungen und Funktionen bleiben. Ist es schon veröffentlicht, geht das nur alle drei Spieltage, sonst kommt ja keiner mehr mit.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.28',
     date: '2026-12-27',
     title: 'Glasfaser bis Rübenau',

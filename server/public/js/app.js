@@ -453,7 +453,7 @@
   const TABS = [
     ['boss', 'Chefsachen', 'chefsachen', 'Hier landet alles, was keine Richtlinie für dich entscheidet. Entscheidest du nicht rechtzeitig, gilt die vorsichtigere Antwort.'],
     ['tenders', 'Anfragen', 'anfragen', 'Hier fragen Kunden nach Angeboten. Deine Angebote sind verdeckt, also gut überlegen.'],
-    ['projects', 'Projekte', 'projekte', 'Gewonnene Aufträge. Wer daran arbeitet, entscheidest du (oder deine Richtlinie).'],
+    ['projects', 'Projekte', 'projekte', 'Hier siehst du, womit dein Team beschäftigt ist. Wer an einem Auftrag arbeitet, entscheidest du (oder deine Richtlinie).'],
     ['team', 'Team', 'team', 'Deine Leute und wer gerade einen Job sucht.'],
     ['customers', 'Kunden', 'kunden', 'Deine Wartungskunden bringen jeden Tag Geld, solange sie zufrieden sind.'],
     ['soft', 'Software', 'software', 'Deine Softwaresparte: Entwickler, Software-Aufträge und dein eigenes Produkt.'],
@@ -1095,7 +1095,7 @@
 
   // Nur beim Öffnen scrollen. Bei langen Listen sollen Team und Poolanfang zusammen sichtbar sein.
   function showProjectPool() {
-    const pane = $('pane'), pool = pane.querySelector('.project-pool');
+    const pane = $('pane'), pool = pane.querySelector('.project-pool:not(.fixed)');
     if (!pool || ui.tab !== 'projects' || !ui.drawer) return;
     const card = pool.closest('[data-project]'), team = card.querySelector('.project-team');
     const area = pane.getBoundingClientRect(), box = card.getBoundingClientRect();
@@ -1123,7 +1123,7 @@
   let staffDrag = null;
   function staffTarget(x, y) {
     const el = document.elementFromPoint(x, y);
-    const target = el?.closest('#pane .project-pool, #pane [data-project]');
+    const target = el?.closest('#pane .project-pool:not(.fixed), #pane [data-project]');
     if (!target) return null;
     const to = Number(target.dataset.project || 0);
     return to === staffDrag.from ? null : target;
@@ -1161,7 +1161,7 @@
   }
 
   document.addEventListener('pointerdown', (ev) => {
-    const button = ev.target.closest('#pane .project-person');
+    const button = ev.target.closest('#pane .project-person:not(.fixed)');
     if (!button || !ev.isPrimary || ev.button !== 0 || staffDrag) return;
     if (ev.pointerType === 'touch' && !ev.target.closest('.project-grip')) return;
     button.setPointerCapture(ev.pointerId);
@@ -1206,7 +1206,7 @@
   async function changeProject(employeeId, fromProjectId, projectId) {
     const ok = await act({ type: projectId ? 'assign' : 'unassign', employeeId, fromProjectId, projectId }, true);
     if (!ok || ui.tab !== 'projects' || !ui.drawer) return;
-    const dest = projectId ? `[data-project="${projectId}"] .project-team` : '.project-pool';
+    const dest = projectId ? `[data-project="${projectId}"] .project-team` : '.project-pool:not(.fixed)';
     const area = $('pane').querySelector(dest);
     const el = area?.querySelector(`[data-e="${employeeId}"]`) || area;
     if (!el) return;
@@ -1219,7 +1219,8 @@
 
   function pProjects() {
     const m = me();
-    if (!m.projects.length) return empty('🧰', 'Gerade keine laufenden Projekte. Gewinne einen Auftrag unter Anfragen.');
+    const digs = fiberWorks(), rest = otherWork(m);
+    if (!m.projects.length && !digs.length && !rest) return empty('🧰', 'Gerade keine laufenden Projekte. Gewinne einen Auftrag unter Anfragen.');
     // Grobe Ampel: reicht die Zeit bei der jetzigen Besetzung? (etwa eine Arbeitseinheit pro Person und Stunde)
     const t0 = now();
     const risk = (P) => {
@@ -1230,8 +1231,9 @@
       return need > hours ? 2 : need > hours * 0.7 ? 1 : 0;
     };
     const AMPEL = [['ok', '🟢', 'liegt gut in der Zeit'], ['warn', '🟡', 'wird knapp'], ['ko', '🔴', 'schafft ihr so nicht rechtzeitig']];
-    const list = m.projects.map((P) => [P, risk(P)]).sort((a, b) => b[1] - a[1] || a[0].due - b[0].due);
-    return `<p class="intro">${TAB.projects[3]}</p>` + list.map(([P, r]) => {
+    const list = [...m.projects.map((P) => [P, risk(P)]), ...digs.map((D) => [D, 0])].sort((a, b) => b[1] - a[1] || a[0].due - b[0].due);
+    return `<p class="intro">${TAB.projects[3]}</p>` + (list.length ? '' : '<div class="card small mute">Gerade keine laufenden Projekte. Gewinne einen Auftrag unter Anfragen.</div>') + list.map(([P, r]) => {
+      if (P.village) return fiberWork(P, m);
       const sv = svc(P.s), team = m.staff.filter((e) => e.pid === P.id), t = now();
       const pc = Math.min(100, (P.done / P.work) * 100), [cls, dot, txt] = AMPEL[r];
       return `<div data-project="${P.id}" class="card${r === 2 ? ' risk' : ''}"><button class="row project-head" data-act="project-pool" data-p="${P.id}" aria-expanded="${ui.staffProject === P.id}"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}${P.pkg && P.pkg !== 'premium' && K.PACKAGES?.[P.pkg] ? ` · ${K.PACKAGES[P.pkg].icon} ${esc(K.PACKAGES[P.pkg].name)}` : ''}</span></span></span><b>${eur(P.price)}</b></button>
@@ -1241,7 +1243,44 @@
         ${projNotes(P)}
         ${projectTeam(P, team)}
       </div>`;
+    }).join('') + rest;
+  }
+  // Glasfaser im Bau oder im Ausbau: steht wie ein Projekt in der Liste
+  function fiberWorks() {
+    return (S.villages || []).flatMap((v) => {
+      const dig = v.nets.find((n) => !n.done && firm(n.co)?.mine), job = dig || v.mine?.up;
+      return job ? [{ village: v, up: !dig, start: job.start, due: job.end }] : [];
+    });
+  }
+  function fiberWork(D, m) {
+    const v = D.village, t = now(), key = `fiber:${v.id}`, open = ui.staffProject === key, cert = K.CERTS.fiber1.name;
+    const pc = Math.max(0, Math.min(100, ((t - D.start) / (D.due - D.start)) * 100)), team = m.staff.filter((e) => e.fiber?.v === v.id);
+    const face = (e) => `<span class="project-grip" aria-hidden="true"><span class="project-initials tone${e.id % 4}">${esc(e.founder ? 'Du' : e.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase())}</span></span>`;
+    const info = (e, note) => `<span class="project-info">${esc(e.name)}${e.sick ? ' 🤒' : ''}<span class="mute">${note}</span><span class="ok">✓ zertifiziert</span></span>`;
+    const others = m.staff.filter((e) => e.certs.includes('fiber1') && !team.includes(e)), can = others.filter((e) => !e.sick && !e.training && !e.away), not = others.filter((e) => !can.includes(e));
+    const pool = !open ? '' : `<div class="project-pool fixed"><b class="small">Wer soll übernehmen?</b>
+        <div class="mute small">Der Bau geht ohne Pause weiter.${can.some((e) => e.pid > 0) ? ' Wer gerade an einem Projekt sitzt, fehlt dann dort.' : ''}</div>
+        <div class="chips">${can.map((e) => `<button class="chip project-person fixed" data-act="fiberswap" data-v="${v.id}" data-e="${e.id}" title="Einwechseln">${face(e)}${info(e, staffStatus(e))}<span class="project-sign" aria-hidden="true">⇄</span></button>`).join('')}</div>
+        ${not.length ? `<div class="mute small" style="margin-top:6px">Gerade nicht da: ${not.map((e) => esc(e.name)).join(', ')}</div>` : ''}
+        ${can.length ? '' : `<div class="small" style="margin-top:6px">${others.length ? `Sonst hat gerade niemand mit dem Zertifikat ${hbLink(cert)} Zeit.` : `Sonst hat niemand im Team das Zertifikat ${hbLink(cert)}.`}</div>`}
+      </div>`;
+    return `<div class="card"><button class="row project-head" data-act="fiber-pool" data-v="${v.id}" aria-expanded="${open}"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">🔌</span><span><b>${esc(v.name)}</b><span class="mute small" style="display:block">${D.up ? 'Netz ausbauen' : 'Glasfaser verlegen'}</span></span></span><span class="tag">Eigenes Netz</span></button>
+        <div class="bar"><i style="width:${pc}%"></i></div>
+        <div class="mute small">${Math.floor(pc)} % · fertig in ${dur(Math.max(0, D.due - t))}</div>
+        ${team.length ? `<button class="linkbtn" data-act="fiber-pool" data-v="${v.id}" aria-expanded="${open}">Person austauschen ${open ? '▴' : '▾'}</button>` : ''}
+        <div class="chips project-team">${team.map((e) => `<span class="chip project-person fixed">${face(e)}${info(e, K.ROLES[e.role])}</span>`).join('') || '<span class="mute small">Der Bautrupp schafft den Rest allein.</span>'}</div>
+        ${team.length ? pool : ''}
+      </div>`;
+  }
+  // Alles, was dein Team neben Projekten macht: je Art eine Zeile zum Aufklappen
+  function otherWork(m) {
+    const kind = (e) => (e.sick ? '' : e.training ? 'learn' : e.pid > 0 ? '' : e.pid < 0 ? 'prod' : (m.tickets || []).some((x) => x.wid === e.id) ? 'ticket' : e.fiber ? '' : e.tour ? 'tour' : e.onsite ? 'onsite' : '');
+    const KINDS = [['prod', '🧑‍💻 Eigene Software'], ['onsite', '🔧 Vor-Ort-Einsätze'], ['ticket', '🎫 Tickets'], ['tour', '💼 Kundenbesuche'], ['learn', '🎓 Weiterbildung']];
+    const h = KINDS.map(([k, title]) => {
+      const l = m.staff.filter((e) => kind(e) === k);
+      return l.length ? sec(`work-${k}`, title, l.map((e) => `<div class="small" style="padding:4px 0"><b>${esc(e.name)}</b> <span class="mute">· ${staffStatus(e)}</span></div>`).join(''), false, `${l.length}`) : '';
     }).join('');
+    return h && `<h3 style="margin:16px 0 8px">Außerdem im Einsatz</h3>${h}`;
   }
 
   /* ---------- Team ---------- */
@@ -1252,7 +1291,7 @@
     if (e.plan || e.training || e.temp) return '';
     const busy = staffBusy(e), cut = m.rooms.schulung ? 0.7 : 1;
     const about = (c) => `${c.about || `Hilft bei ${c.topics.map((s) => svc(s)?.name).filter(Boolean).slice(0, 4).join(', ')}`}${c.gate ? `. Nötig für ${c.gate.map((s) => svc(s).name).join(' und ')}` : ''}. Dauert ${c.hours} Stunden.`;
-    return `<div class="small mute" style="margin-top:8px">Zertifikat machen. Kunden schätzen das, die Leute sind stolz drauf, und bei passenden Themen geht es schneller.</div>
+    return `<div class="small mute" style="margin-top:8px">Zertifikat machen. ${e.role === 'sales' ? 'Jedes hilft dem Vertrieb an einer anderen Stelle, und die Leute sind stolz drauf.' : 'Kunden schätzen das, die Leute sind stolz drauf, und bei passenden Themen geht es schneller.'}</div>
       <div class="certpick"><select data-certsel="${e.id}" aria-label="Zertifikat für ${esc(e.name)}">${opts.map(([k, c]) => `<option value="${k}" title="${esc(about(c))}"${ui.certSel?.[e.id] === k ? ' selected' : ''}>${c.icon} ${esc(c.name)} · ${eur(Math.round(c.cost * cut))}${c.gate ? ' 🔓' : ''}</option>`).join('')}</select>
       <button class="btn sec small" data-act="${busy ? 'plancert' : 'certify'}" data-e="${e.id}" title="${busy ? `Startet, sobald ${esc(e.name)} Luft hat` : ''}">${busy ? '📌 Vormerken' : 'Starten'}</button></div>
       <div class="small mute certabout" data-certabout="${e.id}">${esc(about((opts.find(([k]) => k === ui.certSel?.[e.id]) || opts[0])[1]))}</div>`;
@@ -1276,6 +1315,27 @@
     if (e.onsite) return e.onsite.c;
     const T = (m.tickets || []).find((x) => x.wid === e.id); if (T && e.role !== 'desk') return T.c;
     return null;
+  }
+  // Was jemand gerade macht, als kurzer Satz (Team und Projekte)
+  function staffStatus(e) {
+    const m = me(), t = now();
+    if (e.sick) return `<span class="ko">🤒 krank, noch ${dur(e.sickUntil - t)}</span>`;
+    if (e.training && e.trainTempo) return `⏱️ im Zeitmanagement-Training, noch ${dur(e.trainUntil - t)}`;
+    if (e.training && e.trainReview) return `🔍 im Code-Review-Training, noch ${dur(e.trainUntil - t)}`;
+    if (e.training && e.trainCare) return `🧯 im Sorgfaltstraining, noch ${dur(e.trainUntil - t)}`;
+    if (e.training) return e.trainCert ? `🎓 lernt für ${esc(K.CERTS[e.trainCert].name)}, noch ${dur(e.trainUntil - t)}` : `📚 in der Schulung, noch ${dur(e.trainUntil - t)}`;
+    const P = m.projects.find((p) => p.id === e.pid);
+    if (P) return `🛠️ bei ${esc(cust(P.c).name)}`;
+    if (e.pid === -1 || e.pid === -2) { const p = e.pid === -2 ? m.soft?.prod2 : m.soft?.prod; return `🧑‍💻 am eigenen Produkt${p ? ` (${esc(p.name)})` : ''}`; }
+    const T = (m.tickets || []).find((x) => x.wid === e.id);
+    if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
+    if (e.fiber) return `🔌 ${e.fiber.up ? `baut das Netz in ${esc(e.fiber.name)} aus` : `verlegt Glasfaser nach ${esc(e.fiber.name)}`}, noch ${dur(e.fiber.until - t)}`;
+    if (e.tour) return `💼 beim Kunden ${esc(e.tour.name)}`;
+    if (e.onsite) return `🔧 im Vor-Ort-Einsatz bei ${esc(e.onsite.name)}`;
+    if (e.role === 'sales') return m.pol.sales === false ? '💼 im Büro, Kundenbesuche sind ausgeschaltet' : '💼 im Büro, plant den nächsten Kundenbesuch';
+    if (e.away) return '🏖️ hat gerade frei';
+    if (e.ticketHold) return '🎫 bleibt bei den Tickets, bis sie erledigt sind';
+    return '😎 frei, im Büro';
   }
   function pTeam() {
     const m = me(), full = m.staff.filter((e) => !e.temp).length >= m.maxStaff, t = now(); // Leihkräfte belegen keinen Platz
@@ -1308,25 +1368,7 @@
       return `<div class="card small" style="margin:8px 0 0"><div>🤝 ${esc(e.name)} lässt sich leichter abwerben, und Headhunter rufen bevorzugt hier an. Mit einer Verschwiegenheits- und Bindungsvereinbarung ist ${esc(e.name)} so treu wie alle anderen.</div>
         <button class="btn sec small" style="margin-top:6px" data-act="bond" data-e="${e.id}" ${m.cash < e.bond.cost ? 'disabled' : ''}>🤝 Bindungsvereinbarung (${eur(e.bond.cost)} Prämie)</button></div>`;
     };
-    const status = (e) => {
-      if (e.sick) return `<span class="ko">🤒 krank, noch ${dur(e.sickUntil - t)}</span>`;
-      if (e.training && e.trainTempo) return `⏱️ im Zeitmanagement-Training, noch ${dur(e.trainUntil - t)}`;
-      if (e.training && e.trainReview) return `🔍 im Code-Review-Training, noch ${dur(e.trainUntil - t)}`;
-      if (e.training && e.trainCare) return `🧯 im Sorgfaltstraining, noch ${dur(e.trainUntil - t)}`;
-      if (e.training) return e.trainCert ? `🎓 lernt für ${esc(K.CERTS[e.trainCert].name)}, noch ${dur(e.trainUntil - t)}` : `📚 in der Schulung, noch ${dur(e.trainUntil - t)}`;
-      const P = m.projects.find((p) => p.id === e.pid);
-      if (P) return `🛠️ bei ${esc(cust(P.c).name)}`;
-      if (e.pid === -1 || e.pid === -2) { const p = e.pid === -2 ? m.soft?.prod2 : m.soft?.prod; return `🧑‍💻 am eigenen Produkt${p ? ` (${esc(p.name)})` : ''}`; }
-      const T = (m.tickets || []).find((x) => x.wid === e.id);
-      if (T) return e.role === 'desk' ? `🎧 Ticket für ${esc(T.name)}, per Fernwartung` : `🎫 Ticket bei ${esc(T.name)}`;
-      if (e.fiber) return `🔌 ${e.fiber.up ? `baut das Netz in ${esc(e.fiber.name)} aus` : `verlegt Glasfaser nach ${esc(e.fiber.name)}`}, noch ${dur(e.fiber.until - t)}`;
-      if (e.tour) return `💼 beim Kunden ${esc(e.tour.name)}`;
-      if (e.onsite) return `🔧 im Vor-Ort-Einsatz bei ${esc(e.onsite.name)}`;
-      if (e.role === 'sales') return m.pol.sales === false ? '💼 im Büro, Kundenbesuche sind ausgeschaltet' : '💼 im Büro, plant den nächsten Kundenbesuch';
-      if (e.away) return '🏖️ hat gerade frei';
-      if (e.ticketHold) return '🎫 bleibt bei den Tickets, bis sie erledigt sind';
-      return '😎 frei, im Büro';
-    };
+    const status = staffStatus;
     // Sortiert nach Rolle (Reihenfolge wie in K.ROLES), darin nach angezeigter (geschätzter) Stufe
     const roleOrder = Object.keys(K.ROLES), byRole = (e) => { const i = roleOrder.indexOf(e.role); return i < 0 ? roleOrder.length : i; };
     const sorted = [...m.staff].sort((a, b) => byRole(a) - byRole(b) || (b.level || 0) - (a.level || 0) || a.id - b.id);
@@ -1959,8 +2001,11 @@
   function prodCard(m, P) {
     const T = K.TEMPO;
     let h = `<div class="card"><div class="row"><h3>${P.icon} ${esc(P.name)}</h3><span class="tag ${P.launched ? 'ok' : ''}">${P.launched ? `Version ${esc(P.ver)}` : 'in Entwicklung'}</span></div>
+      ${ui.prodName === P.slot ? `<label class="field" style="margin:8px 0">Neuer Name<input id="prodnewname" type="text" maxlength="24" autocomplete="off" value="${esc(P.name)}"></label>
+      <div class="row" style="margin-bottom:8px;justify-content:flex-start;gap:6px"><button class="btn small" data-act="prodrename" data-slot="${P.slot}">Speichern</button><button class="btn sec small" data-act="prodnameopen" data-slot="${P.slot}">Abbrechen</button></div>` : ''}
       <div class="mute small">${esc(P.kind)} · ${P.targets} mögliche Kunden in der Stadt${P.stars != null ? ` · ${starTxt(P.stars)}` : ''}</div>
       ${P.rivals.length ? `<div class="small">Konkurrenz: ${P.rivals.map((r) => `<b style="color:${r.color}">${esc(r.name)}</b> (${esc(r.firm)}${r.stars != null ? `, ${starTxt(r.stars)}` : r.live ? '' : ', in Entwicklung'})`).join(' · ')}</div>` : ''}`;
+    if (ui.prodName !== P.slot) h += `<button class="btn sec small" style="margin-top:6px" data-act="prodnameopen" data-slot="${P.slot}" ${P.nameWait ? 'disabled' : ''}>✏️ ${P.nameWait ? `Umbenennen: noch ${dur(P.nameWait)} warten` : 'Umbenennen'}</button>`;
     if (P.peak && !P.peak.room && (P.peak.now || P.peak.soon)) h += `<div class="card small" style="margin:8px 0 0;border-color:var(--bad)"><b>${P.peak.now ? '🔥 Hochsaison!' : '⚠️ Bald Hochsaison'}</b> Im ${esc(andList(P.peak.months))} wollen besonders viele gleichzeitig rein. Ohne Serverraum können deine Server in die Knie gehen, dann sind die Nutzer sauer.
       <div style="margin-top:6px"><button class="btn small" data-act="gorooms">Serverraum bauen (${eur(P.peak.price)})</button></div></div>`;
     if (P.offer) h += `<div class="card small" style="margin:8px 0 0"><b>💰 Kaufangebot: ${eur(P.offer.price)}</b> von ${P.offer.buyer ? esc(P.offer.buyer) : 'einem Konzern aus der Großstadt'}, gilt bis ${gt(P.offer.until)}.
@@ -2744,6 +2789,8 @@
         ui.staffProject = ui.staffProject === Number(b.dataset.p) ? null : Number(b.dataset.p);
         if (ui.staffProject) requestAnimationFrame(showProjectPool);
         break;
+      case 'fiber-pool': { const k = `fiber:${b.dataset.v}`; ui.staffProject = ui.staffProject === k ? null : k; break; }
+      case 'fiberswap': if (await act({ type: 'fiberswap', village: b.dataset.v, employeeId: id }, true)) { ui.staffProject = null; renderAll(true); } return;
       case 'assign': await changeProject(id, 0, Number(b.dataset.p)); return;
       case 'unassign': await changeProject(id, Number(b.dataset.p), 0); return;
       case 'hire': await act({ type: 'hire', appId: Number(b.dataset.a) }); return;
@@ -2867,7 +2914,9 @@
       case 'softbuild': await act({ type: 'softBuild' }); return;
       case 'prodpick': ui.prodPick = b.dataset.k; break;
       case 'prodstart': await act({ type: 'prodStart', k: ui.prodPick, name: $('prodname')?.value || '' }); return;
-      case 'prodslot': ui.prodSlot = slot; ui.featOpen = 0; break;
+      case 'prodslot': ui.prodSlot = slot; ui.featOpen = 0; ui.prodName = 0; break;
+      case 'prodnameopen': ui.prodName = ui.prodName === slot ? 0 : slot; break;
+      case 'prodrename': if (await act({ type: 'prodRename', slot, name: $('prodnewname')?.value || '' })) { ui.prodName = 0; renderAll(true); } return;
       case 'prodver': await act({ type: 'prodVersion', kind: b.dataset.k, slot }); return;
       case 'featopen': ui.featOpen = ui.featOpen === slot ? 0 : slot; break;
       case 'prodfeat': ui.featOpen = 0; await act({ type: 'prodVersion', kind: 'major', f: b.dataset.k, slot }); return;
@@ -2988,7 +3037,7 @@
         : nobody || prev ? `<div class="mute">${[nobody, prev].filter(Boolean).join(' ')}</div>` : '';
       return `<div class="card small"><div class="row"><b>${c.icon} ${esc(c.name)}${c.gate ? ' 🔓' : ''}</b><span class="mute">${c.hours} Std.</span></div>
         ${hint ? `<div class="ko">${hint}</div>` : ''}
-        <div class="mute">${[c.gate ? `Nötig für ${c.gate.map((s) => svc(s).name).join(' und ')}` : '', (() => { const l = c.topics.filter((s) => !c.gate?.includes(s)).map((s) => svc(s)?.name).filter(Boolean).slice(0, 4); return l.length ? `${c.gate ? 'Hilft auch bei' : 'Hilft bei'} ${l.join(', ')}` : ''; })()].filter(Boolean).join('. ')}.</div>
+        <div class="mute">${[c.about ? esc(c.about) : '', c.gate ? `Nötig für ${c.gate.map((s) => svc(s).name).join(' und ')}` : '', (() => { const l = c.topics.filter((s) => !c.gate?.includes(s)).map((s) => svc(s)?.name).filter(Boolean).slice(0, 4); return l.length ? `${c.gate ? 'Hilft auch bei' : 'Hilft bei'} ${l.join(', ')}` : ''; })()].filter(Boolean).join('. ')}.</div>
         ${who ? `<div>${who}</div>` : ''}${pickRow}</div>`;
     }).join('');
     const n = rows.filter((r) => (r.past || r.open) && !r.has.length && !r.learn.length).length;

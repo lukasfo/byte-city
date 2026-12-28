@@ -1,6 +1,6 @@
 {
   "name": "byte-city-server",
-  "version": "2.0.28",
+  "version": "2.0.32",
   "private": true,
   "description": "Spielserver für Byte City, ein Multiplayer-Aufbauspiel um IT-Systemhäuser",
   "type": "module",
@@ -13,7 +13,7 @@
     "icons": "node tools/icons.mjs"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.22.0",

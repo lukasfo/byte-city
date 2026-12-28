@@ -22,7 +22,7 @@ import { specOf, specNext } from './spec.js';
 import { rentTemp, endTemp } from './temp.js';
 import { hireAzubi } from './azubi.js';
 import { fullOffer } from './komplett.js';
-import { layFiber, rentFiber, endRentFiber, priceFiber, speedFiber } from './fiber.js';
+import { layFiber, rentFiber, endRentFiber, priceFiber, speedFiber, swapFitter } from './fiber.js';
 import { dropServices, lostText } from './wechsel.js';
 
 // Schulung erst, wenn sich die echte Stufe gezeigt hat
@@ -284,6 +284,7 @@ export function act(W, companyId, a) {
     case 'fiberleave': return endRentFiber(C, W, a.village, GameError);
     case 'fiberprice': return priceFiber(C, W, a.village, a.price, GameError);
     case 'fiberspeed': return speedFiber(C, W, a.village, GameError);
+    case 'fiberswap': return swapFitter(C, W, a.village, a.employeeId, GameError);
     case 'upgrade': {
       const nb = BUILDINGS[stageOf(C) + 1];
       if (!nb) throw new GameError('Dein Firmensitz ist schon ganz ausgebaut.');

@@ -21,7 +21,7 @@ export const fiberCost = (v, F, own = 0) => Math.round((FIBER.base + byLen(v, FI
 export const fiberHours = (C, v) => Math.round((FIBER.hours + byLen(v, FIBER.fieldHours, FIBER.far.hours)) * (C?.spec === 'isp' ? FIBER.fast : 1));
 // Bauen und ausbauen kann nur jemand mit dem Glasfaser-Zertifikat, und so lange ist die Person beschäftigt
 const skilled = (C) => C.staff.filter((e) => e.certs?.includes(FIBER.job));
-export const fiberJob = (W, e) => (e.fiber && e.busyUntil > W.t && e.busyUntil === e.fiber.until ? villageOf(e.fiber.v) && { name: villageOf(e.fiber.v).name, up: !!e.fiber.up, until: e.fiber.until } : null);
+export const fiberJob = (W, e) => (e.fiber && e.busyUntil > W.t && e.busyUntil === e.fiber.until ? villageOf(e.fiber.v) && { v: e.fiber.v, name: villageOf(e.fiber.v).name, up: !!e.fiber.up, until: e.fiber.until } : null);
 // Zuerst wer frei ist. Sonst jemand, den die Automatik an ein Projekt gesetzt hat, dort springt dann jemand anderes ein
 function fitter(C, W) {
   const can = skilled(C).filter((e) => !e.plan && !holdsTicket(e, W));
@@ -35,6 +35,21 @@ function noFitter(C, W) {
 function sendFitter(C, W, v, end, up) {
   const e = fitter(C, W); e.pid = 0; e.auto = false; delete e.ticketHold;
   e.busyUntil = end; e.fiber = { v: v.id, until: end, ...(up ? { up: true } : {}) }; return e;
+}
+// Auf der Baustelle übernimmt jemand anderes mit dem Zertifikat. Bauzeit und Kosten ändern sich dadurch nicht
+export function swapFitter(C, W, id, employeeId, GameError) {
+  const v = need(id, GameError), old = C.staff.find((e) => fiberJob(W, e) && e.fiber.v === v.id), e = C.staff.find((x) => x.id === employeeId);
+  if (!old) throw new GameError(`In ${v.name} arbeitet gerade niemand von dir am Netz.`);
+  if (!e) throw new GameError('Mitarbeiter nicht gefunden');
+  if (e === old) throw new GameError(`${e.name} arbeitet dort schon.`);
+  if (!e.certs?.includes(FIBER.job)) throw new GameError(`${e.name} hat das Zertifikat ${CERTS[FIBER.job].name} nicht.`);
+  if (e.sickUntil > W.t) throw new GameError(`${e.name} ist krank.`);
+  if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in einer Schulung.`);
+  if (e.busyUntil > W.t) throw new GameError(`${e.name} ist gerade nicht im Büro.`);
+  e.pid = 0; e.auto = false; delete e.ticketHold;
+  e.fiber = old.fiber; e.busyUntil = old.busyUntil;
+  delete old.fiber; old.busyUntil = W.t;
+  return `${e.name} übernimmt in ${v.name} für ${old.name}`;
 }
 // Bestes Netz im Dorf: dort hängen die Mitnutzer
 const best = (F) => live(F).sort((a, b) => b.lvl - a.lvl || a.end - b.end)[0] || null;
