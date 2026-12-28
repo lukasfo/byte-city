@@ -14,10 +14,6 @@ Schulungen und Zertifikate soll es auch für Vertriebler geben, nicht nur für d
 
 Der Vertrieb soll sich genauer lenken lassen als heute. Welche Einstellungen dazukommen, ist noch offen.
 
-### Alle Arbeiten unter „Projekte“
-
-Der Bereich „Projekte“ soll alles zeigen, womit Mitarbeiter gerade beschäftigt sind, nicht nur Kundenprojekte. Vor allem der Glasfaserausbau soll dort wie ein Projekt erscheinen. Wer mit dem passenden Zertifikat daran arbeitet, lässt sich gegen eine andere Person mit diesem Zertifikat austauschen.
-
 ### Technikstandorte für Internetanbieter
 
 Internetanbieter sollen eigene Standorte mit Routern und Netztechnik aufbauen. Die kosten Geld, machen das Netz aber schneller und ausfallsicherer. So wird der Ausbau mehr zur Abwägung.

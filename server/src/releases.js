@@ -18,6 +18,16 @@
 
 export const RELEASES = [
   {
+    version: '2.0.31',
+    date: '2026-12-28',
+    title: 'Wer macht hier eigentlich was?',
+    features: [
+      { title: 'Alle Arbeiten unter „Projekte“', text: 'Unter „Projekte“ siehst du jetzt alles, womit dein Team beschäftigt ist: neben Aufträgen auch Tickets, Kundenbesuche, Vor-Ort-Einsätze, eigene Software und Weiterbildung. Die Ausrede „Ich hab gerade voll viel zu tun“ lässt sich damit endlich überprüfen.' },
+      { title: 'Glasfaser ist auch ein Projekt', text: 'Neue Leitungen und Ausbauten stehen dort wie ein Auftrag, mit Fortschritt und der Person auf der Baustelle. Brauchst du sie woanders, tauschst du sie gegen jemand anderen mit dem Zertifikat Glasfaser-Techniker aus. Gebaut wird ohne Pause weiter.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.29',
     date: '2026-12-28',
     title: 'Das Kind bekommt einen neuen Namen',
