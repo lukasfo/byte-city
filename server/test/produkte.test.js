@@ -75,3 +75,23 @@ test('Werbung bringt mehr neue Nutzer', () => {
   const without = run(false), withAd = run(true);
   assert.ok(withAd > without * 1.2, `${withAd} gegen ${without}`);
 });
+
+test('Umbenennen: Nutzer und Funktionen bleiben, Namen sind eindeutig, nach der Veröffentlichung mit Wartezeit', () => {
+  const { W, C, P } = setup(), go = (name, o = {}) => act(W, C.id, { type: 'prodRename', name, ...o });
+  P.feats = Object.keys(FEATURES.kanzlei).slice(0, 2);
+  W.subs = { 1: { co: C.id, since: W.t, sat: 70 } };
+  const rest = () => JSON.stringify([{ ...C.prod, name: 0, nameNext: 0 }, W.subs]), before = rest();
+  assert.throws(() => go(' <> '), /mindestens 2 Zeichen/); assert.throws(() => go(undefined), /mindestens 2 Zeichen/);
+  go('Testprodukt'); assert.equal(P.nameNext, undefined, 'gleicher Name kostet keine Wartezeit');
+  go('  Akten<b>blitz  '); assert.equal(P.name, 'Aktenbblitz'); assert.equal(rest(), before);
+  assert.ok(W.log.some((l) => /Testprodukt von .* heißt jetzt Aktenbblitz/.test(l.txt || l.text || JSON.stringify(l))));
+  assert.throws(() => go('Nochmal'), /Spielstunden/); assert.ok(view(W, C.id).me.soft.prod.nameWait > 0);
+  W.t += 73; assert.equal(view(W, C.id).me.soft.prod.nameWait, 0);
+  go('AKTENBBLITZ'); assert.equal(P.name, 'AKTENBBLITZ', 'eigene Schreibweise ändern geht');
+  // Zweites Produkt in Entwicklung: beliebig oft, aber nicht wie das erste
+  C.lvl = 60; C.soft.lvl = 3; act(W, C.id, { type: 'prodStart', k: 'termin', name: 'Zwei', slot: 2 });
+  const n = W.log.length; go('Drei', { slot: 2 }); go('Vier', { slot: 2 });
+  assert.equal(C.prod2.name, 'Vier'); assert.equal(P.name, 'AKTENBBLITZ'); assert.equal(W.log.length, n, 'unveröffentlicht erfährt es niemand');
+  assert.throws(() => go('aktenbblitz', { slot: 2 }), /schon ein anderes Produkt/);
+  const { W: V, C: D } = freshWorld(); assert.throws(() => act(V, D.id, { type: 'prodRename', name: 'Nichts' }), /kein eigenes Produkt/);
+});

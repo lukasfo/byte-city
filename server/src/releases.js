@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.29',
+    date: '2026-12-28',
+    title: 'Das Kind bekommt einen neuen Namen',
+    features: [
+      { title: 'Eigene Produkte umbenennen', text: 'Dein Software-Produkt kannst du jetzt umbenennen, im Bereich Software direkt unter dem Namen. Nutzer, Bewertungen und Funktionen bleiben. Ist es schon veröffentlicht, geht das nur alle drei Spieltage, sonst kommt ja keiner mehr mit.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.28',
     date: '2026-12-27',
     title: 'Glasfaser bis Rübenau',
