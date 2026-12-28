@@ -680,6 +680,7 @@ function linkBlock(F) {
 
 // ---------- Aktionen ----------
 
+const RENAME_WAIT = 72; // Spielstunden zwischen zwei neuen Namen für ein veröffentlichtes Produkt
 export function softAct(W, F, a) {
   // slot 2 = zweites Produkt (gibt es nur mit der Software-Zentrale)
   if (Number(a.slot) === 2 && !F.prod2 && a.type !== 'prodStart' && a.type !== 'softBuild') throw new GameError('Du hast kein zweites Produkt.');
@@ -700,6 +701,23 @@ export function softAct(W, F, a) {
       chron(C, W, '💡', `Arbeit an ${name} begonnen`);
       clog(C, W, `Los geht’s: Dein Team entwickelt ${name} (${D.name}). Für Version 1.0 brauchen deine Entwickler rund ${PROD.v1} Arbeitsstunden.`, 'ok');
       return `${name}: Entwicklung gestartet`;
+    }
+    // Neuer Name: vor Version 1.0 jederzeit, danach nur alle paar Tage, denn die ganze Stadt bekommt es mit
+    case 'prodRename': {
+      if (!P) throw new GameError('Du hast noch kein eigenes Produkt.');
+      const name = cleanName(a.name, 24), old = P.name;
+      if (name.length < 2) throw new GameError('Der Produktname braucht mindestens 2 Zeichen.');
+      if (name === old) return 'Der Name bleibt, wie er ist';
+      if (allProds(W).some((X) => X.prod !== P && X.prod.name.toLowerCase() === name.toLowerCase())) throw new GameError('So heißt schon ein anderes Produkt in der Stadt.');
+      if (P.launched && W.t < (P.nameNext || 0)) throw new GameError(`Die Nutzer müssen sich erst an den neuen Namen gewöhnen. In ${Math.ceil(P.nameNext - W.t)} Spielstunden geht es wieder.`);
+      P.name = name;
+      if (P.launched) {
+        P.nameNext = W.t + RENAME_WAIT;
+        chron(C, W, '✏️', `${old} heißt jetzt ${name}`);
+        worldLog(W, `✏️ Neuer Name: ${old} von ${C.name} heißt jetzt ${name}.`);
+      }
+      adm(W, 'soft', `${C.name} benennt ${old} um in ${name}`, C.id);
+      return `Dein Produkt heißt jetzt ${name}`;
     }
     case 'prodVersion': {
       if (!P?.launched) throw new GameError('Erst muss Version 1.0 fertig sein.');
@@ -858,6 +876,7 @@ function prodView(W, C) {
       viral: P.viral?.until > W.t ? DISTRICTS[P.viral.d]?.name || null : null, rivals: rivals(P.k),
       plans: !!P.plans, plansOk: P.feats.length >= PLANS.min, bigN: targets.filter((cu) => (cu.scale || 1) >= PLANS.from).length,
       proN: P.plans ? subs.filter(([cid]) => { const cu = customer(W, Number(cid)); return cu && planOf(P, cu) === 'pro'; }).length : 0,
+      nameWait: P.launched && P.nameNext > W.t ? Math.ceil(P.nameNext - W.t) : 0,
       ad: P.ad ? { k: P.ad.k, until: P.ad.until, got: P.ad.got } : null, adWait: !P.ad && P.adNext > W.t ? Math.ceil(P.adNext - W.t) : 0,
       own: contractsOf(W, C.id).filter(([cid]) => W.subs?.[cid]?.co === C.id).length,
       stars: starsOf(P), revs: P.revs || [],

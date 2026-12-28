@@ -1959,8 +1959,11 @@
   function prodCard(m, P) {
     const T = K.TEMPO;
     let h = `<div class="card"><div class="row"><h3>${P.icon} ${esc(P.name)}</h3><span class="tag ${P.launched ? 'ok' : ''}">${P.launched ? `Version ${esc(P.ver)}` : 'in Entwicklung'}</span></div>
+      ${ui.prodName === P.slot ? `<label class="field" style="margin:8px 0">Neuer Name<input id="prodnewname" type="text" maxlength="24" autocomplete="off" value="${esc(P.name)}"></label>
+      <div class="row" style="margin-bottom:8px;justify-content:flex-start;gap:6px"><button class="btn small" data-act="prodrename" data-slot="${P.slot}">Speichern</button><button class="btn sec small" data-act="prodnameopen" data-slot="${P.slot}">Abbrechen</button></div>` : ''}
       <div class="mute small">${esc(P.kind)} · ${P.targets} mögliche Kunden in der Stadt${P.stars != null ? ` · ${starTxt(P.stars)}` : ''}</div>
       ${P.rivals.length ? `<div class="small">Konkurrenz: ${P.rivals.map((r) => `<b style="color:${r.color}">${esc(r.name)}</b> (${esc(r.firm)}${r.stars != null ? `, ${starTxt(r.stars)}` : r.live ? '' : ', in Entwicklung'})`).join(' · ')}</div>` : ''}`;
+    if (ui.prodName !== P.slot) h += `<button class="btn sec small" style="margin-top:6px" data-act="prodnameopen" data-slot="${P.slot}" ${P.nameWait ? 'disabled' : ''}>✏️ ${P.nameWait ? `Umbenennen: noch ${dur(P.nameWait)} warten` : 'Umbenennen'}</button>`;
     if (P.peak && !P.peak.room && (P.peak.now || P.peak.soon)) h += `<div class="card small" style="margin:8px 0 0;border-color:var(--bad)"><b>${P.peak.now ? '🔥 Hochsaison!' : '⚠️ Bald Hochsaison'}</b> Im ${esc(andList(P.peak.months))} wollen besonders viele gleichzeitig rein. Ohne Serverraum können deine Server in die Knie gehen, dann sind die Nutzer sauer.
       <div style="margin-top:6px"><button class="btn small" data-act="gorooms">Serverraum bauen (${eur(P.peak.price)})</button></div></div>`;
     if (P.offer) h += `<div class="card small" style="margin:8px 0 0"><b>💰 Kaufangebot: ${eur(P.offer.price)}</b> von ${P.offer.buyer ? esc(P.offer.buyer) : 'einem Konzern aus der Großstadt'}, gilt bis ${gt(P.offer.until)}.
@@ -2867,7 +2870,9 @@
       case 'softbuild': await act({ type: 'softBuild' }); return;
       case 'prodpick': ui.prodPick = b.dataset.k; break;
       case 'prodstart': await act({ type: 'prodStart', k: ui.prodPick, name: $('prodname')?.value || '' }); return;
-      case 'prodslot': ui.prodSlot = slot; ui.featOpen = 0; break;
+      case 'prodslot': ui.prodSlot = slot; ui.featOpen = 0; ui.prodName = 0; break;
+      case 'prodnameopen': ui.prodName = ui.prodName === slot ? 0 : slot; break;
+      case 'prodrename': if (await act({ type: 'prodRename', slot, name: $('prodnewname')?.value || '' })) { ui.prodName = 0; renderAll(true); } return;
       case 'prodver': await act({ type: 'prodVersion', kind: b.dataset.k, slot }); return;
       case 'featopen': ui.featOpen = ui.featOpen === slot ? 0 : slot; break;
       case 'prodfeat': ui.featOpen = 0; await act({ type: 'prodVersion', kind: 'major', f: b.dataset.k, slot }); return;
