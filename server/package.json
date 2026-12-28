@@ -13,7 +13,7 @@
     "icons": "node tools/icons.mjs"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.22.0",
