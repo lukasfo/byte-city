@@ -775,10 +775,17 @@ export const CERTS = {
   trainer: { name: 'Trainer-Schein', icon: '🎓', roles: ['berater', 'sec', 'tech'], cost: 600, hours: 10, topics: ['kurs365', 'kursphish', 'kursdsgvo', 'kursdatev', 'kursazubi', 'kurstafel', 'kurski'], ms: ['awareness'] },
   // Vertriebs-Profi: Vertriebler überzeugen bei Kundenbesuchen besser (wirkt wie SALES_CERT Stufen mehr)
   salespro: { name: 'Vertriebs-Profi', icon: '💼', roles: ['sales'], cost: 700, hours: 12, topics: [], ms: [], about: 'Bei Kundenbesuchen überzeugt dein Vertriebler besser, mehr Kunden nehmen sein Angebot an' },
+  // Weitere Vertriebszertifikate: CRM = Büroarbeit geht schneller (CRM_PACE), Angebote = kleiner Vorteil bei Anfragen (BID_CERT),
+  // Key-Account = Besuche bei eigenen Kunden zählen als Kundenpflege und heben die Zufriedenheit (KEYACC)
+  crm: { name: 'CRM-Spezialist', icon: '🗂️', roles: ['sales'], cost: 600, hours: 10, topics: [], ms: [], about: 'Büroarbeit im Vertrieb geht schneller, so bleibt mehr Zeit für Kundenbesuche' },
+  bidpro: { name: 'Angebots-Experte', icon: '📝', roles: ['sales'], cost: 1000, hours: 16, topics: [], ms: [], about: 'Deine Angebote kommen bei Anfragen etwas besser an, eine Person mit diesem Zertifikat reicht für die ganze Firma' },
+  keyacc: { name: 'Key-Account-Manager', icon: '🤝', roles: ['sales'], cost: 1400, hours: 20, need: 'salespro', topics: [], ms: [], about: 'Besuche zählen als Kundenpflege und machen deine Wartungskunden zufriedener, auch wenn es nichts zu verkaufen gibt' },
   // Software-Architekt: baut auf Sichere Entwicklung auf; große Software-Aufträge, eigenes Produkt schneller (ARCH_PACE)
   arch: { name: 'Software-Architekt', icon: '🏗️', roles: ['dev'], cost: 1300, hours: 18, need: 'secdev', topics: ['portal', 'api', 'app', 'intranet', 'dashboard', 'maschinen', 'dbmove', 'oldprog'], ms: [], about: 'Große Software-Aufträge gelingen besser, und am eigenen Produkt geht es schneller voran' },
 };
 export const SALES_CERT = 2, ARCH_PACE = 1.15;
+export const CRM_PACE = 1.5, BID_CERT = 0.02;
+export const KEYACC = { sat: 4, after: 96 }; // sat = mehr Zufriedenheit pro Besuch, after = ab so vielen Stunden ohne Kontakt lohnt ein reiner Pflegebesuch
 // Firmenzertifikate: bekommt die ganze Firma über ein Audit (Bereich Firma). has/run = Felder im Firmenzustand.
 // staff = Mitarbeiterzertifikat, ohne das die Firma das Zertifikat nicht bekommt und es ruht.
 export const FIRM_CERTS = {

@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.32',
+    date: '2026-12-28',
+    title: 'Der Vertrieb drückt die Schulbank',
+    features: [
+      { title: 'Neue Zertifikate für den Vertrieb', text: 'Zum Vertriebs-Profi kommen drei neue dazu: Der CRM-Spezialist ist mit dem Papierkram schneller fertig, der Angebots-Experte hilft dir bei Anfragen, und der Key-Account-Manager hält deine Wartungskunden bei Laune. Du findest sie im Bereich Team unter Weiterbildung. Visitenkarten bitte selbst mitbringen.' },
+    ],
+    fixes: ['In der Weiterbildung steht jetzt auch beim Vertriebs-Profi, was das Zertifikat bringt. Vorher stand dort nur ein einsamer Punkt.'],
+  },
+  {
     version: '2.0.31',
     date: '2026-12-28',
     title: 'Wer macht hier eigentlich was?',

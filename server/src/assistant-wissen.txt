@@ -58,7 +58,7 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 ## Wartungskunden
 - Bringen jeden Spieltag Geld. Den Preis legst du selbst fest. Erhöhen ärgert, Senken freut.
 - Zufriedenheit steigt langsam von selbst, solange kein Ticket zu lange liegt. Liegengebliebene Tickets drücken sie deutlich. Managed Services wie Helpdesk-Flatrate, Managed Workplace, Microsoft-365-Betreuung und Dokumentation lassen sie schneller steigen.
-- Kundenpflege: Nach etwa einer Spielwoche ohne Kontakt (Besuch, Gespräch, Aufmerksamkeit im Kundenfenster, oder ein Vertriebsbesuch) sinkt, wie zufrieden der Kunde höchstens werden kann. Regelmäßig pflegen.
+- Kundenpflege: Nach etwa einer Spielwoche ohne Kontakt (Besuch, Gespräch, Aufmerksamkeit im Kundenfenster, oder ein Besuch durch einen Key-Account-Manager im Vertrieb) sinkt, wie zufrieden der Kunde höchstens werden kann. Regelmäßig pflegen.
 - Ist der Preis deutlich über dem Üblichen oder der Kunde unzufrieden, holt er irgendwann Vergleichsangebote ein. Du bist mit deinem Preis automatisch dabei und hast einen Bonus je nach Zufriedenheit. Unter Anfragen kannst du nachbessern.
 - Sehr unzufriedene Kunden kündigen und kosten Ruf. Konzerne sind viel strenger: Sie schauen sich schon bei leichtem Ärger um, kündigen früher, und das kostet viel Ruf. Dafür zahlen sie mehr und wollen Techniker vor Ort.
 - Zufriedene Kunden (ab etwa der Mitte der Skala aufwärts) schicken Direktanfragen, sehr zufriedene empfehlen weiter.
@@ -82,11 +82,13 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Komplettkunde 👑: Wartung und mindestens vier Dienste bei derselben Firma, keiner bei anderen. Wird schneller zufrieden, bleibt bei Vergleichsangeboten eher und ist schwerer abzuwerben.
 
 ## Vertrieb
-- Leute im Vertrieb fahren sichtbar zu Kunden, pflegen sie (zählt als Kundenpflege), bieten den passenden Managed Service an und schauen auch bei unzufriedenen Kunden der Konkurrenz vorbei (abschaltbar).
+- Leute im Vertrieb fahren sichtbar zu Kunden, bieten den passenden Managed Service an und schauen auch bei unzufriedenen Kunden der Konkurrenz vorbei (abschaltbar).
 - Automatisch bieten (Richtlinie) geht nur mit jemandem im Vertrieb. Das automatische Bieten hat eine Obergrenze je Firmenstufe.
 - Der Vertrieb passt beim Besuch zu teure Wartungspreise an und hebt viel zu günstige behutsam an (abschaltbar).
 - Das Vertriebsbüro (unter Firma) hat eigene Plätze nur für den Vertrieb und verbessert Angebote etwas. Mehrfach ausbaubar.
 - Ein Vertriebler braucht Zeit für Büroarbeit. Unter Firma zeigt ein Balken, wie ausgelastet der Vertrieb ist.
+- Zertifikate im Vertrieb (Team, Weiterbildung) wirken alle verschieden. Vertriebs-Profi: Kunden nehmen Managed Services bei Besuchen eher an. CRM-Spezialist: schafft Büroarbeit schneller, der Balken sinkt und es bleibt mehr Zeit für Besuche; mehrere im Team helfen mehr. Angebots-Experte: kleiner Vorteil bei allen Anfragen, von Hand und automatisch, zählt nur einmal pro Firma. Key-Account-Manager (erst nach dem Vertriebs-Profi): Besuche bei eigenen Kunden zählen als Kundenpflege und heben die Zufriedenheit, auch ohne etwas zu verkaufen und auch bei ausgelastetem Servicedesk. Normale Vertriebsbesuche ohne dieses Zertifikat zählen nicht als Kundenpflege.
+- Reihenfolge als Tipp: Vertrieb überlastet = CRM-Spezialist, Anfragen gehen knapp verloren = Angebots-Experte, viele Wartungskunden und wenig Zeit zum Pflegen = Key-Account-Manager.
 
 ## Zertifikate
 - Mitarbeiter-Zertifikate macht eine Person im Bereich Team über eine Schulung (Kosten und einige Stunden Abwesenheit). Nur bestimmte Rollen können ein Zertifikat machen, manche bauen aufeinander auf (Basis, Profi, Experte). Geht die Person, ist das Zertifikat weg.

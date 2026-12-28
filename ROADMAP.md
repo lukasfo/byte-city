@@ -2,12 +2,6 @@
 
 Was für Byte City geplant ist. Die Liste zeigt Ideen und Vorhaben, keine festen Termine oder Zusagen. Was schon im Spiel ist, steht in den [Neuigkeiten](server/src/releases.js).
 
-## Als Nächstes
-
-### Zertifikate für den Vertrieb
-
-Schulungen und Zertifikate soll es auch für Vertriebler geben, nicht nur für die Technik.
-
 ## Geplant
 
 ### Mehr Steuerung im Vertrieb
