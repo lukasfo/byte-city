@@ -147,7 +147,7 @@ Ohne den `location /`-Block erscheint die Seite nur, wenn das Spiel nicht antwor
 
 ## Entwicklung
 
-Der Server ist Node.js (ab Version 22) ohne Framework, das Frontend reines JavaScript ohne Build-Schritt, die 3D-Karte zeichnet three.js. PostgreSQL speichert Konten und Welt, dazu kommt Redis.
+Der Server ist Node.js (ab Version 24) ohne Framework, das Frontend reines JavaScript ohne Build-Schritt, die 3D-Karte zeichnet three.js. PostgreSQL speichert Konten und Welt, dazu kommt Redis.
 
 ```bash
 docker compose up -d db redis       # Ports 5432/6379 dafür in docker-compose.yml freigeben
