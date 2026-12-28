@@ -2,7 +2,7 @@
 // Sie kümmern sich vor allem um die eigenen Wartungskunden, schauen aber auch bei unzufriedenen Kunden der
 // Konkurrenz vorbei. Ohne Vertrieb bietet die Automatik auch nicht auf Anfragen (siehe sim.js).
 // Teil der Spiellogik, zusammengeführt in world.js.
-import { MANAGED, CHATTY, SALES_CERT } from '../data.js';
+import { MANAGED, CHATTY, SALES_CERT, CRM_PACE, KEYACC } from '../data.js';
 import { rnd, ri, clamp, clog, pop, fx, baseFor, customer, contractsOf, marketFee, eur, PROTECT_HOURS } from './core.js';
 import { priceFeel } from './market.js';
 import { msBlock, msInterest, msBy } from './market.js';
@@ -21,12 +21,19 @@ const BILL_H = 0.25, BID_H = 0.5, PLAN_H = 0.5; // pro Kunde und Dienst / pro An
 const salesTeam = (C) => C.staff.filter((e) => e.role === 'sales');
 const present = (e, W) => !(e.sickUntil > W.t) && !(e.trainUntil > W.t);
 export const recent = (list, W, h) => (list || []).filter((t) => t > W.t - h);
+const has = (e, k) => (e.certs || []).includes(k);
+// CRM-Spezialisten schaffen die Büroarbeit schneller. Sie wird im anwesenden Team geteilt, also zählt der Durchschnitt.
+function officePace(W, C) {
+  const team = salesTeam(C).filter((e) => present(e, W));
+  return team.length ? team.reduce((s, e) => s + (has(e, 'crm') ? CRM_PACE : 1), 0) / team.length : 1;
+}
 function officeWork(W, C) {
   const own = contractsOf(W, C.id).length, ms = msBy(W, C.id).length;
+  const pace = officePace(W, C);
   return {
-    bill: (own + ms) * BILL_H,
-    bid: C.pol.autoBid ? recent(C.salesBids, W, 24).length * BID_H : 0,
-    plan: C.pol.autoAssign ? C.projects.filter((P) => P.done < P.work).length * PLAN_H : 0,
+    bill: ((own + ms) * BILL_H) / pace,
+    bid: C.pol.autoBid ? (recent(C.salesBids, W, 24).length * BID_H) / pace : 0,
+    plan: C.pol.autoAssign ? (C.projects.filter((P) => P.done < P.work).length * PLAN_H) / pace : 0,
     own,
   };
 }
@@ -40,7 +47,8 @@ export function salesLoad(W, C) {
   const team = salesTeam(C);
   if (!team.length) return null;
   const n = team.filter((e) => present(e, W)).length, o = officeWork(W, C);
-  const deskBusy = deskOver(supportBalance(W, C), 0.9);
+  // Key-Account-Manager besuchen eigene Kunden auch bei ausgelastetem Servicedesk
+  const deskBusy = deskOver(supportBalance(W, C), 0.9) && !team.some((e) => present(e, W) && has(e, 'keyacc'));
   const visit = C.pol.sales === false || deskBusy ? 0 : (o.own / 7) * VISIT_H; // jeden eigenen Kunden einmal pro Woche
   const tasks = { visit, bid: o.bid, bill: o.bill, plan: o.plan };
   const need = visit + o.bid + o.bill + o.plan, have = n * SALES_DAY;
@@ -87,8 +95,9 @@ function bestService(C, W, cu) {
   return best && { s: best, v: bi };
 }
 
-// Ziel für die nächste Fahrt: eigene Kunden zuerst, unzufriedene Kunden der Konkurrenz nur, wenn erlaubt
-function pickTarget(C, W, busyDesk) {
+// Ziel für die nächste Fahrt: eigene Kunden zuerst, unzufriedene Kunden der Konkurrenz nur, wenn erlaubt.
+// Key-Account-Manager fahren auch zu eigenen Kunden, die länger nichts gehört haben, selbst wenn es nichts zu verkaufen gibt.
+function pickTarget(C, W, e, busyDesk) {
   const taken = new Set(C.staff.filter((e) => e.tour).map((e) => e.tour.c));
   const seen = W.salesSeen || {};
   let best = null;
@@ -97,14 +106,15 @@ function pickTarget(C, W, busyDesk) {
     if (!cu || taken.has(cu.id) || (seen[`${cu.id}:${C.id}`] || -1e9) + SALES_COOL > W.t) continue;
     if ((W.msPitch?.[`${cu.id}:${C.id}`] ?? -1e9) + 24 > W.t) continue; // gerade erst ein Angebot bekommen: nicht drängeln
     const mine = ct.co === C.id, fi = feeIssue(C, W, cu, ct);
-    if (mine && busyDesk && !fi) continue; // eigene Kunden bekommen erst wieder etwas, wenn der Servicedesk Luft hat (außer es geht um den Preis)
+    const care = mine && has(e, 'keyacc') && W.t - (ct.care ?? ct.since) >= KEYACC.after;
+    if (mine && busyDesk && !fi && !care) continue; // eigene Kunden bekommen erst wieder etwas, wenn der Servicedesk Luft hat (außer es geht um Preis oder Kundenpflege)
     if (!mine) {
       const H = W.companies[ct.co];
       if (C.pol.salesRivals === false || ct.sat >= 50 || !H || W.t - H.created < PROTECT_HOURS) continue;
     }
     const b = mine && busyDesk ? null : bestService(C, W, cu);
-    if (!b && !fi) continue;
-    const score = (b?.v || 0) + (fi ? (fi === 'high' ? 0.6 : 0.35) : 0) + (mine ? 0.15 : 0) + rnd() * 0.1;
+    if (!b && !fi && !care) continue;
+    const score = (b?.v || 0) + (fi ? (fi === 'high' ? 0.6 : 0.35) : 0) + (care ? 0.3 : 0) + (mine ? 0.15 : 0) + rnd() * 0.1;
     if (!best || score > best.score) best = { cu, s: b?.s, mine, score };
   }
   return best;
@@ -121,7 +131,7 @@ export function stepSales(W, h = 1) {
       if (C.pol.sales === false || (e.salesNext || 0) > W.t) continue;
       if (e.sickUntil > W.t || e.trainUntil > W.t || e.busyUntil > W.t) continue;
       const busyDesk = deskOver(supportBalance(W, C), 0.9);
-      const T = pickTarget(C, W, busyDesk);
+      const T = pickTarget(C, W, e, busyDesk);
       if (!T) {
         e.salesNext = W.t + ri(4, 8);
         if (busyDesk && !C.bot && (C.salesDeskNote || -1e9) + 48 <= W.t) {
@@ -150,14 +160,16 @@ function arrive(C, W, e) {
   if (!C.bot) stamp(C, 'salesHist', W);
   const ct = W.contracts[cu.id], fi = ct && feeIssue(C, W, cu, ct);
   if (fi) fixFee(C, W, e, cu, ct, fi);
-  const mine = ct?.co === C.id, b = mine && deskOver(supportBalance(W, C), 0.9) ? null : bestService(C, W, cu);
+  const mine = ct?.co === C.id, keyacc = mine && has(e, 'keyacc');
+  if (keyacc) { ct.care = W.t; ct.sat = Math.min(100, ct.sat + KEYACC.sat); }
+  const b = mine && deskOver(supportBalance(W, C), 0.9) ? null : bestService(C, W, cu);
   if (!b) {
-    if (!C.bot && !fi) clog(C, W, `Vertrieb: ${e.name} war bei ${cu.name}. Gerade besteht dort kein Bedarf.`, 'auto');
+    if (!C.bot && !fi) clog(C, W, keyacc ? `Vertrieb: ${e.name} hat bei ${cu.name} vorbeigeschaut und sich Zeit genommen. Der Kunde fühlt sich gut betreut.` : `Vertrieb: ${e.name} war bei ${cu.name}. Gerade besteht dort kein Bedarf.`, 'auto');
     return;
   }
   const pct = clamp(Math.round((C.pol.msPct ?? 100) / 5) * 5, 60, 160);
   (W.msPitch ||= {})[`${cu.id}:${C.id}`] = W.t;
-  (W.msOffers ||= []).push({ c: cu.id, s: b.s, co: C.id, pct, at: W.t + ri(3, 8), sales: e.skill + ((e.certs || []).includes('salespro') ? SALES_CERT : 0) }); // Vertriebs-Profi überzeugt besser
+  (W.msOffers ||= []).push({ c: cu.id, s: b.s, co: C.id, pct, at: W.t + ri(3, 8), sales: e.skill + (has(e, 'salespro') ? SALES_CERT : 0) }); // Vertriebs-Profi überzeugt besser
   pop(W, cu.x, cu.y, 'bid', MANAGED[b.s].name, C, true);
   if (!C.bot) stamp(C, 'salesOffers', W);
   if (!C.bot) clog(C, W, `Vertrieb: ${e.name} war bei ${cu.name} und hat ${MANAGED[b.s].name} angeboten (${pct} % vom üblichen Preis). Der Kunde überlegt ein paar Stunden.`, 'auto');

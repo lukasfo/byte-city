@@ -1291,7 +1291,7 @@
     if (e.plan || e.training || e.temp) return '';
     const busy = staffBusy(e), cut = m.rooms.schulung ? 0.7 : 1;
     const about = (c) => `${c.about || `Hilft bei ${c.topics.map((s) => svc(s)?.name).filter(Boolean).slice(0, 4).join(', ')}`}${c.gate ? `. Nötig für ${c.gate.map((s) => svc(s).name).join(' und ')}` : ''}. Dauert ${c.hours} Stunden.`;
-    return `<div class="small mute" style="margin-top:8px">Zertifikat machen. Kunden schätzen das, die Leute sind stolz drauf, und bei passenden Themen geht es schneller.</div>
+    return `<div class="small mute" style="margin-top:8px">Zertifikat machen. ${e.role === 'sales' ? 'Jedes hilft dem Vertrieb an einer anderen Stelle, und die Leute sind stolz drauf.' : 'Kunden schätzen das, die Leute sind stolz drauf, und bei passenden Themen geht es schneller.'}</div>
       <div class="certpick"><select data-certsel="${e.id}" aria-label="Zertifikat für ${esc(e.name)}">${opts.map(([k, c]) => `<option value="${k}" title="${esc(about(c))}"${ui.certSel?.[e.id] === k ? ' selected' : ''}>${c.icon} ${esc(c.name)} · ${eur(Math.round(c.cost * cut))}${c.gate ? ' 🔓' : ''}</option>`).join('')}</select>
       <button class="btn sec small" data-act="${busy ? 'plancert' : 'certify'}" data-e="${e.id}" title="${busy ? `Startet, sobald ${esc(e.name)} Luft hat` : ''}">${busy ? '📌 Vormerken' : 'Starten'}</button></div>
       <div class="small mute certabout" data-certabout="${e.id}">${esc(about((opts.find(([k]) => k === ui.certSel?.[e.id]) || opts[0])[1]))}</div>`;
@@ -3037,7 +3037,7 @@
         : nobody || prev ? `<div class="mute">${[nobody, prev].filter(Boolean).join(' ')}</div>` : '';
       return `<div class="card small"><div class="row"><b>${c.icon} ${esc(c.name)}${c.gate ? ' 🔓' : ''}</b><span class="mute">${c.hours} Std.</span></div>
         ${hint ? `<div class="ko">${hint}</div>` : ''}
-        <div class="mute">${[c.gate ? `Nötig für ${c.gate.map((s) => svc(s).name).join(' und ')}` : '', (() => { const l = c.topics.filter((s) => !c.gate?.includes(s)).map((s) => svc(s)?.name).filter(Boolean).slice(0, 4); return l.length ? `${c.gate ? 'Hilft auch bei' : 'Hilft bei'} ${l.join(', ')}` : ''; })()].filter(Boolean).join('. ')}.</div>
+        <div class="mute">${[c.about ? esc(c.about) : '', c.gate ? `Nötig für ${c.gate.map((s) => svc(s).name).join(' und ')}` : '', (() => { const l = c.topics.filter((s) => !c.gate?.includes(s)).map((s) => svc(s)?.name).filter(Boolean).slice(0, 4); return l.length ? `${c.gate ? 'Hilft auch bei' : 'Hilft bei'} ${l.join(', ')}` : ''; })()].filter(Boolean).join('. ')}.</div>
         ${who ? `<div>${who}</div>` : ''}${pickRow}</div>`;
     }).join('');
     const n = rows.filter((r) => (r.past || r.open) && !r.has.length && !r.learn.length).length;
