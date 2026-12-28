@@ -22,6 +22,10 @@ Der Bereich „Projekte“ soll alles zeigen, womit Mitarbeiter gerade beschäft
 
 Internetanbieter sollen eigene Standorte mit Routern und Netztechnik aufbauen. Die kosten Geld, machen das Netz aber schneller und ausfallsicherer. So wird der Ausbau mehr zur Abwägung.
 
+### Netz-Statistik für Internetanbieter
+
+Eine Statistik soll zeigen, wie stabil und wie schnell das eigene Netz ist, für Glasfaser und später auch für Satelliten-Internet. So wird sichtbar, was neue Technikstandorte und Satelliten bringen.
+
 ### Umstieg auf Node.js 24
 
 Der Server läuft heute mit Node.js 22, dessen Support am 30. April 2027 endet. Der Umstieg soll vorher erledigt sein. Im Spiel ändert sich dadurch nichts.
