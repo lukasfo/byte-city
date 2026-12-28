@@ -11,6 +11,7 @@ import * as store from './game/store.js';
 import { cleanupSessions } from './auth.js';
 import { logError } from './errlog.js';
 import { clientBuild } from './assets.js';
+import { startPlay, flushPlay } from './playtime.js';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon' };
@@ -108,6 +109,7 @@ async function main() {
   await store.loadWorld();
   await announceSetup();
   store.start();
+  startPlay((err) => logError('server', err));
   setInterval(() => cleanupSessions().catch(() => {}), 6 * 3600 * 1000).unref();
   server.listen(config.port, () => console.log(`[start] Byte City ${config.version} läuft auf Port ${config.port}`));
 }
@@ -124,6 +126,7 @@ async function shutdown() {
   server.close();
   server.closeIdleConnections();
   await store.stop();
+  await flushPlay().catch((err) => console.error('[stop] Spielzeit nicht gespeichert:', err.message));
   await Promise.allSettled([pool.end(), redis.isOpen ? redis.quit() : null]);
   process.exit(0);
 }

@@ -19,6 +19,8 @@
     return `vor ${Math.round(m / 1440)} Tagen`;
   };
   const dur = (s) => (s < 3600 ? `${Math.round(s / 60)} Min.` : s < 172800 ? `${Math.round(s / 3600)} Std.` : `${Math.round(s / 86400)} Tage`);
+  // Spielzeit in Sekunden, als Stunden und Minuten
+  const span = (s) => { const m = Math.round((s || 0) / 60); return m < 60 ? `${m} Min.` : m % 60 && m < 6000 ? `${Math.floor(m / 60)} Std. ${m % 60} Min.` : `${nf.format(Math.round(m / 60))} Std.`; };
   const hoursAgo = (d) => (d ? (Date.now() - new Date(d).getTime()) / 3600000 : Infinity);
 
   async function api(path, body) {
@@ -230,6 +232,7 @@
         <td>${u.firm ? `<b>${esc(u.firm)}</b><div class="mute small">${f ? `Stufe ${f.lvl} · ${f.done} Aufträge · ${f.contracts} Verträge` : ''}</div>` : '<span class="mute">keine Firma</span>'}</td>
         <td class="num hide-m">${u.place ? `${u.place}.` : '–'}</td>
         <td class="num hide-m">${u.value != null ? keur(u.value) : '–'}</td>
+        <td class="num hide-m small" title="${esc(`Letzte 7 Tage: ${span(u.play?.week.open)} offen, davon ${span(u.play?.week.active)} im Vordergrund`)}">${u.play?.week.open ? span(u.play.week.open) : '–'}</td>
         <td class="hide-m small mute" title="${esc(`Zuletzt aktiv ${when(u.lastSeen)}, zuletzt angemeldet ${when(u.lastLogin)}`)}">${esc(ago(u.lastSeen))}</td>
         <td class="act"><span class="mute" aria-hidden="true">›</span></td></tr>`;
     }).join('');
@@ -237,11 +240,19 @@
       <div class="grid2">
         <div class="stack">
           <div class="searchbar"><input type="text" id="filter" placeholder="Suchen nach Name oder Firma" value="${esc(filter)}" aria-label="Spieler suchen"><span class="kbd hide-m" title="Taste / springt in die Suche">/</span></div>
-          <div class="card" style="padding:6px 10px">${A.users.length ? `<table class="list"><thead><tr><th>Spieler</th><th>Firma</th><th class="num hide-m">Platz</th><th class="num hide-m">Firmenwert</th><th class="hide-m">Zuletzt da</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="mute">Niemand gefunden.</td></tr>'}</tbody></table>`
+          <div class="card" style="padding:6px 10px">${A.users.length ? `<table class="list"><thead><tr><th>Spieler</th><th>Firma</th><th class="num hide-m">Platz</th><th class="num hide-m">Firmenwert</th><th class="num hide-m" title="Wie lange das Spiel in den letzten 7 Tagen offen war">Spielzeit 7 Tage</th><th class="hide-m">Zuletzt da</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="mute">Niemand gefunden.</td></tr>'}</tbody></table>`
             : '<div class="empty"><span class="big">👋</span>Noch keine Spieler. Schick den Einladungscode an deine Kollegen.</div>'}</div>
         </div>
         <div class="stack">${inviteCard()}</div>
       </div>`;
+  }
+
+  // Wie lange ein Spieler das Spiel offen hatte
+  function playCard(u) {
+    const p = u.play, rows = p ? [['Heute', p.today], ['Letzte 7 Tage', p.week], ['Insgesamt', p.total]] : [];
+    return `<div class="card" style="padding:14px 16px"><h2>⏱️ Spielzeit</h2>${p ? `<table class="list"><thead><tr><th></th><th class="num">Offen</th><th class="num">Im Vordergrund</th></tr></thead><tbody>${rows.map(([n, t]) => `<tr><td>${n}</td><td class="num"><b>${span(t.open)}</b></td><td class="num">${span(t.active)}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="mute small">Noch keine Spielzeit erfasst.</p>'}
+      <p class="mute small" style="margin:8px 0 0">Offen zählt auch Tabs im Hintergrund.${A.playSince ? ` Erfasst seit ${when(`${A.playSince}T12:00:00`, { day: '2-digit', month: '2-digit', year: 'numeric' })}.` : ''}</p></div>`;
   }
 
   // Detailansicht eines Spielers als Seitenleiste
@@ -262,6 +273,7 @@
       <div class="body">
         ${f ? `<div class="kv">${kv.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
           <div class="helps">${firmHelps(f)}</div>` : '<div class="notice">Dieser Spieler hat gerade keine Firma.</div>'}
+        ${playCard(u)}
         <div class="card" style="padding:14px 16px"><h2>📜 Protokoll der Firma</h2>${log.length ? `<div class="feed">${log.map(logRow).join('')}</div>` : '<p class="mute small">Noch nichts protokolliert.</p>'}</div>
         ${f ? `<details class="fold"><summary>✏️ Firma umbenennen</summary><div><form id="renameform" data-u="${u.id}"><label class="field">Neuer Name<input type="text" name="name" maxlength="28" minlength="2" required value="${esc(f.name)}"></label><span class="mute small">Der Spieler bekommt dazu eine Nachricht im Bericht.</span><div class="row end"><button class="btn sec small">Umbenennen</button></div></form></div></details>
           ${f.logoImg ? `<details class="fold"><summary>🎨 Eigenes Logo</summary><div class="row between"><img src="/api/logo/${esc(f.logoImg)}.png" alt="Logo von ${esc(f.name)}" width="56" height="56" style="border-radius:8px;background:#fff;border:1px solid #dde2e6;object-fit:contain"><span class="small" style="flex:1;margin:0 12px">Passt das Logo nicht in die Stadt, kannst du es entfernen. Die Firma bekommt ihr Symbol zurück und der Spieler eine Nachricht.</span>${dangerBtn(`lg${u.id}`, 'rmlogo', '✕ Logo entfernen', 'Wirklich entfernen?', `data-u="${u.id}"`)}</div></details>` : ''}
