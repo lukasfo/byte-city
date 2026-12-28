@@ -236,7 +236,8 @@
     // im Hintergrund nur alle 30 Sekunden abfragen, damit Chefsachen trotzdem im Tab-Titel auftauchen
     if (document.hidden && S && Date.now() - receivedAt < 30000) return;
     try {
-      apply(await api(S?.mapKey ? `/api/state?map=${S.mapKey}` : '/api/state'));
+      const q = [S?.mapKey ? `map=${S.mapKey}` : '', document.hidden ? 'bg=1' : ''].filter(Boolean).join('&');
+      apply(await api(`/api/state${q ? `?${q}` : ''}`));
       if (failing) { failing = false; $('offline').hidden = true; }
     } catch (err) {
       if (!$('game').hidden) { failing = true; $('offline').hidden = false; }
