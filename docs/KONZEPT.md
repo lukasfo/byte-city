@@ -285,6 +285,12 @@ Dazu kommen seit 2.0.20 Konzerne mit festem Standort (CORPS mit `site` und `grou
 - Anfragen laufen länger (18 bis 30 Stunden) und stehen im Stadtgeflüster. Wartung zahlen sie anteilig weniger (2,2 % statt 4 %, bis 1.5.10 1,2 %), absolut aber sehr viel.
 - Seit 1.5.11 schwerer zu halten (world/onsite.js, ONSITE in data.js): Einen Wartungsvertrag gibt es nur mit mindestens 3 Technikern. Etwa alle 2 bis 3 Spieltage will der Konzern einen Vor-Ort-Einsatz mit 2 bis 3 Technikern für 4 bis 7 Stunden, Frist 30 Stunden. Die Automatik schickt freie Techniker hin, 8 Stunden vor der Frist auch automatisch verteilte von Projekten. Bezahlung 60 € je Technikerstunde (verspätet die Hälfte). Verpasste Frist: Stimmung sinkt um 14, 28, 42 ..., alle 12 Stunden erneut. Konzerne holen schon unter Stimmung 70 Vergleichsangebote ein und kündigen unter 20 statt 15 (Ruf minus 40).
 
+### Funktionen für eigene Software (24 seit 2.0.33)
+
+- `FEATURES` in data.js: 14 gemeinsame und 10 je Produktart, jedes große Update baut eine ein. Die Wirkung (`eff`) ist verdeckt, Spieler sehen nur Stichworte.
+- `pull` (Datenübernahme) zieht unzufriedene Nutzer der Konkurrenz an, `port` wirkt nur in Salzhafen, `slow` bremst alle weiteren Versionen.
+- Ab der 17. Funktion zählt jede nur noch zu einem Viertel für Bekanntheit, Zufriedenheit und Verkaufspreis (`FEAT_FULL`, `FEAT_REST`). Der Preisaufschlag durch Funktionen steigt ab 40 % nur noch halb so schnell.
+
 ### Glasfaser in den Dörfern (Wettbewerb seit 2.0.23)
 
 - `W.fiber[dorf] = { done, guard, nets, rents }` (world/fiber.js, Werte in `FIBER`). `done` heißt: Das Dorf ist am Netz, Betriebe fragen an. Alte Stände (eine Leitung je Dorf) stellt `moveFiber` einmal um.

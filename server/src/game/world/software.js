@@ -15,7 +15,7 @@ import { PROD_TEXT } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, clamp, own, cleanName, eur, nextId, freePlotList, chron, clog, worldLog, pop, customer, hasCert, adm, softLvl,
-  prodTarget, prodMarket, prodFee, subsOf, offGrid, seasonFor, monthOf, autoFree, onTicketHold, holdsTicket, contractsOf, linkedProds, modFee, planOf, pctFeel, featDef, featList, prodEff
+  prodTarget, prodMarket, prodFee, subsOf, offGrid, seasonFor, monthOf, autoFree, onTicketHold, holdsTicket, contractsOf, linkedProds, modFee, planOf, pctFeel, featDef, featList, prodEff, featWeight, atPort
 } from './core.js';
 import { moodOf } from './market.js';
 import { staffWork, workPace } from './company.js';
@@ -218,6 +218,8 @@ function spiceRel(C) {
 }
 const whoText = (k) => ({ kanzlei: 'Kanzleien', termin: 'Praxen und Studios', schule: 'Schulen', handwerk: 'Handwerksbetriebe', gastro: 'Gastronomie und Hotels', produktion: 'Fabriken und Logistik', kurse: 'Fahrschulen, Museen und Studios' }[k] || 'die Stadt');
 
+// Bautempo neuer Versionen: Arbeitsweise und Funktionen, die dauerhaft Mehrarbeit machen
+const paceOf = (P) => (TEMPO[P.tempo]?.pace || 1) * prodEff(P).slow;
 // Arbeit am Produkt: erst Fehlermeldungen (Sicherheitslücken zuerst), dann die laufende Version
 function stepProduct(C, W, h) {
   const P = C.prod;
@@ -252,12 +254,12 @@ function stepProduct(C, W, h) {
   const X = P.custom;
   if (X && cap > 0) {
     const use = Math.min(cap, X.work - X.done);
-    X.done += use * (TEMPO[P.tempo]?.pace || 1); cap -= use;
+    X.done += use * paceOf(P); cap -= use;
     if (X.done >= X.work) finishCustom(C, W);
   }
   if (P.custom && W.t > P.custom.due) failCustom(C, W);
   if (P.job && cap > 0) {
-    P.job.done += cap * (TEMPO[P.tempo]?.pace || 1);
+    P.job.done += cap * paceOf(P);
     if (P.job.done >= P.job.work) finishJob(C, W);
   }
   // Liegengebliebene Fehlermeldungen machen Nutzer ungeduldig
@@ -432,7 +434,7 @@ function exitOffer(W, C) {
   const targets = targetsOf(W, C).length, room = Math.max(0, targets * PROD.maxShare - n) / Math.max(1, targets);
   const age = clamp(PROD.exitYoung + (1 - PROD.exitYoung) * ((W.t - P.launched) / PROD.exitMature), PROD.exitYoung, 1);
   const recent = (C.exits || []).filter((t) => W.t - t < PROD.exitMemory).length;
-  const v = profit * PROD.exitDays * (0.5 + (P.stars ?? 3) / 5) * (0.8 + room) * (0.85 + rnd() * 0.3) * (1 + P.feats.length * 0.04) * (P.bugs > 50 ? 0.7 : 1)
+  const v = profit * PROD.exitDays * (0.5 + (P.stars ?? 3) / 5) * (0.8 + room) * (0.85 + rnd() * 0.3) * (1 + featWeight(P.feats.length) * 0.04) * (P.bugs > 50 ? 0.7 : 1)
     * age * Math.pow(PROD.exitRepeat, recent);
   return Math.max(1000, Math.round(v / 1000) * 1000);
 }
@@ -488,8 +490,8 @@ function appeal(W, C, cu, stats) {
   if ((W.subCool?.[`${cu.id}:${C.id}`] || 0) > W.t) return 0;
   const priceF = clamp(1.6 - pctFeel(P, cu) / 100, 0.1, 1.2);
   const repF = 0.6 + C.rep / (C.rep + 800);
-  const featF = 0.8 + 0.2 * P.feat, eff = prodEff(P);
-  const effF = (1 + eff.app) * (1 + (isBig(cu) ? eff.big : eff.small));
+  const featF = 0.8 + 0.2 * featWeight(P.feat), eff = prodEff(P);
+  const effF = (1 + eff.app) * (1 + (isBig(cu) ? eff.big : eff.small)) * (1 + (atPort(cu) ? eff.port : 0));
   const starF = P.stars != null ? 0.6 + 0.1 * P.stars : 1;
   const fan = P.fans?.[cu.id] > W.t ? 3 : 1, hype = P.hype > W.t ? PROD.hypeF : 1;
   const ownF = W.contracts[cu.id]?.co === C.id ? 2 : 1;
@@ -526,7 +528,7 @@ function stepSubs(W, h) {
       if (x.mod && linkedProds(C)) { const mf = modFee(C, cu, x); book(C, 'soft', (mf / 24) * h); C.earned += (mf / 24) * h; book(C, 'host', -(modHost(C, cu, x) / 24) * h); }
       const loyal = eff.loyal * (x.mod ? LINK.loyal : 1);
       // Zufriedenheit pendelt sich ein: Funktionen gut, Fehler und hoher Preis schlecht
-      const target = 66 + (P.feat - 1) * 3 + eff.sat - P.bugs * 0.35 - Math.max(0, feel - 100) * 0.4 + Math.max(0, 100 - feel) * 0.1 + (W.contracts[cu.id]?.co === C.id ? 4 : 0)
+      const target = 66 + (featWeight(P.feat) - 1) * 3 + eff.sat - P.bugs * 0.35 - Math.max(0, feel - 100) * 0.4 + Math.max(0, 100 - feel) * 0.1 + (W.contracts[cu.id]?.co === C.id ? 4 : 0)
         - Math.min(PROD.repsMax, P.reps.length * PROD.repsSat);
       x.sat = clamp(x.sat + (target - x.sat) * Math.min(1, 0.03 * h), 0, 100);
       // Fehlermeldungen: je mehr versteckte Fehler, desto öfter
@@ -549,10 +551,12 @@ function stepSubs(W, h) {
       }
       if (linkedProds(C)) stepModule(C, W, cu, x, h);
       // Wechsel zu einem deutlich besseren Produkt (frisch gestartete Produkte sind ein paar Tage geschützt)
-      if (x.sat < 50 && W.t - P.launched >= PROD.protect && rnd() < 0.004 * h * loyal) {
-        const mine = appeal(W, C, cu, stats);
-        const alt = prods.filter((F) => F.prod !== P && F.prod.k === P.k && DISTRICTS[cu.d].lvl <= F.lvl).sort((a, b) => appeal(W, b, cu, stats) - appeal(W, a, cu, stats))[0];
-        if (alt && appeal(W, alt, cu, stats) > mine * 1.3) {
+      // Mit Datenübernahme fällt der Umzug zu diesem Anbieter leichter: öfter und schon bei kleinerem Vorsprung
+      const tug = x.sat < 50 ? Math.max(1, ...prods.filter((F) => F.prod !== P && F.prod.k === P.k).map((F) => prodEff(F.prod).pull)) : 1;
+      if (x.sat < 50 && W.t - P.launched >= PROD.protect && rnd() < 0.004 * h * loyal * tug) {
+        const mine = appeal(W, C, cu, stats), lure = (F) => appeal(W, F, cu, stats) * prodEff(F.prod).pull;
+        const alt = prods.filter((F) => F.prod !== P && F.prod.k === P.k && DISTRICTS[cu.d].lvl <= F.lvl).sort((a, b) => lure(b) - lure(a))[0];
+        if (alt && lure(alt) > mine * 1.3 && (tug === 1 || rnd() < prodEff(alt.prod).pull / tug)) {
           W.subs[cu.id] = { ...subRec(alt, 65), since: W.t };
           P.reps = P.reps.filter((r) => r.c !== cu.id); dropWish(P, cu.id);
           AW.note(alt, 'appNew');
@@ -870,7 +874,7 @@ function prodView(W, C) {
     return {
       slot: slotOf(C), pid: pidOf(C), k: P.k, name: P.name, icon: PRODUCTS[P.k].icon, kind: PRODUCTS[P.k].name, ver: verText(P), launched: P.launched || null, tempo: P.tempo, pct: P.pct,
       job: P.job ? { kind: P.job.kind, prog: clamp(P.job.done / P.job.work, 0, 1), next: P.job.kind === 'v1' ? '1.0' : P.job.kind === 'link' ? verText(P) : P.job.kind === 'minor' ? `${P.ver[0]}.${P.ver[1] + 1}` : `${P.ver[0] + 1}.0`,
-        hours: (() => { const r = devs.filter((e) => onProduct(e, C) && !(e.sickUntil > W.t)).reduce((a, e) => a + workPace(e, W) * ((e.certs || []).includes('arch') ? ARCH_PACE : 1), 0) * (TEMPO[P.tempo]?.pace || 1); return r ? Math.ceil((P.job.work - P.job.done) / r) : null; })() } : null,
+        hours: (() => { const r = devs.filter((e) => onProduct(e, C) && !(e.sickUntil > W.t)).reduce((a, e) => a + workPace(e, W) * ((e.certs || []).includes('arch') ? ARCH_PACE : 1), 0) * paceOf(P); return r ? Math.ceil((P.job.work - P.job.done) / r) : null; })() } : null,
       users: n, targets: targets.length, mood: avg == null ? null : moodOf(avg), bugs: bugText(P, n), reps: repText(P.reps.length), repN: P.reps.length,
       sec: sec ? { due: sec.public ? null : sec.due } : null, income, host: Math.round(hostOf(W, C) * 10) / 10, market, interest,
       viral: P.viral?.until > W.t ? DISTRICTS[P.viral.d]?.name || null : null, rivals: rivals(P.k),
@@ -882,7 +886,7 @@ function prodView(W, C) {
       stars: starsOf(P), revs: P.revs || [],
       feats: (P.feats || []).map((f) => { const d = featDef(P.k, f); return { k: f, name: d.name, icon: d.icon }; }),
       // Funktionskatalog: was noch geht, mit Wünschen und groben Hinweisen auf die Wirkung
-      open: openFeats(P).map(([f, d]) => ({ k: f, name: d.name, icon: d.icon, text: d.text, work: d.work, wish: wishN(P, f), need: d.need && !P.feats?.includes(d.need) ? featName(P, d.need) : null, tags: featTags(d.eff) }))
+      open: openFeats(P).map(([f, d]) => ({ k: f, own: !Object.hasOwn(FEATURES.common, f), name: d.name, icon: d.icon, text: d.text, work: d.work, wish: wishN(P, f), need: d.need && !P.feats?.includes(d.need) ? featName(P, d.need) : null, tags: featTags(d.eff) }))
         .sort((a, b) => b.wish - a.wish || (a.need ? 1 : 0) - (b.need ? 1 : 0) || a.work - b.work),
       jobFeat: P.job?.f ? { name: featName(P, P.job.f), icon: featDef(P.k, P.job.f).icon } : null,
       custom: P.custom ? (() => { const cu = customer(W, P.custom.c), d = featDef(P.k, P.custom.f); return { c: cu?.name || '?', name: d.name, icon: d.icon, all: P.custom.all, prog: clamp(P.custom.done / P.custom.work, 0, 1), due: P.custom.due, bonus: P.custom.bonus }; })() : null,
@@ -898,8 +902,10 @@ function featTags(e) {
   const t = [];
   if (e.app >= 0.3) t.push('viel Interesse'); else if (e.app) t.push('mehr Interesse');
   if (e.big) t.push('große Kunden');
-  if (e.small) t.push('kleine Kunden');
-  if (e.sat) t.push('zufriedener');
+  if (e.small > 0) t.push('kleine Kunden'); else if (e.small) t.push('Kleine murren');
+  if (e.port) t.push('beliebt in Salzhafen');
+  if (e.pull > 1) t.push('holt Kunden der Konkurrenz');
+  if (e.sat > 0) t.push('zufriedener'); else if (e.sat) t.push('nervt etwas');
   if (e.fee) t.push('höherer Preis geht');
   if (e.viral > 1) t.push('Stadtgespräch');
   if (e.loyal < 1) t.push('treuer');
@@ -907,6 +913,7 @@ function featTags(e) {
   if (e.sec < 1) t.push('sicherer');
   if (e.sec > 1) t.push('heikel');
   if (e.host > 1) t.push('teureres Hosting');
+  if (e.slow < 1) t.push('macht später mehr Arbeit');
   if (e.bugs) t.push('knifflig');
   return t;
 }

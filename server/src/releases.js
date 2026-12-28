@@ -18,6 +18,16 @@
 
 export const RELEASES = [
   {
+    version: '2.0.33',
+    date: '2026-12-28',
+    title: 'Mehr Funktionen für deine Software',
+    features: [
+      { title: 'Acht neue Funktionen je Produkt', text: 'Für dein eigenes Produkt gibt es jetzt 24 statt 16 Funktionen. Sechs passen zu jeder Software, etwa Rollen und Rechte oder mehrere Sprachen. Dazu kommen je zwei für deine Zielgruppe, vom Navi für Gabelstapler bis zum Anrufbeantworter, der selbst Termine vergibt.' },
+      { title: 'Nicht alles hat nur Vorteile', text: 'Die Zwei-Faktor-Anmeldung macht dein Produkt sicherer, nervt aber kleine Kunden. Mit der Datenübernahme holst du leichter unzufriedene Kunden der Konkurrenz. Was eine Funktion bringt, steht wie immer dabei, bevor du sie einbaust.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.32',
     date: '2026-12-28',
     title: 'Der Vertrieb drückt die Schulbank',

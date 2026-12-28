@@ -1994,11 +1994,12 @@
   function featChooser(P) {
     return `<div class="card" style="margin:8px 0 0"><div class="row"><b>✨ Was kommt ins große Update?</b><button class="btn sec small" data-act="featopen" data-slot="${P.slot}">Schließen</button></div>
       <div class="mute small">Eine Funktion pro Update. ⭐ zeigt, wie viele Kunden sie sich wünschen. Erfüllte Wünsche machen Nutzer glücklich und locken Interessenten an.</div>
-      ${P.open.map((f) => `<button class="pick" data-act="prodfeat" data-k="${f.k}" data-slot="${P.slot}" ${f.need ? 'disabled' : ''}>
+      ${[[true, 'Passend zu deinem Produkt'], [false, 'Für jede Software']].map(([own, title]) => { const list = P.open.filter((f) => f.own === own); return list.length ? `<div class="mute small" style="margin-top:10px"><b>${title}</b></div>${list.map((f) => featPick(P, f)).join('')}` : ''; }).join('') || '<div class="mute small">Alles eingebaut. Mehr geht nicht.</div>'}</div>`;
+  }
+  const featPick = (P, f) => `<button class="pick" data-act="prodfeat" data-k="${f.k}" data-slot="${P.slot}" ${f.need ? 'disabled' : ''}>
         <div class="row"><b>${f.icon} ${esc(f.name)}</b><span>${f.wish ? `<span class="tag hot">⭐ ${f.wish} ${f.wish === 1 ? 'Wunsch' : 'Wünsche'}</span> ` : ''}<span class="tag">${f.work} h</span></span></div>
         <div class="mute small">${esc(f.text)}</div>
-        ${f.need ? `<div class="small ko">🔒 Braucht zuerst: ${esc(f.need)}</div>` : `<div class="chips">${f.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>`}</button>`).join('') || '<div class="mute small">Alles eingebaut. Mehr geht nicht.</div>'}</div>`;
-  }
+        ${f.need ? `<div class="small ko">🔒 Braucht zuerst: ${esc(f.need)}</div>` : `<div class="chips">${f.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>`}</button>`;
   function prodCard(m, P) {
     const T = K.TEMPO;
     let h = `<div class="card"><div class="row"><h3>${P.icon} ${esc(P.name)}</h3><span class="tag ${P.launched ? 'ok' : ''}">${P.launched ? `Version ${esc(P.ver)}` : 'in Entwicklung'}</span></div>

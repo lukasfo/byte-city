@@ -3,7 +3,7 @@ import { compute, rackCapital, mirrorCost } from './compute.js';
 // Teil der Spiellogik, zusammengeführt in world.js.
 import { SPEEDS,
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, PLANS, LINK, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, ONSITE, SALES_OFFICE, OPEN, tier
+  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEAT_FULL, FEAT_REST, PLANS, LINK, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, ONSITE, SALES_OFFICE, OPEN, tier
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -491,15 +491,18 @@ export const featDef = (k, f) => (typeof f !== 'string' ? null : Object.hasOwn(F
 export const featList = (k) => [...Object.entries(FEATURES[k] || {}), ...Object.entries(FEATURES.common)];
 // Verdeckte Gesamtwirkung aller eingebauten Funktionen (Summen bzw. Faktoren)
 export function prodEff(P) {
-  const e = { app: 0, big: 0, small: 0, sat: 0, fee: 0, reps: 1, host: 1, viral: 1, loyal: 1, sec: 1 };
+  const e = { app: 0, big: 0, small: 0, sat: 0, fee: 0, port: 0, reps: 1, host: 1, viral: 1, loyal: 1, sec: 1, pull: 1, slow: 1 };
   for (const f of P?.feats || []) {
     const x = featDef(P.k, f)?.eff;
     if (!x) continue;
-    for (const k of ['app', 'big', 'small', 'sat', 'fee']) e[k] += x[k] || 0;
-    for (const k of ['reps', 'host', 'viral', 'loyal', 'sec']) e[k] *= x[k] || 1;
+    for (const k of ['app', 'big', 'small', 'sat', 'fee', 'port']) e[k] += x[k] || 0;
+    for (const k of ['reps', 'host', 'viral', 'loyal', 'sec', 'pull', 'slow']) e[k] *= x[k] || 1;
   }
+  if (e.fee > 0.4) e.fee = 0.4 + (e.fee - 0.4) / 2; // ein voll ausgestattetes Produkt soll nicht beliebig teuer werden
   return e;
 }
+// Zählt die Funktionen: die ersten voll, weitere nur noch wenig
+export const featWeight = (n) => Math.min(n, FEAT_FULL) + Math.max(0, n - FEAT_FULL) * FEAT_REST;
 // Preispakete: große Kunden nehmen Profi, kleine Basis. null = ein Preis für alle
 export const planOf = (P, cu) => (!P.plans ? null : (cu.scale || 1) >= PLANS.from ? 'pro' : 'basis');
 // Wie teuer sich der Preis für den Kunden anfühlt (in Prozent vom Üblichen)
