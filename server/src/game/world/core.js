@@ -106,7 +106,7 @@ export function freePlotList(W) {
   const used = new Set();
   for (const c of Object.values(W.companies)) {
     used.add(`${c.x},${c.y}`);
-    for (const b of c.branches || []) used.add(`${b.x},${b.y}`);
+    for (const b of ownBranches(c)) used.add(`${b.x},${b.y}`);
     if (c.soft?.x != null) used.add(`${c.soft.x},${c.soft.y}`);
     if (c.rz) used.add(`${c.rz.x},${c.rz.y}`);
   }
@@ -444,7 +444,10 @@ export const salesSeats = (C) => SALES_OFFICE[salesOffice(C)]?.seats || 0;
 export const salesRent = (C) => SALES_OFFICE[salesOffice(C)]?.rent || 0;
 // Laufende Kosten des Rechenzentrums, mit Green IT günstiger
 export const rzRent = (C) => (rzReady(C) ? Math.round(RZ.rent * (fcOn(C, 'green') ? GREEN.rz : 1)) : 0);
-export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + (C.branches?.length || 0) * BRANCH.rent + (SOFT[softLvl(C)]?.rent || 0) + rzRent(C) + compute(C).cost;
+// Niederlassungen: eigene Häuser und gemietete Büros (rent: true). Gemietete stehen im Haus eines Kunden und belegen kein Grundstück
+export const ownBranches = (C) => (C.branches || []).filter((b) => !b.rent);
+export const branchRent = (C) => (C.branches || []).reduce((a, b) => a + (b.rent ? BRANCH.office.rent : BRANCH.rent), 0);
+export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + branchRent(C) + (SOFT[softLvl(C)]?.rent || 0) + rzRent(C) + compute(C).cost;
 // Wahrzeichen einer Firma (bleiben für immer auf der Karte)
 export const landmarksOf = (W, C) => (W.landmarks || []).filter((L) => L.co === C.id);
 export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max + (SOFT[softLvl(C)]?.max || 0) + salesSeats(C);
@@ -452,16 +455,21 @@ export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((
 // Beide dürfen auch ins normale Büro, wenn ihre eigenen Plätze voll sind.
 // Leihkräfte der Zeitarbeit bringen ihren Laptop mit und arbeiten meist beim Kunden: Sie belegen keinen Platz
 export const seated = (C) => C.staff.filter((e) => !e.temp);
-export function seatFree(C, role) {
-  const staff = seated(C);
-  if (staff.length >= maxStaff(C)) return false;
-  const soft = SOFT[softLvl(C)]?.max || 0, so = salesSeats(C);
+// Belegung: eigene Plätze der Entwickler (soft) und des Vertriebs (so), dazu wie viele im normalen Büro sitzen
+function seats(C) {
+  const staff = seated(C), soft = SOFT[softLvl(C)]?.max || 0, so = salesSeats(C);
   const n = (r) => staff.filter((e) => e.role === r).length, devs = n('dev'), sales = n('sales');
-  if (role === 'dev' && devs < soft) return true;
-  if (role === 'sales' && sales < so) return true;
-  const office = staff.length - devs - sales + Math.max(0, devs - soft) + Math.max(0, sales - so);
-  return office < maxStaff(C) - soft - so;
+  return { soft, so, devs, sales, office: staff.length - devs - sales + Math.max(0, devs - soft) + Math.max(0, sales - so), room: maxStaff(C) - soft - so };
 }
+export function seatFree(C, role) {
+  if (seated(C).length >= maxStaff(C)) return false;
+  const S = seats(C);
+  if (role === 'dev' && S.devs < S.soft) return true;
+  if (role === 'sales' && S.sales < S.so) return true;
+  return S.office < S.room;
+}
+// So viele Leute hätten keinen Platz mehr, wenn n Büroplätze wegfallen
+export const seatsShort = (C, n) => { const S = seats(C); return Math.max(0, S.office - (S.room - n)); };
 export const fullText = (C, role) => (seated(C).length < maxStaff(C)
   ? `Im Büro ist kein Platz mehr. ${role === 'sales' ? 'Bau dein Vertriebsbüro aus oder deinen Firmensitz.' : 'Die freien Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb.'}`
   : `Dein Büro ist voll. Bau deinen Firmensitz aus${role === 'sales' ? ' oder dein Vertriebsbüro' : ''}, um mehr Leute einzustellen.`);
@@ -469,7 +477,7 @@ export const contractsOf = (W, id) => Object.entries(W.contracts).filter(([, ct]
 
 export function value(C, W) {
   const rooms = Object.keys(C.rooms).reduce((a, r) => a + (ROOMS[r]?.price || 0) * 0.5, 0) + SALES_OFFICE.slice(1, salesOffice(C) + 1).reduce((a, b) => a + b.price * 0.5, 0)
-    + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (C.branches?.length || 0) * BRANCH.price * 0.6
+    + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + ownBranches(C).length * BRANCH.price * 0.6
     + SOFT.slice(1, softLvl(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (rzReady(C) ? RZ.price * 0.6 : 0) + (compute(C).capital + rackCapital(C) + (C.rz?.mirror ? mirrorCost(C) : 0)) * 0.6 + Object.keys(C.extras || {}).reduce((a, k) => a + (EXTRAS[k]?.price || 0) * 0.5, 0);
   const fees = W ? contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0) + prodIncome(W, C) : 0;
   return Math.round(C.cash - (C.loan || 0) + rooms + C.rep * 20 + fees * 30);

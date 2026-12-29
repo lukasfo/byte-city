@@ -1,7 +1,9 @@
 // Grundstücke für Firmen: Die Stadt weist neue aus, bevor in einem Stadtteil keins mehr frei ist. So findet jede Firma Platz,
 // auch wenn sie erst spät dazukommt.
-import { DISTRICTS } from '../data.js';
-import { freePlotList, atPort, worldLog } from './core.js';
+import { DISTRICTS, BRANCH } from '../data.js';
+import { book } from '../finance.js';
+import { footR } from '../city.js';
+import { freePlotList, atPort, worldLog, clog, eur, pick, special, own, seatsShort, GameError } from './core.js';
 import { freeLot } from './customers.js';
 
 const RESERVE = { dorf: 2 }; // im Dorf starten neue Firmen, dort liegen immer zwei bereit, sonst eins
@@ -38,4 +40,28 @@ export function stepPlots(W) {
   if (!fresh.length) return;
   const names = fresh.map((d) => DISTRICTS[d].name), last = names.pop();
   worldLog(W, `🏗️ Die Stadt schafft Platz für Firmen: Neue Grundstücke gibt es jetzt hier: ${names.length ? `${names.join(', ')} und ` : ''}${last}.`);
+}
+
+// Büro mieten: ein paar Räume im Haus eines Kunden. Nähe-Bonus und Plätze wie bei einer eigenen Niederlassung
+export function rentOffice(C, W, d) {
+  const R = BRANCH.office, name = DISTRICTS[d].name;
+  if (C.cash < R.price) throw new GameError(`Ein Büro zu mieten kostet am Anfang ${eur(R.price)}.`);
+  const houses = W.customers.filter((c) => c.d === d && !footR(c)), H = pick(houses.filter((c) => !special(c))) || houses[0];
+  if (!H) throw new GameError(`Im Stadtteil ${name} vermietet gerade niemand Büros.`);
+  book(C, 'ausb', -R.price);
+  C.branches = [...(C.branches || []), { x: H.x, y: H.y, d, rent: true, until: W.t + R.hours }];
+  clog(C, W, `Du mietest im Stadtteil ${name} ein paar Büros bei ${H.name} (${eur(R.price)}, danach ${eur(R.rent)} pro Tag). In ${R.hours} Spielstunden könnt ihr einziehen.`, 'ok');
+  return `Büro im Stadtteil ${name} gemietet`;
+}
+// Niederlassung schließen. Für ein eigenes Haus gibt es einen Teil des Baupreises zurück, das Grundstück wird frei
+export function closeBranch(C, W, d) {
+  const b = C.branches?.find((x) => x.d === d), name = own(DISTRICTS, d)?.name;
+  if (!b || !name) throw new GameError('Dort hast du keine Niederlassung.');
+  const short = b.until ? 0 : seatsShort(C, BRANCH.max);
+  if (short) throw new GameError(`Danach hätte${short === 1 ? ' eine Person' : `n ${short} Leute`} keinen Schreibtisch mehr. Schaff erst anderswo Platz.`);
+  const back = b.rent ? 0 : Math.round(BRANCH.price * BRANCH.back);
+  C.branches = C.branches.filter((x) => x !== b);
+  if (back) book(C, 'ausb', back);
+  clog(C, W, b.rent ? `Mietvertrag gekündigt: Das Büro im Stadtteil ${name} ist geräumt.` : `Die Niederlassung im Stadtteil ${name} ist geschlossen. Für Haus und Grundstück bekommst du ${eur(back)} zurück.`, 'ok');
+  return `Niederlassung im Stadtteil ${name} geschlossen`;
 }

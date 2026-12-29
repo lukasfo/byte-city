@@ -1,9 +1,9 @@
 // Grundstücke für Firmen: Kein Stadtteil ist je voll, Entwicklerhäuser stehen extra
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { act, advance, addCompany } from '../src/game/world.js';
-import { DISTRICTS } from '../src/game/data.js';
-import { freePlotList } from '../src/game/world/core.js';
+import { act, advance, addCompany, view, financeView } from '../src/game/world.js';
+import { BRANCH, DISTRICTS } from '../src/game/data.js';
+import { freePlotList, dailyCost, maxStaff, value, baseFor } from '../src/game/world/core.js';
 import { footTiles, districtAt } from '../src/game/city.js';
 import { freshWorld } from './helpers.js';
 
@@ -73,4 +73,41 @@ test('Neue Firmen starten immer im Dorf', () => {
   const { W } = freshWorld();
   for (let i = 0; i < 20; i++) { advance(W, 0.1); assert.equal(firm(W, 1).d, 'dorf'); }
   advance(W, 0.1); tidy(W);
+});
+
+test('Büro mieten: billiger Einstieg, höhere Miete, gleicher Vorteil, kein Grundstück belegt', () => {
+  const { W } = freshWorld();
+  advance(W, 0.2);
+  const C = firm(W), d = 'technologiepark', cost = dailyCost(C), seats = maxStaff(C), worth = value(C, W), n = free(W, d), cash = C.cash;
+  act(W, C.id, { type: 'branch', d, office: true });
+  assert.equal(cash - C.cash, BRANCH.office.price); assert.equal(dailyCost(C) - cost, BRANCH.office.rent);
+  assert.equal(worth - value(C, W), BRANCH.office.price, 'zählt nicht zum Firmenwert'); assert.equal(free(W, d), n);
+  assert.throws(() => act(W, C.id, { type: 'branch', d, office: true }), /schon vertreten/);
+  C.branches[0].until = W.t; advance(W, 0.1);
+  assert.equal(C.branches[0].until, 0); assert.equal(maxStaff(C), seats + BRANCH.max);
+  const cu = W.customers.find((c) => c.d === d); assert.deepEqual(baseFor(C, cu), [C.branches[0].x, C.branches[0].y]);
+  const seen = view(W, C.id); assert.equal(seen.firms.find((f) => f.id === C.id).branches.length, 0, 'kein eigenes Gebäude auf der Karte'); assert.equal(seen.me.branches.length, 1);
+  assert.equal(financeView(W, C.id).fix.filiale, BRANCH.office.rent);
+  // Später ein eigenes Haus: ersetzt das gemietete Büro, auch wenn alle Niederlassungen vergeben sind
+  C.lvl = 30; act(W, C.id, { type: 'branch', d });
+  assert.equal(C.branches.length, 1); assert.ok(!C.branches[0].rent); assert.throws(() => act(W, C.id, { type: 'branch', d }), /höchstens 1|vertreten/);
+  assert.throws(() => act(W, C.id, { type: 'branch', d: 'stadt', office: true }), /höchstens 1/);
+  C.cash = 100; C.lvl = 65; assert.throws(() => act(W, C.id, { type: 'branch', d: 'stadt', office: true }), /kostet am Anfang/);
+});
+
+test('Schließen: Geld zum Teil zurück, Platz wird frei, niemand verliert den Schreibtisch', () => {
+  const { W } = freshWorld();
+  advance(W, 0.2);
+  const C = firm(W);
+  assert.throws(() => act(W, C.id, { type: 'branchclose', d: 'stadt' }), /keine Niederlassung/); assert.throws(() => act(W, C.id, { type: 'branchclose', d: 'constructor' }), /keine Niederlassung/);
+  act(W, C.id, { type: 'branch', d: 'stadt' }); C.branches[0].until = 0;
+  const one = C.staff[0] || Object.values(W.companies).flatMap((x) => x.staff)[0];
+  C.staff = Array.from({ length: maxStaff(C) }, (_, i) => ({ ...structuredClone(one), id: 9e5 + i, role: 'tech' }));
+  assert.throws(() => act(W, C.id, { type: 'branchclose', d: 'stadt' }), /2 Leute keinen Schreibtisch/);
+  C.staff.pop(); assert.throws(() => act(W, C.id, { type: 'branchclose', d: 'stadt' }), /eine Person/);
+  C.staff.pop(); const cash = C.cash, n = free(W, 'stadt'); act(W, C.id, { type: 'branchclose', d: 'stadt' });
+  assert.equal(C.cash - cash, BRANCH.price * BRANCH.back); assert.equal(free(W, 'stadt'), n + 1); assert.equal(C.branches.length, 0);
+  assert.ok(C.staff.length <= maxStaff(C));
+  act(W, C.id, { type: 'branch', d: 'dorf' === C.d ? 'stadt' : 'dorf', office: true });
+  const c2 = C.cash; act(W, C.id, { type: 'branchclose', d: C.branches[0].d }); assert.equal(C.cash, c2, 'gemietet: kein Geld zurück');
 });

@@ -349,7 +349,7 @@ Die Firmenstufe erlaubt den nächsten Ausbau, gebaut wird er mit eigenem Geld. S
 
 - **Bauzeit:** Während des Baus steht ein Baugerüst mit Kran auf der Karte, der Betrieb läuft normal weiter.
 - **Räume** sind kleine Ausbauten, die man einzeln kauft und am Gebäude sieht: Kaffeeküche (Sonnenschirm und Bänke vor der Tür), Schulungsraum (Anbau), Vertriebsbüro (Leuchtreklame), Serverraum (Antennen und Satellitenschüssel auf dem Dach, Voraussetzung für Cloud- und Rechenzentrumsaufträge), Lounge (Dachterrasse).
-- **Niederlassungen** (ab Stufe 3, 20.000 €, 300 € pro Tag): kleines Büro in Firmenfarbe in einem anderen Stadtteil. Bringt dort den Nähe-Bonus und 2 Arbeitsplätze. Höchstens Stufe minus 2 Niederlassungen.
+- **Niederlassungen** (ab Stufe 3, 20.000 €, 300 € pro Tag): kleines Büro in Firmenfarbe in einem anderen Stadtteil. Bringt dort den Nähe-Bonus und 2 Arbeitsplätze. Höchstens Stufe minus 2 Niederlassungen. Seit 2.0.35 auch als gemietetes Büro (5.000 €, 650 € pro Tag, `rent: true`, steht im Haus eines Kunden, zählt nicht zum Firmenwert, nach rund 43 Tagen teurer als ein eigenes Haus). Schließen bringt beim eigenen Haus 40 % des Baupreises zurück (`BRANCH.back`).
 - **Firmenwert:** Gebäude zählen mit 60 % ihres Preises, Räume mit 50 %.
 
 **Spätere Ideen für Räume:** Arbeitsplätze (mehr Mitarbeiter), Kaffeeküche und Lounge (Motivation), Schulungsraum (schnellere Skills), Serverraum und später Rechenzentrum (Voraussetzung für IaaS und Backup als Dienst), Lager (Hardware-Vorrat), Vertriebsbüro (mehr Einladungen), Deko (rein optisch).

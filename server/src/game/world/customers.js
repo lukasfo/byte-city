@@ -5,7 +5,7 @@ import { SERVICES, SCALE, DISTRICTS, tier } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { districtAt, portLots, seatsFor, customerName, footR, MAP_W, MAP_H } from '../city.js';
 import { book } from '../finance.js';
-import { rnd, pick, eur, atPort, areaClosed, offGrid, special, clog, news, pop, marketFee } from './core.js';
+import { rnd, pick, eur, atPort, ownBranches, areaClosed, offGrid, special, clog, news, pop, marketFee } from './core.js';
 import { msFee, newTender } from './market.js';
 
 // ---------- Kunden verändern sich: wachsen, ziehen um, fusionieren, gehen pleite ----------
@@ -41,7 +41,7 @@ export function newBusiness(W, d, x, y, more) {
 // Freies Feld an einer Straße. tight = so viele Felder darf der übliche Abstand zu den Nachbarn kleiner sein
 export function freeLot(W, d, tight = 0) {
   const road = new Set((W.map.roads || []).map(([x, y]) => `${x},${y}`)), water = new Set((W.map.water || []).map(([x, y]) => `${x},${y}`));
-  const busy = [...W.customers.map((c) => [c.x, c.y, 2 + footR(c) + (footR(c) ? tight : 0)]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : []), ...(C.soft?.x != null ? [[C.soft.x, C.soft.y, 3]] : [])]), ...(W.landmarks || []).filter((L) => L.x != null).map((L) => [L.x, L.y, 3]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2]), ...(W.nbg?.lots || []).map(([x, y]) => [x, y, 1])]
+  const busy = [...W.customers.map((c) => [c.x, c.y, 2 + footR(c) + (footR(c) ? tight : 0)]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...ownBranches(C).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : []), ...(C.soft?.x != null ? [[C.soft.x, C.soft.y, 3]] : [])]), ...(W.landmarks || []).filter((L) => L.x != null).map((L) => [L.x, L.y, 3]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2]), ...(W.nbg?.lots || []).map(([x, y]) => [x, y, 1])]
     .map(([x, y, r]) => [x, y, tight ? Math.max(r - tight, 1) : r]);
   const out = [], near = ([x, y]) => busy.some(([bx, by, r]) => Math.max(Math.abs(bx - x), Math.abs(by - y)) < r);
   out.push(...portLots(d).filter((p) => !near(p)));

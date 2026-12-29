@@ -20,7 +20,7 @@ import { placeFixed } from './konzerne.js';
 import { stepPlots } from './plots.js';
 import { stepOnsite } from './onsite.js';
 import {
-  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, atVillage, areaClosed, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
+  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, ownBranches, atVillage, areaClosed, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
   worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, fcOn, seated, fcStaffOk, q9, contractsOf, value, monthOf,
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm, CORP_FEE, CORP_FEE_OLD, CORP_SAT, CORP_QUIT
 } from './core.js';
@@ -274,7 +274,7 @@ function placeStadium(W) {
 // Tierpark und Freizeitpark: je einmal pro Welt, braucht eine freie Fläche von 5×5 Kacheln (plus Rand) im selben Stadtteil
 function placeVenue(W, K) {
   const ring = (p) => { const r = footR(p) + 1, out = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) out.push([p.x + dx, p.y + dy]); return out; };
-  const taken = [...W.customers, ...W.plots].flatMap(ring).concat(Object.values(W.companies).flatMap((C) => [[C.x, C.y], ...(C.branches || []).map((b) => [b.x, b.y]),
+  const taken = [...W.customers, ...W.plots].flatMap(ring).concat(Object.values(W.companies).flatMap((C) => [[C.x, C.y], ...ownBranches(C).map((b) => [b.x, b.y]),
     ...(C.soft?.x != null ? [[C.soft.x, C.soft.y]] : []), ...(C.rz?.x != null ? [[C.rz.x, C.rz.y]] : [])]), W.map.sites || [], W.nbg ? W.nbg.lots : []);
   const areas = freeAreas(W.map, taken, 2), d = K.d.find((x) => DISTRICTS[x] && areas.some((a) => a.d === x));
   if (!d) return false;
@@ -660,7 +660,7 @@ const NBG_NAMES = ['Am Sonnenhang', 'Wiesengrund', 'Lindenhof', 'Neue Mitte', 'A
 const growthHelpers = {
   rnd, ri, worldLog, newBusiness, districtName: (d) => DISTRICTS[d].name,
   busy: (W) => [...W.customers.map((c) => [c.x, c.y, 2 + footR(c)]), ...W.plots.map((p) => [p.x, p.y, 3]),
-    ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : []), ...(C.soft?.x != null ? [[C.soft.x, C.soft.y, 3]] : [])]),
+    ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...ownBranches(C).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : []), ...(C.soft?.x != null ? [[C.soft.x, C.soft.y, 3]] : [])]),
     ...(W.landmarks || []).filter((L) => L.x != null).map((L) => [L.x, L.y, 3]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])],
   areaName: (W) => { const used = new Set(W.nbgNames || []); const n = pick(NBG_NAMES.filter((x) => !used.has(x))) || `Neubaugebiet ${(W.nbgCount || 0) + 1}`; (W.nbgNames ||= []).push(n); return n; },
 };

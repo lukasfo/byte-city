@@ -17,7 +17,7 @@ import { RUBRICS, PAPER } from './paper.js';
 import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, offGrid, autoBidMax,
-  autoBidCap, poachMot, customer, hasCert, kritisOf, payroll, stageOf, dailyCost, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
+  autoBidCap, poachMot, customer, hasCert, kritisOf, payroll, stageOf, dailyCost, ownBranches, branchRent, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
   currentEvent, fairSal, rzRent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf, rzReady, hqRent, extrasRent, hasIso, fcOn, fcWhy, nicheOf, salesOffice, salesSeats, salesRent
 } from './core.js';
 import { corpClient } from './staff.js';
@@ -110,7 +110,7 @@ export function view(W, companyId, names = {}) {
         ...f, x: F.x, y: F.y, d: F.d, mine: f.id === companyId, rooms: Object.keys(F.rooms), rival: archRival(W, F)?.id ?? null,
         chron: (F.chron || []).slice(-12),
         construction: F.build ? { stage: F.build.stage, progress: clamp((W.t - F.build.start) / (F.build.end - F.build.start), 0, 1) } : null,
-        branches: (F.branches || []).map((b) => ({ x: b.x, y: b.y, d: b.d, building: !!b.until })),
+        branches: ownBranches(F).map((b) => ({ x: b.x, y: b.y, d: b.d, building: !!b.until })),
         hack: C && F !== C ? { block: hackBlock(C, W, F), guard: hackPower(C, W) ? guardText(hackGuard(F, W)) : null } : null,
         rz: F.rz ? { x: F.rz.x, y: F.rz.y, d: F.rz.d, building: !!F.rz.until, aiLevel: compute(F).level } : null, extras: Object.keys(F.extras || {}),
         soft: softMap(F), prod: pubProd(W, F, F.prod, 1), prod2: pubProd(W, F, F.prod2, 2),
@@ -243,7 +243,7 @@ export function financeView(W, companyId) {
       ms: ms.reduce((a, [, s, x]) => a + (s === 'rzhost' && C.rz?.outage ? 0 : x.fee), 0), msN: ms.length,
       netz: fiberIncome(W, C), netzN: fiberCount(W, C),
       geh: payroll(C), gehN: C.staff.length,
-      miete: hqRent(C), extras: extrasRent(C), vtb: salesRent(C), rz: rzRent(C), filiale: br * BRANCH.rent, filialeN: br,
+      miete: hqRent(C), extras: extrasRent(C), vtb: salesRent(C), rz: rzRent(C), filiale: branchRent(C), filialeN: br,
       soft: prodIncome(W, C), softN: subsOf(W, C.id).length, softRent: SOFT[softLvl(C)]?.rent || 0, softName: SOFT[softLvl(C)]?.name || null,
       host: Math.round(hostTotal(W, C)),
     },

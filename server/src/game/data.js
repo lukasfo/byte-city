@@ -206,7 +206,9 @@ export const BUILDINGS = [
 
 // Niederlassungen: kleines Büro in einem anderen Stadtteil, bringt dort den Nähe-Bonus und 2 Arbeitsplätze
 // at = ab diesen Stufen je eine Niederlassung mehr
-export const BRANCH = { price: 20000, lvl: 30, at: [30, 39, 48, 59, 65], rent: 300, hours: 12, max: 2 };
+export const BRANCH = { price: 20000, lvl: 30, at: [30, 39, 48, 59, 65], rent: 300, hours: 12, max: 2,
+  back: 0.4, // Anteil des Baupreises, den es beim Schließen zurückgibt
+  office: { price: 5000, rent: 650, hours: 2 } }; // gemietetes Büro: billiger Einstieg, höhere laufende Kosten, kein eigenes Gebäude auf der Karte
 export const branchMax = (lvl) => BRANCH.at.filter((l) => l <= lvl).length;
 // Campus-Extras (mit Tech-Campus, jedes ab seiner Stufe): einmal kaufen, sichtbar auf dem Firmengelände, kleine verdeckte Wirkung.
 // rent = laufende Kosten pro Tag (Solardach: spart stattdessen Miete)

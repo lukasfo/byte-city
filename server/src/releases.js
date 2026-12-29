@@ -18,6 +18,16 @@
 
 export const RELEASES = [
   {
+    version: '2.0.35',
+    date: '2026-12-29',
+    title: 'Mieten, bauen, schließen',
+    features: [
+      { title: 'Büro mieten statt bauen', text: 'Für eine Niederlassung musst du nicht mehr gleich bauen. Du kannst dich auch bei einem Betrieb im Stadtteil einmieten: viel billiger am Anfang, dafür mit höherer Miete. Nähe-Bonus und Arbeitsplätze sind dieselben, und später kannst du dort immer noch ein eigenes Haus bauen.' },
+      { title: 'Niederlassungen schließen', text: 'Passt ein Standort nicht mehr, kannst du ihn jetzt schließen und woanders neu anfangen. Für ein eigenes Haus bekommst du einen Teil des Geldes zurück. Die Zimmerpflanze musst du selbst mitnehmen.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.34',
     date: '2026-12-29',
     title: 'Platz für alle',

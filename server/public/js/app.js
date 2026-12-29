@@ -1669,11 +1669,20 @@
     h += softCard(m);
     h += rzCard(m) + extrasCard(m);
     const br = K.BRANCH, maxBr = br.at.filter((l) => l <= m.lvl).length;
-    h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. Kosten ${eur(br.price)}, ${eur(br.rent)} pro Tag. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}.`}</div>`;
-    h += m.branches.map((b) => `<div class="small" style="margin-top:6px">${esc(dname(b.d))}${b.until ? ` · im Bau, fertig in ${dur(b.until - t)}` : ' · geöffnet'}</div>`).join('');
+    h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}.`}</div>`;
+    h += m.branches.map((b) => {
+      const ask = ui.branchEnd === b.d, back = Math.round(br.price * br.back);
+      return `<div class="row" style="margin-top:8px"><span class="small"><b>${esc(dname(b.d))}</b> · ${b.rent ? 'gemietetes Büro' : 'eigenes Haus'}${b.until ? `, fertig in ${dur(b.until - t)}` : ''}<br><span class="mute">${eur(b.rent ? br.office.rent : br.rent)} pro Tag</span></span>${ask ? '' : `<button class="btn sec small" data-act="branchask" data-d="${b.d}">Schließen …</button>`}</div>
+        ${b.rent && !b.until && !ask ? `<button class="btn sec small" style="margin-top:4px" data-act="branch" data-d="${b.d}" ${m.cash < br.price ? 'disabled' : ''}>Eigenes Haus bauen (${eur(br.price)})</button>` : ''}
+        ${ask ? `<div class="small" style="margin-top:4px">${b.until ? 'Der Bau wird abgebrochen.' : `Nähe-Bonus und ${br.max} Arbeitsplätze fallen dort weg.`} ${b.rent ? 'Den Einstiegspreis bekommst du nicht zurück.' : `Du bekommst ${eur(back)} zurück.`}</div>
+        <div style="display:flex;gap:6px;margin-top:5px"><button class="btn small" data-act="branchclose" data-d="${b.d}">Wirklich schließen</button><button class="btn sec small" data-act="branchask" data-d="">Behalten</button></div>` : ''}`;
+    }).join('');
     if (m.lvl >= br.lvl && m.branches.length < maxBr) {
       const options = Object.entries(K.DISTRICTS).filter(([id, d]) => d.lvl <= m.lvl && id !== 'doerfer' && id !== m.d && !m.branches.some((b) => b.d === id));
-      h += `<div class="chips">${options.map(([id, d]) => `<button class="chip" data-act="branch" data-d="${id}" ${m.cash < br.price ? 'disabled' : ''}>+ ${esc(d.name)}</button>`).join('') || '<span class="mute small">Kein weiterer Stadtteil frei.</span>'}</div>`;
+      const rent = !!ui.branchRent, cost = rent ? br.office : br;
+      h += `<div class="chips" style="margin-top:10px"><button class="chip" data-act="branchkind" data-k="" aria-pressed="${!rent}">🏠 Eigenes Haus</button><button class="chip" data-act="branchkind" data-k="1" aria-pressed="${rent}">🔑 Büro mieten</button></div>
+        <div class="mute small" style="margin-top:4px">${eur(cost.price)}, danach ${eur(cost.rent)} pro Tag, fertig in ${cost.hours} Spielstunden. ${rent ? 'Billiger Einstieg, auf Dauer aber teurer. Kein eigenes Gebäude auf der Karte.' : 'Lohnt sich, wenn du länger bleiben willst.'}</div>`;
+      h += `<div class="chips">${options.map(([id, d]) => `<button class="chip" data-act="branch" data-d="${id}" data-office="${rent ? 1 : ''}" ${m.cash < cost.price ? 'disabled' : ''}>+ ${esc(d.name)}</button>`).join('') || '<span class="mute small">Kein weiterer Stadtteil frei.</span>'}</div>`;
     }
     return `${h}</div>`;
   }
@@ -2836,7 +2845,10 @@
       case 'decide': await act({ type: 'decide', id: Number(b.dataset.id), choice: b.dataset.c }); return;
       case 'upgrade': await act({ type: 'upgrade' }); return;
       case 'audit': await act({ type: 'audit', cert: b.dataset.k }); return;
-      case 'branch': await act({ type: 'branch', d: b.dataset.d }); return;
+      case 'branch': await act({ type: 'branch', d: b.dataset.d, ...(b.dataset.office ? { office: true } : {}) }); return;
+      case 'branchkind': ui.branchRent = !!b.dataset.k; break;
+      case 'branchask': ui.branchEnd = b.dataset.d || null; break;
+      case 'branchclose': ui.branchEnd = null; await act({ type: 'branchclose', d: b.dataset.d }); return;
       case 'siteopen':
         ui.secs.site = true; ui.secs.hq = false; ui.secs.lab = false;
         renderAll(true);
