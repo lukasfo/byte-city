@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.36',
+    date: '2026-12-29',
+    title: 'Hände weg von meinem Entwickler',
+    features: [
+      { title: 'Automatik für Projekte und Software getrennt', text: 'Ob freie Leute automatisch auf Kundenprojekte kommen und ob freie Entwickler an deine eigene Software gesetzt werden, stellst du jetzt einzeln ein. Du findest den neuen Schalter unter Software bei den Entwicklern und unter Firma bei den Richtlinien.' },
+    ],
+    fixes: ['Ziehst du einen Entwickler von Hand von deiner Software ab, holt ihn die Automatik nicht mehr sofort zurück. Er hat dann einen Spieltag Ruhe davor.'],
+  },
+  {
     version: '2.0.35',
     date: '2026-12-29',
     title: 'Mieten, bauen, schließen',

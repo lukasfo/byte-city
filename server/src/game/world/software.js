@@ -15,7 +15,7 @@ import { PROD_TEXT } from '../texts.js';
 import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, clamp, own, cleanName, eur, nextId, chron, clog, worldLog, pop, customer, hasCert, adm, softLvl,
-  prodTarget, prodMarket, prodFee, subsOf, offGrid, seasonFor, monthOf, autoFree, onTicketHold, holdsTicket, contractsOf, linkedProds, modFee, planOf, pctFeel, featDef, featList, prodEff, featWeight, atPort
+  prodTarget, prodMarket, prodFee, subsOf, offGrid, seasonFor, monthOf, autoFree, softAuto, SOFT_HOLD, onTicketHold, holdsTicket, contractsOf, linkedProds, modFee, planOf, pctFeel, featDef, featList, prodEff, featWeight, atPort
 } from './core.js';
 import { findLot, clearTrees } from './plots.js';
 import { moodOf } from './market.js';
@@ -283,11 +283,11 @@ function stepProduct(C, W, h) {
     clog(C, W, `Bei ${P.name} bleiben Fehlermeldungen liegen, die Nutzer werden ungeduldig. Setz mehr Entwickler ans Produkt (Bereich Software).`, 'ko');
   }
   // Richtlinie: Freie Entwickler arbeiten am Produkt, wenn es etwas zu tun gibt
-  if (!C.bot && C.pol.autoAssign) {
+  if (!C.bot && softAuto(C)) {
     const work = !!P.job || P.reps.length > 0 || !!P.custom;
     for (const e of C.staff) {
       if (e.role !== 'dev') continue;
-      if (work && autoFree(e, W) && !onTicketHold(e, C, W) && !holdsTicket(e, W)) { e.pid = pidOf(C); e.auto = true; }
+      if (work && autoFree(e, W) && !(e.softHold > W.t) && !onTicketHold(e, C, W) && !holdsTicket(e, W)) { e.pid = pidOf(C); e.auto = true; }
       else if (!work && onProduct(e, C) && e.auto) { e.pid = 0; e.auto = false; }
     }
   }
@@ -791,8 +791,8 @@ export function softAct(W, F, a) {
         if (e.sickUntil > W.t) throw new GameError(`${e.name} ist krank.`);
         if (e.trainUntil > W.t) throw new GameError(`${e.name} ist gerade in einer Schulung.`);
         if (e.busyUntil > W.t) throw new GameError(`${e.name} ist gerade nicht im Büro.`);
-        e.pid = pidOf(C); e.auto = false; delete e.ticketHold;
-      } else if (onProduct(e, C)) { e.pid = 0; e.auto = false; }
+        e.pid = pidOf(C); e.auto = false; delete e.ticketHold; delete e.softHold;
+      } else if (onProduct(e, C)) { e.pid = 0; e.auto = false; e.softHold = W.t + SOFT_HOLD; }
       return null;
     }
     case 'prodOffer': {

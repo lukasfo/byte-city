@@ -272,6 +272,11 @@ export function polAreas(C) {
   if (!C.pol.areas) { C.pol.areas = [...new Set((C.pol.services || []).map((x) => AREA_OF[x]).filter(Boolean))]; delete C.pol.services; }
   return C.pol.areas;
 }
+// Zwei getrennte Schalter: autoAssign verteilt auf Kundenprojekte, autoSoft setzt freie Entwickler an die eigene Software.
+// Wer autoSoft noch nie gestellt hat, behält das Verhalten von früher (ein Schalter für beides)
+export const softAuto = (C) => C.pol.autoSoft ?? !!C.pol.autoAssign;
+// Von Hand vom eigenen Produkt abgezogen: So lange holt die Automatik die Person nicht dorthin zurück
+export const SOFT_HOLD = 24;
 export const onTicketHold = (e, C, W) => e.ticketHold > W.t && (W.tickets || []).some((t) => t.co === C.id && !t.done);
 export const holdsTicket = (e, W) => (W.tickets || []).some((t) => t.who === e.id && !t.done);
 // Trainings gegen schlechte Eigenschaften: Sorgfaltstraining (Katastrophe, zweimal) und Code-Review-Training (Frickler, einmal).

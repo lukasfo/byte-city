@@ -8,7 +8,7 @@ import { FULL, CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
+  GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree, softAuto,
   TICKET_HOLD, atVillage, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
 } from './core.js';
 import { openPlot, findLot, rentOffice, closeBranch } from './plots.js';
@@ -392,7 +392,8 @@ export function act(W, companyId, a) {
     case 'hack': return hackAct(W, C, a);
     case 'policy': {
       const p = a.policy && typeof a.policy === 'object' ? a.policy : {};
-      if ('autoAssign' in p) C.pol.autoAssign = !!p.autoAssign;
+      if ('autoAssign' in p) { C.pol.autoSoft = softAuto(C); C.pol.autoAssign = !!p.autoAssign; } // Software behält ihre Einstellung
+      if ('autoSoft' in p) C.pol.autoSoft = !!p.autoSoft;
       if ('autoBid' in p) C.pol.autoBid = !!p.autoBid;
       if ('onlyFree' in p) C.pol.onlyFree = !!p.onlyFree;
       if ('autoHire' in p) C.pol.autoHire = !!p.autoHire;

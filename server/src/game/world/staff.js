@@ -8,7 +8,7 @@ import { levelPath } from '../path.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, fill, spice, eur, clamp, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
+  GameError, rnd, ri, pick, fill, spice, eur, clamp, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, softAuto, onTicketHold,
   holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl, marketFee, hasIso, rzReady, worldLog, fx, fairSal
 } from './core.js';
 import { freeLot } from './customers.js';
@@ -37,8 +37,9 @@ export function planStaff(C, W, quiet) {
   const team = (P) => C.staff.filter((e) => e.pid === P.id && !(e.sickUntil > W.t));
   const rate = (P) => team(P).reduce((a, e) => a + pace(e, P), 0);
   // Wer gerade an einem Ticket sitzt, macht es erst fertig
-  // Entwickler, die von der Automatik ans eigene Produkt gesetzt wurden, gelten als frei: Kundenprojekte gehen vor
-  const onProd = (e) => (e.pid === -1 || e.pid === -2) && e.auto && !(e.sickUntil > W.t) && !e.plan;
+  // Entwickler, die von der Automatik ans eigene Produkt gesetzt wurden, gelten als frei: Kundenprojekte gehen vor.
+  // Ist die Automatik für Software aus, bleiben alle dort, bis man sie selbst abzieht
+  const onProd = (e) => softAuto(C) && (e.pid === -1 || e.pid === -2) && e.auto && !(e.sickUntil > W.t) && !e.plan;
   const free = () => C.staff.filter((e) => (autoFree(e, W) || onProd(e)) && e.role !== 'desk' && e.role !== 'sales' && !onTicketHold(e, C, W) && !holdsTicket(e, W));
   // Zertifikate zählen beim Aussuchen deutlich mehr als beim Tempo: Wer für das Thema geschult ist, macht es.
   // Wer ein Zertifikat für ein anderes offenes Projekt hat, auf dem noch niemand Zertifiziertes sitzt, wird dafür aufgespart.

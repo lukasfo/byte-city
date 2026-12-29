@@ -17,7 +17,7 @@ import { RUBRICS, PAPER } from './paper.js';
 import { finHistory } from '../finance.js';
 import {
   GameError, clamp, CARE_COOL, PROTECT_HOURS, knownSkill, shownLevel, polAreas, onTicketHold, baseFor, offGrid, autoBidMax,
-  autoBidCap, poachMot, customer, hasCert, kritisOf, payroll, stageOf, dailyCost, ownBranches, branchRent, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
+  autoBidCap, poachMot, customer, hasCert, kritisOf, payroll, stageOf, dailyCost, softAuto, ownBranches, branchRent, maxStaff, seatFree, contractsOf, value, monthOf, seasonsAt,
   currentEvent, fairSal, rzRent, lockReason, certUnlock, certMissed, marketFee, softLvl, prodIncome, subsOf, rzReady, hqRent, extrasRent, hasIso, fcOn, fcWhy, nicheOf, salesOffice, salesSeats, salesRent
 } from './core.js';
 import { corpClient } from './staff.js';
@@ -162,7 +162,7 @@ export function view(W, companyId, names = {}) {
     const mc = contractsOf(W, C.id);
     out.me = {
       id: C.id, name: C.name, color: C.color, d: C.d, x: C.x, y: C.y, cash: C.cash, rep: C.rep, lvl: C.lvl, done: C.done, earned: C.earned,
-      rooms: C.rooms, fiberTeam: fiberTeam(W, C), spec: C.spec || null, specNext: specNext(C), teamEventNext: (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL, pol: (polAreas(C), C.pol), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
+      rooms: C.rooms, fiberTeam: fiberTeam(W, C), spec: C.spec || null, specNext: specNext(C), teamEventNext: (C.teamEventAt ?? -1e9) + TEAM_EVENT_COOL, pol: (polAreas(C), { ...C.pol, autoSoft: softAuto(C) }), created: C.created, protectedUntil: C.created + PROTECT_HOURS,
       dailyCost: dailyCost(C), avgNet: avgNet(C, W), weekRep: C.weekRep || null, rz: C.rz ? { d: C.rz.d, start: C.rz.start, until: C.rz.until || 0, ready: rzReady(C), rent: rzRent(C), site: rzReady(C) ? siteView(C, W) : null, ai: computeView(C), lab: C.rz.aiLevel ? labView(C, W) : null } : null, extras: C.extras || {}, hqRent: hqRent(C),
       need: LEVELS[C.lvl + 1]?.iso ? { iso: hasIso(C), corp: corpClient(W, C) } : null, contracts: mc.length, stage: stageOf(C), build: C.build, branches: C.branches || [], maxStaff: maxStaff(C), temp: C.lvl >= TEMP.lvl ? { offers: tempOffers(C, W), max: tempMax(C), have: C.staff.filter((e) => e.temp).length, next: C.tempAt } : null,
       azubi: fcOn(C, 'ausb') ? { offers: azubiOffers(C, W), max: azubiMax(C), have: C.staff.filter((e) => e.azubi).length, next: C.azubiAt } : null, officeFull: !seatFree(C, 'tech'), salesSeatFree: seatFree(C, 'sales'), devSeatFree: seatFree(C, 'dev'), salesOffice: { lvl: salesOffice(C), seats: salesSeats(C), rent: salesRent(C), used: C.staff.filter((e) => e.role === 'sales').length }, contractIncome: mc.reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, s, x]) => a + (s === 'rzhost' && C.rz?.outage ? 0 : x.fee), 0), services: msBy(W, C.id).length,
@@ -203,7 +203,7 @@ export function view(W, companyId, names = {}) {
           probation: e.hiredAt != null && W.t - e.hiredAt < 48 ? e.hiredAt + 48 : null,
           sick: e.sickUntil > W.t, sickUntil: e.sickUntil, training: e.trainUntil > W.t, trainUntil: e.trainUntil, certs: e.certs || [], trainCert: e.trainCert || null, trainCare: !!e.trainCare, trainReview: !!e.trainReview, trainTempo: !!e.trainTempo, temp: e.temp ? { until: e.temp.until } : null, azubi: e.azubi ? { until: e.azubi.until } : null, away: e.busyUntil > W.t,
           plan: e.plan ? { cert: e.plan.cert || null, kind: e.plan.kind || null, cost: e.plan.cost } : null,
-          ticketHold: onTicketHold(e, C, W),
+          softHold: e.softHold > W.t ? e.softHold : null, ticketHold: onTicketHold(e, C, W),
           tour: e.tour && e.busyUntil > W.t ? { c: e.tour.c, name: customer(W, e.tour.c)?.name || '' } : null,
           fiber: fiberJob(W, e),
           onsite: (() => { const J = onsiteJob(W, e); return J ? { c: J.c, name: customer(W, J.c)?.name || '' } : null; })(),

@@ -2084,6 +2084,9 @@
     : `<button class="btn sec small" style="margin-top:6px" data-act="proddrop" data-slot="${P.slot}">${P.launched ? 'Einstellen …' : 'Abbrechen …'}</button>`}</div>`;
     return h;
   }
+  // Schalter für die Automatik am eigenen Produkt, steht unter Software und bei den Richtlinien
+  const softPol = (p) => `<label class="sw" style="margin-top:8px"><input type="checkbox" data-pol="autoSoft" ${p.autoSoft ? 'checked' : ''}> Freie Entwickler automatisch an die eigene Software setzen</label>
+    <div class="mute small">${p.autoSoft ? (p.autoAssign ? 'Braucht ein Kundenprojekt Entwickler, geht es vor. Danach kommen sie zurück.' : 'Kundenprojekte besetzt du selbst.') : 'Wer an deiner Software arbeitet, bestimmst nur du.'}</div>`;
   function pSoft() {
     const m = me(), s = m.soft || { lvl: 0 }, t = now();
     let h = `<p class="intro">${TAB.soft[3]}</p>`;
@@ -2112,10 +2115,11 @@
     const devs = m.staff.filter((e) => e.role === 'dev');
     h += `<div class="card"><div class="row"><b>👩‍💻 Entwickler</b><span class="tag">${devs.length} von ${K.SOFT[s.lvl].max}</span></div>`;
     if (!devs.length) h += '<div class="mute small">Noch niemand. Entwickler findest du unter „Team“ bei den Bewerbern.</div>';
+    if (prods.length && devs.length) h += softPol(m.pol);
     h += devs.map((e) => {
       const P = m.projects.find((p) => p.id === e.pid);
       const on = prods.find((p) => p.pid === e.pid);
-      const st = e.sick ? `🤒 krank, noch ${dur(e.sickUntil - t)}` : e.training ? '📚 in der Schulung' : on ? `🧑‍💻 an ${prods.length > 1 ? esc(on.name) : 'eigenem Produkt'}` : P ? `🛠️ bei ${esc(cust(P.c).name)}` : '😎 frei';
+      const st = e.sick ? `🤒 krank, noch ${dur(e.sickUntil - t)}` : e.training ? '📚 in der Schulung' : on ? `🧑‍💻 an ${prods.length > 1 ? esc(on.name) : 'eigenem Produkt'}` : P ? `🛠️ bei ${esc(cust(P.c).name)}` : e.softHold > t && m.pol.autoSoft ? `😎 frei, Automatik wartet noch ${dur(e.softHold - t)}` : '😎 frei';
       const to = (p) => `<button class="btn sec small" data-act="prodon" data-e="${e.id}" data-slot="${p.slot}">${prods.length > 1 ? `An ${esc(p.name)}` : 'Ans Produkt'}</button>`;
       const btn = !prods.length || e.sick || e.training ? '' : on ? `<span>${prods.filter((p) => p !== on).map(to).join('')} <button class="btn sec small" data-act="prodoff" data-e="${e.id}" data-slot="${on.slot}">Abziehen</button></span>` : P ? '' : `<span>${prods.map(to).join(' ')}</span>`;
       return `<div class="row small" style="margin-top:6px"><span><b>${esc(e.name)}</b> · ${st}</span>${btn}</div>`;
@@ -2336,9 +2340,9 @@
     }
     const seller = m.staff.some((e) => e.role === 'sales'), sl = m.salesLoad;
     h += sec('sales', '💼 Vertrieb', salesSection(m, areas), false, !seller ? 'niemand' : sl.need > sl.have ? 'überlastet' : `${Math.round((sl.need / Math.max(1, sl.have)) * 100)} % ausgelastet`);
-    const on = [p.autoAssign, p.autoHire].filter(Boolean).length;
+    const soft = !!(m.soft?.prod || m.soft?.prod2), on = [p.autoAssign, soft && p.autoSoft, p.autoHire].filter(Boolean).length;
     h += sec('pol', '🤖 Richtlinien (Automatik)', `<p class="mute small" style="margin-top:0">Richtlinien erledigen Routine, auch wenn du nicht da bist. Alles, was sie tun, steht unter „Neues“ (🤖). Große Aufträge, Ausbau, Abwerben, Schulungen, Kündigungen und Chefsachen bleiben deine Sache. Automatisch bieten und Kundenbesuche stellst du unter Vertrieb ein.</p>
-      <div class="card"><label class="sw"><input type="checkbox" data-pol="autoAssign" ${p.autoAssign ? 'checked' : ''}> Freie Leute automatisch auf Projekte verteilen</label></div>
+      <div class="card"><label class="sw"><input type="checkbox" data-pol="autoAssign" ${p.autoAssign ? 'checked' : ''}> Freie Leute automatisch auf Kundenprojekte verteilen</label>${soft ? softPol(p) : ''}</div>
       <div class="card"><label class="sw"><input type="checkbox" data-pol="autoHire" ${p.autoHire ? 'checked' : ''}> Automatisch Bewerber einstellen</label>
         ${p.autoHire ? `<label class="field">Höchstens so viel Gehalt pro Tag insgesamt (€)<input type="number" min="0" step="50" value="${p.maxPayroll}" data-pol="maxPayroll"></label>
         ${hireHint(m.autoHire)}
