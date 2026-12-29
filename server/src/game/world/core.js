@@ -3,7 +3,7 @@ import { compute, rackCapital, mirrorCost } from './compute.js';
 // Teil der Spiellogik, zusammengeführt in world.js.
 import { SPEEDS,
   AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, FEAT_FULL, FEAT_REST, PLANS, LINK, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, ONSITE, SALES_OFFICE, OPEN, tier
+  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, BIG, FEAT_FULL, FEAT_REST, PLANS, LINK, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, ONSITE, SALES_OFFICE, OPEN, tier
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
@@ -564,9 +564,12 @@ export function lockReason(C, W, T) {
   if (offGrid(W, cu)) return 'Das Dorf hat noch kein Glasfaser. Erst wenn eine Leitung liegt, geht hier etwas.';
   if (T.direct && T.direct !== C.id) return 'Der Kunde fragt gerade nur bei seinem Stammdienstleister an.';
   if (T.big) {
-    if (C.lvl < OPEN.big) return `Großaufträge gehen nur an etablierte Firmen (ab Stufe ${OPEN.big}).`;
+    const M = T.big.mini && BIG.mini;
+    if (M && C.lvl >= M.max) return `Sammelaufträge bleiben ab Stufe ${M.max} den kleineren Firmen vorbehalten.`;
+    if (M && C.lvl < OPEN.mini) return `Sammelaufträge gibt es ab Stufe ${OPEN.mini}.`;
+    if (!M && C.lvl < OPEN.big) return `Großaufträge gehen nur an etablierte Firmen (ab Stufe ${OPEN.big}).`;
     // Leihkräfte zählen nicht für Mindestanforderungen
-    const fit = C.staff.filter((e) => !e.temp && SERVICES[T.s].roles.includes(e.role)).length, need = Math.min(5, 1 + T.big.n);
+    const fit = C.staff.filter((e) => !e.temp && SERVICES[T.s].roles.includes(e.role)).length, need = M ? M.staff : Math.min(5, 1 + T.big.n);
     if (fit < need) return `Für so viele Kunden auf einmal brauchst du mindestens ${need} Mitarbeiter als ${SERVICES[T.s].roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
   }
   if (cu.kind === 'cityhall') {

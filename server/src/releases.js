@@ -18,6 +18,16 @@
 
 export const RELEASES = [
   {
+    version: '2.0.37',
+    date: '2026-12-29',
+    title: 'Wo groß draufsteht, ist groß drin',
+    features: [
+      { title: 'Großaufträge sind jetzt wirklich groß', text: 'Ein Großauftrag umfasst jetzt mehr Kunden, oft mehrere Leistungen auf einmal und immer ein ordentliches Budget. Drei Praxen mit neuen Bildschirmen zählen nicht mehr dazu.' },
+      { title: 'Sammelaufträge für kleinere Firmen', text: 'Dafür gibt es solche kleinen Gemeinschaftsaufträge jetzt als Sammelauftrag. Sie sind für Firmen von Stufe 10 bis 29, zwei passende Leute reichen. Die Großen müssen zuschauen.' },
+    ],
+    fixes: ['Anfragen sind jetzt genau so sortiert, wie du es auswählst. Bisher standen Großaufträge und Direktanfragen immer oben, auch wenn eine andere Frist früher ablief.'],
+  },
+  {
     version: '2.0.36',
     date: '2026-12-29',
     title: 'Hände weg von meinem Entwickler',

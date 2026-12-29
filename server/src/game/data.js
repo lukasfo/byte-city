@@ -679,10 +679,15 @@ export const SEASONS = [
 ];
 
 // ---------- Großaufträge: ein Auftraggeber für mehrere Kunden, alle Firmen bieten bis zur Frist ----------
+// services = Hauptleistung eines Großauftrags, extra = kommt dazu, bis das Budget groß genug ist, small = Leistungen für Sammelaufträge
+// min beim Auftraggeber = so wenige Kunden reichen ausnahmsweise (Schulen gibt es nicht viele)
+// min = Mindestbudget, n = Kunden von bis; mini = Sammelaufträge: Firmen ab OPEN.mini und unter Stufe max, staff = nötige passende Leute
+export const BIG = { min: 20000, n: [4, 8], mini: { n: [3, 4], max: 30, staff: 2 } };
 export const BIG_JOBS = [
-  { id: 'schule', title: 'Schulträger', icon: '🏫', who: { kind: 'school' }, services: ['tafeln', 'schulnetz', 'arbeitsplatz', 'mdm'], text: 'Der Schulträger vergibt das für mehrere Schulen auf einmal.' },
-  { id: 'kanzlei', title: 'Kanzleiverbund', icon: '🧾', who: { svc: 'datev' }, services: ['datev', 'backup', 'security', 'mfa', 'dsgvo'], text: 'Mehrere Kanzleien haben sich zusammengetan und vergeben gemeinsam.' },
-  { id: 'praxis', title: 'Praxisnetz', icon: '🩺', who: { name: ['praxis', 'zahnarzt', 'apotheke'] }, services: ['backup', 'security', 'arbeitsplatz', 'telefon', 'praxis'], text: 'Ein Netz aus Praxen will alles aus einer Hand.' },
+  { id: 'schule', title: 'Schulträger', icon: '🏫', min: 3, who: { kind: 'school' }, services: ['tafeln', 'schulnetz'], extra: ['mdm', 'arbeitsplatz', 'telefon'], small: ['arbeitsplatz', 'mdm'], text: 'Der Schulträger vergibt das für mehrere Schulen auf einmal.' },
+  { id: 'kanzlei', title: 'Kanzleiverbund', icon: '🧾', who: { svc: 'datev' }, services: ['datev'], extra: ['archiv', 'security', 'dsgvo', 'backup', 'mfa'], small: ['backup', 'security', 'mfa', 'dsgvo'], text: 'Mehrere Kanzleien haben sich zusammengetan und vergeben gemeinsam.' },
+  { id: 'praxis', title: 'Praxisnetz', icon: '🩺', who: { name: ['praxis', 'zahnarzt', 'apotheke'] }, services: ['praxis'], extra: ['server', 'telefon', 'security', 'backup', 'arbeitsplatz'], small: ['arbeitsplatz', 'backup', 'telefon', 'security'], text: 'Ein Netz aus Praxen will alles aus einer Hand.' },
+  { id: 'verein', title: 'Gewerbeverein', icon: '🤝', who: {}, services: [], extra: [], small: ['arbeitsplatz', 'drucker', 'gastwlan', 'hwtausch', 'backup', 'passwort'], text: 'Mehrere Betriebe bestellen gemeinsam, dann wird es günstiger. Hoffen sie.' },
 ];
 
 // ---------- Pakete beim Angebot ----------
@@ -969,7 +974,7 @@ export const AIRPORT = {
 
 // Weitere Freischaltungen: Konzerne, Großaufträge, Flurfunk, Stadion und Flughafen (deren Aufträge haben eigene Stufen), KI-Labor.
 // GPU-Ausbau n geht ab Stufe ai + n - 1. Ab lock[0] / lock[1] gehen kleine Aufträge in den ersten Stadtteilen an kleinere Firmen.
-export const OPEN = { rumors: 12, stadium: 24, big: 26, airport: 28, corp: 40, ai: 71, lock: [30, 50] };
+export const OPEN = { rumors: 12, stadium: 24, mini: 10, big: 26, airport: 28, corp: 40, ai: 71, lock: [30, 50] };
 
 // Konzerne: wenige, sehr große Kunden mit Augenzwinkern. Hohe Anforderungen, viel Arbeit und viel Geld.
 // d = bevorzugte Stadtteile (der erste, den es in der Welt gibt, wird genommen), cert = Pflicht-Zertifikat für alle Aufträge

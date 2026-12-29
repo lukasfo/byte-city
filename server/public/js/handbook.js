@@ -22,6 +22,7 @@ window.BCHandbook = [
     'Bei den meisten Projekten wählst du ein Paket: Basis ist günstig und schnell erledigt, der Kunde ist aber weniger begeistert. Premium ist der Standard. Das Komplettpaket kostet mehr, bringt mehr Arbeit und gleich Backup und Monitoring als laufenden Dienst mit. Welches Paket ein Kunde mag, verrät am ehesten sein Charakter.',
     'Manche Aufträge gibt es nur mit dem passenden Zertifikat im Team. Software-Aufträge siehst du auch ohne Softwarebude, damit du weißt, was dich erwartet.',
     'Zufriedene Stammkunden fragen manchmal zuerst nur bei dir an. Ist bei dir gerade niemand Passendes frei, warten sie aber nicht lange und fragen lieber die ganze Stadt. Sehr zufriedene Kunden empfehlen dich in der Nachbarschaft weiter.',
+    'Manchmal tun sich mehrere Kunden zusammen, etwa Schulen, Kanzleien oder Praxen. Ein Sammelauftrag umfasst drei oder vier davon und ist für Firmen von Stufe 10 bis 29, zwei passende Leute reichen. Ein Großauftrag ab Stufe 26 umfasst deutlich mehr Kunden, oft mit mehreren Leistungen auf einmal. Dafür brauchst du ein größeres Team, und er zählt gleich als mehrere Referenzen.',
   ]],
   ['🛠️', 'Projekte', [
     'Gewonnene Aufträge landen unter „Projekte“. Bei Start gibt es eine Anzahlung, den Rest bei Abgabe. Wer zu spät fertig wird, bekommt weniger Geld und verliert Ruf.',

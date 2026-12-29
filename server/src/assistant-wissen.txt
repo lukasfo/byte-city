@@ -21,7 +21,8 @@ Interne Wissensbasis, nur für den Assistenten. Spieler sehen diese Datei nicht.
 - Neue Firmen bekommen in den ersten Tagen ein paar Eröffnungs-Anfragen direkt. Unter Stufe 20 kommen regelmäßig kleine Nachbarschafts-Anfragen.
 - Wird man oft von derselben Firma ausgestochen, wird sie zum Erzrivalen.
 - Rathaus: öffentliche Ausschreibungen, unter den zugelassenen Angeboten gewinnt der günstigste Preis.
-- Großaufträge: ein Auftraggeber für mehrere Kunden, alle bieten bis zur Frist.
+- Großaufträge: ein Auftraggeber (Schulträger, Kanzleiverbund, Praxisnetz) für viele Kunden, oft mehrere Leistungen im Paket, immer mit großem Budget und viel Arbeit. Ab Stufe 26 mit genug passenden Leuten, alle bieten bis zur Frist, zählt als drei Referenzen.
+- Sammelaufträge: dasselbe in klein, für drei oder vier Kunden, oft vom Gewerbeverein. Nur für Firmen von Stufe 10 bis 29, zwei passende Leute reichen, zählt als zwei Referenzen. Ab Stufe 30 gesperrt, damit die Großen sie nicht wegnehmen.
 
 ## Pakete
 - Basis: billiger und schneller erledigt, weniger Material, Kunde danach weniger zufrieden, weniger Ruf.

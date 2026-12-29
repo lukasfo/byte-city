@@ -17,6 +17,7 @@ export function levelPath() {
   add(OPEN.airport, AIRPORT.icon, `${AIRPORT.name} als Kunde`);
   for (const v of Object.values(VENUES)) add(v.lvl, v.icon, `${v.name} als Kunde`);
   add(CITYHALL.lvl, CITYHALL.icon, 'Öffentliche Ausschreibungen im Rathaus');
+  add(OPEN.mini, '📋', 'Sammelaufträge');
   add(OPEN.big, '📋', 'Großaufträge');
   add(OPEN.corp, '👑', 'Konzerne als Kunden');
   SALES_OFFICE.forEach((s) => s && add(s.lvl, '💼', s.name));

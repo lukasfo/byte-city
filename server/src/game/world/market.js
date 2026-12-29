@@ -341,7 +341,7 @@ function score(W, C, T) {
 // Einkaufspreis für Hardware und Lizenzen: größere Firmen bekommen bessere Konditionen
 export function materialCost(C, T, W, pkg) {
   const ev = W && T.c ? eventFor(W, T.s, customer(W, T.c)?.d) : null;
-  return Math.round(T.bud * (1 - modelBonus(C, 'logistics')) * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.004 * (clamp(C.lvl, 10, 70) - 10)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
+  return Math.round(T.bud * (1 - modelBonus(C, 'logistics')) * (T.big?.mat ?? SERVICES[T.s].mat ?? 0) * 0.85 * (1 - 0.004 * (clamp(C.lvl, 10, 70) - 10)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
 }
 
 // ---------- Pakete (Basis, Premium, Komplettpaket) ----------
@@ -350,7 +350,7 @@ export const pkgKey = (T, pkg) => (pkgOk(SERVICES[T.s]) && !T.quick && Object.ha
 // Arbeitsstunden eines Projekts und die Frist, die der Kunde dafür setzt
 export function projectWork(W, T, pkg = 'premium') {
   const cu = customer(W, T.c), sv = SERVICES[T.s];
-  const work = sv.work * WORK_FACTOR * (eventFor(W, T.s, cu.d)?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1) * PACKAGES[pkg].work;
+  const work = sv.work * WORK_FACTOR * (eventFor(W, T.s, cu.d)?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 * (T.big.load || 1) : 1) * PACKAGES[pkg].work;
   return T.quick ? Math.min(work, 1.5) : work; // erster Auftrag einer neuen Firma: in gut einer Spielstunde erledigt
 }
 export const projectHours = (C, work) => (isNewbie(C) ? work * 1.8 + 8 : work * 1.4 + 4);
@@ -447,7 +447,8 @@ export function resolveTender(W, T) {
   WC.bestJob = Math.max(WC.bestJob || 0, price);
   W.lastWinner[T.c] = WC.id;
   if (!sv.lm) W.busyUntil[T.c] = P.due + 2; // Wahrzeichen blockieren das Rathaus nicht für andere Ausschreibungen
-  if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; news(W, 'bigWon', { i: T.big.icon, f: WC.name, t: T.big.title, s: sv.name }); }
+  if (T.big) for (const id of T.big.cs) W.busyUntil[id] = P.due + 2;
+  if (T.big && !T.big.mini) { AW.note(WC, 'bigWon'); news(W, 'bigWon', { i: T.big.icon, f: WC.name, t: T.big.title, s: sv.name }); }
   const mat = materialCost(WC, T, W, pkg);
   P.mat = mat;
   book(WC, 'proj', price * 0.3); book(WC, 'mat', -mat); WC.earned += price * 0.3; WC.matSpent = (WC.matSpent || 0) + mat;

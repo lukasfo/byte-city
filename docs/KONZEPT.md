@@ -543,7 +543,9 @@ Etwa alle anderthalb Spieltage passiert etwas: Kunden wachsen (mehr Arbeitsplät
 
 ### Großaufträge
 
-Alle drei bis fünf Spieltage vergibt ein Auftraggeber für mehrere Kunden auf einmal: Schulträger, Kanzleiverbund oder Praxisnetz. Alle Firmen ab Stufe 3 mit genug passenden Leuten bieten verdeckt bis zur Frist (ein bis anderthalb Spieltage). Budget und Arbeit wachsen mit der Zahl der Kunden, dafür gibt es bis zu drei Referenzen.
+Seit 2.0.37 zwei Arten (world/grossauftrag.js, Werte in `BIG`). Großauftrag: 4 bis 8 Kunden (Schulen auch 3), mindestens 20.000 € Budget; reicht die Hauptleistung nicht, kommen weitere dazu, die Arbeit wächst mit. Sammelauftrag (`big.mini`): 3 bis 4 Kunden, kleine Leistungen, nur für Firmen von Stufe 10 bis 29 mit 2 passenden Leuten, zwei Referenzen.
+
+Alle drei bis fünf Spieltage vergibt ein Auftraggeber für mehrere Kunden auf einmal: Schulträger, Kanzleiverbund oder Praxisnetz, bei Sammelaufträgen auch der Gewerbeverein. Alle Firmen ab Stufe 3 mit genug passenden Leuten bieten verdeckt bis zur Frist (ein bis anderthalb Spieltage). Budget und Arbeit wachsen mit der Zahl der Kunden, dafür gibt es bis zu drei Referenzen.
 
 ### Mitarbeiter-Geschichten
 

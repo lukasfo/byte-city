@@ -9,7 +9,7 @@ import * as YR from '../year.js';
 import * as GR from '../growth.js';
 import { STAY,
   JOBS,
-  AREA_OF, ROLES, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS, BIG_JOBS,
+  AREA_OF, ROLES, SPEEDS, SERVICES, MANAGED, CERTS, SCALE, REF_FROM, REF_NEED, NAME_PARTS, CORPS, LEVELS, DISTRICTS, ROOMS, WORLD_EVENTS, SEASONS,
   STADIUM, FIRM_CERTS, AIRPORT, CITYHALL, LANDMARKS, LANDMARK, EXTRAS, VENUES, MSP, OPEN, MAX_LVL, tier, isNewbie, FIBER,
 } from '../data.js';
 import { TICKETS, FLAVOR, MOOD_QUOTES, PERSONAS } from '../texts.js';
@@ -20,7 +20,7 @@ import { placeFixed } from './konzerne.js';
 import { stepPlots } from './plots.js';
 import { stepOnsite } from './onsite.js';
 import {
-  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, ownBranches, atVillage, areaClosed, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
+  rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, ownBranches, atVillage, areaClosed, TENDER_RATE, applicant, devMarket, chron, clog,
   worldLog, variant, avail, polAreas, pop, autoBidCap, freeStaff, spareStaff, customer, sz, ctLoad, hasCert, fcOn, seated, fcStaffOk, q9, contractsOf, value, monthOf,
   seasonsAt, seasonFor, currentEvent, applies, lockReason, marketFee, adm, CORP_FEE, CORP_FEE_OLD, CORP_SAT, CORP_QUIT
 } from './core.js';
@@ -40,32 +40,7 @@ import { stepFollow } from './pflege.js';
 import { stepFull } from './komplett.js';
 import { addVillages, VILLAGE_SET, moveFiber, stepFiber } from './fiber.js';
 import { listText } from './wechsel.js';
-
-const bigHits = (B, cu) => !special(cu) && (!B.who.kind || cu.kind === B.who.kind) && (!B.who.svc || cu.services.includes(B.who.svc)) && (!B.who.name || B.who.name.some((k) => cu.name.toLowerCase().includes(k)));
-function newBigJob(W) {
-  const opts = [];
-  for (const B of BIG_JOBS) for (const s of B.services) {
-    const byD = {};
-    for (const cu of W.customers) if (bigHits(B, cu) && !areaClosed(W, cu) && cu.services.includes(s) && !W.tenders.some((T) => T.c === cu.id) && (W.busyUntil[cu.id] || 0) <= W.t) (byD[cu.d] ||= []).push(cu);
-    const groups = Object.values(byD).filter((l) => l.length >= 3);
-    for (const list of groups) opts.push({ B, s, list });
-    const all = Object.values(byD).flat(); // zu wenige je Stadtteil: dann stadtweit
-    if (!groups.length && all.length >= 3) opts.push({ B, s, list: all, city: true });
-  }
-  // Sommerferien: Schulträger zuerst
-  const sea = seasonsAt(W.t).some((x) => x.id === 'ferien'), pool = sea && opts.some((o) => o.B.id === 'schule') && rnd() < 0.7 ? opts.filter((o) => o.B.id === 'schule') : opts;
-  if (!pool.length) return;
-  const { B, s, list, city } = pick(pool), cs = list.sort(() => rnd() - 0.5).slice(0, Math.min(list.length, 3 + Math.floor(rnd() * 3)));
-  cs.sort((a, b) => DISTRICTS[b.d].lvl - DISTRICTS[a.d].lvl); // Hauptkunde = anspruchsvollster Stadtteil
-  const sv = SERVICES[s], cu = cs[0], dn = DISTRICTS[cu.d].name;
-  const bud = Math.round(cs.reduce((a, c) => a + ri(sv.bud[0], sv.bud[1]) * (1 + (sz(c) - 1) * 0.25), 0) * 0.9 / 100) * 100;
-  const T = { id: nextId(W), c: cu.id, s, bud, start: W.t, end: W.t + ri(20, 32), bids: {},
-    big: { id: B.id, title: city ? `${B.title} der Stadt` : `${B.title} ${dn}`, icon: B.icon, cs: cs.map((c) => c.id), n: cs.length } };
-  W.tenders.push(T);
-  for (const c of cs) W.busyUntil[c.id] = T.end + 1;
-  worldLog(W, `${B.icon} Großauftrag: ${T.big.title} vergibt ${sv.name} für ${cs.length} Kunden. Alle Firmen können bis zur Frist bieten.`, 'big');
-  for (const C of Object.values(W.companies)) if (!C.bot && !lockReason(C, W, T)) clog(C, W, `${B.icon} Großauftrag: ${T.big.title} vergibt ${sv.name} für ${cs.length} Kunden auf einmal. ${B.text} Schau in die Anfragen.`, 'ask');
-}
+import { stepBig } from './grossauftrag.js';
 
 function zeroDayWave(W) {
   const hits = W.customers.filter((cu) => W.contracts[cu.id] && W.companies[W.contracts[cu.id].co] && rnd() < 0.55 * (msHas(W, cu.id, 'patch') ? 0.35 : 1) * (msHas(W, cu.id, 'firewall') ? 0.6 : 1));
@@ -637,8 +612,7 @@ function stepWorld(W, h) {
     for (const C of Object.values(W.companies)) { const a = polAreas(C); if (a.includes('netz') && !a.includes('isp')) a.push('isp'); }
   }
   stepCustomerLife(W, h);
-  W.nextBig ??= W.t + ri(48, 96);
-  if (W.t >= W.nextBig) { if (!W.tenders.some((T) => T.big)) newBigJob(W); W.nextBig = W.t + ri(72, 120); }
+  stepBig(W); // Großaufträge und Sammelaufträge
   // Zero-Day-Welle: selten, trifft viele Wartungskunden gleichzeitig
   W.nextWave ??= W.t + ri(240, 480);
   if (W.t >= W.nextWave) { zeroDayWave(W); W.nextWave = W.t + ri(300, 600); }
