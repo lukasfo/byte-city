@@ -108,7 +108,7 @@ Jeder Spieler hat ein Konto und pro Welt genau eine Firma. Alle Firmen einer Wel
     - *Gewerbegebiet (Stufe 3):* Logistik, Großhandel, Druckereien, Autohäuser. Netzwerk, Telefonie, Produktionsdruck, Cloud-Server.
     - *Industriegebiet (Stufe 4):* Maschinenbau, Chemie, Zulieferer, Klinikum. Große Projekte, Security-Monitoring, Rechenzentrum. Hier zählen Ruf und Qualität mehr als der Preis.
 - Ein Klick auf ein Kunden-Gebäude zeigt Anfrage, Betreuer und Zufriedenheit, ein Klick auf eine Firma deren Stufe, Firmensitz, Ausstattung und Kunden.
-- Jede Firma bekommt ein **Grundstück** im Dorf und baut darauf ihren Firmensitz aus (siehe Firmen-Ausbau). Niederlassungen in anderen Stadtteilen kann man ab Stufe 3 kaufen. Freie Grundstücke sind begrenzt.
+- Jede Firma bekommt ein **Grundstück** im Dorf und baut darauf ihren Firmensitz aus (siehe Firmen-Ausbau). Niederlassungen in anderen Stadtteilen kann man ab Stufe 3 kaufen. Seit 2.0.34 gehen Grundstücke nicht mehr aus (world/plots.js): In jedem Stadtteil bleibt mindestens eins frei, im Dorf zwei, sonst weist die Stadt ein neues aus. Entwicklerhäuser und Rechenzentren bekommen eigene Bauplätze.
 - **Nähe zählt:** Ein Standort im Stadtteil gibt dort einen Bonus auf Kundengewinnung und kürzere Anfahrten für Vor-Ort-Einsätze.
 - Kunden sind sichtbare Gebäude. Wer einen Kunden betreut, hat dort ein Fähnchen in seiner Firmenfarbe.
 

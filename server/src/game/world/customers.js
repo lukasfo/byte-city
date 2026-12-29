@@ -38,9 +38,11 @@ export function newBusiness(W, d, x, y, more) {
   addNeeds(N);
   return N;
 }
-export function freeLot(W, d) {
+// Freies Feld an einer Straße. tight = so viele Felder darf der übliche Abstand zu den Nachbarn kleiner sein
+export function freeLot(W, d, tight = 0) {
   const road = new Set((W.map.roads || []).map(([x, y]) => `${x},${y}`)), water = new Set((W.map.water || []).map(([x, y]) => `${x},${y}`));
-  const busy = [...W.customers.map((c) => [c.x, c.y, 2 + footR(c)]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : [])]), ...(W.landmarks || []).filter((L) => L.x != null).map((L) => [L.x, L.y, 3]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])];
+  const busy = [...W.customers.map((c) => [c.x, c.y, 2 + footR(c) + (footR(c) ? tight : 0)]), ...W.plots.map((p) => [p.x, p.y, 3]), ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : []), ...(C.soft?.x != null ? [[C.soft.x, C.soft.y, 3]] : [])]), ...(W.landmarks || []).filter((L) => L.x != null).map((L) => [L.x, L.y, 3]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2]), ...(W.nbg?.lots || []).map(([x, y]) => [x, y, 1])]
+    .map(([x, y, r]) => [x, y, tight ? Math.max(r - tight, 1) : r]);
   const out = [], near = ([x, y]) => busy.some(([bx, by, r]) => Math.max(Math.abs(bx - x), Math.abs(by - y)) < r);
   out.push(...portLots(d).filter((p) => !near(p)));
   if (!atPort({ d })) for (let y = 1; y < (W.map.h || MAP_H) - 1; y++) for (let x = 1; x < (W.map.w || MAP_W) - 1; x++) {

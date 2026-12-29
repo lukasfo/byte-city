@@ -14,9 +14,10 @@ import { LINK, PLANS, CAMPAIGNS, CAMPAIGN_COOL, careFactor, REVIEW, ARCH_PACE, S
 import { PROD_TEXT } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, fill, clamp, own, cleanName, eur, nextId, freePlotList, chron, clog, worldLog, pop, customer, hasCert, adm, softLvl,
+  GameError, rnd, ri, pick, fill, clamp, own, cleanName, eur, nextId, chron, clog, worldLog, pop, customer, hasCert, adm, softLvl,
   prodTarget, prodMarket, prodFee, subsOf, offGrid, seasonFor, monthOf, autoFree, onTicketHold, holdsTicket, contractsOf, linkedProds, modFee, planOf, pctFeel, featDef, featList, prodEff, featWeight, atPort
 } from './core.js';
+import { findLot, clearTrees } from './plots.js';
 import { moodOf } from './market.js';
 import { staffWork, workPace } from './company.js';
 
@@ -75,12 +76,12 @@ const targetsOf = (W, C) => W.customers.filter((cu) => prodTarget(C.prod.k, cu) 
 
 // ---------- Bauen ----------
 
-// Grundstück fürs Entwicklerhaus: am liebsten im Technologiepark, sonst in einem anderen Gewerbe-Stadtteil
+// Bauplatz fürs Entwicklerhaus: am liebsten im Technologiepark, sonst in einem anderen Gewerbe-Stadtteil. Er kommt extra dazu und
+// nimmt keiner Niederlassung ein Grundstück weg.
 function devPlot(W, C) {
-  const free = freePlotList(W);
   for (const d of [SOFT_DISTRICT, 'gewerbe', 'seeufer', 'stadt', 'vorstadt', 'innenstadt', 'industrie']) {
-    const p = free.find((x) => x.d === d && DISTRICTS[d].lvl <= Math.max(30, C.lvl));
-    if (p) return p;
+    const lot = DISTRICTS[d].lvl <= Math.max(30, C.lvl) && findLot(W, d);
+    if (lot) { clearTrees(W, lot); return { x: lot[0], y: lot[1], d }; }
   }
   return null;
 }

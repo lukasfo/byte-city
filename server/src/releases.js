@@ -18,6 +18,16 @@
 
 export const RELEASES = [
   {
+    version: '2.0.34',
+    date: '2026-12-29',
+    title: 'Platz für alle',
+    features: [
+      { title: 'Die Stadt wächst mit', text: 'Bisher waren Grundstücke in beliebten Stadtteilen irgendwann weg, und wer später kam, hatte Pech. Jetzt weist die Stadt rechtzeitig neue aus. Hast du die nötige Stufe und das Geld, findest du auch einen Platz für deine Niederlassung.' },
+      { title: 'Entwicklerhäuser stehen nicht mehr im Weg', text: 'Neue Entwicklerhäuser bekommen eigene Bauplätze und nehmen niemandem mehr ein Grundstück im Technologiepark weg.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.33',
     date: '2026-12-28',
     title: 'Mehr Funktionen für deine Software',

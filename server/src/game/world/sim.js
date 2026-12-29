@@ -17,6 +17,7 @@ import { generateCity, districtAt, seatsFor, customerName, freeAreas, footTiles,
 import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
 import { book } from '../finance.js';
 import { placeFixed } from './konzerne.js';
+import { stepPlots } from './plots.js';
 import { stepOnsite } from './onsite.js';
 import {
   rnd, ri, pick, UNHAPPY, fill, spice, clamp, eur, CORP_RATE, cityDemand, DEMAND, MAX_CATCHUP_HOURS, STADIUM_RATE, special, atPort, atVillage, areaClosed, TENDER_RATE, nextId, applicant, devMarket, chron, clog,
@@ -412,6 +413,7 @@ function stepWorld(W, h) {
     }
   }
   if (!W.newPlan) { W.newPlan = true; if (W.port) replan(W); }
+  stepPlots(W); // in jedem Stadtteil bleibt ein Grundstück für Firmen frei
   // 2.0.14: Die Hafenstadt hieß bis dahin Salzhaven, alte Meldungen bekommen den neuen Namen
   if (!W.salzhafen) {
     W.salzhafen = true;
@@ -658,7 +660,7 @@ const NBG_NAMES = ['Am Sonnenhang', 'Wiesengrund', 'Lindenhof', 'Neue Mitte', 'A
 const growthHelpers = {
   rnd, ri, worldLog, newBusiness, districtName: (d) => DISTRICTS[d].name,
   busy: (W) => [...W.customers.map((c) => [c.x, c.y, 2 + footR(c)]), ...W.plots.map((p) => [p.x, p.y, 3]),
-    ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : [])]),
+    ...Object.values(W.companies).flatMap((C) => [[C.x, C.y, 3], ...(C.branches || []).map((b) => [b.x, b.y, 3]), ...(C.rz ? [[C.rz.x, C.rz.y, 3]] : []), ...(C.soft?.x != null ? [[C.soft.x, C.soft.y, 3]] : [])]),
     ...(W.landmarks || []).filter((L) => L.x != null).map((L) => [L.x, L.y, 3]), ...(W.map.sites || []).map(([x, y]) => [x, y, 2])],
   areaName: (W) => { const used = new Set(W.nbgNames || []); const n = pick(NBG_NAMES.filter((x) => !used.has(x))) || `Neubaugebiet ${(W.nbgCount || 0) + 1}`; (W.nbgNames ||= []).push(n); return n; },
 };

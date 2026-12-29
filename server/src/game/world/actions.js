@@ -11,7 +11,7 @@ import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
   TICKET_HOLD, atVillage, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
 } from './core.js';
-import { freeLot } from './customers.js';
+import { openPlot, findLot } from './plots.js';
 import { msInterest, msFits, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
 import { hire, certLoss, leave } from './staff.js';
 import { REACTIONS, decide, LOAN_FEE, creditRoom, bridgeLeft, bridgeText, payLoan } from './boss.js';
@@ -317,7 +317,7 @@ export function act(W, companyId, a) {
       if (C.rz) throw new GameError(`Du hast schon ein ${RZ.name}.`);
       if (C.cash < RZ.price) throw new GameError(`Das ${RZ.name} kostet ${eur(RZ.price)}.`);
       let lot = null, d = null;
-      for (const x of RZ.d) if (DISTRICTS[x] && (lot = freeLot(W, x))) { d = x; break; }
+      for (const x of RZ.d) if (DISTRICTS[x] && (lot = findLot(W, x))) { d = x; break; }
       if (!lot) throw new GameError('In der Stadt ist gerade kein passendes Grundstück frei.');
       book(C, 'ausb', -RZ.price);
       C.rz = { x: lot[0], y: lot[1], d, start: W.t, until: W.t + RZ.hours };
@@ -346,7 +346,7 @@ export function act(W, companyId, a) {
       if (d.lvl > C.lvl) throw new GameError(`Den Stadtteil ${d.name} schaltest du mit Stufe ${d.lvl} frei.`);
       if (C.d === a.d || C.branches?.some((b) => b.d === a.d)) throw new GameError(`Im Stadtteil ${d.name} bist du schon vertreten.`);
       if (C.cash < BRANCH.price) throw new GameError(`Eine Niederlassung kostet ${eur(BRANCH.price)}.`);
-      const plot = freePlotList(W).find((p) => p.d === a.d);
+      const plot = freePlotList(W).find((p) => p.d === a.d) || openPlot(W, a.d);
       if (!plot) throw new GameError(`Im Stadtteil ${d.name} ist kein Grundstück mehr frei.`);
       book(C, 'ausb', -BRANCH.price);
       C.branches = [...(C.branches || []), { x: plot.x, y: plot.y, d: a.d, until: W.t + BRANCH.hours }];
