@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.38',
+    date: '2026-12-31',
+    title: 'Ein Platz auf dem Land',
+    features: [
+      { title: 'Stützpunkte in den Dörfern', text: 'Du kannst jetzt in einem Dorf ein kleines Haus mit Garage bauen. Von dort ist dein Team doppelt so schnell bei den Kunden im Ort und in den Nachbardörfern, und bei Anfragen hast du dort den Nähe-Bonus. Den ersten gibt es ab Stufe 29, mit der Zeit werden es mehr. Den Hahn vom Nachbarn gibt es gratis dazu, jeden Morgen um fünf.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.37',
     date: '2026-12-29',
     title: 'Wo groß draufsteht, ist groß drin',

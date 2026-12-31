@@ -2,12 +2,13 @@ import { compute, rackCapital, mirrorCost } from './compute.js';
 // Grundlagen: Welt anlegen, Firmen, Hilfsfunktionen, Sperren und Preise.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import { SPEEDS,
-  AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
+  AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, POST, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
   CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, BIG, FEAT_FULL, FEAT_REST, PLANS, LINK, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, ONSITE, SALES_OFFICE, OPEN, tier
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
 import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
+import { villageOf } from '../../../public/js/dorf-karte.js';
 import { book } from '../finance.js';
 import { msBy, newTender } from './market.js';
 import { setLogoImage } from '../awards.js';
@@ -332,8 +333,17 @@ export function fx(W, ev, co = null) {
   W.events.push({ id: W.fxId, real: Date.now(), co, ...ev });
   if (W.events.length > 80) W.events.splice(0, W.events.length - 80);
 }
-// Von wo die Firma zu einem Kunden fährt: Niederlassung im Stadtteil, sonst Firmensitz
+// Fertiger Stützpunkt, der dieses Dorf mitversorgt: der nächste im Umkreis, sonst null. Gemessen von Dorf zu Dorf, so gilt für alle Kunden dort dasselbe
+export function postFor(C, cu) {
+  const v = C.posts?.length && atVillage(cu) ? villageOf(cu.v) : null; if (!v) return null;
+  let best = null, far = POST.reach;
+  for (const p of C.posts) { const q = p.until ? null : villageOf(p.v), l = q ? Math.hypot(q.x - v.x, q.y - v.y) : Infinity; if (l <= far) { best = p; far = l; } }
+  return best;
+}
+export const postRent = (C) => (C.posts?.length || 0) * POST.rent;
+// Von wo die Firma zu einem Kunden fährt: Niederlassung im Stadtteil, Stützpunkt in der Nähe des Dorfes, sonst Firmensitz
 export function baseFor(C, cu) {
+  const p = postFor(C, cu); if (p) return [p.x, p.y];
   const b = (C.branches || []).find((x) => x.d === cu.d && !x.until);
   return b ? [b.x, b.y] : [C.x, C.y];
 }
@@ -452,7 +462,7 @@ export const rzRent = (C) => (rzReady(C) ? Math.round(RZ.rent * (fcOn(C, 'green'
 // Niederlassungen: eigene Häuser und gemietete Büros (rent: true). Gemietete stehen im Haus eines Kunden und belegen kein Grundstück
 export const ownBranches = (C) => (C.branches || []).filter((b) => !b.rent);
 export const branchRent = (C) => (C.branches || []).reduce((a, b) => a + (b.rent ? BRANCH.office.rent : BRANCH.rent), 0);
-export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + branchRent(C) + (SOFT[softLvl(C)]?.rent || 0) + rzRent(C) + compute(C).cost;
+export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + branchRent(C) + postRent(C) + (SOFT[softLvl(C)]?.rent || 0) + rzRent(C) + compute(C).cost;
 // Wahrzeichen einer Firma (bleiben für immer auf der Karte)
 export const landmarksOf = (W, C) => (W.landmarks || []).filter((L) => L.co === C.id);
 export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max + (SOFT[softLvl(C)]?.max || 0) + salesSeats(C);
@@ -482,7 +492,7 @@ export const contractsOf = (W, id) => Object.entries(W.contracts).filter(([, ct]
 
 export function value(C, W) {
   const rooms = Object.keys(C.rooms).reduce((a, r) => a + (ROOMS[r]?.price || 0) * 0.5, 0) + SALES_OFFICE.slice(1, salesOffice(C) + 1).reduce((a, b) => a + b.price * 0.5, 0)
-    + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + ownBranches(C).length * BRANCH.price * 0.6
+    + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + ownBranches(C).length * BRANCH.price * 0.6 + (C.posts || []).filter((p) => !p.shared).length * POST.price * 0.6
     + SOFT.slice(1, softLvl(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (rzReady(C) ? RZ.price * 0.6 : 0) + (compute(C).capital + rackCapital(C) + (C.rz?.mirror ? mirrorCost(C) : 0)) * 0.6 + Object.keys(C.extras || {}).reduce((a, k) => a + (EXTRAS[k]?.price || 0) * 0.5, 0);
   const fees = W ? contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0) + prodIncome(W, C) : 0;
   return Math.round(C.cash - (C.loan || 0) + rooms + C.rep * 20 + fees * 30);

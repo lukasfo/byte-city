@@ -210,6 +210,10 @@ export const BRANCH = { price: 20000, lvl: 30, at: [30, 39, 48, 59, 65], rent: 3
   back: 0.4, // Anteil des Baupreises, den es beim Schließen zurückgibt
   office: { price: 5000, rent: 650, hours: 2 } }; // gemietetes Büro: billiger Einstieg, höhere laufende Kosten, kein eigenes Gebäude auf der Karte
 export const branchMax = (lvl) => BRANCH.at.filter((l) => l <= lvl).length;
+// Stützpunkte auf dem Land: kleines Haus mit Garage in einem Dorf. Zählen getrennt von den Niederlassungen und bringen keine Arbeitsplätze
+export const POST = { price: 8000, lvl: 29, at: [29, 40, 50, 60, 75, 90], rent: 200, hours: 6, back: 0.4,
+  reach: 45 }; // so viele Felder weit liegen Nachbardörfer, die er mitversorgt
+export const postMax = (lvl) => POST.at.filter((l) => l <= lvl).length;
 // Campus-Extras (mit Tech-Campus, jedes ab seiner Stufe): einmal kaufen, sichtbar auf dem Firmengelände, kleine verdeckte Wirkung.
 // rent = laufende Kosten pro Tag (Solardach: spart stattdessen Miete)
 export const EXTRAS = {

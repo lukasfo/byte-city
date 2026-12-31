@@ -2,7 +2,7 @@
 // zusammengesucht, damit Anzeige, Aufstiegsmeldung und Spielregeln nie auseinanderlaufen.
 import {
   LEVELS, MAX_LVL, rank, SERVICES, MANAGED, DISTRICTS, FIRM_CERTS, ROOMS, BUILDINGS, SALES_OFFICE, SOFT, EXTRAS, RZ, CITYHALL, LANDMARKS,
-  HACKS, TEMP, AZUBI, SPEC, FIBER, BRANCH, FAME, VENUES, STADIUM, AIRPORT, OPEN,
+  HACKS, TEMP, AZUBI, SPEC, FIBER, BRANCH, POST, FAME, VENUES, STADIUM, AIRPORT, OPEN,
 } from './data.js';
 
 let path = null;
@@ -29,6 +29,7 @@ export function levelPath() {
   add(AZUBI.three, '🎒', 'Dritter Azubi');
   add(SPEC.lvl, '🎯', 'Spezialisierung');
   BRANCH.at.forEach((l, i) => add(l, '📍', `${i + 1}. Niederlassung`));
+  POST.at.forEach((l, i) => add(l, '🚐', i ? `${i + 1}. Stützpunkt auf dem Land` : 'Stützpunkt auf dem Land'));
   for (const m of Object.values(MANAGED)) add(m.lvl, m.icon, m.name);
   for (const c of Object.values(FIRM_CERTS)) add(c.lvl, c.icon, `Firmenzertifikat ${c.name}`);
   add(FIBER.rent.lvl, '📡', 'Glasfasernetze in den Dörfern mitnutzen');

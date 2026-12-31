@@ -20,7 +20,7 @@ function skip(C, W) {
   let n = 0;
   if (C.build && C.build.end > W.t) { C.build.end = W.t; n++; }
   if (C.soft?.build && C.soft.build.end > W.t) { C.soft.build.end = W.t; n++; }
-  for (const br of C.branches || []) if (br.until > W.t) { br.until = W.t; n++; }
+  for (const br of [...(C.branches || []), ...(C.posts || [])]) if (br.until > W.t) { br.until = W.t; n++; }
   for (const build of [C.rz?.lab?.rackBuild, C.rz?.mirrorBuild]) {
     if (build?.until > W.t) { build.until = W.t; n++; }
   }

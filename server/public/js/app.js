@@ -438,6 +438,8 @@
           big: f.soft.lvl >= 3, construction: f.soft.building >= 2 ? { stage: 1, progress: 0.5 } : null, mine: f.mine, app: f.prod?.name || null }] : []),
         ...f.branches.map((b) => ({ id: f.id, name: f.name, color: f.color, x: b.x, y: b.y, level: f.lvl, stage: 1, rooms: [], branch: true, logo: f.logo, slogan: f.slogan,
           construction: b.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine })),
+        ...f.posts.map((b) => ({ id: f.id, name: f.name, color: f.color, x: b.x, y: b.y, level: f.lvl, stage: 1, rooms: [], branch: true, post: true, logo: f.logo, slogan: f.slogan,
+          construction: b.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine })),
         // Eigenes Rechenzentrum auf eigenem Grundstück
         ...(f.rz?.x != null ? [{ id: f.id, name: f.name, color: f.color, x: f.rz.x, y: f.rz.y, level: f.lvl, stage: 1, rooms: [], branch: true, rz: true, aiLevel: f.rz.aiLevel || 0, logo: f.logo, slogan: f.slogan,
           construction: f.rz.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine }] : []),
@@ -806,7 +808,7 @@
   function fiberCard(v, m) {
     const t = now(), F = K.FIBER, me = v.mine, live = v.nets.filter((n) => n.done), dig = v.nets.filter((n) => !n.done), used = live.reduce((a, n) => a + n.n, 0);
     const name = (n) => { const f = firm(n.co); return f ? (f.mine ? '<b>Dein Netz</b>' : `<b style="color:${f.color}">${esc(f.name)}</b>`) : 'Eine Firma'; };
-    let b = `<div class="mute small" style="margin-top:8px">${v.homes} Haushalte · ${v.n} Betriebe${v.drive ? ` · 🚐 Anfahrt ${dur(v.drive)}` : ''}</div>`;
+    let b = `<div class="mute small" style="margin-top:8px">${v.homes} Haushalte · ${v.n} Betriebe${v.drive ? ` · 🚐 Anfahrt ${dur(v.drive)}${m.posts.some((p) => !p.until && postArea(v).some((q) => q.id === p.v)) ? ' dank Stützpunkt' : ''}` : ''}</div>`;
     // Wer versorgt wie viele Haushalte: ein Balken in den Farben der Firmen, darunter die Liste
     if (live.length) {
       b += `<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(128,140,134,.22);margin:7px 0 5px" aria-hidden="true">${live.map((n) => `<i style="width:${n.n / v.homes * 100}%;background:${firm(n.co)?.color || '#8a929b'}"></i>`).join('')}</div>`;
@@ -829,6 +831,7 @@
     if (v.cost && !v.block) btns += `<button class="btn small" data-act="fiber" data-v="${v.id}" ${m.cash < v.cost ? 'disabled' : ''}>${m.cash < v.cost ? `Noch ${eur(v.cost - m.cash)} sparen` : v.state === 'open' ? 'Leitung legen' : `Eigenes Netz bauen (${eur(v.cost)})`}</button>`;
     if (v.rentBlock === '') btns += `<button class="btn sec small" data-act="fiberrent" data-v="${v.id}" ${m.cash < F.rent.cost ? 'disabled' : ''}>Netz mitnutzen (${eur(F.rent.cost)})</button>`;
     if (v.cost && !v.block) b += `<div class="small mute" style="margin-top:5px">Bauzeit etwa ${dur(v.hours)}. So lange ist jemand mit dem Zertifikat ${hbLink(K.CERTS.fiber1.name)} auf der Baustelle.</div>`;
+    if (m.lvl >= K.POST.lvl && m.posts.length < postMax(m) && !m.posts.some((p) => postArea(v).some((q) => q.id === p.v))) btns += `<button class="btn sec small" data-act="post" data-v="${v.id}" ${m.cash < K.POST.price ? 'disabled' : ''} title="Halbe Anfahrt hier und in den Nachbardörfern, dazu der Nähe-Bonus. ${eur(K.POST.rent)} pro Tag">🚐 Stützpunkt bauen (${eur(K.POST.price)})</button>`;
     const why = v.guard && !me ? '' : v.block && m.fcerts?.isp?.active && m.lvl >= F.lvl ? v.block : v.rentBlock && m.lvl < F.lvl ? v.rentBlock : '';
     return `${b}${why ? `<div class="small mute">${esc(why)}</div>` : ''}<div style="margin-top:7px;display:flex;gap:8px;flex-wrap:wrap">${btns}<button class="btn sec small" data-act="villagego" data-x="${v.x}" data-y="${v.y}">🔍 Auf der Karte</button></div>`;
   }
@@ -1684,6 +1687,31 @@
         <div class="mute small" style="margin-top:4px">${eur(cost.price)}, danach ${eur(cost.rent)} pro Tag, fertig in ${cost.hours} Spielstunden. ${rent ? 'Billiger Einstieg, auf Dauer aber teurer. Kein eigenes Gebäude auf der Karte.' : 'Lohnt sich, wenn du länger bleiben willst.'}</div>`;
       h += `<div class="chips">${options.map(([id, d]) => `<button class="chip" data-act="branch" data-d="${id}" data-office="${rent ? 1 : ''}" ${m.cash < cost.price ? 'disabled' : ''}>+ ${esc(d.name)}</button>`).join('') || '<span class="mute small">Kein weiterer Stadtteil frei.</span>'}</div>`;
     }
+    return `${h}</div>${postCard(m)}`;
+  }
+
+  /* ---------- Stützpunkte auf dem Land ---------- */
+  // Dörfer, die ein Stützpunkt in v mitversorgt, das eigene zählt mit
+  const postArea = (v) => S.villages.filter((q) => q.id === v.id || Math.hypot(q.x - v.x, q.y - v.y) <= K.POST.reach);
+  const postMax = (m) => K.POST.at.filter((l) => l <= m.lvl).length;
+  const names = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}` : a[0] || '');
+  function postCard(m) {
+    const P = K.POST, t = now(), max = postMax(m), next = P.at.find((l) => l > m.lvl), done = new Set(m.posts.flatMap((p) => postArea(S.villages.find((v) => v.id === p.v)).map((v) => v.id)));
+    let h = `<div class="card"><b>🚐 Stützpunkte auf dem Land</b><div class="mute small">Ein kleines Haus mit Garage in einem Dorf. Dort und in den Nachbardörfern ist dein Team doppelt so schnell beim Kunden, und bei Anfragen gibt es den Nähe-Bonus. Weitere Arbeitsplätze bringt er nicht. ${m.lvl < P.lvl ? `Ab Firmenstufe ${P.lvl}.` : `Mit deiner Stufe bis zu ${max}${next ? `, der nächste ab Stufe ${next}` : ''}.`}</div>`;
+    h += m.posts.map((p) => {
+      const v = S.villages.find((q) => q.id === p.v), more = postArea(v).filter((q) => q !== v), ask = ui.postEnd === p.v;
+      return `<div class="row" style="margin-top:8px;flex-wrap:nowrap"><span class="small"><b>${esc(v.name)}</b>${p.until ? ` · fertig in ${dur(Math.max(0, p.until - t))}` : ''}<br><span class="mute">${more.length ? `versorgt auch ${esc(names(more.map((q) => q.name)))} · ` : ''}${eur(P.rent)} pro Tag</span></span>${ask ? '' : `<button class="btn sec small" style="flex:none" data-act="postask" data-v="${p.v}">Schließen …</button>`}</div>
+        ${ask ? `<div class="small" style="margin-top:4px">${p.until ? 'Der Bau wird abgebrochen.' : 'Die Anfahrt dauert dann wieder so lange wie vorher.'} Du bekommst ${eur(P.price * P.back)} zurück.</div>
+        <div style="display:flex;gap:6px;margin-top:5px"><button class="btn small" data-act="postclose" data-v="${p.v}">Wirklich schließen</button><button class="btn sec small" data-act="postask" data-v="">Behalten</button></div>` : ''}`;
+    }).join('');
+    if (m.lvl >= P.lvl && m.posts.length < max) {
+      // Oben steht, was am meisten bringt: viele Dörfer, die noch kein Stützpunkt versorgt, und dort möglichst schon Glasfaser
+      const gain = (v) => postArea(v).filter((q) => !done.has(q.id)).reduce((a, q) => a + (q.state === 'done' ? 3 : 1), 0);
+      const all = S.villages.filter((v) => !m.posts.some((p) => p.v === v.id)).map((v) => [v, gain(v)]).sort((a, b) => b[1] - a[1] || a[0].name.localeCompare(b[0].name)), shown = ui.postAll ? all : all.slice(0, 4);
+      h += `<div class="mute small" style="margin-top:10px">${eur(P.price)}, danach ${eur(P.rent)} pro Tag, fertig in ${P.hours} Spielstunden. Such dir ein Dorf aus:</div>`;
+      h += shown.map(([v]) => { const more = postArea(v).filter((q) => q !== v); return `<div class="row" style="margin-top:8px;flex-wrap:nowrap"><span class="small"><b>${esc(v.name)}</b>${v.state === 'done' ? ' · am Netz' : ''}<br><span class="mute">${more.length ? `versorgt auch ${esc(names(more.map((q) => q.name)))}` : 'liegt für sich allein'}</span></span><button class="btn sec small" style="flex:none" data-act="post" data-v="${v.id}" ${m.cash < P.price ? 'disabled' : ''}>Bauen</button></div>`; }).join('');
+      if (!ui.postAll) h += `<button class="btn sec small wide" style="margin-top:8px" data-act="postall">Alle ${all.length} Dörfer zeigen</button>`;
+    }
     return `${h}</div>`;
   }
 
@@ -2191,7 +2219,7 @@
     const F = ui.fin;
     if (!F || Date.now() - (ui.finAt || 0) > 30000) loadFin();
     if (!F) return '<p class="mute">Lädt …</p>';
-    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.netz || 0) + (fx.ki || 0) + (fx.soft || 0), fixOut = fx.geh + fx.miete + (fx.kibetrieb || 0) + fx.filiale + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
+    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.netz || 0) + (fx.ki || 0) + (fx.soft || 0), fixOut = fx.geh + fx.miete + (fx.kibetrieb || 0) + fx.filiale + (fx.posten || 0) + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
     let h = `<div class="fintiles"><div><span class="mute small">Kontostand</span><b class="${m.cash < 0 ? 'ko' : ''}">${eur(m.cash)}</b></div>
       <div><span class="mute small">Firmenwert</span><b>${eur(m.value)}</b></div>
       <div><span class="mute small">Schnitt pro Tag</span><b class="${m.avgNet < 0 ? 'ko' : m.avgNet > 0 ? 'ok' : ''}">${m.avgNet == null ? '–' : sgn(m.avgNet)}</b></div>
@@ -2204,6 +2232,7 @@
     const fin = [['wart', fx.wart, `${fx.wartN} ${fx.wartN === 1 ? 'Vertrag' : 'Verträge'}`], ['ms', fx.ms, `${fx.msN} ${fx.msN === 1 ? 'Dienst' : 'Dienste'}`]];
     const fout = [['geh', fx.geh, `${fx.gehN} ${fx.gehN === 1 ? 'Person' : 'Leute'}`], ['miete', fx.miete, 'Firmensitz']];
     if (fx.filialeN) fout.push(['miete', fx.filiale, `${fx.filialeN} ${fx.filialeN === 1 ? 'Niederlassung' : 'Niederlassungen'}`]);
+    if (fx.postenN) fout.push(['miete', fx.posten, `${fx.postenN} ${fx.postenN === 1 ? 'Stützpunkt' : 'Stützpunkte'}`]);
     if (fx.softRent) fout.push(['miete', fx.softRent, fx.softName || 'Softwarebude']);
     if (fx.netz) fin.push(['netz', fx.netz, `${fx.netzN} ${fx.netzN === 1 ? 'Dorf' : 'Dörfer'}`]);
     if (fx.ki) {
@@ -2852,6 +2881,10 @@
       case 'branch': await act({ type: 'branch', d: b.dataset.d, ...(b.dataset.office ? { office: true } : {}) }); return;
       case 'branchkind': ui.branchRent = !!b.dataset.k; break;
       case 'branchask': ui.branchEnd = b.dataset.d || null; break;
+      case 'post': await act({ type: 'post', village: b.dataset.v }); return;
+      case 'postask': ui.postEnd = b.dataset.v || null; break;
+      case 'postall': ui.postAll = true; break;
+      case 'postclose': ui.postEnd = null; await act({ type: 'postclose', village: b.dataset.v }); return;
       case 'branchclose': ui.branchEnd = null; await act({ type: 'branchclose', d: b.dataset.d }); return;
       case 'siteopen':
         ui.secs.site = true; ui.secs.hq = false; ui.secs.lab = false;

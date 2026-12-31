@@ -11,6 +11,7 @@ import {
   GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree, softAuto,
   TICKET_HOLD, atVillage, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
 } from './core.js';
+import { buildPost, closePost } from './posts.js';
 import { openPlot, findLot, rentOffice, closeBranch } from './plots.js';
 import { msInterest, msFits, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
 import { hire, certLoss, leave } from './staff.js';
@@ -356,6 +357,8 @@ export function act(W, companyId, a) {
       return `Niederlassung im Stadtteil ${d.name} wird gebaut`;
     }
     case 'branchclose': return closeBranch(C, W, a.d);
+    case 'post': return buildPost(C, W, a.village);
+    case 'postclose': return closePost(C, W, a.village);
     case 'poach': {
       const cid = Number(a.customerId), ct = W.contracts[cid], cu = customer(W, cid);
       if (!ct || !cu) throw new GameError('Dieser Kunde hat keinen Wartungsvertrag.');
