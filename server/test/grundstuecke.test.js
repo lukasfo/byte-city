@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, advance, addCompany, view, financeView } from '../src/game/world.js';
-import { BRANCH, DISTRICTS } from '../src/game/data.js';
+import { BRANCH, DISTRICTS, branchMax } from '../src/game/data.js';
 import { freePlotList, dailyCost, maxStaff, value, baseFor } from '../src/game/world/core.js';
 import { footTiles, districtAt } from '../src/game/city.js';
 import { freshWorld } from './helpers.js';
@@ -110,4 +110,20 @@ test('Schließen: Geld zum Teil zurück, Platz wird frei, niemand verliert den S
   assert.ok(C.staff.length <= maxStaff(C));
   act(W, C.id, { type: 'branch', d: 'dorf' === C.d ? 'stadt' : 'dorf', office: true });
   const c2 = C.cash; act(W, C.id, { type: 'branchclose', d: C.branches[0].d }); assert.equal(C.cash, c2, 'gemietet: kein Geld zurück');
+});
+
+test('Bis zu acht Niederlassungen, ab der sechsten wird es teurer', () => {
+  assert.deepEqual([65, 71, 72, 80, 90, 100].map(branchMax), [5, 5, 6, 7, 8, 8]);
+  const { W } = freshWorld(); advance(W, 0.2);
+  const C = firm(W, 100), areas = AREAS.filter((d) => d !== C.d), paid = [];
+  C.cash = 1e6;
+  for (const d of areas.slice(0, 8)) { const c = C.cash, v = value(C, W); act(W, C.id, { type: 'branch', d }); paid.push(c - C.cash); assert.equal(value(C, W), v - Math.round(paid.at(-1) * 0.4)); }
+  assert.deepEqual(paid, [20000, 20000, 20000, 20000, 20000, 40000, 60000, 80000]);
+  assert.throws(() => act(W, C.id, { type: 'branch', d: areas[8] }), /höchstens 8/);
+  let c = C.cash; act(W, C.id, { type: 'branchclose', d: areas[7] }); assert.equal(C.cash - c, 80000 * BRANCH.back);
+  // Mieten: der Einstieg steigt genauso, der Umbau zählt nur die eigenen Häuser
+  c = C.cash; act(W, C.id, { type: 'branch', d: areas[8], office: true }); assert.equal(c - C.cash, BRANCH.office.price * 4);
+  c = C.cash; act(W, C.id, { type: 'branch', d: areas[8] }); assert.equal(c - C.cash, 80000);
+  // Alte Häuser ohne gemerkten Preis zählen wie bisher
+  delete C.branches[0].paid; c = C.cash; act(W, C.id, { type: 'branchclose', d: areas[0] }); assert.equal(C.cash - c, BRANCH.price * BRANCH.back);
 });

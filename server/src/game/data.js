@@ -206,9 +206,12 @@ export const BUILDINGS = [
 
 // Niederlassungen: kleines Büro in einem anderen Stadtteil, bringt dort den Nähe-Bonus und 2 Arbeitsplätze
 // at = ab diesen Stufen je eine Niederlassung mehr
-export const BRANCH = { price: 20000, lvl: 30, at: [30, 39, 48, 59, 65], rent: 300, hours: 12, max: 2,
+export const BRANCH = { price: 20000, lvl: 30, at: [30, 39, 48, 59, 65, 72, 80, 90], rent: 300, hours: 12, max: 2,
+  dear: 5, // nach so vielen Standorten kostet jeder weitere um einen vollen Preis mehr (6. = doppelt, 7. = dreifach, 8. = vierfach)
   back: 0.4, // Anteil des Baupreises, den es beim Schließen zurückgibt
   office: { price: 5000, rent: 650, hours: 2 } }; // gemietetes Büro: billiger Einstieg, höhere laufende Kosten, kein eigenes Gebäude auf der Karte
+// Preis für den nächsten Standort, wenn es schon n davon gibt. Beim Haus zählen nur eigene Häuser, beim Büro alle Niederlassungen
+export const branchPrice = (n, office) => (office ? BRANCH.office.price : BRANCH.price) * Math.max(1, n - BRANCH.dear + 2);
 export const branchMax = (lvl) => BRANCH.at.filter((l) => l <= lvl).length;
 // Stützpunkte auf dem Land: kleines Haus mit Garage in einem Dorf. Zählen getrennt von den Niederlassungen und bringen keine Arbeitsplätze
 export const POST = { price: 8000, lvl: 29, at: [29, 40, 50, 60, 75, 90], rent: 200, hours: 6, back: 0.4,

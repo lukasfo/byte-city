@@ -18,6 +18,15 @@
 
 export const RELEASES = [
   {
+    version: '2.0.39',
+    date: '2026-12-31',
+    title: 'Noch mehr Türschilder',
+    features: [
+      { title: 'Bis zu acht Niederlassungen', text: 'Nach der fünften Niederlassung ist nicht mehr Schluss. Ganz oben kommen noch drei dazu, die erste davon ab Stufe 72. Diese letzten drei kosten beim Bauen und beim Einmieten mehr als die ersten, die laufenden Kosten bleiben gleich.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.38',
     date: '2026-12-31',
     title: 'Ein Platz auf dem Land',

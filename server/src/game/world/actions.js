@@ -4,11 +4,11 @@ import { computeView } from './compute.js';
 // Aktionen der Spieler (alle Eingaben vom Client laufen hier durch).
 // Teil der Spiellogik, zusammengeführt in world.js.
 import * as AW from '../awards.js';
-import { FULL, CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE, branchMax } from '../data.js';
+import { FULL, CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED, CERTS, BUILDINGS, BRANCH, DISTRICTS, TEAM_EVENTS, TEAM_EVENT_COOL, ROOMS, FIRM_COLORS, FIRM_CERTS, SURVEIL, RZ, EXTRAS, EXTRA, SALES_OFFICE, branchMax, branchPrice } from '../data.js';
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree, softAuto,
+  GameError, ownBranches, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree, softAuto,
   TICKET_HOLD, atVillage, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
 } from './core.js';
 import { buildPost, closePost } from './posts.js';
@@ -348,12 +348,13 @@ export function act(W, companyId, a) {
       const old = C.branches?.find((b) => b.d === a.d), office = !!a.office; // aus einem gemieteten Büro darf ein eigenes Haus werden
       if (C.d === a.d || (old && (office || !old.rent))) throw new GameError(`Im Stadtteil ${d.name} bist du schon vertreten.`);
       if (office) return rentOffice(C, W, a.d);
-      if (C.cash < BRANCH.price) throw new GameError(`Eine Niederlassung kostet ${eur(BRANCH.price)}.`);
+      const price = branchPrice(ownBranches(C).length);
+      if (C.cash < price) throw new GameError(`Eine Niederlassung kostet ${eur(price)}.`);
       const plot = freePlotList(W).find((p) => p.d === a.d) || openPlot(W, a.d);
       if (!plot) throw new GameError(`Im Stadtteil ${d.name} ist kein Grundstück mehr frei.`);
-      book(C, 'ausb', -BRANCH.price);
-      C.branches = [...(C.branches || []).filter((b) => b !== old), { x: plot.x, y: plot.y, d: a.d, until: W.t + BRANCH.hours }];
-      clog(C, W, `Niederlassung im Stadtteil ${d.name} wird eingerichtet (${eur(BRANCH.price)}, ${BRANCH.hours} Spielstunden).`, 'ok');
+      book(C, 'ausb', -price);
+      C.branches = [...(C.branches || []).filter((b) => b !== old), { x: plot.x, y: plot.y, d: a.d, until: W.t + BRANCH.hours, paid: price }];
+      clog(C, W, `Niederlassung im Stadtteil ${d.name} wird eingerichtet (${eur(price)}, ${BRANCH.hours} Spielstunden).`, 'ok');
       return `Niederlassung im Stadtteil ${d.name} wird gebaut`;
     }
     case 'branchclose': return closeBranch(C, W, a.d);
