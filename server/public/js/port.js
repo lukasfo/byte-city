@@ -281,8 +281,8 @@ export function createPort(K) {
   // Straßendorf: Häuser zu beiden Seiten der Landstraße, dahinter Kirche, Höfe und Felder
   function roadside(S, G, v, no) {
     const seg = (y) => { const i = COUNTRY.findIndex((p) => p[1] >= y); return [COUNTRY[i - 1], COUNTRY[i]]; }, roadX = (y) => { const [a, b] = seg(y); return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); }, wide = (y) => { const [a, b] = seg(y); return Math.min(2.4, Math.hypot(1, (b[0] - a[0]) / (b[1] - a[1]))); }, r = (k) => hxy(no + 3, k, 141), homes = ['house', 'farmhouse', 'timber', 'cafe', 'lhouse', 'house', 'barn', 'timber'];
-    const homesAt = []; let n = 0; const lots = VILLAGES.find((q) => q.name === v.name).lots, free = (x, y, d = 1.2) => lots.every(([a, b]) => Math.hypot(a - x, b - y) > d);
-    for (const [x, y] of lots) homesAt.push([x, y]);
+    const homesAt = []; let n = 0; const { lots, pads } = VILLAGES.find((q) => q.name === v.name), free = (x, y, d = 1.2) => [...lots, ...pads].every(([a, b]) => Math.hypot(a - x, b - y) > d);
+    for (const [x, y] of [...lots, ...pads]) homesAt.push([x, y]);
     for (let y = v.y0; y < v.y1; y += 1.28) for (const s of [-1, 1]) {
       const k = n++, x = roadX(y) + s * (1.2 * wide(y)); if (!free(x, y)) continue; homesAt.push([x, y]); const F = K.frame(S, x, y, s < 0 ? Math.PI / 2 : -Math.PI / 2, HAUS), g = K.frame(G, x, y); g.box(0, -.05, 0, 1.12, .055, 1.1, shade(K.grass(40, 40), 1.02 + r(k) * .06));
       const kind = k === 4 ? 'inn' : k === 7 ? 'shop' : pick(homes, r(20 + k)); (B[kind] || B.house)(F, (j) => r(100 + k * 31 + j));

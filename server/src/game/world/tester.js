@@ -20,7 +20,7 @@ function skip(C, W) {
   let n = 0;
   if (C.build && C.build.end > W.t) { C.build.end = W.t; n++; }
   if (C.soft?.build && C.soft.build.end > W.t) { C.soft.build.end = W.t; n++; }
-  for (const br of C.branches || []) if (br.until > W.t) { br.until = W.t; n++; }
+  for (const br of [...(C.branches || []), ...(C.posts || [])]) if (br.until > W.t) { br.until = W.t; n++; }
   for (const build of [C.rz?.lab?.rackBuild, C.rz?.mirrorBuild]) {
     if (build?.until > W.t) { build.until = W.t; n++; }
   }
@@ -102,8 +102,11 @@ function demoAction(W, C, a) {
       switch (a.step) {
         case 'city': if (W.event) W.event.until = W.t; W.nextEvent = W.t; return 'Stadtereignis startet im nächsten Takt';
         case 'big':
-          if (W.tenders.some((T) => T.big)) throw new GameError('Es läuft schon ein Großauftrag.');
+          if (W.tenders.some((T) => T.big && !T.big.mini)) throw new GameError('Es läuft schon ein Großauftrag.');
           W.nextBig = W.t; return 'Großauftrag kommt im nächsten Takt';
+        case 'mini':
+          if (W.tenders.some((T) => T.big?.mini)) throw new GameError('Es läuft schon ein Sammelauftrag.');
+          W.nextMini = W.t; return 'Sammelauftrag kommt im nächsten Takt';
         case 'wave': W.nextWave = W.t; return 'Zero-Day-Welle kommt im nächsten Takt';
         case 'outage':
           if (!C.rz || C.rz.until || C.rz.outage) throw new GameError('Du brauchst ein laufendes Rechenzentrum.');

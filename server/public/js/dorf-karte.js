@@ -6,7 +6,7 @@
  */
 import { GATES, COUNTRY } from './port-karte.js';
 import { NEAR, laneDist, lengthOf } from './dorf-wege.js';
-import { ROADS, PLACES } from './umland-karte.js';
+import { ROADS, PLACES, umlandDist } from './umland-karte.js';
 
 export { laneDist };
 // Kürzester Weg auf den Straßen vom Stadtrand zu jedem Straßenpunkt
@@ -25,6 +25,18 @@ function addRoad(id, way) { const N = way.map((p) => ({ p, near: [], d: Infinity
 export const ROW = 1.1; // so weit stehen die Häuser an den Straßen im Umland von deren Mitte entfernt
 const SPOTS = [[-3, -1], [-1, 1], [1, -1], [3, 1]]; // Kunden: Felder neben der Dorfmitte und Straßenseite
 const key = (name) => name.toLowerCase().replaceAll('ä', 'ae').replaceAll('ö', 'oe').replaceAll('ü', 'ue');
+// Weg von Dorf zu Dorf über die Landstraßen, ohne Umweg durch die Stadt. null = nur durch die Stadt zu erreichen
+export function landWay(a, b) {
+  const all = [...nodes.values()].flat(), s = closest(all, a), t = closest(all, b), d = new Map([[s, 0]]), from = new Map(), open = new Set([s]);
+  while (open.size) {
+    let n = null; for (const m of open) if (!n || d.get(m) < d.get(n)) n = m;
+    open.delete(n); if (n === t) break;
+    for (const [m, l] of n.near) if (d.get(n) + l < (d.get(m) ?? Infinity)) { d.set(m, d.get(n) + l); from.set(m, n); open.add(m); }
+  }
+  if (!d.has(t)) return null;
+  const out = []; for (let n = t; n; n = from.get(n)) out.unshift(n.p);
+  return [a, ...out, b];
+}
 const FAR = Object.entries(PLACES).map(([name, [px, main]]) => {
   const x = Math.round(px), lots = SPOTS.map(([a, s]) => [x + a, Math.round((main + s * ROW) * 10) / 10]), N = nodes.get(ROADS.find((r) => r.stops.includes(name)).id);
   let n = lots.map((l) => closest(N, [l[0], main])).reduce((a, b) => (b.d > a.d ? b : a)); const line = []; // bis zum letzten Grundstück
@@ -32,6 +44,13 @@ const FAR = Object.entries(PLACES).map(([name, [px, main]]) => {
   return { id: key(name), name, far: true, gate: line[0], lots, line, road: line, len: Math.round(lengthOf(line)), x, y: main, main, dir: 1, from: x - 5, to: x + 5, tiles: Array.from({ length: 11 }, (_, i) => [x - 5 + i, main]) };
 });
 export const VILLAGES = [...NEAR, ...FAR];
+// Bauplätze für Stützpunkte: [x, y, Drehung zur Straße] am Rand des Dorfes, neben keinem Kunden. Dort steht sonst nichts
+const PADS = { kuckucksried: [[50, 78.5, -Math.PI / 2], [47, 81, Math.PI / 2], [46.9, 75, Math.PI / 2]], kruemelbach: [[33.3, 93, -Math.PI / 2], [31.9, 90, Math.PI / 2], [31.9, 96, Math.PI / 2]] };
+for (const v of VILLAGES) {
+  const n = v.tiles?.length;
+  v.pads = PADS[v.id] || [[0, -1], [0, 1], [n - 1, 1], [n - 1, -1], [1, 1], [1, -1]].map(([i, s]) => [v.tiles[i][0], v.far ? Math.round((v.main + s * ROW) * 10) / 10 : v.main + s, s < 0 ? 0 : Math.PI])
+    .filter(([x, y]) => v.lots.every((p) => Math.hypot(p[0] - x, p[1] - y) > 1.5) && umlandDist(x, y, 2) > .95).slice(0, 4);
+}
 // Übergänge aus der Stadt hinaus: von Kachel a über die Straße way auf Kachel b, dir = Richtung aus der Stadt
 export const LINKS = [{ a: GATES[0], b: GATES[1], way: COUNTRY, dir: [0, 1] }, ...NEAR.filter((v) => v.lane).map((v) => ({ a: v.gate, b: v.tiles[0], way: v.way, dir: [v.dir, 0], id: v.id }))];
 export const villageOf = (id) => VILLAGES.find((v) => v.id === id) || null;

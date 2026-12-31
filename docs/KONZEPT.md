@@ -108,7 +108,7 @@ Jeder Spieler hat ein Konto und pro Welt genau eine Firma. Alle Firmen einer Wel
     - *Gewerbegebiet (Stufe 3):* Logistik, Großhandel, Druckereien, Autohäuser. Netzwerk, Telefonie, Produktionsdruck, Cloud-Server.
     - *Industriegebiet (Stufe 4):* Maschinenbau, Chemie, Zulieferer, Klinikum. Große Projekte, Security-Monitoring, Rechenzentrum. Hier zählen Ruf und Qualität mehr als der Preis.
 - Ein Klick auf ein Kunden-Gebäude zeigt Anfrage, Betreuer und Zufriedenheit, ein Klick auf eine Firma deren Stufe, Firmensitz, Ausstattung und Kunden.
-- Jede Firma bekommt ein **Grundstück** im Dorf und baut darauf ihren Firmensitz aus (siehe Firmen-Ausbau). Niederlassungen in anderen Stadtteilen kann man ab Stufe 3 kaufen. Freie Grundstücke sind begrenzt.
+- Jede Firma bekommt ein **Grundstück** im Dorf und baut darauf ihren Firmensitz aus (siehe Firmen-Ausbau). Niederlassungen in anderen Stadtteilen kann man ab Stufe 3 kaufen. Seit 2.0.34 gehen Grundstücke nicht mehr aus (world/plots.js): In jedem Stadtteil bleibt mindestens eins frei, im Dorf zwei, sonst weist die Stadt ein neues aus. Entwicklerhäuser und Rechenzentren bekommen eigene Bauplätze.
 - **Nähe zählt:** Ein Standort im Stadtteil gibt dort einen Bonus auf Kundengewinnung und kürzere Anfahrten für Vor-Ort-Einsätze.
 - Kunden sind sichtbare Gebäude. Wer einen Kunden betreut, hat dort ein Fähnchen in seiner Firmenfarbe.
 
@@ -285,6 +285,12 @@ Dazu kommen seit 2.0.20 Konzerne mit festem Standort (CORPS mit `site` und `grou
 - Anfragen laufen länger (18 bis 30 Stunden) und stehen im Stadtgeflüster. Wartung zahlen sie anteilig weniger (2,2 % statt 4 %, bis 1.5.10 1,2 %), absolut aber sehr viel.
 - Seit 1.5.11 schwerer zu halten (world/onsite.js, ONSITE in data.js): Einen Wartungsvertrag gibt es nur mit mindestens 3 Technikern. Etwa alle 2 bis 3 Spieltage will der Konzern einen Vor-Ort-Einsatz mit 2 bis 3 Technikern für 4 bis 7 Stunden, Frist 30 Stunden. Die Automatik schickt freie Techniker hin, 8 Stunden vor der Frist auch automatisch verteilte von Projekten. Bezahlung 60 € je Technikerstunde (verspätet die Hälfte). Verpasste Frist: Stimmung sinkt um 14, 28, 42 ..., alle 12 Stunden erneut. Konzerne holen schon unter Stimmung 70 Vergleichsangebote ein und kündigen unter 20 statt 15 (Ruf minus 40).
 
+### Funktionen für eigene Software (24 seit 2.0.33)
+
+- `FEATURES` in data.js: 14 gemeinsame und 10 je Produktart, jedes große Update baut eine ein. Die Wirkung (`eff`) ist verdeckt, Spieler sehen nur Stichworte.
+- `pull` (Datenübernahme) zieht unzufriedene Nutzer der Konkurrenz an, `port` wirkt nur in Salzhafen, `slow` bremst alle weiteren Versionen.
+- Ab der 17. Funktion zählt jede nur noch zu einem Viertel für Bekanntheit, Zufriedenheit und Verkaufspreis (`FEAT_FULL`, `FEAT_REST`). Der Preisaufschlag durch Funktionen steigt ab 40 % nur noch halb so schnell.
+
 ### Glasfaser in den Dörfern (Wettbewerb seit 2.0.23)
 
 - `W.fiber[dorf] = { done, guard, nets, rents }` (world/fiber.js, Werte in `FIBER`). `done` heißt: Das Dorf ist am Netz, Betriebe fragen an. Alte Stände (eine Leitung je Dorf) stellt `moveFiber` einmal um.
@@ -343,7 +349,8 @@ Die Firmenstufe erlaubt den nächsten Ausbau, gebaut wird er mit eigenem Geld. S
 
 - **Bauzeit:** Während des Baus steht ein Baugerüst mit Kran auf der Karte, der Betrieb läuft normal weiter.
 - **Räume** sind kleine Ausbauten, die man einzeln kauft und am Gebäude sieht: Kaffeeküche (Sonnenschirm und Bänke vor der Tür), Schulungsraum (Anbau), Vertriebsbüro (Leuchtreklame), Serverraum (Antennen und Satellitenschüssel auf dem Dach, Voraussetzung für Cloud- und Rechenzentrumsaufträge), Lounge (Dachterrasse).
-- **Niederlassungen** (ab Stufe 3, 20.000 €, 300 € pro Tag): kleines Büro in Firmenfarbe in einem anderen Stadtteil. Bringt dort den Nähe-Bonus und 2 Arbeitsplätze. Höchstens Stufe minus 2 Niederlassungen.
+- **Niederlassungen** (ab Stufe 3, 20.000 €, 300 € pro Tag): kleines Büro in Firmenfarbe in einem anderen Stadtteil. Bringt dort den Nähe-Bonus und 2 Arbeitsplätze. Höchstens Stufe minus 2 Niederlassungen. Seit 2.0.35 auch als gemietetes Büro (5.000 €, 650 € pro Tag, `rent: true`, steht im Haus eines Kunden, zählt nicht zum Firmenwert, nach rund 43 Tagen teurer als ein eigenes Haus). Schließen bringt beim eigenen Haus 40 % des Baupreises zurück (`BRANCH.back`).
+- **Stützpunkte auf dem Land** (seit 2.0.38, world/posts.js, `POST` in data.js): 8.000 €, 200 € pro Tag, keine Arbeitsplätze, eigene Obergrenze (1 ab Stufe 29, dann 40, 50, 60, 75, 90). Gilt für alle Dörfer im Umkreis (`reach`, Rechnung in `postFor`): halbe Anfahrt gegenüber dem Firmensitz und Nähe-Bonus. Jedes Dorf hält dafür feste Bauplätze am Ortsrand frei (`pads` in dorf-karte.js). Sind sie belegt, teilt man sich das Haus eines Betriebs (`shared: true`, nicht auf der Karte, zählt nicht zum Firmenwert).
 - **Firmenwert:** Gebäude zählen mit 60 % ihres Preises, Räume mit 50 %.
 
 **Spätere Ideen für Räume:** Arbeitsplätze (mehr Mitarbeiter), Kaffeeküche und Lounge (Motivation), Schulungsraum (schnellere Skills), Serverraum und später Rechenzentrum (Voraussetzung für IaaS und Backup als Dienst), Lager (Hardware-Vorrat), Vertriebsbüro (mehr Einladungen), Deko (rein optisch).
@@ -537,7 +544,9 @@ Etwa alle anderthalb Spieltage passiert etwas: Kunden wachsen (mehr Arbeitsplät
 
 ### Großaufträge
 
-Alle drei bis fünf Spieltage vergibt ein Auftraggeber für mehrere Kunden auf einmal: Schulträger, Kanzleiverbund oder Praxisnetz. Alle Firmen ab Stufe 3 mit genug passenden Leuten bieten verdeckt bis zur Frist (ein bis anderthalb Spieltage). Budget und Arbeit wachsen mit der Zahl der Kunden, dafür gibt es bis zu drei Referenzen.
+Seit 2.0.37 zwei Arten (world/grossauftrag.js, Werte in `BIG`). Großauftrag: 4 bis 8 Kunden (Schulen auch 3), mindestens 20.000 € Budget; reicht die Hauptleistung nicht, kommen weitere dazu, die Arbeit wächst mit. Sammelauftrag (`big.mini`): 3 bis 4 Kunden, kleine Leistungen, nur für Firmen von Stufe 10 bis 29 mit 2 passenden Leuten, zwei Referenzen.
+
+Alle drei bis fünf Spieltage vergibt ein Auftraggeber für mehrere Kunden auf einmal: Schulträger, Kanzleiverbund oder Praxisnetz, bei Sammelaufträgen auch der Gewerbeverein. Alle Firmen ab Stufe 3 mit genug passenden Leuten bieten verdeckt bis zur Frist (ein bis anderthalb Spieltage). Budget und Arbeit wachsen mit der Zahl der Kunden, dafür gibt es bis zu drei Referenzen.
 
 ### Mitarbeiter-Geschichten
 

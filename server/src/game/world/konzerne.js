@@ -3,7 +3,7 @@
 import { CORPS, DISTRICTS, OPEN } from '../data.js';
 import { PERSONAS } from '../texts.js';
 import { footTiles, seatsFor, portLots, freeAreas, districtAt } from '../city.js';
-import { rnd, pick, worldLog, news } from './core.js';
+import { ownBranches, rnd, pick, worldLog, news } from './core.js';
 
 const near = (p, x, y, r = 1) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= r;
 
@@ -41,7 +41,7 @@ function cityLots(W, d) {
 
 // Bester Bauplatz: keine Firma darauf, möglichst wenig im Weg. Was im Weg steht, zieht im selben Stadtteil um.
 function clearSite(W, K) {
-  const firms = Object.values(W.companies).flatMap((C) => [C, ...(C.branches || []), C.rz, C.soft]).concat(W.landmarks || []).filter((p) => p && p.x != null);
+  const firms = Object.values(W.companies).flatMap((C) => [C, ...ownBranches(C), C.rz, C.soft]).concat(W.landmarks || []).filter((p) => p && p.x != null);
   const big = W.customers.filter((c) => footTiles(c).length > 1);
   const spots = K.site === 'frei' ? citySites(W, K.d[0]) : K.site;
   const sites = spots.filter(([x, y]) => !firms.some((p) => near(p, x, y)) && !big.some((c) => footTiles(c).some(([a, b]) => near({ x: a, y: b }, x, y))));

@@ -8,10 +8,11 @@ import { FULL, CHATTY, chatty, bondCost, MSP, SPEC, SPECS, AREAS, ROLES, MANAGED
 import { FLAVOR } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree,
+  GameError, rnd, ri, pick, spice, clamp, own, cleanName, eur, CARE_COOL, PROTECT_HOURS, freePlotList, shownLevel, clog, news, chron, avail, autoFree, softAuto,
   TICKET_HOLD, atVillage, pop, trip, poachMot, customer, seated, certLock, fcOn, fcStaffOk, fcStaffName, stageOf, seatFree, fullText, marketFee, softLvl, realPlayer, TEST_BLOCK, hasExtra, salesOffice, traitTraining, startTraitTraining, knownSkill, fairSal
 } from './core.js';
-import { freeLot } from './customers.js';
+import { buildPost, closePost } from './posts.js';
+import { openPlot, findLot, rentOffice, closeBranch } from './plots.js';
 import { msInterest, msFits, msBlock, priceFeel, CARE, careLine, placeBid } from './market.js';
 import { hire, certLoss, leave } from './staff.js';
 import { REACTIONS, decide, LOAN_FEE, creditRoom, bridgeLeft, bridgeText, payLoan } from './boss.js';
@@ -317,7 +318,7 @@ export function act(W, companyId, a) {
       if (C.rz) throw new GameError(`Du hast schon ein ${RZ.name}.`);
       if (C.cash < RZ.price) throw new GameError(`Das ${RZ.name} kostet ${eur(RZ.price)}.`);
       let lot = null, d = null;
-      for (const x of RZ.d) if (DISTRICTS[x] && (lot = freeLot(W, x))) { d = x; break; }
+      for (const x of RZ.d) if (DISTRICTS[x] && (lot = findLot(W, x))) { d = x; break; }
       if (!lot) throw new GameError('In der Stadt ist gerade kein passendes Grundstück frei.');
       book(C, 'ausb', -RZ.price);
       C.rz = { x: lot[0], y: lot[1], d, start: W.t, until: W.t + RZ.hours };
@@ -342,17 +343,22 @@ export function act(W, companyId, a) {
       if (atVillage(a)) throw new GameError('In den Dörfern gibt es keine Grundstücke für Firmen.');
       if (C.lvl < BRANCH.lvl) throw new GameError(`Niederlassungen gibt es ab Firmenstufe ${BRANCH.lvl}.`);
       const maxBranches = branchMax(C.lvl);
-      if ((C.branches?.length || 0) >= maxBranches) throw new GameError(`Mit Stufe ${C.lvl} kannst du höchstens ${maxBranches} Niederlassung${maxBranches === 1 ? '' : 'en'} haben.`);
+      if (!C.branches?.some((b) => b.d === a.d && b.rent) && (C.branches?.length || 0) >= maxBranches) throw new GameError(`Mit Stufe ${C.lvl} kannst du höchstens ${maxBranches} Niederlassung${maxBranches === 1 ? '' : 'en'} haben.`);
       if (d.lvl > C.lvl) throw new GameError(`Den Stadtteil ${d.name} schaltest du mit Stufe ${d.lvl} frei.`);
-      if (C.d === a.d || C.branches?.some((b) => b.d === a.d)) throw new GameError(`Im Stadtteil ${d.name} bist du schon vertreten.`);
+      const old = C.branches?.find((b) => b.d === a.d), office = !!a.office; // aus einem gemieteten Büro darf ein eigenes Haus werden
+      if (C.d === a.d || (old && (office || !old.rent))) throw new GameError(`Im Stadtteil ${d.name} bist du schon vertreten.`);
+      if (office) return rentOffice(C, W, a.d);
       if (C.cash < BRANCH.price) throw new GameError(`Eine Niederlassung kostet ${eur(BRANCH.price)}.`);
-      const plot = freePlotList(W).find((p) => p.d === a.d);
+      const plot = freePlotList(W).find((p) => p.d === a.d) || openPlot(W, a.d);
       if (!plot) throw new GameError(`Im Stadtteil ${d.name} ist kein Grundstück mehr frei.`);
       book(C, 'ausb', -BRANCH.price);
-      C.branches = [...(C.branches || []), { x: plot.x, y: plot.y, d: a.d, until: W.t + BRANCH.hours }];
+      C.branches = [...(C.branches || []).filter((b) => b !== old), { x: plot.x, y: plot.y, d: a.d, until: W.t + BRANCH.hours }];
       clog(C, W, `Niederlassung im Stadtteil ${d.name} wird eingerichtet (${eur(BRANCH.price)}, ${BRANCH.hours} Spielstunden).`, 'ok');
       return `Niederlassung im Stadtteil ${d.name} wird gebaut`;
     }
+    case 'branchclose': return closeBranch(C, W, a.d);
+    case 'post': return buildPost(C, W, a.village);
+    case 'postclose': return closePost(C, W, a.village);
     case 'poach': {
       const cid = Number(a.customerId), ct = W.contracts[cid], cu = customer(W, cid);
       if (!ct || !cu) throw new GameError('Dieser Kunde hat keinen Wartungsvertrag.');
@@ -389,7 +395,8 @@ export function act(W, companyId, a) {
     case 'hack': return hackAct(W, C, a);
     case 'policy': {
       const p = a.policy && typeof a.policy === 'object' ? a.policy : {};
-      if ('autoAssign' in p) C.pol.autoAssign = !!p.autoAssign;
+      if ('autoAssign' in p) { C.pol.autoSoft = softAuto(C); C.pol.autoAssign = !!p.autoAssign; } // Software behält ihre Einstellung
+      if ('autoSoft' in p) C.pol.autoSoft = !!p.autoSoft;
       if ('autoBid' in p) C.pol.autoBid = !!p.autoBid;
       if ('onlyFree' in p) C.pol.onlyFree = !!p.onlyFree;
       if ('autoHire' in p) C.pol.autoHire = !!p.autoHire;

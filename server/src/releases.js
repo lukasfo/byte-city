@@ -18,6 +18,64 @@
 
 export const RELEASES = [
   {
+    version: '2.0.38',
+    date: '2026-12-31',
+    title: 'Ein Platz auf dem Land',
+    features: [
+      { title: 'Stützpunkte in den Dörfern', text: 'Du kannst jetzt in einem Dorf ein kleines Haus mit Garage bauen. Von dort ist dein Team doppelt so schnell bei den Kunden im Ort und in den Nachbardörfern, und bei Anfragen hast du dort den Nähe-Bonus. Den ersten gibt es ab Stufe 29, mit der Zeit werden es mehr. Den Hahn vom Nachbarn gibt es gratis dazu, jeden Morgen um fünf.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.37',
+    date: '2026-12-29',
+    title: 'Wo groß draufsteht, ist groß drin',
+    features: [
+      { title: 'Großaufträge sind jetzt wirklich groß', text: 'Ein Großauftrag umfasst jetzt mehr Kunden, oft mehrere Leistungen auf einmal und immer ein ordentliches Budget. Drei Praxen mit neuen Bildschirmen zählen nicht mehr dazu.' },
+      { title: 'Sammelaufträge für kleinere Firmen', text: 'Dafür gibt es solche kleinen Gemeinschaftsaufträge jetzt als Sammelauftrag. Sie sind für Firmen von Stufe 10 bis 29, zwei passende Leute reichen. Die Großen müssen zuschauen.' },
+    ],
+    fixes: ['Anfragen sind jetzt genau so sortiert, wie du es auswählst. Bisher standen Großaufträge und Direktanfragen immer oben, auch wenn eine andere Frist früher ablief.'],
+  },
+  {
+    version: '2.0.36',
+    date: '2026-12-29',
+    title: 'Hände weg von meinem Entwickler',
+    features: [
+      { title: 'Automatik für Projekte und Software getrennt', text: 'Ob freie Leute automatisch auf Kundenprojekte kommen und ob freie Entwickler an deine eigene Software gesetzt werden, stellst du jetzt einzeln ein. Du findest den neuen Schalter unter Software bei den Entwicklern und unter Firma bei den Richtlinien.' },
+    ],
+    fixes: ['Ziehst du einen Entwickler von Hand von deiner Software ab, holt ihn die Automatik nicht mehr sofort zurück. Er hat dann einen Spieltag Ruhe davor.'],
+  },
+  {
+    version: '2.0.35',
+    date: '2026-12-29',
+    title: 'Mieten, bauen, schließen',
+    features: [
+      { title: 'Büro mieten statt bauen', text: 'Für eine Niederlassung musst du nicht mehr gleich bauen. Du kannst dich auch bei einem Betrieb im Stadtteil einmieten: viel billiger am Anfang, dafür mit höherer Miete. Nähe-Bonus und Arbeitsplätze sind dieselben, und später kannst du dort immer noch ein eigenes Haus bauen.' },
+      { title: 'Niederlassungen schließen', text: 'Passt ein Standort nicht mehr, kannst du ihn jetzt schließen und woanders neu anfangen. Für ein eigenes Haus bekommst du einen Teil des Geldes zurück. Die Zimmerpflanze musst du selbst mitnehmen.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.34',
+    date: '2026-12-29',
+    title: 'Platz für alle',
+    features: [
+      { title: 'Die Stadt wächst mit', text: 'Bisher waren Grundstücke in beliebten Stadtteilen irgendwann weg, und wer später kam, hatte Pech. Jetzt weist die Stadt rechtzeitig neue aus. Hast du die nötige Stufe und das Geld, findest du auch einen Platz für deine Niederlassung.' },
+      { title: 'Entwicklerhäuser stehen nicht mehr im Weg', text: 'Neue Entwicklerhäuser bekommen eigene Bauplätze und nehmen niemandem mehr ein Grundstück im Technologiepark weg.' },
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.0.33',
+    date: '2026-12-28',
+    title: 'Mehr Funktionen für deine Software',
+    features: [
+      { title: 'Acht neue Funktionen je Produkt', text: 'Für dein eigenes Produkt gibt es jetzt 24 statt 16 Funktionen. Sechs passen zu jeder Software, etwa Rollen und Rechte oder mehrere Sprachen. Dazu kommen je zwei für deine Zielgruppe, vom Navi für Gabelstapler bis zum Anrufbeantworter, der selbst Termine vergibt.' },
+      { title: 'Nicht alles hat nur Vorteile', text: 'Die Zwei-Faktor-Anmeldung macht dein Produkt sicherer, nervt aber kleine Kunden. Mit der Datenübernahme holst du leichter unzufriedene Kunden der Konkurrenz. Was eine Funktion bringt, steht wie immer dabei, bevor du sie einbaust.' },
+    ],
+    fixes: [],
+  },
+  {
     version: '2.0.32',
     date: '2026-12-28',
     title: 'Der Vertrieb drückt die Schulbank',
