@@ -206,8 +206,17 @@ export const BUILDINGS = [
 
 // Niederlassungen: kleines Büro in einem anderen Stadtteil, bringt dort den Nähe-Bonus und 2 Arbeitsplätze
 // at = ab diesen Stufen je eine Niederlassung mehr
-export const BRANCH = { price: 20000, lvl: 30, at: [30, 39, 48, 59, 65], rent: 300, hours: 12, max: 2 };
+export const BRANCH = { price: 20000, lvl: 30, at: [30, 39, 48, 59, 65, 72, 80, 90], rent: 300, hours: 12, max: 2,
+  dear: 5, // nach so vielen Standorten kostet jeder weitere um einen vollen Preis mehr (6. = doppelt, 7. = dreifach, 8. = vierfach)
+  back: 0.4, // Anteil des Baupreises, den es beim Schließen zurückgibt
+  office: { price: 5000, rent: 650, hours: 2 } }; // gemietetes Büro: billiger Einstieg, höhere laufende Kosten, kein eigenes Gebäude auf der Karte
+// Preis für den nächsten Standort, wenn es schon n davon gibt. Beim Haus zählen nur eigene Häuser, beim Büro alle Niederlassungen
+export const branchPrice = (n, office) => (office ? BRANCH.office.price : BRANCH.price) * Math.max(1, n - BRANCH.dear + 2);
 export const branchMax = (lvl) => BRANCH.at.filter((l) => l <= lvl).length;
+// Stützpunkte auf dem Land: kleines Haus mit Garage in einem Dorf. Zählen getrennt von den Niederlassungen und bringen keine Arbeitsplätze
+export const POST = { price: 8000, lvl: 29, at: [29, 40, 50, 60, 75, 90], rent: 200, hours: 6, back: 0.4,
+  reach: 45 }; // so viele Felder weit liegen Nachbardörfer, die er mitversorgt
+export const postMax = (lvl) => POST.at.filter((l) => l <= lvl).length;
 // Campus-Extras (mit Tech-Campus, jedes ab seiner Stufe): einmal kaufen, sichtbar auf dem Firmengelände, kleine verdeckte Wirkung.
 // rent = laufende Kosten pro Tag (Solardach: spart stattdessen Miete)
 export const EXTRAS = {
@@ -506,7 +515,11 @@ export const TEMPO = {
 // work = Arbeitsstunden, need = setzt diese Funktion voraus, eff = verdeckte Wirkung:
 //   app = mehr Interesse bei allen, big / small = bei großen bzw. kleinen Kunden, sat = Zufriedenheit, fee = höherer Preis wird akzeptiert,
 //   reps = Faktor auf Fehlermeldungen, host = Faktor auf Hosting, viral = Faktor auf Stadtgespräch, loyal = Faktor auf Kündigen und Wechseln,
-//   sec = Faktor auf Sicherheitslücken, bugs = zusätzliche versteckte Fehler beim Erscheinen
+//   sec = Faktor auf Sicherheitslücken, bugs = zusätzliche versteckte Fehler beim Erscheinen,
+//   pull = unzufriedene Nutzer der Konkurrenz wechseln leichter hierher, port = mehr Interesse in Salzhafen, slow = Faktor auf das Bautempo aller weiteren Versionen
+// FEAT_FULL: bis zu so vielen Funktionen zählt jede voll für Bekanntheit und Verkaufspreis, danach nur noch wenig
+export const FEAT_FULL = 16;
+export const FEAT_REST = 0.25;
 export const FEATURES = {
   common: {
     mobil: { name: 'Handy-App', icon: '📲', work: 90, text: 'Gibt es jetzt auch fürs Handy, nicht nur am Schreibtisch.', eff: { app: 0.25, small: 0.1 } },
@@ -517,6 +530,12 @@ export const FEATURES = {
     ki: { name: 'KI-Assistent', icon: '🤖', work: 120, text: 'Klingt modern und verkauft sich gut. Sagt manchmal Unsinn.', eff: { app: 0.4, fee: 0.1, bugs: 12 } },
     papierkorb: { name: 'Papierkorb und Wiederherstellen', icon: '🗑️', work: 40, text: 'Aus Versehen gelöscht? Kein Anruf mehr beim Support.', eff: { reps: 0.85, sat: 3 } },
     barriere: { name: 'Barrierefreiheit', icon: '♿', work: 60, text: 'Für alle gut bedienbar. Bei öffentlichen Einrichtungen oft Pflicht.', eff: { app: 0.1, big: 0.1, sat: 3 } },
+    zweifaktor: { name: 'Zwei-Faktor-Anmeldung', icon: '🔐', work: 45, text: 'Passwort plus Code vom Handy. Große Kunden bestehen darauf, kleine suchen das Handy.', eff: { sec: 0.65, big: 0.2, small: -0.08 } },
+    rollen: { name: 'Rollen und Rechte', icon: '🧑‍💼', work: 110, text: 'Der Praktikant kann jetzt nicht mehr alles löschen.', eff: { big: 0.4 } },
+    hilfe: { name: 'Hilfe direkt im Programm', icon: '💡', work: 35, text: 'Erklärt sich selbst, wo man gerade klickt. Das Handbuch hat sowieso niemand gelesen.', eff: { reps: 0.8 } },
+    umzug: { name: 'Datenübernahme vom alten Anbieter', icon: '📥', work: 70, need: 'api', text: 'Wer woanders unzufrieden ist, nimmt seine Daten einfach mit zu dir.', eff: { pull: 1.5 } },
+    auswertung: { name: 'Auswertungen auf einen Blick', icon: '📈', work: 65, text: 'Bunte Kurven für die Chefetage. Das Ausrechnen kostet Leistung auf den Servern.', eff: { fee: 0.1, sat: 2, host: 1.15 } },
+    sprachen: { name: 'Mehrere Sprachen', icon: '🌍', work: 75, text: 'Kommt in Salzhafen besonders gut an. Jeder neue Text muss ab jetzt übersetzt werden.', eff: { app: 0.1, port: 0.35, slow: 0.94 } },
   },
   kanzlei: {
     beleg: { name: 'Belegfoto-Upload', icon: '📸', work: 40, text: 'Quittung fotografieren, fertig. Kein Schuhkarton mehr.', eff: { small: 0.2, sat: 4 } },
@@ -527,6 +546,8 @@ export const FEATURES = {
     archiv: { name: 'Revisionssicheres Archiv', icon: '🗄️', work: 80, text: 'Zehn Jahre aufbewahren, ohne Keller voller Ordner. Braucht aber Speicher.', eff: { big: 0.3, sec: 0.8, host: 1.2 } },
     chat: { name: 'Sicherer Mandanten-Chat', icon: '💬', work: 50, text: 'Schluss mit Steuerunterlagen per E-Mail. Ein Chat mehr, den man absichern muss.', eff: { sat: 4, sec: 1.15 } },
     ocr: { name: 'Belege automatisch auslesen', icon: '🔍', work: 100, need: 'beleg', text: 'Betrag, Datum und Händler werden selbst erkannt. Meistens.', eff: { app: 0.3, fee: 0.1, bugs: 6 } },
+    erechnung: { name: 'E-Rechnung', icon: '📑', work: 55, text: 'Rechnungen kommen als Datei statt als Bild von einem Ausdruck eines Scans.', eff: { app: 0.2, loyal: 0.9 } },
+    aktensuche: { name: 'Aktensuche mit KI', icon: '📚', work: 100, need: 'archiv', text: 'Findet auch, was falsch abgelegt wurde. Also fast alles.', eff: { sat: 5, fee: 0.05, bugs: 6 } },
   },
   termin: {
     sms: { name: 'Erinnerung per SMS', icon: '💬', work: 30, text: 'Weniger vergessene Termine, weniger Ärger am Empfang.', eff: { sat: 5, small: 0.1 } },
@@ -537,6 +558,8 @@ export const FEATURES = {
     bewertung: { name: 'Bewertungen sammeln', icon: '⭐', work: 35, text: 'Nach dem Termin um eine Bewertung bitten. Gute Praxen sprechen sich herum.', eff: { viral: 1.6 } },
     suche: { name: 'Buchen direkt aus der Suchmaschine', icon: '🔎', work: 60, text: 'Termin buchen, ohne die Webseite zu öffnen.', eff: { app: 0.25 } },
     fragebogen: { name: 'Fragebogen vorab', icon: '📋', work: 40, text: 'Die Formulare sind schon ausgefüllt, bevor jemand im Wartezimmer sitzt.', eff: { sat: 3, small: 0.1 } },
+    rezept: { name: 'Rezept nachbestellen', icon: '💊', work: 50, text: 'Das Dauerrezept mit einem Klick, ohne Warteschleife. Gesundheitsdaten muss man gut schützen.', eff: { sat: 5, sec: 1.1 } },
+    telefon: { name: 'Anrufbeantworter, der Termine vergibt', icon: '☎️', work: 100, need: 'ki', text: 'Geht immer ran und ist immer freundlich. Versteht nur nicht jeden Dialekt.', eff: { app: 0.3, fee: 0.08, bugs: 7 } },
   },
   schule: {
     hausaufgaben: { name: 'Hausaufgaben abgeben', icon: '📤', work: 40, text: 'Der Hund kann sie jetzt nicht mehr fressen.', eff: { sat: 4 } },
@@ -547,6 +570,8 @@ export const FEATURES = {
     quiz: { name: 'Lernspiele und Quiz', icon: '🎲', work: 70, text: 'Lernen, das sich wie Spielen anfühlt. Die Kinder erzählen es weiter.', eff: { viral: 1.5, app: 0.15 } },
     mensa: { name: 'Mensa-Bestellung', icon: '🍝', work: 35, text: 'Essen vorbestellen, nie wieder nur noch Gemüsesuppe übrig.', eff: { sat: 3, fee: 0.05 } },
     datenschutz: { name: 'Datenschutz-Paket', icon: '🛡️', work: 60, text: 'Daten von Kindern brauchen besonderen Schutz. Schulleitungen fragen gezielt danach.', eff: { sec: 0.7, big: 0.2 } },
+    krank: { name: 'Krankmeldung durch die Eltern', icon: '🤒', work: 30, text: 'Kein besetztes Telefon mehr um halb acht.', eff: { sat: 4, small: 0.1 } },
+    klassenbuch: { name: 'Digitales Klassenbuch', icon: '📖', work: 70, text: 'Es kann nicht mehr verschwinden. Sehr zum Leidwesen der letzten Reihe.', eff: { big: 0.3, loyal: 0.85 } },
   },
   handwerk: {
     stempeluhr: { name: 'Zeiterfassung per Knopfdruck', icon: '⏱️', work: 30, text: 'Ein Tipp beim Kommen, einer beim Gehen.', eff: { small: 0.2 } },
@@ -557,6 +582,8 @@ export const FEATURES = {
     offline: { name: 'Funktioniert auch im Funkloch', icon: '📶', work: 90, text: 'Im Keller gibt es kein Netz. Jetzt ist das egal. Dafür ist die Technik dahinter knifflig.', eff: { sat: 6, reps: 0.85, bugs: 6 } },
     rechnung: { name: 'Rechnung direkt beim Kunden', icon: '🧾', work: 50, text: 'Arbeit fertig, Rechnung gleich mit dabei.', eff: { fee: 0.05, small: 0.15 } },
     wetter: { name: 'Wetterwarnung für Außeneinsätze', icon: '🌦️', work: 20, text: 'Klein, aber alle reden darüber.', eff: { viral: 1.3, sat: 2 } },
+    aufmass: { name: 'Aufmaß mit der Kamera', icon: '📐', work: 90, need: 'mobil', text: 'Raum filmen, Maße haben. Den Zollstock trägt man trotzdem noch, aus Gewohnheit.', eff: { app: 0.3, fee: 0.08, bugs: 6 } },
+    werkzeug: { name: 'Werkzeug wiederfinden', icon: '🧰', work: 45, text: 'Zeigt, auf welcher Baustelle die gute Bohrmaschine liegt.', eff: { sat: 4, small: 0.15 } },
   },
   gastro: {
     tischplan: { name: 'Tischplan zum Verschieben', icon: '🪑', work: 40, text: 'Den Saal am Bildschirm umbauen statt mit Möbelrücken.', eff: { sat: 3 } },
@@ -567,6 +594,8 @@ export const FEATURES = {
     tse: { name: 'Kassen-Sicherheitsmodul', icon: '🔒', work: 50, text: 'Vom Finanzamt verlangt. Ohne geht nicht, mit ist es wenigstens langweilig.', eff: { loyal: 0.8, sec: 0.85 } },
     lieferdienst: { name: 'Anbindung an Lieferdienste', icon: '🛵', work: 80, need: 'api', text: 'Bestellungen der Lieferdienste landen direkt in der Kasse.', eff: { app: 0.3, fee: 0.05 } },
     happyhour: { name: 'Happy-Hour-Automatik', icon: '🍹', work: 25, text: 'Preise ändern sich um fünf von selbst. Prost.', eff: { viral: 1.4 } },
+    allergene: { name: 'Allergene auf der Karte', icon: '🥜', work: 35, text: 'Die Frage nach den Nüssen beantwortet jetzt die Karte.', eff: { sat: 3, loyal: 0.9 } },
+    dienstplan: { name: 'Dienstplan fürs Personal', icon: '🗓️', work: 55, text: 'Wer am Samstag arbeitet, steht jetzt fest. Diskutiert wird trotzdem.', eff: { big: 0.2, sat: 3 } },
   },
   produktion: {
     lagerplatz: { name: 'Lagerplätze finden', icon: '📦', work: 40, text: 'Nie wieder „das lag doch gestern noch hier“.', eff: { sat: 5 } },
@@ -577,6 +606,8 @@ export const FEATURES = {
     nachschub: { name: 'Nachschub automatisch bestellen', icon: '🔁', work: 80, need: 'api', text: 'Das Lager meldet selbst, was fehlt.', eff: { fee: 0.1, app: 0.2 } },
     wartung: { name: 'Wartung rechtzeitig planen', icon: '🔧', work: 70, text: 'Die Maschine meldet sich, bevor sie stehen bleibt.', eff: { app: 0.25, sat: 3 } },
     lkw: { name: 'Zeitfenster an der Rampe', icon: '🚚', work: 50, text: 'Schluss mit zehn Lastwagen um sieben Uhr früh.', eff: { sat: 4, small: 0.1 } },
+    stapler: { name: 'Navi für Gabelstapler', icon: '🧭', work: 75, need: 'lagerplatz', text: 'Der kürzeste Weg zu Regal 47. Bitte wenden.', eff: { big: 0.25, sat: 3 } },
+    strom: { name: 'Stromverbrauch je Maschine', icon: '⚡', work: 60, need: 'maschinen', text: 'Findet die Maschine, die auch nachts Strom frisst.', eff: { big: 0.2, fee: 0.05 } },
   },
   kurse: {
     warteliste: { name: 'Warteliste mit Nachrücken', icon: '⏳', work: 40, text: 'Wird ein Platz frei, rückt der Nächste nach.', eff: { sat: 4, loyal: 0.85 } },
@@ -587,6 +618,8 @@ export const FEATURES = {
     trainer: { name: 'Kursleiter und Räume planen', icon: '👥', work: 60, text: 'Zwei Kurse im selben Raum passieren jetzt nur noch absichtlich.', eff: { sat: 4, big: 0.15 } },
     erinnerung: { name: 'Erinnerung vor dem Termin', icon: '💬', work: 30, text: 'Weniger leere Plätze, weniger Ausreden.', eff: { sat: 3, small: 0.15 } },
     bewertung: { name: 'Bewertungen sammeln', icon: '⭐', work: 35, text: 'Wer Spaß hatte, erzählt es weiter.', eff: { viral: 1.6 } },
+    abo: { name: 'Abo mit automatischer Verlängerung', icon: '🔂', work: 45, text: 'Läuft einfach weiter, auch wenn der gute Vorsatz längst vorbei ist.', eff: { fee: 0.08, sat: -1, loyal: 0.85 } },
+    videokurs: { name: 'Kurse als Video', icon: '🎬', work: 90, text: 'Mitmachen vom Sofa aus. Oder zuschauen, vom Sofa aus.', eff: { app: 0.3, host: 1.25 } },
   },
 };
 // Saisonspitzen (Monate 0 = Januar): dann ist auf den Servern viel los, ohne Serverraum drohen Ausfälle
@@ -653,10 +686,15 @@ export const SEASONS = [
 ];
 
 // ---------- Großaufträge: ein Auftraggeber für mehrere Kunden, alle Firmen bieten bis zur Frist ----------
+// services = Hauptleistung eines Großauftrags, extra = kommt dazu, bis das Budget groß genug ist, small = Leistungen für Sammelaufträge
+// min beim Auftraggeber = so wenige Kunden reichen ausnahmsweise (Schulen gibt es nicht viele)
+// min = Mindestbudget, n = Kunden von bis; mini = Sammelaufträge: Firmen ab OPEN.mini und unter Stufe max, staff = nötige passende Leute
+export const BIG = { min: 20000, n: [4, 8], mini: { n: [3, 4], max: 30, staff: 2 } };
 export const BIG_JOBS = [
-  { id: 'schule', title: 'Schulträger', icon: '🏫', who: { kind: 'school' }, services: ['tafeln', 'schulnetz', 'arbeitsplatz', 'mdm'], text: 'Der Schulträger vergibt das für mehrere Schulen auf einmal.' },
-  { id: 'kanzlei', title: 'Kanzleiverbund', icon: '🧾', who: { svc: 'datev' }, services: ['datev', 'backup', 'security', 'mfa', 'dsgvo'], text: 'Mehrere Kanzleien haben sich zusammengetan und vergeben gemeinsam.' },
-  { id: 'praxis', title: 'Praxisnetz', icon: '🩺', who: { name: ['praxis', 'zahnarzt', 'apotheke'] }, services: ['backup', 'security', 'arbeitsplatz', 'telefon', 'praxis'], text: 'Ein Netz aus Praxen will alles aus einer Hand.' },
+  { id: 'schule', title: 'Schulträger', icon: '🏫', min: 3, who: { kind: 'school' }, services: ['tafeln', 'schulnetz'], extra: ['mdm', 'arbeitsplatz', 'telefon'], small: ['arbeitsplatz', 'mdm'], text: 'Der Schulträger vergibt das für mehrere Schulen auf einmal.' },
+  { id: 'kanzlei', title: 'Kanzleiverbund', icon: '🧾', who: { svc: 'datev' }, services: ['datev'], extra: ['archiv', 'security', 'dsgvo', 'backup', 'mfa'], small: ['backup', 'security', 'mfa', 'dsgvo'], text: 'Mehrere Kanzleien haben sich zusammengetan und vergeben gemeinsam.' },
+  { id: 'praxis', title: 'Praxisnetz', icon: '🩺', who: { name: ['praxis', 'zahnarzt', 'apotheke'] }, services: ['praxis'], extra: ['server', 'telefon', 'security', 'backup', 'arbeitsplatz'], small: ['arbeitsplatz', 'backup', 'telefon', 'security'], text: 'Ein Netz aus Praxen will alles aus einer Hand.' },
+  { id: 'verein', title: 'Gewerbeverein', icon: '🤝', who: {}, services: [], extra: [], small: ['arbeitsplatz', 'drucker', 'gastwlan', 'hwtausch', 'backup', 'passwort'], text: 'Mehrere Betriebe bestellen gemeinsam, dann wird es günstiger. Hoffen sie.' },
 ];
 
 // ---------- Pakete beim Angebot ----------
@@ -943,7 +981,7 @@ export const AIRPORT = {
 
 // Weitere Freischaltungen: Konzerne, Großaufträge, Flurfunk, Stadion und Flughafen (deren Aufträge haben eigene Stufen), KI-Labor.
 // GPU-Ausbau n geht ab Stufe ai + n - 1. Ab lock[0] / lock[1] gehen kleine Aufträge in den ersten Stadtteilen an kleinere Firmen.
-export const OPEN = { rumors: 12, stadium: 24, big: 26, airport: 28, corp: 40, ai: 71, lock: [30, 50] };
+export const OPEN = { rumors: 12, stadium: 24, mini: 10, big: 26, airport: 28, corp: 40, ai: 71, lock: [30, 50] };
 
 // Konzerne: wenige, sehr große Kunden mit Augenzwinkern. Hohe Anforderungen, viel Arbeit und viel Geld.
 // d = bevorzugte Stadtteile (der erste, den es in der Welt gibt, wird genommen), cert = Pflicht-Zertifikat für alle Aufträge

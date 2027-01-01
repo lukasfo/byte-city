@@ -5,7 +5,7 @@
 import { FIBER, FIRM_CERTS, DISTRICTS, CERTS } from '../data.js';
 import { VILLAGES, villageOf } from '../../../public/js/dorf-karte.js';
 import { book } from '../finance.js';
-import { eur, fcOn, baseFor, clog, chron, news, worldLog, pop, atVillage, hasCert, avail, holdsTicket } from './core.js';
+import { eur, fcOn, postFor, clog, chron, news, worldLog, pop, atVillage, hasCert, avail, holdsTicket } from './core.js';
 import { newBusiness } from './customers.js';
 
 const nets = (F) => F?.nets || [], live = (F) => nets(F).filter((N) => N.done), rents = (F) => F?.rents || [];
@@ -67,11 +67,10 @@ export const fiberCount = (W, C) => Object.values(W.fiber || {}).filter((F) => n
 // Kleiner Vorteil bei Kunden in Dörfern, in denen man ein eigenes Netz hat (verdeckt)
 export const fiberBid = (W, C, cu) => (cu.v && netOf(W.fiber?.[cu.v], C)?.done ? FIBER.bid : 0);
 
-// Anfahrt in Spielstunden, nur in die Dörfer: je weiter das Dorf vom Firmensitz liegt, desto länger
+// Anfahrt in Spielstunden, nur in die Dörfer: je weiter das Dorf vom Firmensitz liegt, desto länger. Mit Stützpunkt in der Nähe die Hälfte
 export function driveHours(C, cu) {
   if (!C || !cu || !atVillage(cu)) return 0;
-  const [x, y] = baseFor(C, cu);
-  return Math.min(3, Math.max(1, Math.round(Math.hypot(cu.x - x, cu.y - y) / 20) / 2));
+  return Math.min(3, Math.max(1, Math.round(Math.hypot(cu.x - C.x, cu.y - C.y) / 20) / 2)) / (postFor(C, cu) ? 2 : 1);
 }
 
 // Betriebe in allen Dörfern anlegen. Wer schon da ist, bleibt, so bekommt eine alte Welt nur die neuen Dörfer dazu.
@@ -228,7 +227,7 @@ export const fiberView = (W, C) => VILLAGES.map((v) => {
     nets: [...nets(F).map((N) => ({ co: N.co, done: N.done, n: Math.round(N.n), price: N.price, lvl: N.lvl, ...(N.done ? {} : { start: N.start, end: N.end }) })), ...rents(F).map((N) => ({ co: N.co, done: true, rent: true, n: Math.round(N.n), price: N.price }))],
     mine: mine ? { rent: !own?.done, plus: FIBER.speeds[(own?.done ? own.lvl : best(F)?.lvl || 1) - 1].fee, income: Math.round(payouts(F)[C.id] || 0), hold: mine.held > W.t ? mine.held : null, up: own?.up || null, next: S ? { name: S.name, cost: S.cost, hours: S.hours, block: noFitter(C, W) } : null } : null,
     ...(C && !own ? { cost: fiberCost(v, F, ownNets(W, C)), hours: fiberHours(C, v), block: fiberBlock(C, W, v), rentBlock: F?.done && !rent ? rentBlock(C, W, v) : null } : {}),
-    drive: C ? driveHours(C, { d: 'doerfer', x: v.x, y: v.y }) : null, n: W.customers.filter((c) => c.v === v.id).length };
+    drive: C ? driveHours(C, { d: 'doerfer', v: v.id, x: v.x, y: v.y }) : null, n: W.customers.filter((c) => c.v === v.id).length };
 });
 // Für die Übersicht im Bereich Internet: eigene Netze, Obergrenze und wer mit Glasfaser-Zertifikat gerade Zeit hat
 export const fiberTeam = (W, C) => ({ own: ownNets(W, C), max: netMax(C.lvl), next: FIBER.own.find(([l]) => l > C.lvl)?.[0] || null, staff: skilled(C).length, free: skilled(C).filter((e) => avail(e, W) && !e.plan && !holdsTicket(e, W)).length });

@@ -38,7 +38,7 @@ export function createHamlets(K) {
   }
   function hamlet(S, G, v) {
     const row = (s, k = 1) => (v.far ? Math.round((v.main + s * (k - 1 + ROW)) * 10) / 10 : v.main + s * k); // im Umland liegt die Dorfmitte nicht auf ganzen Feldern
-    const lots = new Set(v.lots.map(String)), r0 = (k) => hxy(v.from, v.main, k), spots = v.tiles.slice(3, -2).flatMap(([x]) => [[x, -1], [x, 1]].filter(([, s]) => v.lots.every((p) => p[1] !== row(s) || Math.abs(p[0] - x) > 1))), [church, up] = pick(spots, r0(1)); // neben keinem Kunden
+    const lots = new Set(v.lots.map(String)), pads = new Set(v.pads.map(([x, y]) => [x, y] + '')), r0 = (k) => hxy(v.from, v.main, k), spots = v.tiles.slice(3, -2).flatMap(([x]) => [[x, -1], [x, 1]].filter(([, s]) => v.lots.every((p) => p[1] !== row(s) || Math.abs(p[0] - x) > 1))), [church, up] = pick(spots, r0(1)); // neben keinem Kunden
     const yard = (x, y, s = 1) => {
       const col = shade(K.grass(x, y), 1.02 + hxy(x, y, 7) * .05), a = s / 2, h = .004;
       if (s > 1) G.quad([x - a, h, y + a], [x + a, h, y + a], [x + a, h, y - a], [x - a, h, y - a], col); else K.frame(G, x, y).box(0, -.05, 0, 1, .05, 1, col);
@@ -49,7 +49,7 @@ export function createHamlets(K) {
       for (const s of [-1, 1]) {
         const y1 = row(s), r = (k) => hxy(x, y1, 300 + k), rot = s < 0 ? 0 : Math.PI, atChurch = s === up && Math.abs(x - church) < 2;
         if (!lots.has([x, y1] + '') && !(v.far && umlandDist(x, y1, 2) < .95)) { // am Ortsrand biegt die Straße manchmal schon ab
-          yard(x, y1);
+          yard(x, y1); if (pads.has([x, y1] + '')) continue; // Bauplatz für einen Stützpunkt
           const near = v.lots.some((p) => p[1] === y1 && Math.abs(p[0] - x) === 1), last = x === v.to;
           if (atChurch || last || r(1) < (near ? .5 : .12)) K.trees(S, x, y1, atChurch ? 1 : 2, (k) => r(20 + k)); // Garten, neben Kunden bleibt es luftig
           else (B[K.weighted(HOMES, r(2))] || B.house)(K.frame(S, x, y1, rot, HAUS), (k) => r(40 + k));

@@ -15,6 +15,7 @@ import { RELEASES, VERSION, unseenReleases } from './releases.js';
 import { cleanReport, addReport, listReports, setDone, removeReport } from './bugs.js';
 import * as assistant from './assistant.js';
 import { clientBuild } from './assets.js';
+import { trackPlay, playStats } from './playtime.js';
 import { decodeLogo, LogoError, LOGO_HASH, LOGO_MAX_BYTES } from './logo.js';
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -231,6 +232,7 @@ const routes = {
 
   'GET /api/state': async (req) => {
     const u = await requireUser(req);
+    trackPlay(u.id, new URL(req.url, 'http://localhost').searchParams.has('bg')); // bg: Tab ist im Hintergrund
     const C = firmOf(u);
     const news = unseenReleases(u.notes_seen);
     return withMapKey(req, { user: publicUser(u), version: VERSION, client: await clientBuild(), news: news.length ? news : null, announces: openAnnounces(store.world(), +u.announce_seen), logoUpload: store.logosEnabled(), ...view(store.world(), C.id, store.userNames()) });
@@ -491,9 +493,11 @@ const routes = {
     const rank = store.currentRanking();
     const place = Object.fromEntries(rank.map((f, i) => [String(f.userId), { place: i + 1, value: f.value, stage: f.stage, staff: f.staff, contracts: f.contracts, color: f.color }]));
     const players = rows.filter((r) => r.role === 'player');
+    const play = await playStats();
     return {
       me: publicUser(me),
-      users: players.map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login, lastSeen: r.last_seen, firm: store.companyOf(r.id)?.name || null, ...(place[String(r.id)] || {}) })),
+      users: players.map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login, lastSeen: r.last_seen, play: play.users[String(r.id)] || null, firm: store.companyOf(r.id)?.name || null, ...(place[String(r.id)] || {}) })),
+      playSince: play.since,
       admins: rows.filter((r) => r.role === 'admin').map((r) => ({ ...publicUser(r), createdAt: r.created_at, lastLogin: r.last_login, lastSeen: r.last_seen })),
       invite: await store.getSetting('invite_code'),
       tvKey: await store.getSetting('tv_key'),

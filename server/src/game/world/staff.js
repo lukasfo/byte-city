@@ -8,7 +8,7 @@ import { levelPath } from '../path.js';
 import { FLAVOR, INCIDENTS, SOFT_BUGS } from '../texts.js';
 import { book } from '../finance.js';
 import {
-  GameError, rnd, ri, pick, fill, spice, eur, clamp, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, onTicketHold,
+  GameError, rnd, ri, pick, fill, spice, eur, clamp, LATE_CUT, nextId, cvNote, knownSkill, shownLevel, chron, clog, news, autoFree, softAuto, onTicketHold,
   holdsTicket, pop, customer, hasCert, q9, adm, certPower, seatFree, fullText, contractsOf, value, softLvl, marketFee, hasIso, rzReady, worldLog, fx, fairSal
 } from './core.js';
 import { freeLot } from './customers.js';
@@ -37,8 +37,9 @@ export function planStaff(C, W, quiet) {
   const team = (P) => C.staff.filter((e) => e.pid === P.id && !(e.sickUntil > W.t));
   const rate = (P) => team(P).reduce((a, e) => a + pace(e, P), 0);
   // Wer gerade an einem Ticket sitzt, macht es erst fertig
-  // Entwickler, die von der Automatik ans eigene Produkt gesetzt wurden, gelten als frei: Kundenprojekte gehen vor
-  const onProd = (e) => (e.pid === -1 || e.pid === -2) && e.auto && !(e.sickUntil > W.t) && !e.plan;
+  // Entwickler, die von der Automatik ans eigene Produkt gesetzt wurden, gelten als frei: Kundenprojekte gehen vor.
+  // Ist die Automatik für Software aus, bleiben alle dort, bis man sie selbst abzieht
+  const onProd = (e) => softAuto(C) && (e.pid === -1 || e.pid === -2) && e.auto && !(e.sickUntil > W.t) && !e.plan;
   const free = () => C.staff.filter((e) => (autoFree(e, W) || onProd(e)) && e.role !== 'desk' && e.role !== 'sales' && !onTicketHold(e, C, W) && !holdsTicket(e, W));
   // Zertifikate zählen beim Aussuchen deutlich mehr als beim Tempo: Wer für das Thema geschult ist, macht es.
   // Wer ein Zertifikat für ein anderes offenes Projekt hat, auf dem noch niemand Zertifiziertes sitzt, wird dafür aufgespart.
@@ -64,7 +65,7 @@ export function planStaff(C, W, quiet) {
   // Nur wenn im alten Projekt noch jemand weiterarbeitet.
   for (const P of projs) {
     if (certed(P)) continue;
-    const size = P.big ? 4 : P.work > 20 ? 3 : 2;
+    const size = P.big && !P.big.mini ? 4 : P.work > 20 ? 3 : 2;
     const cand = projs.filter((Q) => Q !== P && team(Q).length > 1).flatMap((Q) => team(Q)
       .filter((e) => e.auto && fits(e, P) && certPower(e, P.s) > 0 && certPower(e, Q.s) === 0));
     const e = best(cand, P);
@@ -78,7 +79,7 @@ export function planStaff(C, W, quiet) {
   }
   // 2. Wer fachfremd aushilft, wechselt zu einem Projekt aus seinem Fach, wenn dort noch Leute fehlen
   for (const P of projs) {
-    const size = P.big ? 4 : P.work > 20 ? 3 : 2;
+    const size = P.big && !P.big.mini ? 4 : P.work > 20 ? 3 : 2;
     for (const Q of projs) {
       if (Q === P) continue;
       for (const e of team(Q)) {
@@ -90,14 +91,14 @@ export function planStaff(C, W, quiet) {
   }
   // 2b. Freie Zertifizierte zuerst zu den Projekten, die ihr Thema brauchen
   for (const P of projs) {
-    const size = P.big ? 4 : P.work > 20 ? 3 : 2;
+    const size = P.big && !P.big.mini ? 4 : P.work > 20 ? 3 : 2;
     if (certed(P) || team(P).length >= size) continue;
     const f = best(free().filter((x) => fits(x, P) && certPower(x, P.s) > 0), P);
     if (f) put(f, P);
   }
   // 3. Projekte nach Dringlichkeit besetzen
   for (const P of projs) {
-    const size = P.big ? 4 : P.work > 20 ? 3 : 2;
+    const size = P.big && !P.big.mini ? 4 : P.work > 20 ? 3 : 2;
     while (team(P).length < size) {
       const left = P.work - P.done, hours = P.due - W.t;
       let f = best(free().filter((x) => fits(x, P)), P);
@@ -132,7 +133,7 @@ export function finishProject(C, W, P) {
   book(C, 'proj', rest); C.earned += rest; C.rep += gain; C.done++;
   W.boom = (W.boom || 0) + 1; // die Stadt wächst mit der Arbeit aller Firmen
   if (cu.kind === 'school' || P.big?.id === 'schule') AW.note(C, 'doneSchool');
-  (C.refs ||= {})[cu.d] = (C.refs[cu.d] || 0) + (P.big ? Math.min(3, P.big.n) : 1); // Referenz für größere Kunden
+  (C.refs ||= {})[cu.d] = (C.refs[cu.d] || 0) + (P.big ? (P.big.mini ? 2 : 3) : 1); // Referenz für größere Kunden
   team.forEach((e) => { e.pid = 0; e.mot = Math.min(100, e.mot + 5); });
   C.projects = C.projects.filter((x) => x !== P);
   W.busyUntil[P.c] = W.t + ri(2, 6);

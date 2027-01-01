@@ -14,7 +14,7 @@ import { LU, LIGHT, setLight, lightPoints, windowsOf, lightView } from './planet
 import { BALL, dirAt, mapAt, smooth, elevation, terrain, toPlanet } from './planet-gelaende.js';
 import { createPlanet } from './planet.js';
 import { PORT, GATES, COUNTRY, countryDist, inPort, portTiles } from './port-karte.js';
-import { VILLAGES, LINKS, laneDist } from './dorf-karte.js';
+import { VILLAGES, LINKS, laneDist, landWay } from './dorf-karte.js';
 import { createHamlets } from './dorf-bau.js';
 import { umlandDist } from './umland-karte.js';
 import { createUmland } from './umland.js';
@@ -2418,6 +2418,21 @@ const HQ = {
     parapet(sub(F, 0, z0, 1), w, d, h, '#c9cdd2'); hvac(F, .1, h, z0 - .04);
     F.box(.12, 0, .3, .3, .007, .14, '#8e939b'); car(F, .06, .3, col); if (!LOW) { car(F, .2, .3, pick(P.car, r(5))); planter(F, -.04, .3, r(6)); }
   },
+  // Stützpunkt auf dem Land: kleines Haus, daneben die Garage mit Tor in Firmenfarbe, davor steht der Wagen
+  post(F, r, col) {
+    const wall = pick(['#f4ead8', '#efe3cf', '#e9e4d8'], r(1)), roof = pick(['#8e3331', '#5c6670', '#7a4b35'], r(2)), hx = -.17, hz = -.05, hw = .34, hd = .38, h = .26;
+    lot0(F, .19, .25, .32, .24, '#d9d2c4'); lot0(F, -.25, .22, .08, .2, '#e6dfcf');
+    walls(F, hx, hz, hw, h, hd, wall); F.gable(hx, h, hz, hw + .07, hd + .09, .18, roof, wall);
+    { const S = sub(F, hx, hz, 1); windows(S, hw, hd, .14, 2, 'f', { skip: (i) => i === 0 }); windows(S, hw, hd, .14, 2, 'l'); windows(S, hw, hd, .14, 2, 'b'); windows(S, hw, hd, .3, 1, 'l', { w: .05, h: .055, sill: false }); }
+    door(F, hx - .08, hz + hd / 2, col, .09, .16, shade(roof, .9)); chimney(F, hx + .08, h + .06, hz - .08, h + .24);
+    // Garage: breites Tor in Firmenfarbe, Schild darüber
+    const gx = .19, gz = -.03, gw = .32, gd = .42, gh = .22, fz = gz + gd / 2;
+    walls(F, gx, gz, gw, gh, gd, '#e4e0d6'); F.gable(gx, gh, gz, gw + .05, gd + .07, .09, shade(roof, .92), '#e4e0d6');
+    F.box(gx, 0, fz + .004, gw - .07, .16, .01, col); if (!LOW) for (let i = 1; i < 5; i++) F.box(gx, i * .032, fz + .01, gw - .07, .005, .004, shade(col, .75));
+    plate(F, gx, gh - .035, fz + .012, .17, col);
+    car(F, gx, .33, col);
+    if (!LOW) { F.box(-.36, 0, .06, .05, .07, .05, '#3f6b4a'); F.box(-.36, 0, .13, .05, .07, .05, '#4a4f58'); for (let i = 0; i < 5; i++) F.box(-.17 + i * .045, 0, .33, .014, .06, .012, '#b98257'); F.box(-.08, .035, .33, .2, .012, .01, '#a8714e'); F.blob(-.1, .05, .26, .05, '#5aa63f', r(4) * 99, 1); }
+  },
   // Eigenes Rechenzentrum (Stufe 6): flache Halle mit Band in Firmenfarbe, Kühlgeräte auf dem Dach, Notstrom-Container,
   // Zaun und blinkende Lämpchen an der Fassade
   rz(F, r, col, level = 0) {
@@ -2549,7 +2564,8 @@ function campusExtras(F, list, col, r) {
 }
 
 function firm(M, G, f) {
-  const F = M(f.x, f.y, faceCam(f.x, f.y), SC), r = (k) => hxy(f.id, k, 9), col = f.color || '#ff7a1a', st = f.stage || 1;
+  const pad = f.post && VILLAGES.flatMap((v) => v.pads).find((p) => p[0] === f.x && p[1] === f.y); // Stützpunkte stehen auf festen Bauplätzen im Dorf
+  const F = M(f.x, f.y, pad ? pad[2] : faceCam(f.x, f.y), SC), r = (k) => hxy(f.id, k, 9), col = f.color || '#ff7a1a', st = f.stage || 1;
   const T = frame(G, f.x, f.y); T.box(0, -.02, 0, 1, .02, 1, '#d9d2c0');
   T.box(0, 0, 0, .98, PLATE, .98, shade(col, 1.5));
   if (f.lm) { landmark(F, f.lm, col, r); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .4, name: `${f.lmName || 'Wahrzeichen'} (gebaut von ${f.name})` }); labels.push({ x: f.x, y: f.y, h: f.lm === 'inselwlan' ? 1.65 : .6, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: false }); return; }
@@ -2562,6 +2578,7 @@ function firm(M, G, f) {
     return;
   }
   if (f.dev) { HQ.dev(F, r, col, f.big); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Entwicklerhaus)' }); labels.push({ x: f.x, y: f.y, h: .6, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
+  if (f.post) { HQ.post(F, (k) => hxy(f.x, f.y, k), col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Stützpunkt)' }); labels.push({ x: f.x, y: f.y, h: .62, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
   if (f.branch) { HQ.branch(F, r, col); F.cyl(-.36, 0, .36, .01, .55, '#9aa3ab', 4); F.box(-.31, .46, .36, .1, .07, .01, col); picks.push({ kind: 'firm', id: f.id, x: f.x, y: f.y, h: .3, name: f.name + ' (Niederlassung)' }); labels.push({ x: f.x, y: f.y, h: .55, name: f.name, color: col, logo: f.logo, mine: f.mine, titles: [], branch: true, building: !!f.construction }); if (f.construction) scaffold(F, r); return; }
   // Mit Softwarebude rückt der Firmensitz etwas zusammen, damit der Container hinten rechts auf das Grundstück passt
   const H = f.bude ? sub(F, -.06, .06, .84) : F;
@@ -3210,10 +3227,13 @@ function roadNear(x, y) {
 const laneTiles = new Map(VILLAGES.filter((v) => v.lane).flatMap((v) => v.tiles.map((t) => [t + '', LINKS.find((l) => l.id === v.id)])));
 const linkOf = (p) => (inPort(p[0], p[1]) ? LINKS[0] : laneTiles.get(p + '') || null);
 const farAt = ([x, y]) => VILLAGES.find((v) => v.far && Math.hypot(v.x - x, v.y - y) < 7);
+const landWays = new Map(), inVillage = ([x, y]) => VILLAGES.some((v) => Math.hypot(v.x - x, v.y - y) < 8);
 function roadPath(a, b) {
   // Zum Raumhafen: bis Kuhglockental, dann über die Zufahrt durchs Tor
   if (spaceOut(...a) === 0) return spaceOut(...b) === 0 ? [a, b] : roadPath(b, a).reverse();
   if (spaceOut(...b) === 0) return [...roadPath(a, JOINT), ...DRIVE.filter((_, i) => i % 6 === 0), [-48.74, 11.5]];
+  // Vom Stützpunkt in ein Dorf: auf der Landstraße bleiben
+  if (inVillage(a) && inVillage(b)) { const k = a + '|' + b; if (!landWays.has(k)) landWays.set(k, landWay(a, b)); if (landWays.get(k)) return landWays.get(k).map((p) => [...p]); }
   // In ein Dorf am Straßennetz im Umland: zum passenden Stadtrand und von dort immer der Landstraße nach
   if (farAt(a)) return farAt(b) ? [a, b] : roadPath(b, a).reverse();
   if (farAt(b)) {

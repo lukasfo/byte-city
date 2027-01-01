@@ -236,7 +236,8 @@
     // im Hintergrund nur alle 30 Sekunden abfragen, damit Chefsachen trotzdem im Tab-Titel auftauchen
     if (document.hidden && S && Date.now() - receivedAt < 30000) return;
     try {
-      apply(await api(S?.mapKey ? `/api/state?map=${S.mapKey}` : '/api/state'));
+      const q = [S?.mapKey ? `map=${S.mapKey}` : '', document.hidden ? 'bg=1' : ''].filter(Boolean).join('&');
+      apply(await api(`/api/state${q ? `?${q}` : ''}`));
       if (failing) { failing = false; $('offline').hidden = true; }
     } catch (err) {
       if (!$('game').hidden) { failing = true; $('offline').hidden = false; }
@@ -436,6 +437,8 @@
         ...(f.soft?.x != null ? [{ id: f.id, name: f.name, color: f.color, x: f.soft.x, y: f.soft.y, level: f.lvl, stage: 1, rooms: [], dev: true, logo: f.logo, slogan: f.slogan,
           big: f.soft.lvl >= 3, construction: f.soft.building >= 2 ? { stage: 1, progress: 0.5 } : null, mine: f.mine, app: f.prod?.name || null }] : []),
         ...f.branches.map((b) => ({ id: f.id, name: f.name, color: f.color, x: b.x, y: b.y, level: f.lvl, stage: 1, rooms: [], branch: true, logo: f.logo, slogan: f.slogan,
+          construction: b.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine })),
+        ...f.posts.map((b) => ({ id: f.id, name: f.name, color: f.color, x: b.x, y: b.y, level: f.lvl, stage: 1, rooms: [], branch: true, post: true, logo: f.logo, slogan: f.slogan,
           construction: b.building ? { stage: 1, progress: 0.5 } : null, mine: f.mine })),
         // Eigenes Rechenzentrum auf eigenem Grundstück
         ...(f.rz?.x != null ? [{ id: f.id, name: f.name, color: f.color, x: f.rz.x, y: f.rz.y, level: f.lvl, stage: 1, rooms: [], branch: true, rz: true, aiLevel: f.rz.aiLevel || 0, logo: f.logo, slogan: f.slogan,
@@ -805,7 +808,7 @@
   function fiberCard(v, m) {
     const t = now(), F = K.FIBER, me = v.mine, live = v.nets.filter((n) => n.done), dig = v.nets.filter((n) => !n.done), used = live.reduce((a, n) => a + n.n, 0);
     const name = (n) => { const f = firm(n.co); return f ? (f.mine ? '<b>Dein Netz</b>' : `<b style="color:${f.color}">${esc(f.name)}</b>`) : 'Eine Firma'; };
-    let b = `<div class="mute small" style="margin-top:8px">${v.homes} Haushalte · ${v.n} Betriebe${v.drive ? ` · 🚐 Anfahrt ${dur(v.drive)}` : ''}</div>`;
+    let b = `<div class="mute small" style="margin-top:8px">${v.homes} Haushalte · ${v.n} Betriebe${v.drive ? ` · 🚐 Anfahrt ${dur(v.drive)}${m.posts.some((p) => !p.until && postArea(v).some((q) => q.id === p.v)) ? ' dank Stützpunkt' : ''}` : ''}</div>`;
     // Wer versorgt wie viele Haushalte: ein Balken in den Farben der Firmen, darunter die Liste
     if (live.length) {
       b += `<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(128,140,134,.22);margin:7px 0 5px" aria-hidden="true">${live.map((n) => `<i style="width:${n.n / v.homes * 100}%;background:${firm(n.co)?.color || '#8a929b'}"></i>`).join('')}</div>`;
@@ -828,6 +831,7 @@
     if (v.cost && !v.block) btns += `<button class="btn small" data-act="fiber" data-v="${v.id}" ${m.cash < v.cost ? 'disabled' : ''}>${m.cash < v.cost ? `Noch ${eur(v.cost - m.cash)} sparen` : v.state === 'open' ? 'Leitung legen' : `Eigenes Netz bauen (${eur(v.cost)})`}</button>`;
     if (v.rentBlock === '') btns += `<button class="btn sec small" data-act="fiberrent" data-v="${v.id}" ${m.cash < F.rent.cost ? 'disabled' : ''}>Netz mitnutzen (${eur(F.rent.cost)})</button>`;
     if (v.cost && !v.block) b += `<div class="small mute" style="margin-top:5px">Bauzeit etwa ${dur(v.hours)}. So lange ist jemand mit dem Zertifikat ${hbLink(K.CERTS.fiber1.name)} auf der Baustelle.</div>`;
+    if (m.lvl >= K.POST.lvl && m.posts.length < postMax(m) && !m.posts.some((p) => postArea(v).some((q) => q.id === p.v))) btns += `<button class="btn sec small" data-act="post" data-v="${v.id}" ${m.cash < K.POST.price ? 'disabled' : ''} title="Halbe Anfahrt hier und in den Nachbardörfern, dazu der Nähe-Bonus. ${eur(K.POST.rent)} pro Tag">🚐 Stützpunkt bauen (${eur(K.POST.price)})</button>`;
     const why = v.guard && !me ? '' : v.block && m.fcerts?.isp?.active && m.lvl >= F.lvl ? v.block : v.rentBlock && m.lvl < F.lvl ? v.rentBlock : '';
     return `${b}${why ? `<div class="small mute">${esc(why)}</div>` : ''}<div style="margin-top:7px;display:flex;gap:8px;flex-wrap:wrap">${btns}<button class="btn sec small" data-act="villagego" data-x="${v.x}" data-y="${v.y}">🔍 Auf der Karte</button></div>`;
   }
@@ -944,13 +948,13 @@
     const isC = sv.contract;
     const head = `<button class="thead" data-act="expand" data-x="t${T.id}" aria-expanded="${!!open}">
         <span class="sicon" aria-hidden="true">${sicon(T.s)}</span>
-        <span><b>${T.big ? `${T.big.icon} ${esc(T.big.title)}` : esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : T.big ? `${esc(sv.name)} für ${T.big.n} Kunden` : esc(sv.name)}</span></span>
+        <span><b>${T.big ? `${T.big.icon} ${esc(T.big.title)}` : esc(c.name)}</b><span class="sub">${isC ? 'Wartungsvertrag wird neu vergeben' : T.big ? `${esc(T.big.svcs.map((k) => svc(k).name).join(' + '))} für ${T.big.n} Kunden` : esc(sv.name)}</span></span>
         <span class="price">${isC ? `${eur(T.market)}<small>pro Tag üblich</small>` : `${eur(T.bud)}<small>Budget</small>`}</span></button>
-      <div class="meta"><span class="tag">${esc(placeOf(c))}</span>${c.drive ? `<span class="tag">${driveText(c)}</span>` : ''}${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${T.niche && K.NICHES?.[T.niche] ? `<span class="tag">${K.NICHES[T.niche].icon} ${esc(K.NICHES[T.niche].name)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.lm ? '<span class="tag hot">🗼 Wahrzeichen</span>' : T.pub ? '<span class="tag">🏛️ Öffentliche Ausschreibung</span>' : ''}${c.kind === 'airport' ? '<span class="tag">✈️ Flughafen</span>' : ''}${T.big ? '<span class="tag hot">🏛️ Großauftrag</span>' : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
+      <div class="meta"><span class="tag">${esc(placeOf(c))}</span>${c.drive ? `<span class="tag">${driveText(c)}</span>` : ''}${c.seats >= 25 ? `<span class="tag">👥 ${seatsText(c.seats).replace(' Arbeitsplätze', ' Plätze')}</span>` : ''}<span class="tag">${leftText(left)}</span>${T.groups ? `<span class="tag">🎓 ${T.groups === 1 ? 'eine Kursgruppe' : `${T.groups} Kursgruppen`}</span>` : ''}${T.corp ? '<span class="tag">🏢 Konzern</span>' : ''}${T.kritis ? `<span class="tag">🏅 KRITIS: ${esc(T.kritis)}</span>` : ''}${T.niche && K.NICHES?.[T.niche] ? `<span class="tag">${K.NICHES[T.niche].icon} ${esc(K.NICHES[T.niche].name)}</span>` : ''}${c.kind === 'stadium' ? '<span class="tag">⚽ Stadion</span>' : ''}${T.lm ? '<span class="tag hot">🗼 Wahrzeichen</span>' : T.pub ? '<span class="tag">🏛️ Öffentliche Ausschreibung</span>' : ''}${c.kind === 'airport' ? '<span class="tag">✈️ Flughafen</span>' : ''}${T.big ? (T.big.mini ? '<span class="tag">🤝 Sammelauftrag</span>' : '<span class="tag hot">🏛️ Großauftrag</span>') : ''}${T.direct ? '<span class="tag ok">⭐ Direktanfrage</span>' : `<span class="tag">${esc(T.buzz)}</span>`}${T.myBid ? '<span class="tag ok">✓ Angebot abgegeben</span>' : ''}${T.lock ? `<span class="tag">🔒 ${esc(lockShort(T.lock))}</span>` : ''}</div>`;
     if (!open) return `<div class="card tender${ui.selT === T.id ? ' hl' : ''}">${head}</div>`;
     let body = personaLine(c);
     if (T.pub) body += `<div class="small" style="margin-top:6px">🏛️ Öffentliche Ausschreibung: Unter allen zugelassenen Angeboten gewinnt der günstigste Preis. Ruf und Team zählen nur bei Gleichstand.${T.lm ? ' Wer das baut, setzt der Stadt ein Wahrzeichen: Es steht danach für immer in deiner Firmenfarbe auf der Karte.' : ''}</div>`;
-    if (T.big) body += `<div class="small" style="margin-top:6px">Für ${T.big.names.map(esc).join(', ')}. Alle Firmen bieten verdeckt bis zur Frist, viel Arbeit, aber auch viele Referenzen.</div>`;
+    if (T.big) body += `<div class="small" style="margin-top:6px">Für ${T.big.names.map(esc).join(', ')}. ${T.big.mini ? 'Nur kleinere Firmen dürfen bieten, verdeckt bis zur Frist. Zählt als zwei Referenzen.' : 'Alle Firmen bieten verdeckt bis zur Frist. Viel Arbeit, zählt dafür als drei Referenzen.'}</div>`;
     const held = cust(T.c)?.holder, HF = held && held !== me().id ? firm(held) : null;
     if (HF && !T.direct && !sv.contract) body += `<div class="small mute" style="margin-top:6px">🤝 Die Wartung macht hier ${esc(HF.name)}. Ist der Kunde dort zufrieden, bleibt er nach dem Auftrag meistens dabei.</div>`;
     if (sv.ms?.length) body += `<div class="small" style="margin-top:6px">🔁 Danach betreut ihr das weiter: ${sv.ms.map((k) => K.MANAGED?.[k] ? `${K.MANAGED[k].icon} ${esc(K.MANAGED[k].name)}` : '').filter(Boolean).join(', ')}. Läuft als Managed Service im Wartungsvertrag.</div>`;
@@ -1007,7 +1011,7 @@
     if (f.d !== 'all' && !avail.some(([k]) => k === f.d)) f.d = 'all';
     let list = S.tenders.filter((T) => (f.d === 'all' || cust(T.c).d === f.d) && (!f.open || !T.lock));
     const mineC = (T) => (cust(T.c)?.holder === me().id ? 1 : 0), budOf = (T) => T.bud || T.market * 30;
-    list.sort((a, b) => (!!b.big - !!a.big) || (b.direct - a.direct) || (f.sort === 'mine' ? mineC(b) - mineC(a) || a.end - b.end : f.sort === 'bud' ? budOf(b) - budOf(a) : a.end - b.end));
+    list.sort((a, b) => (f.sort === 'mine' ? mineC(b) - mineC(a) || a.end - b.end : f.sort === 'bud' ? budOf(b) - budOf(a) : a.end - b.end));
     const locked = S.tenders.filter((T) => T.lock).length;
     let h = `<p class="intro">${TAB.tenders[3]} Tippe eine Anfrage an, um ein Angebot abzugeben.</p>`;
     const sorts = [['end', '⏳ Frist läuft zuerst ab'], ['bud', '💶 Größtes Budget zuerst'], ['mine', '🤝 Meine Kunden zuerst']];
@@ -1234,9 +1238,9 @@
     const list = [...m.projects.map((P) => [P, risk(P)]), ...digs.map((D) => [D, 0])].sort((a, b) => b[1] - a[1] || a[0].due - b[0].due);
     return `<p class="intro">${TAB.projects[3]}</p>` + (list.length ? '' : '<div class="card small mute">Gerade keine laufenden Projekte. Gewinne einen Auftrag unter Anfragen.</div>') + list.map(([P, r]) => {
       if (P.village) return fiberWork(P, m);
-      const sv = svc(P.s), team = m.staff.filter((e) => e.pid === P.id), t = now();
+      const team = m.staff.filter((e) => e.pid === P.id), t = now();
       const pc = Math.min(100, (P.done / P.work) * 100), [cls, dot, txt] = AMPEL[r];
-      return `<div data-project="${P.id}" class="card${r === 2 ? ' risk' : ''}"><button class="row project-head" data-act="project-pool" data-p="${P.id}" aria-expanded="${ui.staffProject === P.id}"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc(sv.name)}${P.big ? ` für ${P.big.n} Kunden` : ''}${P.pkg && P.pkg !== 'premium' && K.PACKAGES?.[P.pkg] ? ` · ${K.PACKAGES[P.pkg].icon} ${esc(K.PACKAGES[P.pkg].name)}` : ''}</span></span></span><b>${eur(P.price)}</b></button>
+      return `<div data-project="${P.id}" class="card${r === 2 ? ' risk' : ''}"><button class="row project-head" data-act="project-pool" data-p="${P.id}" aria-expanded="${ui.staffProject === P.id}"><span style="display:flex;gap:10px;align-items:center"><span class="sicon" aria-hidden="true">${sicon(P.s)}</span><span><b>${P.big ? `${P.big.icon} ${esc(P.big.title)}` : esc(cust(P.c).name)}</b><span class="mute small" style="display:block">${esc((P.big?.svcs || [P.s]).map((k) => svc(k).name).join(' + '))}${P.big ? ` für ${P.big.n} Kunden` : ''}${P.pkg && P.pkg !== 'premium' && K.PACKAGES?.[P.pkg] ? ` · ${K.PACKAGES[P.pkg].icon} ${esc(K.PACKAGES[P.pkg].name)}` : ''}</span></span></span><b>${eur(P.price)}</b></button>
         <div class="bar"><i style="width:${pc}%"></i></div>
         <div class="mute small"><span title="${txt}" aria-label="${txt}">${dot}</span> ${Math.floor(pc)} % · ${P.late ? '<span class="ko">⏰ überfällig</span>' : `Abgabe in ${dur(P.due - t)}`}${r && !P.late ? ` · <span class="${cls}">${txt}</span>` : ''}</div>
         ${P.way > 0 ? `<div class="small">🚐 ${team.length ? `Unterwegs nach ${esc(placeOf(cust(P.c)))}, noch ${dur(P.way)}` : `Erst ${dur(P.way)} Anfahrt nach ${esc(placeOf(cust(P.c)))}, dann geht es los`}</div>` : ''}
@@ -1667,12 +1671,47 @@
     h += '</div>';
     h += softCard(m);
     h += rzCard(m) + extrasCard(m);
+    const cost = (n, rent) => (rent ? K.BRANCH.office.price : K.BRANCH.price) * Math.max(1, n - K.BRANCH.dear + 2), houses = m.branches.filter((b) => !b.rent).length, nextLvl = K.BRANCH.at.find((l) => l > m.lvl); // wie branchPrice im Server
     const br = K.BRANCH, maxBr = br.at.filter((l) => l <= m.lvl).length;
-    h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. Kosten ${eur(br.price)}, ${eur(br.rent)} pro Tag. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}.`}</div>`;
-    h += m.branches.map((b) => `<div class="small" style="margin-top:6px">${esc(dname(b.d))}${b.until ? ` · im Bau, fertig in ${dur(b.until - t)}` : ' · geöffnet'}</div>`).join('');
+    h += `<div class="card"><b>Niederlassungen</b><div class="mute small">Ein Büro in einem anderen Stadtteil bringt dort den Nähe-Bonus bei Anfragen und ${br.max} weitere Arbeitsplätze. ${m.lvl < br.lvl ? `Ab Firmenstufe ${br.lvl}.` : `Mit deiner Stufe bis zu ${maxBr}${nextLvl ? `, die nächste ab Stufe ${nextLvl}` : ''}.`}</div>`;
+    h += m.branches.map((b) => {
+      const ask = ui.branchEnd === b.d, back = Math.round((b.paid || br.price) * br.back);
+      return `<div class="row" style="margin-top:8px"><span class="small"><b>${esc(dname(b.d))}</b> · ${b.rent ? 'gemietetes Büro' : 'eigenes Haus'}${b.until ? `, fertig in ${dur(b.until - t)}` : ''}<br><span class="mute">${eur(b.rent ? br.office.rent : br.rent)} pro Tag</span></span>${ask ? '' : `<button class="btn sec small" data-act="branchask" data-d="${b.d}">Schließen …</button>`}</div>
+        ${b.rent && !b.until && !ask ? `<button class="btn sec small" style="margin-top:4px" data-act="branch" data-d="${b.d}" ${m.cash < cost(houses) ? 'disabled' : ''}>Eigenes Haus bauen (${eur(cost(houses))})</button>` : ''}
+        ${ask ? `<div class="small" style="margin-top:4px">${b.until ? 'Der Bau wird abgebrochen.' : `Nähe-Bonus und ${br.max} Arbeitsplätze fallen dort weg.`} ${b.rent ? 'Den Einstiegspreis bekommst du nicht zurück.' : `Du bekommst ${eur(back)} zurück.`}</div>
+        <div style="display:flex;gap:6px;margin-top:5px"><button class="btn small" data-act="branchclose" data-d="${b.d}">Wirklich schließen</button><button class="btn sec small" data-act="branchask" data-d="">Behalten</button></div>` : ''}`;
+    }).join('');
     if (m.lvl >= br.lvl && m.branches.length < maxBr) {
       const options = Object.entries(K.DISTRICTS).filter(([id, d]) => d.lvl <= m.lvl && id !== 'doerfer' && id !== m.d && !m.branches.some((b) => b.d === id));
-      h += `<div class="chips">${options.map(([id, d]) => `<button class="chip" data-act="branch" data-d="${id}" ${m.cash < br.price ? 'disabled' : ''}>+ ${esc(d.name)}</button>`).join('') || '<span class="mute small">Kein weiterer Stadtteil frei.</span>'}</div>`;
+      const rent = !!ui.branchRent, kind = rent ? br.office : br, price = cost(rent ? m.branches.length : houses, rent);
+      h += `<div class="chips" style="margin-top:10px"><button class="chip" data-act="branchkind" data-k="" aria-pressed="${!rent}">🏠 Eigenes Haus</button><button class="chip" data-act="branchkind" data-k="1" aria-pressed="${rent}">🔑 Büro mieten</button></div>
+        <div class="mute small" style="margin-top:4px">${eur(price)}, danach ${eur(kind.rent)} pro Tag, fertig in ${kind.hours} Spielstunden. ${rent ? 'Billiger Einstieg, auf Dauer aber teurer. Kein eigenes Gebäude auf der Karte.' : 'Lohnt sich, wenn du länger bleiben willst.'}${price > kind.price ? ' Ab dem sechsten Standort wird jeder weitere teurer.' : ''}</div>`;
+      h += `<div class="chips">${options.map(([id, d]) => `<button class="chip" data-act="branch" data-d="${id}" data-office="${rent ? 1 : ''}" ${m.cash < price ? 'disabled' : ''}>+ ${esc(d.name)}</button>`).join('') || '<span class="mute small">Kein weiterer Stadtteil frei.</span>'}</div>`;
+    }
+    return `${h}</div>${postCard(m)}`;
+  }
+
+  /* ---------- Stützpunkte auf dem Land ---------- */
+  // Dörfer, die ein Stützpunkt in v mitversorgt, das eigene zählt mit
+  const postArea = (v) => S.villages.filter((q) => q.id === v.id || Math.hypot(q.x - v.x, q.y - v.y) <= K.POST.reach);
+  const postMax = (m) => K.POST.at.filter((l) => l <= m.lvl).length;
+  const names = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}` : a[0] || '');
+  function postCard(m) {
+    const P = K.POST, t = now(), max = postMax(m), next = P.at.find((l) => l > m.lvl), done = new Set(m.posts.flatMap((p) => postArea(S.villages.find((v) => v.id === p.v)).map((v) => v.id)));
+    let h = `<div class="card"><b>🚐 Stützpunkte auf dem Land</b><div class="mute small">Ein kleines Haus mit Garage in einem Dorf. Dort und in den Nachbardörfern ist dein Team doppelt so schnell beim Kunden, und bei Anfragen gibt es den Nähe-Bonus. Weitere Arbeitsplätze bringt er nicht. ${m.lvl < P.lvl ? `Ab Firmenstufe ${P.lvl}.` : `Mit deiner Stufe bis zu ${max}${next ? `, der nächste ab Stufe ${next}` : ''}.`}</div>`;
+    h += m.posts.map((p) => {
+      const v = S.villages.find((q) => q.id === p.v), more = postArea(v).filter((q) => q !== v), ask = ui.postEnd === p.v;
+      return `<div class="row" style="margin-top:8px;flex-wrap:nowrap"><span class="small"><b>${esc(v.name)}</b>${p.until ? ` · fertig in ${dur(Math.max(0, p.until - t))}` : ''}<br><span class="mute">${more.length ? `versorgt auch ${esc(names(more.map((q) => q.name)))} · ` : ''}${eur(P.rent)} pro Tag</span></span>${ask ? '' : `<button class="btn sec small" style="flex:none" data-act="postask" data-v="${p.v}">Schließen …</button>`}</div>
+        ${ask ? `<div class="small" style="margin-top:4px">${p.until ? 'Der Bau wird abgebrochen.' : 'Die Anfahrt dauert dann wieder so lange wie vorher.'} Du bekommst ${eur(P.price * P.back)} zurück.</div>
+        <div style="display:flex;gap:6px;margin-top:5px"><button class="btn small" data-act="postclose" data-v="${p.v}">Wirklich schließen</button><button class="btn sec small" data-act="postask" data-v="">Behalten</button></div>` : ''}`;
+    }).join('');
+    if (m.lvl >= P.lvl && m.posts.length < max) {
+      // Oben steht, was am meisten bringt: viele Dörfer, die noch kein Stützpunkt versorgt, und dort möglichst schon Glasfaser
+      const gain = (v) => postArea(v).filter((q) => !done.has(q.id)).reduce((a, q) => a + (q.state === 'done' ? 3 : 1), 0);
+      const all = S.villages.filter((v) => !m.posts.some((p) => p.v === v.id)).map((v) => [v, gain(v)]).sort((a, b) => b[1] - a[1] || a[0].name.localeCompare(b[0].name)), shown = ui.postAll ? all : all.slice(0, 4);
+      h += `<div class="mute small" style="margin-top:10px">${eur(P.price)}, danach ${eur(P.rent)} pro Tag, fertig in ${P.hours} Spielstunden. Such dir ein Dorf aus:</div>`;
+      h += shown.map(([v]) => { const more = postArea(v).filter((q) => q !== v); return `<div class="row" style="margin-top:8px;flex-wrap:nowrap"><span class="small"><b>${esc(v.name)}</b>${v.state === 'done' ? ' · am Netz' : ''}<br><span class="mute">${more.length ? `versorgt auch ${esc(names(more.map((q) => q.name)))}` : 'liegt für sich allein'}</span></span><button class="btn sec small" style="flex:none" data-act="post" data-v="${v.id}" ${m.cash < P.price ? 'disabled' : ''}>Bauen</button></div>`; }).join('');
+      if (!ui.postAll) h += `<button class="btn sec small wide" style="margin-top:8px" data-act="postall">Alle ${all.length} Dörfer zeigen</button>`;
     }
     return `${h}</div>`;
   }
@@ -1993,11 +2032,12 @@
   function featChooser(P) {
     return `<div class="card" style="margin:8px 0 0"><div class="row"><b>✨ Was kommt ins große Update?</b><button class="btn sec small" data-act="featopen" data-slot="${P.slot}">Schließen</button></div>
       <div class="mute small">Eine Funktion pro Update. ⭐ zeigt, wie viele Kunden sie sich wünschen. Erfüllte Wünsche machen Nutzer glücklich und locken Interessenten an.</div>
-      ${P.open.map((f) => `<button class="pick" data-act="prodfeat" data-k="${f.k}" data-slot="${P.slot}" ${f.need ? 'disabled' : ''}>
+      ${[[true, 'Passend zu deinem Produkt'], [false, 'Für jede Software']].map(([own, title]) => { const list = P.open.filter((f) => f.own === own); return list.length ? `<div class="mute small" style="margin-top:10px"><b>${title}</b></div>${list.map((f) => featPick(P, f)).join('')}` : ''; }).join('') || '<div class="mute small">Alles eingebaut. Mehr geht nicht.</div>'}</div>`;
+  }
+  const featPick = (P, f) => `<button class="pick" data-act="prodfeat" data-k="${f.k}" data-slot="${P.slot}" ${f.need ? 'disabled' : ''}>
         <div class="row"><b>${f.icon} ${esc(f.name)}</b><span>${f.wish ? `<span class="tag hot">⭐ ${f.wish} ${f.wish === 1 ? 'Wunsch' : 'Wünsche'}</span> ` : ''}<span class="tag">${f.work} h</span></span></div>
         <div class="mute small">${esc(f.text)}</div>
-        ${f.need ? `<div class="small ko">🔒 Braucht zuerst: ${esc(f.need)}</div>` : `<div class="chips">${f.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>`}</button>`).join('') || '<div class="mute small">Alles eingebaut. Mehr geht nicht.</div>'}</div>`;
-  }
+        ${f.need ? `<div class="small ko">🔒 Braucht zuerst: ${esc(f.need)}</div>` : `<div class="chips">${f.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>`}</button>`;
   function prodCard(m, P) {
     const T = K.TEMPO;
     let h = `<div class="card"><div class="row"><h3>${P.icon} ${esc(P.name)}</h3><span class="tag ${P.launched ? 'ok' : ''}">${P.launched ? `Version ${esc(P.ver)}` : 'in Entwicklung'}</span></div>
@@ -2073,6 +2113,9 @@
     : `<button class="btn sec small" style="margin-top:6px" data-act="proddrop" data-slot="${P.slot}">${P.launched ? 'Einstellen …' : 'Abbrechen …'}</button>`}</div>`;
     return h;
   }
+  // Schalter für die Automatik am eigenen Produkt, steht unter Software und bei den Richtlinien
+  const softPol = (p) => `<label class="sw" style="margin-top:8px"><input type="checkbox" data-pol="autoSoft" ${p.autoSoft ? 'checked' : ''}> Freie Entwickler automatisch an die eigene Software setzen</label>
+    <div class="mute small">${p.autoSoft ? (p.autoAssign ? 'Braucht ein Kundenprojekt Entwickler, geht es vor. Danach kommen sie zurück.' : 'Kundenprojekte besetzt du selbst.') : 'Wer an deiner Software arbeitet, bestimmst nur du.'}</div>`;
   function pSoft() {
     const m = me(), s = m.soft || { lvl: 0 }, t = now();
     let h = `<p class="intro">${TAB.soft[3]}</p>`;
@@ -2101,10 +2144,11 @@
     const devs = m.staff.filter((e) => e.role === 'dev');
     h += `<div class="card"><div class="row"><b>👩‍💻 Entwickler</b><span class="tag">${devs.length} von ${K.SOFT[s.lvl].max}</span></div>`;
     if (!devs.length) h += '<div class="mute small">Noch niemand. Entwickler findest du unter „Team“ bei den Bewerbern.</div>';
+    if (prods.length && devs.length) h += softPol(m.pol);
     h += devs.map((e) => {
       const P = m.projects.find((p) => p.id === e.pid);
       const on = prods.find((p) => p.pid === e.pid);
-      const st = e.sick ? `🤒 krank, noch ${dur(e.sickUntil - t)}` : e.training ? '📚 in der Schulung' : on ? `🧑‍💻 an ${prods.length > 1 ? esc(on.name) : 'eigenem Produkt'}` : P ? `🛠️ bei ${esc(cust(P.c).name)}` : '😎 frei';
+      const st = e.sick ? `🤒 krank, noch ${dur(e.sickUntil - t)}` : e.training ? '📚 in der Schulung' : on ? `🧑‍💻 an ${prods.length > 1 ? esc(on.name) : 'eigenem Produkt'}` : P ? `🛠️ bei ${esc(cust(P.c).name)}` : e.softHold > t && m.pol.autoSoft ? `😎 frei, Automatik wartet noch ${dur(e.softHold - t)}` : '😎 frei';
       const to = (p) => `<button class="btn sec small" data-act="prodon" data-e="${e.id}" data-slot="${p.slot}">${prods.length > 1 ? `An ${esc(p.name)}` : 'Ans Produkt'}</button>`;
       const btn = !prods.length || e.sick || e.training ? '' : on ? `<span>${prods.filter((p) => p !== on).map(to).join('')} <button class="btn sec small" data-act="prodoff" data-e="${e.id}" data-slot="${on.slot}">Abziehen</button></span>` : P ? '' : `<span>${prods.map(to).join(' ')}</span>`;
       return `<div class="row small" style="margin-top:6px"><span><b>${esc(e.name)}</b> · ${st}</span>${btn}</div>`;
@@ -2176,7 +2220,7 @@
     const F = ui.fin;
     if (!F || Date.now() - (ui.finAt || 0) > 30000) loadFin();
     if (!F) return '<p class="mute">Lädt …</p>';
-    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.netz || 0) + (fx.ki || 0) + (fx.soft || 0), fixOut = fx.geh + fx.miete + (fx.kibetrieb || 0) + fx.filiale + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
+    const fx = F.fix, fixIn = fx.wart + fx.ms + (fx.netz || 0) + (fx.ki || 0) + (fx.soft || 0), fixOut = fx.geh + fx.miete + (fx.kibetrieb || 0) + fx.filiale + (fx.posten || 0) + (fx.softRent || 0) + (fx.host || 0) + (fx.rz || 0) + (fx.extras || 0) + (fx.vtb || 0), cover = fixOut ? fixIn / fixOut : 1;
     let h = `<div class="fintiles"><div><span class="mute small">Kontostand</span><b class="${m.cash < 0 ? 'ko' : ''}">${eur(m.cash)}</b></div>
       <div><span class="mute small">Firmenwert</span><b>${eur(m.value)}</b></div>
       <div><span class="mute small">Schnitt pro Tag</span><b class="${m.avgNet < 0 ? 'ko' : m.avgNet > 0 ? 'ok' : ''}">${m.avgNet == null ? '–' : sgn(m.avgNet)}</b></div>
@@ -2189,6 +2233,7 @@
     const fin = [['wart', fx.wart, `${fx.wartN} ${fx.wartN === 1 ? 'Vertrag' : 'Verträge'}`], ['ms', fx.ms, `${fx.msN} ${fx.msN === 1 ? 'Dienst' : 'Dienste'}`]];
     const fout = [['geh', fx.geh, `${fx.gehN} ${fx.gehN === 1 ? 'Person' : 'Leute'}`], ['miete', fx.miete, 'Firmensitz']];
     if (fx.filialeN) fout.push(['miete', fx.filiale, `${fx.filialeN} ${fx.filialeN === 1 ? 'Niederlassung' : 'Niederlassungen'}`]);
+    if (fx.postenN) fout.push(['miete', fx.posten, `${fx.postenN} ${fx.postenN === 1 ? 'Stützpunkt' : 'Stützpunkte'}`]);
     if (fx.softRent) fout.push(['miete', fx.softRent, fx.softName || 'Softwarebude']);
     if (fx.netz) fin.push(['netz', fx.netz, `${fx.netzN} ${fx.netzN === 1 ? 'Dorf' : 'Dörfer'}`]);
     if (fx.ki) {
@@ -2325,9 +2370,9 @@
     }
     const seller = m.staff.some((e) => e.role === 'sales'), sl = m.salesLoad;
     h += sec('sales', '💼 Vertrieb', salesSection(m, areas), false, !seller ? 'niemand' : sl.need > sl.have ? 'überlastet' : `${Math.round((sl.need / Math.max(1, sl.have)) * 100)} % ausgelastet`);
-    const on = [p.autoAssign, p.autoHire].filter(Boolean).length;
+    const soft = !!(m.soft?.prod || m.soft?.prod2), on = [p.autoAssign, soft && p.autoSoft, p.autoHire].filter(Boolean).length;
     h += sec('pol', '🤖 Richtlinien (Automatik)', `<p class="mute small" style="margin-top:0">Richtlinien erledigen Routine, auch wenn du nicht da bist. Alles, was sie tun, steht unter „Neues“ (🤖). Große Aufträge, Ausbau, Abwerben, Schulungen, Kündigungen und Chefsachen bleiben deine Sache. Automatisch bieten und Kundenbesuche stellst du unter Vertrieb ein.</p>
-      <div class="card"><label class="sw"><input type="checkbox" data-pol="autoAssign" ${p.autoAssign ? 'checked' : ''}> Freie Leute automatisch auf Projekte verteilen</label></div>
+      <div class="card"><label class="sw"><input type="checkbox" data-pol="autoAssign" ${p.autoAssign ? 'checked' : ''}> Freie Leute automatisch auf Kundenprojekte verteilen</label>${soft ? softPol(p) : ''}</div>
       <div class="card"><label class="sw"><input type="checkbox" data-pol="autoHire" ${p.autoHire ? 'checked' : ''}> Automatisch Bewerber einstellen</label>
         ${p.autoHire ? `<label class="field">Höchstens so viel Gehalt pro Tag insgesamt (€)<input type="number" min="0" step="50" value="${p.maxPayroll}" data-pol="maxPayroll"></label>
         ${hireHint(m.autoHire)}
@@ -2642,7 +2687,7 @@
         ${tool('Kundenanfragen auslösen', btn('tenders', 0, '📣 3 offene'), btn('tenders', 1, '🏠 Direkt an dich'))}
         ${tool('Tickets bei deinen Wartungskunden', btn('tickets', 0, '🎫 Tickets'))}
         ${tool('Zeit vorspulen (die ganze Welt, alle Firmen)', btn('time', 0, '⏩ 1 Tag'), btn('time', 1, '⏩ 1 Woche'))}
-        ${tool('Ereignis auslösen', btn('event', 'city', '🎉 Stadtereignis'), btn('event', 'big', '🏗 Großauftrag'), btn('event', 'wave', '🐛 Zero-Day'), btn('event', 'hack', '💥 Angriff'), btn('event', 'outage', '🗄️ RZ-Ausfall'), btn('event', 'sick', '🤒 Krank'))}
+        ${tool('Ereignis auslösen', btn('event', 'city', '🎉 Stadtereignis'), btn('event', 'big', '🏗 Großauftrag'), btn('event', 'mini', '🤝 Sammelauftrag'), btn('event', 'wave', '🐛 Zero-Day'), btn('event', 'hack', '💥 Angriff'), btn('event', 'outage', '🗄️ RZ-Ausfall'), btn('event', 'sick', '🤒 Krank'))}
         ${head('Werte setzen')}
         <form id="testset" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
           <label class="field" style="flex:1;min-width:110px;margin:0">Geld (bis 10 Mrd. €)<input type="number" name="cash" max="10000000000" step="1" value="${m.cash > 1e10 ? '' : Math.round(m.cash || 0)}"></label>
@@ -2834,7 +2879,14 @@
       case 'decide': await act({ type: 'decide', id: Number(b.dataset.id), choice: b.dataset.c }); return;
       case 'upgrade': await act({ type: 'upgrade' }); return;
       case 'audit': await act({ type: 'audit', cert: b.dataset.k }); return;
-      case 'branch': await act({ type: 'branch', d: b.dataset.d }); return;
+      case 'branch': await act({ type: 'branch', d: b.dataset.d, ...(b.dataset.office ? { office: true } : {}) }); return;
+      case 'branchkind': ui.branchRent = !!b.dataset.k; break;
+      case 'branchask': ui.branchEnd = b.dataset.d || null; break;
+      case 'post': await act({ type: 'post', village: b.dataset.v }); return;
+      case 'postask': ui.postEnd = b.dataset.v || null; break;
+      case 'postall': ui.postAll = true; break;
+      case 'postclose': ui.postEnd = null; await act({ type: 'postclose', village: b.dataset.v }); return;
+      case 'branchclose': ui.branchEnd = null; await act({ type: 'branchclose', d: b.dataset.d }); return;
       case 'siteopen':
         ui.secs.site = true; ui.secs.hq = false; ui.secs.lab = false;
         renderAll(true);

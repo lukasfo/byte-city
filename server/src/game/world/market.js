@@ -9,7 +9,7 @@ import { book } from '../finance.js';
 import {
   GameError, rnd, ri, pick, fill, spice, clamp, own, eur, DIRECT_SAT, CARE_GRACE, CARE_DROP, CARE_MIN, special, atVillage, WORK_FACTOR, nextId, chron, clog,
   worldLog, variant, news, fx, pop, trip, freeStaff, customer, sz, msSize, kritisOf, q9, certLock, nicheOf, nichePref, nicheKeep, mspPref, mspKeep, certPower, certMs, kursGroups, stageOf,
-  eventFor, lockReason, hasCert, certUnlock, noteCertMiss, marketFee, adm, softLvl, realPlayer, TEST_BLOCK, rzReady, landmarksOf, salesOffice
+  eventFor, lockReason, hasCert, certUnlock, noteCertMiss, marketFee, adm, softLvl, realPlayer, TEST_BLOCK, rzReady, landmarksOf, salesOffice, postFor,
 } from './core.js';
 import { planStaff } from './staff.js';
 import { hasSales, SALES_BID } from './sales.js';
@@ -323,7 +323,7 @@ function score(W, C, T) {
   const q = (fit.length ? Math.max(...fit.map((e) => e.skill)) / 10 : 0.1) + Math.min(0.15, 0.05 * Math.max(0, ...C.staff.map((e) => certPower(e, T.s))));
   const z = freeStaff(C, W, sv.roles).length ? 1 : 0.2;
   const r = C.rep / (C.rep + 300);
-  const near = C.d === cu.d || C.branches?.some((b) => b.d === cu.d && !b.until) ? 0.08 : 0;
+  const near = C.d === cu.d || C.branches?.some((b) => b.d === cu.d && !b.until) || postFor(C, cu) ? 0.08 : 0;
   const sales = (salesOffice(C) ? 0.04 : 0) + (hasSales(C) ? SALES_BID : 0) + (hasCert(C, 'bidpro') ? BID_CERT : 0) + BUILDINGS[stageOf(C)].bonus + landmarksOf(W, C).length * LANDMARK.bonus;
   // Abnehmender Ertrag: viele eigene Projekte im selben Stadtteil verschlechtern den Score
   const load = C.projects.length * 0.07 + C.projects.filter((P) => customer(W, P.c)?.d === cu.d).length * 0.03;
@@ -341,7 +341,7 @@ function score(W, C, T) {
 // Einkaufspreis für Hardware und Lizenzen: größere Firmen bekommen bessere Konditionen
 export function materialCost(C, T, W, pkg) {
   const ev = W && T.c ? eventFor(W, T.s, customer(W, T.c)?.d) : null;
-  return Math.round(T.bud * (1 - modelBonus(C, 'logistics')) * (SERVICES[T.s].mat || 0) * 0.85 * (1 - 0.004 * (clamp(C.lvl, 10, 70) - 10)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
+  return Math.round(T.bud * (1 - modelBonus(C, 'logistics')) * (T.big?.mat ?? SERVICES[T.s].mat ?? 0) * 0.85 * (1 - 0.004 * (clamp(C.lvl, 10, 70) - 10)) * (ev?.mat || 1) * (PACKAGES[pkgKey(T, pkg)]?.mat || 1) / 10) * 10;
 }
 
 // ---------- Pakete (Basis, Premium, Komplettpaket) ----------
@@ -350,7 +350,7 @@ export const pkgKey = (T, pkg) => (pkgOk(SERVICES[T.s]) && !T.quick && Object.ha
 // Arbeitsstunden eines Projekts und die Frist, die der Kunde dafür setzt
 export function projectWork(W, T, pkg = 'premium') {
   const cu = customer(W, T.c), sv = SERVICES[T.s];
-  const work = sv.work * WORK_FACTOR * (eventFor(W, T.s, cu.d)?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 : 1) * PACKAGES[pkg].work;
+  const work = sv.work * WORK_FACTOR * (eventFor(W, T.s, cu.d)?.work || 1) * (T.groups || 1 + (sz(cu) - 1) * 0.3) * (T.big ? T.big.n * 0.8 * (T.big.load || 1) : 1) * PACKAGES[pkg].work;
   return T.quick ? Math.min(work, 1.5) : work; // erster Auftrag einer neuen Firma: in gut einer Spielstunde erledigt
 }
 export const projectHours = (C, work) => (isNewbie(C) ? work * 1.8 + 8 : work * 1.4 + 4);
@@ -447,7 +447,8 @@ export function resolveTender(W, T) {
   WC.bestJob = Math.max(WC.bestJob || 0, price);
   W.lastWinner[T.c] = WC.id;
   if (!sv.lm) W.busyUntil[T.c] = P.due + 2; // Wahrzeichen blockieren das Rathaus nicht für andere Ausschreibungen
-  if (T.big) { AW.note(WC, 'bigWon'); for (const id of T.big.cs) W.busyUntil[id] = P.due + 2; news(W, 'bigWon', { i: T.big.icon, f: WC.name, t: T.big.title, s: sv.name }); }
+  if (T.big) for (const id of T.big.cs) W.busyUntil[id] = P.due + 2;
+  if (T.big && !T.big.mini) { AW.note(WC, 'bigWon'); news(W, 'bigWon', { i: T.big.icon, f: WC.name, t: T.big.title, s: sv.name }); }
   const mat = materialCost(WC, T, W, pkg);
   P.mat = mat;
   book(WC, 'proj', price * 0.3); book(WC, 'mat', -mat); WC.earned += price * 0.3; WC.matSpent = (WC.matSpent || 0) + mat;

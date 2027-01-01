@@ -2,12 +2,13 @@ import { compute, rackCapital, mirrorCost } from './compute.js';
 // Grundlagen: Welt anlegen, Firmen, Hilfsfunktionen, Sperren und Preise.
 // Teil der Spiellogik, zusammengeführt in world.js.
 import { SPEEDS,
-  AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
-  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, PLANS, LINK, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, ONSITE, SALES_OFFICE, OPEN, tier
+  AREA_OF, ROLES, SERVICES, MANAGED, CERTS, REF_FROM, REF_NEED, CORPS, BUILDINGS, BRANCH, POST, DISTRICTS, FIRST_NAMES, SURNAMES, TRAITS, POACH_MOT,
+  CAREFUL, REVIEW, PACE_TRAIN, GREEN, MSP, CHATTY_MOT, chatty, ROOMS, FIRM_COLORS, BOTS, WORLD_EVENTS, SEASONS, KRITIS, SOFT, PRODUCTS, BIG, FEAT_FULL, FEAT_REST, PLANS, LINK, FEATURES, RZ, EXTRAS, EXTRA, CITYHALL, LANDMARK, FIRM_CERTS, NICHES, VENUES, ONSITE, SALES_OFFICE, OPEN, tier
 } from '../data.js';
 import { NEWS, CV_NOTES, CV_TRAIT_MORE, CV_ROLE, CV_NEUTRAL, CV_IMPRESSION, CV_HOBBY } from '../texts.js';
 import { generateCity, MAP_W, MAP_H } from '../city.js';
 import { PORT_DISTRICTS } from '../../../public/js/port-karte.js';
+import { villageOf } from '../../../public/js/dorf-karte.js';
 import { book } from '../finance.js';
 import { msBy, newTender } from './market.js';
 import { setLogoImage } from '../awards.js';
@@ -106,7 +107,7 @@ export function freePlotList(W) {
   const used = new Set();
   for (const c of Object.values(W.companies)) {
     used.add(`${c.x},${c.y}`);
-    for (const b of c.branches || []) used.add(`${b.x},${b.y}`);
+    for (const b of ownBranches(c)) used.add(`${b.x},${b.y}`);
     if (c.soft?.x != null) used.add(`${c.soft.x},${c.soft.y}`);
     if (c.rz) used.add(`${c.rz.x},${c.rz.y}`);
   }
@@ -272,6 +273,11 @@ export function polAreas(C) {
   if (!C.pol.areas) { C.pol.areas = [...new Set((C.pol.services || []).map((x) => AREA_OF[x]).filter(Boolean))]; delete C.pol.services; }
   return C.pol.areas;
 }
+// Zwei getrennte Schalter: autoAssign verteilt auf Kundenprojekte, autoSoft setzt freie Entwickler an die eigene Software.
+// Wer autoSoft noch nie gestellt hat, behält das Verhalten von früher (ein Schalter für beides)
+export const softAuto = (C) => C.pol.autoSoft ?? !!C.pol.autoAssign;
+// Von Hand vom eigenen Produkt abgezogen: So lange holt die Automatik die Person nicht dorthin zurück
+export const SOFT_HOLD = 24;
 export const onTicketHold = (e, C, W) => e.ticketHold > W.t && (W.tickets || []).some((t) => t.co === C.id && !t.done);
 export const holdsTicket = (e, W) => (W.tickets || []).some((t) => t.who === e.id && !t.done);
 // Trainings gegen schlechte Eigenschaften: Sorgfaltstraining (Katastrophe, zweimal) und Code-Review-Training (Frickler, einmal).
@@ -327,8 +333,17 @@ export function fx(W, ev, co = null) {
   W.events.push({ id: W.fxId, real: Date.now(), co, ...ev });
   if (W.events.length > 80) W.events.splice(0, W.events.length - 80);
 }
-// Von wo die Firma zu einem Kunden fährt: Niederlassung im Stadtteil, sonst Firmensitz
+// Fertiger Stützpunkt, der dieses Dorf mitversorgt: der nächste im Umkreis, sonst null. Gemessen von Dorf zu Dorf, so gilt für alle Kunden dort dasselbe
+export function postFor(C, cu) {
+  const v = C.posts?.length && atVillage(cu) ? villageOf(cu.v) : null; if (!v) return null;
+  let best = null, far = POST.reach;
+  for (const p of C.posts) { const q = p.until ? null : villageOf(p.v), l = q ? Math.hypot(q.x - v.x, q.y - v.y) : Infinity; if (l <= far) { best = p; far = l; } }
+  return best;
+}
+export const postRent = (C) => (C.posts?.length || 0) * POST.rent;
+// Von wo die Firma zu einem Kunden fährt: Niederlassung im Stadtteil, Stützpunkt in der Nähe des Dorfes, sonst Firmensitz
 export function baseFor(C, cu) {
+  const p = postFor(C, cu); if (p) return [p.x, p.y];
   const b = (C.branches || []).find((x) => x.d === cu.d && !x.until);
   return b ? [b.x, b.y] : [C.x, C.y];
 }
@@ -444,7 +459,10 @@ export const salesSeats = (C) => SALES_OFFICE[salesOffice(C)]?.seats || 0;
 export const salesRent = (C) => SALES_OFFICE[salesOffice(C)]?.rent || 0;
 // Laufende Kosten des Rechenzentrums, mit Green IT günstiger
 export const rzRent = (C) => (rzReady(C) ? Math.round(RZ.rent * (fcOn(C, 'green') ? GREEN.rz : 1)) : 0);
-export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + (C.branches?.length || 0) * BRANCH.rent + (SOFT[softLvl(C)]?.rent || 0) + rzRent(C) + compute(C).cost;
+// Niederlassungen: eigene Häuser und gemietete Büros (rent: true). Gemietete stehen im Haus eines Kunden und belegen kein Grundstück
+export const ownBranches = (C) => (C.branches || []).filter((b) => !b.rent);
+export const branchRent = (C) => (C.branches || []).reduce((a, b) => a + (b.rent ? BRANCH.office.rent : BRANCH.rent), 0);
+export const dailyCost = (C) => payroll(C) + hqRent(C) + salesRent(C) + extrasRent(C) + branchRent(C) + postRent(C) + (SOFT[softLvl(C)]?.rent || 0) + rzRent(C) + compute(C).cost;
 // Wahrzeichen einer Firma (bleiben für immer auf der Karte)
 export const landmarksOf = (W, C) => (W.landmarks || []).filter((L) => L.co === C.id);
 export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((b) => !b.until).length || 0) * BRANCH.max + (SOFT[softLvl(C)]?.max || 0) + salesSeats(C);
@@ -452,16 +470,21 @@ export const maxStaff = (C) => BUILDINGS[stageOf(C)].max + (C.branches?.filter((
 // Beide dürfen auch ins normale Büro, wenn ihre eigenen Plätze voll sind.
 // Leihkräfte der Zeitarbeit bringen ihren Laptop mit und arbeiten meist beim Kunden: Sie belegen keinen Platz
 export const seated = (C) => C.staff.filter((e) => !e.temp);
-export function seatFree(C, role) {
-  const staff = seated(C);
-  if (staff.length >= maxStaff(C)) return false;
-  const soft = SOFT[softLvl(C)]?.max || 0, so = salesSeats(C);
+// Belegung: eigene Plätze der Entwickler (soft) und des Vertriebs (so), dazu wie viele im normalen Büro sitzen
+function seats(C) {
+  const staff = seated(C), soft = SOFT[softLvl(C)]?.max || 0, so = salesSeats(C);
   const n = (r) => staff.filter((e) => e.role === r).length, devs = n('dev'), sales = n('sales');
-  if (role === 'dev' && devs < soft) return true;
-  if (role === 'sales' && sales < so) return true;
-  const office = staff.length - devs - sales + Math.max(0, devs - soft) + Math.max(0, sales - so);
-  return office < maxStaff(C) - soft - so;
+  return { soft, so, devs, sales, office: staff.length - devs - sales + Math.max(0, devs - soft) + Math.max(0, sales - so), room: maxStaff(C) - soft - so };
 }
+export function seatFree(C, role) {
+  if (seated(C).length >= maxStaff(C)) return false;
+  const S = seats(C);
+  if (role === 'dev' && S.devs < S.soft) return true;
+  if (role === 'sales' && S.sales < S.so) return true;
+  return S.office < S.room;
+}
+// So viele Leute hätten keinen Platz mehr, wenn n Büroplätze wegfallen
+export const seatsShort = (C, n) => { const S = seats(C); return Math.max(0, S.office - (S.room - n)); };
 export const fullText = (C, role) => (seated(C).length < maxStaff(C)
   ? `Im Büro ist kein Platz mehr. ${role === 'sales' ? 'Bau dein Vertriebsbüro aus oder deinen Firmensitz.' : 'Die freien Plätze in Softwarebude oder Vertriebsbüro sind nur für Entwickler bzw. den Vertrieb.'}`
   : `Dein Büro ist voll. Bau deinen Firmensitz aus${role === 'sales' ? ' oder dein Vertriebsbüro' : ''}, um mehr Leute einzustellen.`);
@@ -469,7 +492,7 @@ export const contractsOf = (W, id) => Object.entries(W.contracts).filter(([, ct]
 
 export function value(C, W) {
   const rooms = Object.keys(C.rooms).reduce((a, r) => a + (ROOMS[r]?.price || 0) * 0.5, 0) + SALES_OFFICE.slice(1, salesOffice(C) + 1).reduce((a, b) => a + b.price * 0.5, 0)
-    + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (C.branches?.length || 0) * BRANCH.price * 0.6
+    + BUILDINGS.slice(1, stageOf(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + ownBranches(C).reduce((a, b) => a + (b.paid || BRANCH.price) * 0.6, 0) + (C.posts || []).filter((p) => !p.shared).length * POST.price * 0.6
     + SOFT.slice(1, softLvl(C) + 1).reduce((a, b) => a + b.price * 0.6, 0) + (rzReady(C) ? RZ.price * 0.6 : 0) + (compute(C).capital + rackCapital(C) + (C.rz?.mirror ? mirrorCost(C) : 0)) * 0.6 + Object.keys(C.extras || {}).reduce((a, k) => a + (EXTRAS[k]?.price || 0) * 0.5, 0);
   const fees = W ? contractsOf(W, C.id).reduce((a, [, ct]) => a + ct.fee, 0) + msBy(W, C.id).reduce((a, [, , x]) => a + x.fee, 0) + prodIncome(W, C) : 0;
   return Math.round(C.cash - (C.loan || 0) + rooms + C.rep * 20 + fees * 30);
@@ -491,15 +514,18 @@ export const featDef = (k, f) => (typeof f !== 'string' ? null : Object.hasOwn(F
 export const featList = (k) => [...Object.entries(FEATURES[k] || {}), ...Object.entries(FEATURES.common)];
 // Verdeckte Gesamtwirkung aller eingebauten Funktionen (Summen bzw. Faktoren)
 export function prodEff(P) {
-  const e = { app: 0, big: 0, small: 0, sat: 0, fee: 0, reps: 1, host: 1, viral: 1, loyal: 1, sec: 1 };
+  const e = { app: 0, big: 0, small: 0, sat: 0, fee: 0, port: 0, reps: 1, host: 1, viral: 1, loyal: 1, sec: 1, pull: 1, slow: 1 };
   for (const f of P?.feats || []) {
     const x = featDef(P.k, f)?.eff;
     if (!x) continue;
-    for (const k of ['app', 'big', 'small', 'sat', 'fee']) e[k] += x[k] || 0;
-    for (const k of ['reps', 'host', 'viral', 'loyal', 'sec']) e[k] *= x[k] || 1;
+    for (const k of ['app', 'big', 'small', 'sat', 'fee', 'port']) e[k] += x[k] || 0;
+    for (const k of ['reps', 'host', 'viral', 'loyal', 'sec', 'pull', 'slow']) e[k] *= x[k] || 1;
   }
+  if (e.fee > 0.4) e.fee = 0.4 + (e.fee - 0.4) / 2; // ein voll ausgestattetes Produkt soll nicht beliebig teuer werden
   return e;
 }
+// Zählt die Funktionen: die ersten voll, weitere nur noch wenig
+export const featWeight = (n) => Math.min(n, FEAT_FULL) + Math.max(0, n - FEAT_FULL) * FEAT_REST;
 // Preispakete: große Kunden nehmen Profi, kleine Basis. null = ein Preis für alle
 export const planOf = (P, cu) => (!P.plans ? null : (cu.scale || 1) >= PLANS.from ? 'pro' : 'basis');
 // Wie teuer sich der Preis für den Kunden anfühlt (in Prozent vom Üblichen)
@@ -548,9 +574,12 @@ export function lockReason(C, W, T) {
   if (offGrid(W, cu)) return 'Das Dorf hat noch kein Glasfaser. Erst wenn eine Leitung liegt, geht hier etwas.';
   if (T.direct && T.direct !== C.id) return 'Der Kunde fragt gerade nur bei seinem Stammdienstleister an.';
   if (T.big) {
-    if (C.lvl < OPEN.big) return `Großaufträge gehen nur an etablierte Firmen (ab Stufe ${OPEN.big}).`;
+    const M = T.big.mini && BIG.mini;
+    if (M && C.lvl >= M.max) return `Sammelaufträge bleiben ab Stufe ${M.max} den kleineren Firmen vorbehalten.`;
+    if (M && C.lvl < OPEN.mini) return `Sammelaufträge gibt es ab Stufe ${OPEN.mini}.`;
+    if (!M && C.lvl < OPEN.big) return `Großaufträge gehen nur an etablierte Firmen (ab Stufe ${OPEN.big}).`;
     // Leihkräfte zählen nicht für Mindestanforderungen
-    const fit = C.staff.filter((e) => !e.temp && SERVICES[T.s].roles.includes(e.role)).length, need = Math.min(5, 1 + T.big.n);
+    const fit = C.staff.filter((e) => !e.temp && SERVICES[T.s].roles.includes(e.role)).length, need = M ? M.staff : Math.min(5, 1 + T.big.n);
     if (fit < need) return `Für so viele Kunden auf einmal brauchst du mindestens ${need} Mitarbeiter als ${SERVICES[T.s].roles.map((r) => ROLES[r]).join(' oder ')} (du hast ${fit}).`;
   }
   if (cu.kind === 'cityhall') {

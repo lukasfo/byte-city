@@ -18,6 +18,7 @@ import { fcGranted, stepSurveil, finishSurveil } from './audit.js';
 import { stepTemp } from './temp.js';
 import { stepAzubis } from './azubi.js';
 import { driveHours } from './fiber.js';
+import { stepPosts } from './posts.js';
 
 // ---------- Simulation ----------
 
@@ -210,6 +211,7 @@ export function stepCompany(C, W, h) {
     }
   }
   stepSurveil(C, W);
+  stepPosts(C, W);
   for (const br of C.branches || []) {
     if (br.until && W.t >= br.until) { br.until = 0; chron(C, W, '📍', `Niederlassung im Stadtteil ${DISTRICTS[br.d].name} eröffnet`); clog(C, W, `Die Niederlassung im Stadtteil ${DISTRICTS[br.d].name} ist eröffnet.`, 'ok'); news(W, 'branch', { f: C.name, d: DISTRICTS[br.d].name }); }
   }
